@@ -177,13 +177,13 @@ func TestBuild_SkipsFilesGitIgnoresAsCheckDoes(t *testing.T) {
 
 func TestBuild_RecordsEachSkillsProvenanceThatCheckRequires(t *testing.T) {
 	ctx := context.Background()
-	options := Options{Directory: t.TempDir(), ToolVersion: "0.11.0"}
+	options := Options{Directory: t.TempDir(), ToolVersion: "0.12.0"}
 	if _, err := Initialize(ctx, options, "acme", nil); err != nil {
 		t.Fatal(err)
 	}
 	const commit = "699e1e7488c53c05ca13409f40da83cd37682091"
 	writeFiles(t, options.Directory, map[string]string{
-		".trailguide/library.yaml":                      "schemaVersion: 3\nminTrailguideVersion: 0.11.0\nname: acme\nsources:\n  pstack:\n    repository: https://github.com/example/pstack.git\n    ref: main\nskills:\n  forks:\n    skills/fk-build:\n      from: pstack:pstack/skills/poteto-mode\n      basedOn: \"" + commit + "\"\n      reason: We build with the FK components.\n",
+		".trailguide/library.yaml":                      "schemaVersion: 3\nminTrailguideVersion: 0.12.0\nname: acme\nsources:\n  pstack:\n    repository: https://github.com/example/pstack.git\n    ref: main\nskills:\n  forks:\n    skills/fk-build:\n      from: pstack:pstack/skills/poteto-mode\n      basedOn: \"" + commit + "\"\n      reason: We build with the FK components.\n",
 		"skills/src/stacks/fk/skills/fk-build/SKILL.md": "---\nname: fk-build\ndescription: Builds a feature. Use when building.\nmetadata:\n  trailguide-skill-type: playbook\n---\n\nBuild it.\n",
 		"skills/src/skills/plain/SKILL.md":              "---\nname: plain\ndescription: Does plain things. Use when needed.\n---\n\nPlain.\n",
 	})
@@ -206,10 +206,10 @@ func TestBuild_RecordsEachSkillsProvenanceThatCheckRequires(t *testing.T) {
 	// The first release that writes provenance raises minTrailguideVersion to itself when building the stamped
 	// skills, so older releases, which would call them stale, refuse the library instead.
 	newer := options
-	newer.ToolVersion = "0.12.0"
+	newer.ToolVersion = "0.13.0"
 	raised, err := Build(ctx, newer)
 	manifest, _ := os.ReadFile(filepath.Join(options.Directory, ".trailguide/library.yaml"))
-	if err != nil || raised.MinimumRaised != "0.12.0" || !strings.Contains(string(manifest), "minTrailguideVersion: 0.12.0\n") {
+	if err != nil || raised.MinimumRaised != "0.13.0" || !strings.Contains(string(manifest), "minTrailguideVersion: 0.13.0\n") {
 		t.Fatalf("build = %+v, %v; library.yaml:\n%s", raised, err, manifest)
 	}
 	if again, err := Build(ctx, newer); err != nil || again.MinimumRaised != "" || len(again.Written) != 0 {
@@ -217,7 +217,7 @@ func TestBuild_RecordsEachSkillsProvenanceThatCheckRequires(t *testing.T) {
 	}
 	// The raise happens once: later releases build the same skills without raising it again.
 	later := options
-	later.ToolVersion = "0.13.0"
+	later.ToolVersion = "0.14.0"
 	if again, err := Build(ctx, later); err != nil || again.MinimumRaised != "" || len(again.Written) != 0 {
 		t.Fatalf("a later release's build = %+v, %v", again, err)
 	}

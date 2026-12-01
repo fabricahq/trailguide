@@ -490,7 +490,7 @@ The install step reads `minTrailguideVersion` from `.trailguide/library.yaml`, o
 
 To check with a newer Trailguide, such as one that checks a feature your library started using, [upgrade Trailguide](/start-here/install/#upgrade) and set `minTrailguideVersion` in `.trailguide/library.yaml` to the version you run; CI uses it from that pull request on. In a library of library schema version 2, `trailguide project update` raises it in `config.yaml` for you. Rerunning `trailguide library init` never changes an existing workflow.
 
-`trailguide library build` raises the field for you once: when the built skills first record [provenance](/reference/skill-format/#provenance) and the field names a release before 0.12.0, it sets the version you ran, and warns when a workflow pins an older one.
+`trailguide library build` raises the field for you once: when the built skills first record [provenance](/reference/skill-format/#provenance) and the field names a release before 0.13.0, it sets the version you ran, and warns when a workflow pins an older one.
 
 A workflow written by Trailguide 0.8.0 or earlier pins the version that created it, in a `version=` line of its install step. When an update raises the minimum past that version, its preview warns that the next check fails and names the line to change. To switch to a workflow that follows the minimum, delete `.github/workflows/trailguide.yml`, run `trailguide library init`, and review the difference before you commit it.
 

@@ -41,7 +41,7 @@ func writeRepositoryFiles(t *testing.T, directory string, files map[string]strin
 // pinned check workflow would fail, and names library.yaml among the files to commit; a later release doesn't raise it
 // again.
 func TestLibraryBuild_RaisesTheMinimumOnceForProvenance(t *testing.T) {
-	binary := buildRelease(t, "0.12.0")
+	binary := buildRelease(t, "0.13.0")
 	directory := t.TempDir()
 	if out, diagnostic, code := runCLI(t, binary, directory, "library", "init"); code != 0 {
 		t.Fatalf("exit %d:\n%s%s", code, out, diagnostic)
@@ -51,28 +51,28 @@ func TestLibraryBuild_RaisesTheMinimumOnceForProvenance(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	older := strings.Replace(string(manifest), "minTrailguideVersion: 0.12.0", "minTrailguideVersion: 0.11.0", 1)
+	older := strings.Replace(string(manifest), "minTrailguideVersion: 0.13.0", "minTrailguideVersion: 0.12.0", 1)
 	if older == string(manifest) {
-		t.Fatalf("library.yaml names no 0.12.0 minimum:\n%s", manifest)
+		t.Fatalf("library.yaml names no 0.13.0 minimum:\n%s", manifest)
 	}
 	writeRepositoryFiles(t, directory, map[string]string{
 		".trailguide/library.yaml":                   older,
-		".github/workflows/trailguide.yml":           "run: |\n          version=0.11.0\n",
+		".github/workflows/trailguide.yml":           "run: |\n          version=0.12.0\n",
 		"skills/src/stacks/fk/skills/grill/SKILL.md": "---\nname: grill\ndescription: Grill a plan. Use before building.\n---\n\nAsk.\n",
 		"skills/src/stacks/fk/README.md":             "# FK\n",
 		"skills/src/skills/standalone/SKILL.md":      "---\nname: standalone\ndescription: Stand alone. Use when alone.\n---\n\nAlone.\n",
 	})
 	out, diagnostic, code := runCLI(t, binary, directory, "library", "build")
 	for _, want := range []string{
-		"\nSet minTrailguideVersion in .trailguide/library.yaml to 0.12.0: the built skills record their provenance, which\nreleases before 0.12.0 would call stale and strip. Teammates need trailguide 0.12.0 or newer.\n",
-		"Warning: .github/workflows/trailguide.yml installs trailguide 0.11.0",
+		"\nSet minTrailguideVersion in .trailguide/library.yaml to 0.13.0: the built skills record their provenance, which\nreleases before 0.13.0 would call stale and strip. Teammates need trailguide 0.13.0 or newer.\n",
+		"Warning: .github/workflows/trailguide.yml installs trailguide 0.12.0",
 		"\nNext: Commit skills/dist/, skills/README.md, and .trailguide/library.yaml with the sources, then validate the library:\n",
 	} {
 		if code != 0 || !strings.Contains(out, want) {
 			t.Fatalf("exit %d, stderr %q, want %q in:\n%s", code, diagnostic, want, out)
 		}
 	}
-	if data, err := os.ReadFile(manifestPath); err != nil || !strings.Contains(string(data), "minTrailguideVersion: 0.12.0\n") {
+	if data, err := os.ReadFile(manifestPath); err != nil || !strings.Contains(string(data), "minTrailguideVersion: 0.13.0\n") {
 		t.Fatalf("library.yaml, %v:\n%s", err, data)
 	}
 	if built, err := os.ReadFile(filepath.Join(directory, "skills/dist/grill/SKILL.md")); err != nil || !strings.Contains(string(built), "  trailguide-stack: \"fk\"\n") {
@@ -88,13 +88,13 @@ func TestLibraryBuild_RaisesTheMinimumOnceForProvenance(t *testing.T) {
 			Warnings      []string `json:"warnings"`
 		}
 	}
-	if code != 0 || json.Unmarshal([]byte(out), &result) != nil || !result.OK || result.Value.MinimumRaised != "0.12.0" || len(result.Value.Warnings) != 1 {
+	if code != 0 || json.Unmarshal([]byte(out), &result) != nil || !result.OK || result.Value.MinimumRaised != "0.13.0" || len(result.Value.Warnings) != 1 {
 		t.Fatalf("exit %d:\n%s", code, out)
 	}
 
 	// The minimum now shuts out releases before provenance, so a later release builds without raising it.
-	writeRepositoryFiles(t, directory, map[string]string{".github/workflows/trailguide.yml": "run: |\n          version=0.12.0\n"})
-	out, diagnostic, code = runCLI(t, buildRelease(t, "0.13.0"), directory, "library", "build")
+	writeRepositoryFiles(t, directory, map[string]string{".github/workflows/trailguide.yml": "run: |\n          version=0.13.0\n"})
+	out, diagnostic, code = runCLI(t, buildRelease(t, "0.14.0"), directory, "library", "build")
 	if code != 0 || strings.Contains(out, "minTrailguideVersion") || !strings.Contains(out, "Built skills are current") {
 		t.Fatalf("exit %d, stderr %q:\n%s", code, diagnostic, out)
 	}
@@ -106,7 +106,7 @@ func TestLibraryBuild_RaisesTheMinimumOnceForProvenance(t *testing.T) {
 func TestForkSkill_RaisesTheMinimumOnceForProvenance(t *testing.T) {
 	u, _ := newSkillForkFixture(t)
 	development := u.binary
-	u.binary = buildRelease(t, "0.12.0")
+	u.binary = buildRelease(t, "0.13.0")
 	config := filepath.Join(u.directory, ".trailguide", "config.yaml")
 	minimum := func() string {
 		t.Helper()
@@ -122,46 +122,46 @@ func TestForkSkill_RaisesTheMinimumOnceForProvenance(t *testing.T) {
 		return ""
 	}
 	out, diagnostic, code := u.run(t, "project", "fork", "skill", "team:skills/build-feature", "--reason", "We build with make.", "--non-interactive")
-	if want := "\nSet minTrailguideVersion in .trailguide/config.yaml to 0.12.0: the fork's installed copy records where\nit came from, which releases before 0.12.0 would call stale and strip. Teammates need trailguide 0.12.0 or newer.\n"; code != 0 || !strings.Contains(out, want) || minimum() != "0.12.0" {
+	if want := "\nSet minTrailguideVersion in .trailguide/config.yaml to 0.13.0: the fork's installed copy records where\nit came from, which releases before 0.13.0 would call stale and strip. Teammates need trailguide 0.13.0 or newer.\n"; code != 0 || !strings.Contains(out, want) || minimum() != "0.13.0" {
 		t.Fatalf("exit %d, stderr %q, want %q in:\n%s", code, diagnostic, want, out)
 	}
 
 	// A project an older release forked in: build raises the minimum as it installs the fork's stamped copy, and
 	// warns about the pinned check workflow.
-	writeRepositoryFiles(t, u.directory, map[string]string{".github/workflows/trailguide.yml": "run: |\n          version=0.11.0\n"})
+	writeRepositoryFiles(t, u.directory, map[string]string{".github/workflows/trailguide.yml": "run: |\n          version=0.12.0\n"})
 	lower := func() {
 		t.Helper()
 		data, err := os.ReadFile(config)
 		if err != nil {
 			t.Fatal(err)
 		}
-		if err := os.WriteFile(config, []byte(strings.Replace(string(data), "minTrailguideVersion: 0.12.0", "minTrailguideVersion: 0.11.0", 1)), 0o600); err != nil {
+		if err := os.WriteFile(config, []byte(strings.Replace(string(data), "minTrailguideVersion: 0.13.0", "minTrailguideVersion: 0.12.0", 1)), 0o600); err != nil {
 			t.Fatal(err)
 		}
 	}
 	lower()
 	for _, command := range []string{"build", "sync"} {
 		out, diagnostic, code = u.run(t, "project", command)
-		if code != 0 || minimum() != "0.12.0" || !strings.Contains(out, "Set minTrailguideVersion to 0.12.0") || !strings.Contains(out, ".github/workflows/trailguide.yml installs trailguide 0.11.0") {
+		if code != 0 || minimum() != "0.13.0" || !strings.Contains(out, "Set minTrailguideVersion to 0.13.0") || !strings.Contains(out, ".github/workflows/trailguide.yml installs trailguide 0.12.0") {
 			t.Fatalf("%s: exit %d, stderr %q, minimum %q:\n%s", command, code, diagnostic, minimum(), out)
 		}
 		lower()
 	}
 	// Once the minimum is the first provenance release, later releases leave it alone.
-	writeRepositoryFiles(t, u.directory, map[string]string{".github/workflows/trailguide.yml": "run: |\n          version=0.12.0\n"})
-	if out, diagnostic, code := u.run(t, "project", "build"); code != 0 || minimum() != "0.12.0" {
+	writeRepositoryFiles(t, u.directory, map[string]string{".github/workflows/trailguide.yml": "run: |\n          version=0.13.0\n"})
+	if out, diagnostic, code := u.run(t, "project", "build"); code != 0 || minimum() != "0.13.0" {
 		t.Fatalf("exit %d, stderr %q:\n%s", code, diagnostic, out)
 	}
-	u.binary = buildRelease(t, "0.13.0")
+	u.binary = buildRelease(t, "0.14.0")
 	for _, command := range []string{"build", "sync"} {
-		if out, diagnostic, code := u.run(t, "project", command); code != 0 || minimum() != "0.12.0" || strings.Contains(out, "minTrailguideVersion") {
+		if out, diagnostic, code := u.run(t, "project", command); code != 0 || minimum() != "0.13.0" || strings.Contains(out, "minTrailguideVersion") {
 			t.Fatalf("%s: exit %d, stderr %q:\n%s", command, code, diagnostic, out)
 		}
 	}
 	// A development build records no minimum.
 	lower()
 	u.binary = development
-	if out, diagnostic, code := u.run(t, "project", "build"); code != 0 || minimum() != "0.11.0" {
+	if out, diagnostic, code := u.run(t, "project", "build"); code != 0 || minimum() != "0.12.0" {
 		t.Fatalf("exit %d, stderr %q:\n%s", code, diagnostic, out)
 	}
 }
