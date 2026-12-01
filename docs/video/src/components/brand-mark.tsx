@@ -1,10 +1,10 @@
-/** @fileoverview The Trail Guide symbol, the same checked-box path as the docs site's logo files. */
+/** @fileoverview The Trailguide symbol, the same checked-box path as the docs site's logo files. */
 import { COLORS } from '../theme';
 
 /** Props for BrandMark. */
 export type BrandMarkProps = { size: number };
 
-/** Draws the Trail Guide symbol at a square size in pixels. */
+/** Draws the Trailguide symbol at a square size in pixels. */
 export function BrandMark({ size }: BrandMarkProps) {
   return (
     <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true">

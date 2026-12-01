@@ -25,7 +25,7 @@ export function MixAndMatch(props: SceneProps) {
             <LibraryCard name="acme" subtitle="Your organization" visibility="private" />
           </Reveal>
           <Reveal at={cue(props, 0.22)}>
-            <LibraryCard name="fabrica" subtitle="A public library" visibility="public" />
+            <LibraryCard name="fabrica-public-library" subtitle="A public library" visibility="public" />
           </Reveal>
         </div>
         <Reveal at={cue(props, 0.3)}>
@@ -49,7 +49,7 @@ export function MixAndMatch(props: SceneProps) {
                   note={<span style={{ color: COLORS.error }}>excluded</span>}
                 />
               </Reveal>
-              <From color={COLORS.action}>FROM FABRICA</From>
+              <From color={COLORS.action}>FROM FABRICA-PUBLIC-LIBRARY</From>
               <Reveal at={cue(props, 0.46)}>
                 <ItemRow kind="rules" id="techs/react/*" />
               </Reveal>

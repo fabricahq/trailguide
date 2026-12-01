@@ -1,10 +1,11 @@
 {
-  "voiceId": "BcJMy2AClTYRAgDaPpgz",
+  "voiceId": "ZoiZ8fuDWInAcwPXaVeq",
   "modelId": "eleven_v4",
   "clips": {
     "guidance": {
       "file": "voiceover/guidance.mp3",
       "text": "[sharing something new] Your agents need guidance to build the RIGHT thing. Without it, they guess, and you keep correcting the same mistakes in review.",
+      "context": "[null,\"Today, the most common way to give that guidance is skills. But skills are hard to track: you copy them between repositories, lose track of where each came from, and take the latest and hope nothing important changed.\"]",
       "words": [
         {
           "text": "[sharing",
@@ -28,7 +29,7 @@
         },
         {
           "text": "agents",
-          "start": 0.321,
+          "start": 0.441,
           "end": 0.641
         },
         {
@@ -38,7 +39,7 @@
         },
         {
           "text": "guidance",
-          "start": 0.961,
+          "start": 1.001,
           "end": 1.361
         },
         {
@@ -53,89 +54,90 @@
         },
         {
           "text": "the",
-          "start": 1.801,
-          "end": 1.921
+          "start": 1.761,
+          "end": 1.841
         },
         {
           "text": "RIGHT",
-          "start": 2.001,
-          "end": 2.241
+          "start": 1.921,
+          "end": 2.161
         },
         {
           "text": "thing.",
-          "start": 2.561,
-          "end": 2.921
+          "start": 2.481,
+          "end": 2.841
         },
         {
           "text": "Without",
-          "start": 2.961,
-          "end": 3.281
+          "start": 2.881,
+          "end": 3.201
         },
         {
           "text": "it,",
-          "start": 3.441,
-          "end": 3.641
+          "start": 3.361,
+          "end": 3.561
         },
         {
           "text": "they",
-          "start": 3.681,
-          "end": 3.841
+          "start": 3.601,
+          "end": 3.681
         },
         {
           "text": "guess,",
-          "start": 4.161,
-          "end": 4.561
+          "start": 3.761,
+          "end": 4.374
         },
         {
           "text": "and",
-          "start": 4.641,
-          "end": 4.721
+          "start": 4.428,
+          "end": 4.481
         },
         {
           "text": "you",
-          "start": 4.801,
-          "end": 4.961
+          "start": 4.561,
+          "end": 4.641
         },
         {
           "text": "keep",
-          "start": 5.041,
-          "end": 5.121
+          "start": 4.721,
+          "end": 4.881
         },
         {
           "text": "correcting",
-          "start": 5.281,
-          "end": 5.521
+          "start": 5.041,
+          "end": 5.281
         },
         {
           "text": "the",
-          "start": 5.601,
-          "end": 5.761
+          "start": 5.361,
+          "end": 5.521
         },
         {
           "text": "same",
-          "start": 5.841,
-          "end": 6.001
+          "start": 5.641,
+          "end": 5.761
         },
         {
           "text": "mistakes",
-          "start": 6.121,
-          "end": 6.401
+          "start": 5.881,
+          "end": 6.161
         },
         {
           "text": "in",
-          "start": 6.481,
-          "end": 6.561
+          "start": 6.241,
+          "end": 6.321
         },
         {
           "text": "review.",
-          "start": 7.041,
-          "end": 7.601
+          "start": 6.761,
+          "end": 7.281
         }
       ]
     },
     "skills-today": {
       "file": "voiceover/skills-today.mp3",
-      "text": "Today, the most common way to give that guidance is skills. But a skill is coarse-grained: one file bundles dozens of insights, so you can’t adopt one and leave the rest. And skills are versioned only loosely. Most people just take the latest and hope nothing important changed.",
+      "text": "Today, the most common way to give that guidance is skills. But skills are hard to track: you copy them between repositories, lose track of where each came from, and take the latest and hope nothing important changed.",
+      "context": "[\"[sharing something new] Your agents need guidance to build the RIGHT thing. Without it, they guess, and you keep correcting the same mistakes in review.\",\"Enter Trailguide, the package manager for your agent skills. And when you need finer control, it adds a more granular kind of guidance, called a rule.\"]",
       "words": [
         {
           "text": "Today,",
@@ -144,244 +146,195 @@
         },
         {
           "text": "the",
-          "start": 0.72,
-          "end": 0.8
+          "start": 0.68,
+          "end": 0.72
         },
         {
           "text": "most",
-          "start": 0.92,
+          "start": 0.8,
           "end": 1.04
         },
         {
           "text": "common",
-          "start": 1.12,
-          "end": 1.44
+          "start": 1.2,
+          "end": 1.36
         },
         {
           "text": "way",
-          "start": 1.52,
-          "end": 1.68
+          "start": 1.44,
+          "end": 1.52
         },
         {
           "text": "to",
+          "start": 1.6,
+          "end": 1.68
+        },
+        {
+          "text": "give",
           "start": 1.76,
           "end": 1.84
         },
         {
-          "text": "give",
+          "text": "that",
           "start": 1.92,
           "end": 2.08
         },
         {
-          "text": "that",
-          "start": 2.2,
-          "end": 2.32
-        },
-        {
           "text": "guidance",
-          "start": 2.4,
-          "end": 2.88
+          "start": 2.2,
+          "end": 2.56
         },
         {
           "text": "is",
-          "start": 2.96,
-          "end": 3.12
+          "start": 2.64,
+          "end": 2.8
         },
         {
           "text": "skills.",
-          "start": 3.2,
-          "end": 4.12
+          "start": 2.88,
+          "end": 3.8
         },
         {
           "text": "But",
+          "start": 3.84,
+          "end": 4.08
+        },
+        {
+          "text": "skills",
           "start": 4.16,
           "end": 4.4
         },
         {
-          "text": "a",
+          "text": "are",
           "start": 4.48,
           "end": 4.56
         },
         {
-          "text": "skill",
+          "text": "hard",
           "start": 4.64,
+          "end": 4.72
+        },
+        {
+          "text": "to",
+          "start": 4.8,
           "end": 4.88
         },
         {
-          "text": "is",
-          "start": 5,
-          "end": 5.12
-        },
-        {
-          "text": "coarse-grained:",
-          "start": 5.2,
-          "end": 6.36
-        },
-        {
-          "text": "one",
-          "start": 6.4,
-          "end": 6.64
-        },
-        {
-          "text": "file",
-          "start": 6.84,
-          "end": 7.04
-        },
-        {
-          "text": "bundles",
-          "start": 7.32,
-          "end": 7.6
-        },
-        {
-          "text": "dozens",
-          "start": 7.68,
-          "end": 8
-        },
-        {
-          "text": "of",
-          "start": 8.04,
-          "end": 8.08
-        },
-        {
-          "text": "insights,",
-          "start": 8.16,
-          "end": 9
-        },
-        {
-          "text": "so",
-          "start": 9.04,
-          "end": 9.28
+          "text": "track:",
+          "start": 5.28,
+          "end": 5.72
         },
         {
           "text": "you",
-          "start": 9.36,
-          "end": 9.44
+          "start": 5.76,
+          "end": 5.84
         },
         {
-          "text": "can’t",
-          "start": 9.52,
-          "end": 9.68
+          "text": "copy",
+          "start": 6,
+          "end": 6.16
         },
         {
-          "text": "adopt",
-          "start": 9.92,
-          "end": 10.16
+          "text": "them",
+          "start": 6.2,
+          "end": 6.24
         },
         {
-          "text": "one",
-          "start": 10.32,
-          "end": 10.56
+          "text": "between",
+          "start": 6.32,
+          "end": 6.56
+        },
+        {
+          "text": "repositories,",
+          "start": 6.64,
+          "end": 7.72
+        },
+        {
+          "text": "lose",
+          "start": 7.76,
+          "end": 8
+        },
+        {
+          "text": "track",
+          "start": 8.12,
+          "end": 8.24
+        },
+        {
+          "text": "of",
+          "start": 8.32,
+          "end": 8.4
+        },
+        {
+          "text": "where",
+          "start": 8.48,
+          "end": 8.56
+        },
+        {
+          "text": "each",
+          "start": 8.68,
+          "end": 8.8
+        },
+        {
+          "text": "came",
+          "start": 8.92,
+          "end": 9.04
+        },
+        {
+          "text": "from,",
+          "start": 9.12,
+          "end": 9.76
         },
         {
           "text": "and",
-          "start": 10.64,
-          "end": 10.8
-        },
-        {
-          "text": "leave",
-          "start": 10.88,
-          "end": 10.96
-        },
-        {
-          "text": "the",
-          "start": 11.04,
-          "end": 11.12
-        },
-        {
-          "text": "rest.",
-          "start": 11.56,
-          "end": 12.053
-        },
-        {
-          "text": "And",
-          "start": 12.107,
-          "end": 12.16
-        },
-        {
-          "text": "skills",
-          "start": 12.24,
-          "end": 12.48
-        },
-        {
-          "text": "are",
-          "start": 12.56,
-          "end": 12.64
-        },
-        {
-          "text": "versioned",
-          "start": 12.72,
-          "end": 13.2
-        },
-        {
-          "text": "only",
-          "start": 13.28,
-          "end": 13.52
-        },
-        {
-          "text": "loosely.",
-          "start": 13.6,
-          "end": 14.52
-        },
-        {
-          "text": "Most",
-          "start": 14.56,
-          "end": 14.72
-        },
-        {
-          "text": "people",
-          "start": 14.8,
-          "end": 15.04
-        },
-        {
-          "text": "just",
-          "start": 15.12,
-          "end": 15.28
+          "start": 9.84,
+          "end": 9.92
         },
         {
           "text": "take",
-          "start": 15.36,
-          "end": 15.52
+          "start": 10,
+          "end": 10.08
         },
         {
           "text": "the",
-          "start": 15.6,
-          "end": 15.68
+          "start": 10.16,
+          "end": 10.24
         },
         {
           "text": "latest",
-          "start": 15.92,
-          "end": 16.16
+          "start": 10.48,
+          "end": 10.72
         },
         {
           "text": "and",
-          "start": 16.24,
-          "end": 16.48
+          "start": 10.8,
+          "end": 10.96
         },
         {
           "text": "hope",
-          "start": 16.6,
-          "end": 16.72
+          "start": 11.08,
+          "end": 11.2
         },
         {
           "text": "nothing",
-          "start": 16.84,
-          "end": 16.96
+          "start": 11.32,
+          "end": 11.44
         },
         {
           "text": "important",
-          "start": 17.2,
-          "end": 17.44
+          "start": 11.68,
+          "end": 11.92
         },
         {
           "text": "changed.",
-          "start": 17.52,
-          "end": 18.48
+          "start": 12,
+          "end": 13.04
         }
       ]
     },
     "enter-trail-guide": {
       "file": "voiceover/enter-trail-guide.mp3",
-      "text": "Enter Trail Guide. Trail Guide gives your agents better guidance in two ways: it’s a package manager for skills, and it introduces a more granular kind of guidance, called a rule.",
+      "text": "Enter Trailguide, the package manager for your agent skills. And when you need finer control, it adds a more granular kind of guidance, called a rule.",
+      "context": "[\"Today, the most common way to give that guidance is skills. But skills are hard to track: you copy them between repositories, lose track of where each came from, and take the latest and hope nothing important changed.\",\"Trailguide has libraries and projects. A library is a repository of the skills and rules you want others to use. A project is a codebase that uses them.\"]",
       "words": [
         {
           "text": "Enter",
@@ -389,447 +342,395 @@
           "end": 0.32
         },
         {
-          "text": "Trail",
+          "text": "Trailguide,",
           "start": 0.4,
-          "end": 0.72
+          "end": 1.28
         },
         {
-          "text": "Guide.",
-          "start": 0.8,
-          "end": 1.68
-        },
-        {
-          "text": "Trail",
-          "start": 1.8,
-          "end": 1.92
-        },
-        {
-          "text": "Guide",
-          "start": 2,
-          "end": 2.16
-        },
-        {
-          "text": "gives",
-          "start": 2.24,
-          "end": 2.4
-        },
-        {
-          "text": "your",
-          "start": 2.48,
-          "end": 2.56
-        },
-        {
-          "text": "agents",
-          "start": 2.64,
-          "end": 2.96
-        },
-        {
-          "text": "better",
-          "start": 3.04,
-          "end": 3.28
-        },
-        {
-          "text": "guidance",
-          "start": 3.4,
-          "end": 3.76
-        },
-        {
-          "text": "in",
-          "start": 3.84,
-          "end": 4
-        },
-        {
-          "text": "two",
-          "start": 4.08,
-          "end": 4.24
-        },
-        {
-          "text": "ways:",
-          "start": 4.32,
-          "end": 5.08
-        },
-        {
-          "text": "it’s",
-          "start": 5.12,
-          "end": 5.2
-        },
-        {
-          "text": "a",
-          "start": 5.36,
-          "end": 5.493
+          "text": "the",
+          "start": 1.36,
+          "end": 1.44
         },
         {
           "text": "package",
-          "start": 5.627,
-          "end": 5.76
+          "start": 1.64,
+          "end": 1.84
         },
         {
           "text": "manager",
-          "start": 5.96,
-          "end": 6.16
+          "start": 1.92,
+          "end": 2.32
         },
         {
           "text": "for",
-          "start": 6.24,
-          "end": 6.32
+          "start": 2.4,
+          "end": 2.48
         },
         {
-          "text": "skills,",
-          "start": 6.4,
-          "end": 7.16
+          "text": "your",
+          "start": 2.56,
+          "end": 2.64
         },
         {
-          "text": "and",
-          "start": 7.2,
-          "end": 7.52
+          "text": "agent",
+          "start": 2.72,
+          "end": 2.96
+        },
+        {
+          "text": "skills.",
+          "start": 3.04,
+          "end": 3.973
+        },
+        {
+          "text": "And",
+          "start": 4.027,
+          "end": 4.08
+        },
+        {
+          "text": "when",
+          "start": 4.12,
+          "end": 4.16
+        },
+        {
+          "text": "you",
+          "start": 4.24,
+          "end": 4.32
+        },
+        {
+          "text": "need",
+          "start": 4.44,
+          "end": 4.56
+        },
+        {
+          "text": "finer",
+          "start": 4.64,
+          "end": 4.88
+        },
+        {
+          "text": "control,",
+          "start": 5.2,
+          "end": 5.56
         },
         {
           "text": "it",
-          "start": 7.6,
-          "end": 7.68
+          "start": 5.6,
+          "end": 5.68
         },
         {
-          "text": "introduces",
-          "start": 7.76,
-          "end": 8.32
+          "text": "adds",
+          "start": 5.76,
+          "end": 5.92
         },
         {
           "text": "a",
-          "start": 8.4,
-          "end": 8.48
+          "start": 5.96,
+          "end": 6
         },
         {
           "text": "more",
-          "start": 8.6,
-          "end": 8.72
+          "start": 6.12,
+          "end": 6.24
         },
         {
           "text": "granular",
-          "start": 8.8,
-          "end": 9.28
+          "start": 6.4,
+          "end": 6.8
         },
         {
           "text": "kind",
-          "start": 9.36,
-          "end": 9.44
+          "start": 6.88,
+          "end": 6.96
         },
         {
           "text": "of",
-          "start": 9.52,
-          "end": 9.6
+          "start": 7.04,
+          "end": 7.12
         },
         {
           "text": "guidance,",
-          "start": 9.72,
-          "end": 10.28
+          "start": 7.24,
+          "end": 7.8
         },
         {
           "text": "called",
-          "start": 10.32,
-          "end": 10.64
+          "start": 7.84,
+          "end": 8
         },
         {
           "text": "a",
-          "start": 10.8,
-          "end": 11.093
+          "start": 8.08,
+          "end": 8.16
         },
         {
           "text": "rule.",
-          "start": 11.387,
-          "end": 11.76
+          "start": 8.6,
+          "end": 9.12
         }
       ]
     },
     "libraries-and-projects": {
       "file": "voiceover/libraries-and-projects.mp3",
-      "text": "Trail Guide has libraries and projects. A library is a repository of the skills and rules you want others to use. A project is a codebase that uses them.",
+      "text": "Trailguide has libraries and projects. A library is a repository of the skills and rules you want others to use. A project is a codebase that uses them.",
+      "context": "[\"Enter Trailguide, the package manager for your agent skills. And when you need finer control, it adds a more granular kind of guidance, called a rule.\",\"Fill your library with skills you write yourself, or curate them from others, even from repositories that don’t use Trailguide.\"]",
       "words": [
         {
-          "text": "Trail",
+          "text": "Trailguide",
           "start": 0,
-          "end": 0.24
-        },
-        {
-          "text": "Guide",
-          "start": 0.32,
-          "end": 0.56
+          "end": 0.48
         },
         {
           "text": "has",
-          "start": 0.68,
-          "end": 0.8
+          "start": 0.56,
+          "end": 0.72
         },
         {
           "text": "libraries",
-          "start": 0.88,
-          "end": 1.44
+          "start": 0.8,
+          "end": 1.36
         },
         {
           "text": "and",
-          "start": 1.52,
-          "end": 1.68
+          "start": 1.44,
+          "end": 1.6
         },
         {
           "text": "projects.",
-          "start": 2.24,
-          "end": 2.853
+          "start": 1.92,
+          "end": 2.72
         },
         {
           "text": "A",
-          "start": 2.907,
-          "end": 2.96
+          "start": 2.8,
+          "end": 2.88
         },
         {
           "text": "library",
-          "start": 3.24,
-          "end": 3.52
+          "start": 3.16,
+          "end": 3.44
         },
         {
           "text": "is",
-          "start": 3.6,
-          "end": 3.68
+          "start": 3.52,
+          "end": 3.6
         },
         {
           "text": "a",
-          "start": 3.76,
-          "end": 3.8
+          "start": 3.68,
+          "end": 3.947
         },
         {
           "text": "repository",
-          "start": 3.84,
-          "end": 4.64
+          "start": 4.213,
+          "end": 4.48
         },
         {
           "text": "of",
-          "start": 4.68,
-          "end": 4.72
+          "start": 4.56,
+          "end": 4.64
         },
         {
           "text": "the",
-          "start": 4.8,
-          "end": 4.88
+          "start": 4.72,
+          "end": 4.8
         },
         {
           "text": "skills",
-          "start": 4.96,
-          "end": 5.36
+          "start": 4.88,
+          "end": 5.2
         },
         {
           "text": "and",
-          "start": 5.44,
-          "end": 5.52
+          "start": 5.28,
+          "end": 5.36
         },
         {
           "text": "rules",
-          "start": 5.6,
-          "end": 5.92
+          "start": 5.44,
+          "end": 5.76
         },
         {
           "text": "you",
-          "start": 5.96,
-          "end": 6
+          "start": 5.8,
+          "end": 5.84
         },
         {
           "text": "want",
-          "start": 6.08,
-          "end": 6.24
+          "start": 5.92,
+          "end": 6.08
         },
         {
           "text": "others",
-          "start": 6.32,
-          "end": 6.56
+          "start": 6.16,
+          "end": 6.4
         },
         {
           "text": "to",
-          "start": 6.64,
-          "end": 6.72
+          "start": 6.48,
+          "end": 6.56
         },
         {
           "text": "use.",
-          "start": 6.88,
-          "end": 7.64
+          "start": 6.72,
+          "end": 7.48
         },
         {
           "text": "A",
-          "start": 7.68,
-          "end": 7.76
+          "start": 7.52,
+          "end": 7.6
         },
         {
           "text": "project",
-          "start": 7.84,
-          "end": 8.4
+          "start": 7.88,
+          "end": 8.16
         },
         {
           "text": "is",
-          "start": 8.44,
-          "end": 8.48
+          "start": 8.24,
+          "end": 8.32
         },
         {
           "text": "a",
-          "start": 8.64,
-          "end": 8.747
+          "start": 8.4,
+          "end": 8.44
         },
         {
           "text": "codebase",
-          "start": 8.853,
-          "end": 9.2
+          "start": 8.48,
+          "end": 8.96
         },
         {
           "text": "that",
-          "start": 9.28,
-          "end": 9.36
+          "start": 9.04,
+          "end": 9.12
         },
         {
           "text": "uses",
-          "start": 9.44,
-          "end": 9.76
+          "start": 9.2,
+          "end": 9.44
         },
         {
           "text": "them.",
-          "start": 10.16,
-          "end": 10.64
+          "start": 9.52,
+          "end": 10.32
         }
       ]
     },
     "a-library": {
       "file": "voiceover/a-library.mp3",
-      "text": "First, the package manager. Fill your library with skills you write yourself, or curate them from others, even from repositories that don’t use Trail Guide.",
+      "text": "Fill your library with skills you write yourself, or curate them from others, even from repositories that don’t use Trailguide.",
+      "context": "[\"Trailguide has libraries and projects. A library is a repository of the skills and rules you want others to use. A project is a codebase that uses them.\",\"Mark each skill required or recommended. A project installs them with one command, trailguide add skill, into every agent’s folder, and records where each came from. It works with any repository of skills, too, even one that knows nothing about Trailguide. When a source adds a skill, every project picks it up on its next trailguide project update.\"]",
       "words": [
         {
-          "text": "First,",
-          "start": 0,
-          "end": 0.72
-        },
-        {
-          "text": "the",
-          "start": 0.8,
-          "end": 0.88
-        },
-        {
-          "text": "package",
-          "start": 1.08,
-          "end": 1.28
-        },
-        {
-          "text": "manager.",
-          "start": 1.36,
-          "end": 2.4
-        },
-        {
           "text": "Fill",
-          "start": 2.48,
-          "end": 2.64
+          "start": 0,
+          "end": 0.24
         },
         {
           "text": "your",
-          "start": 2.72,
-          "end": 2.88
+          "start": 0.28,
+          "end": 0.32
         },
         {
           "text": "library",
-          "start": 3.12,
-          "end": 3.36
+          "start": 0.4,
+          "end": 0.88
         },
         {
           "text": "with",
-          "start": 3.48,
-          "end": 3.6
+          "start": 0.96,
+          "end": 1.12
         },
         {
           "text": "skills",
-          "start": 3.8,
-          "end": 4
+          "start": 1.2,
+          "end": 1.52
         },
         {
           "text": "you",
-          "start": 4.08,
-          "end": 4.16
+          "start": 1.6,
+          "end": 1.68
         },
         {
           "text": "write",
-          "start": 4.24,
-          "end": 4.32
+          "start": 1.8,
+          "end": 1.92
         },
         {
           "text": "yourself,",
-          "start": 4.44,
-          "end": 5.16
+          "start": 2.04,
+          "end": 2.8
         },
         {
           "text": "or",
-          "start": 5.2,
-          "end": 5.44
+          "start": 2.92,
+          "end": 3.04
         },
         {
           "text": "curate",
-          "start": 5.52,
-          "end": 5.84
+          "start": 3.12,
+          "end": 3.52
         },
         {
           "text": "them",
-          "start": 5.92,
-          "end": 6
+          "start": 3.6,
+          "end": 3.68
         },
         {
           "text": "from",
-          "start": 6.08,
-          "end": 6.24
+          "start": 3.76,
+          "end": 3.84
         },
         {
           "text": "others,",
-          "start": 6.6,
-          "end": 7
+          "start": 3.92,
+          "end": 4.56
         },
         {
           "text": "even",
-          "start": 7.04,
-          "end": 7.28
+          "start": 4.64,
+          "end": 4.88
         },
         {
           "text": "from",
-          "start": 7.36,
-          "end": 7.44
+          "start": 4.96,
+          "end": 5.04
         },
         {
           "text": "repositories",
-          "start": 7.84,
-          "end": 8.24
+          "start": 5.44,
+          "end": 5.84
         },
         {
           "text": "that",
-          "start": 8.32,
-          "end": 8.56
+          "start": 5.96,
+          "end": 6.08
         },
         {
           "text": "don’t",
-          "start": 8.6,
-          "end": 8.8
+          "start": 6.12,
+          "end": 6.32
         },
         {
           "text": "use",
-          "start": 8.96,
-          "end": 9.12
+          "start": 6.4,
+          "end": 6.56
         },
         {
-          "text": "Trail",
-          "start": 9.24,
-          "end": 9.36
-        },
-        {
-          "text": "Guide.",
-          "start": 9.52,
-          "end": 10.24
+          "text": "Trailguide.",
+          "start": 6.64,
+          "end": 7.6
         }
       ]
     },
     "package-manager": {
       "file": "voiceover/package-manager.mp3",
-      "text": "Mark each skill required or recommended, and a project installs them with one command, into every agent’s folder. When the library adds a skill, every project picks it up on its next trailguide project update.",
+      "text": "Mark each skill required or recommended. A project installs them with one command, trailguide add skill, into every agent’s folder, and records where each came from. It works with any repository of skills, too, even one that knows nothing about Trailguide. When a source adds a skill, every project picks it up on its next trailguide project update.",
+      "context": "[\"Fill your library with skills you write yourself, or curate them from others, even from repositories that don’t use Trailguide.\",\"Need a skill to work a little differently in one project? Fork it. Trailguide copies it into your project and records the version it started from.\"]",
       "words": [
         {
           "text": "Mark",
           "start": 0,
-          "end": 0.24
+          "end": 0.32
         },
         {
           "text": "each",
@@ -839,31 +740,26 @@
         {
           "text": "skill",
           "start": 0.64,
-          "end": 0.88
+          "end": 0.96
         },
         {
           "text": "required",
-          "start": 0.96,
-          "end": 1.6
+          "start": 1.32,
+          "end": 1.68
         },
         {
           "text": "or",
-          "start": 1.68,
-          "end": 1.76
+          "start": 1.76,
+          "end": 1.84
         },
         {
-          "text": "recommended,",
+          "text": "recommended.",
           "start": 1.92,
-          "end": 2.88
+          "end": 3.04
         },
         {
-          "text": "and",
-          "start": 2.92,
-          "end": 2.96
-        },
-        {
-          "text": "a",
-          "start": 3.04,
+          "text": "A",
+          "start": 3.08,
           "end": 3.12
         },
         {
@@ -873,280 +769,549 @@
         },
         {
           "text": "installs",
-          "start": 3.68,
+          "start": 3.64,
           "end": 4
         },
         {
           "text": "them",
           "start": 4.08,
-          "end": 4.24
+          "end": 4.16
         },
         {
           "text": "with",
-          "start": 4.32,
-          "end": 4.56
+          "start": 4.28,
+          "end": 4.4
         },
         {
           "text": "one",
-          "start": 4.64,
-          "end": 4.8
+          "start": 4.48,
+          "end": 4.64
         },
         {
           "text": "command,",
-          "start": 4.88,
-          "end": 5.653
+          "start": 4.72,
+          "end": 5.44
         },
         {
-          "text": "into",
-          "start": 5.787,
-          "end": 5.92
+          "text": "trailguide",
+          "start": 5.52,
+          "end": 6.16
         },
         {
-          "text": "every",
-          "start": 6,
-          "end": 6.24
-        },
-        {
-          "text": "agent’s",
-          "start": 6.32,
-          "end": 6.64
-        },
-        {
-          "text": "folder.",
-          "start": 6.72,
-          "end": 7.72
-        },
-        {
-          "text": "When",
-          "start": 7.76,
-          "end": 7.84
-        },
-        {
-          "text": "the",
-          "start": 7.88,
-          "end": 7.92
-        },
-        {
-          "text": "library",
-          "start": 8,
-          "end": 8.48
-        },
-        {
-          "text": "adds",
-          "start": 8.56,
-          "end": 8.72
-        },
-        {
-          "text": "a",
-          "start": 8.76,
-          "end": 8.8
+          "text": "add",
+          "start": 6.24,
+          "end": 6.4
         },
         {
           "text": "skill,",
-          "start": 8.88,
-          "end": 9.48
+          "start": 6.48,
+          "end": 7.307
+        },
+        {
+          "text": "into",
+          "start": 7.413,
+          "end": 7.52
         },
         {
           "text": "every",
-          "start": 9.52,
+          "start": 7.6,
+          "end": 7.84
+        },
+        {
+          "text": "agent’s",
+          "start": 7.92,
+          "end": 8.24
+        },
+        {
+          "text": "folder,",
+          "start": 8.6,
+          "end": 8.987
+        },
+        {
+          "text": "and",
+          "start": 9.013,
+          "end": 9.04
+        },
+        {
+          "text": "records",
+          "start": 9.28,
+          "end": 9.52
+        },
+        {
+          "text": "where",
+          "start": 9.6,
+          "end": 9.68
+        },
+        {
+          "text": "each",
+          "start": 9.76,
           "end": 9.84
         },
         {
-          "text": "project",
-          "start": 10.08,
-          "end": 10.32
+          "text": "came",
+          "start": 9.92,
+          "end": 10.08
         },
         {
-          "text": "picks",
-          "start": 10.36,
-          "end": 10.56
+          "text": "from.",
+          "start": 10.16,
+          "end": 10.827
         },
         {
-          "text": "it",
-          "start": 10.6,
-          "end": 10.64
-        },
-        {
-          "text": "up",
-          "start": 10.72,
+          "text": "It",
+          "start": 10.853,
           "end": 10.88
         },
         {
-          "text": "on",
+          "text": "works",
           "start": 10.96,
-          "end": 11.04
+          "end": 11.12
         },
         {
-          "text": "its",
-          "start": 11.16,
-          "end": 11.28
+          "text": "with",
+          "start": 11.2,
+          "end": 11.36
         },
         {
-          "text": "next",
+          "text": "any",
           "start": 11.44,
           "end": 11.6
         },
         {
-          "text": "trailguide",
-          "start": 11.72,
-          "end": 12.08
+          "text": "repository",
+          "start": 11.68,
+          "end": 12.32
         },
         {
-          "text": "project",
-          "start": 12.28,
+          "text": "of",
+          "start": 12.4,
           "end": 12.48
         },
         {
-          "text": "update.",
+          "text": "skills,",
           "start": 12.56,
-          "end": 13.52
+          "end": 12.96
+        },
+        {
+          "text": "too,",
+          "start": 13.24,
+          "end": 13.56
+        },
+        {
+          "text": "even",
+          "start": 13.6,
+          "end": 13.84
+        },
+        {
+          "text": "one",
+          "start": 13.92,
+          "end": 14
+        },
+        {
+          "text": "that",
+          "start": 14.04,
+          "end": 14.08
+        },
+        {
+          "text": "knows",
+          "start": 14.16,
+          "end": 14.4
+        },
+        {
+          "text": "nothing",
+          "start": 14.48,
+          "end": 14.8
+        },
+        {
+          "text": "about",
+          "start": 14.92,
+          "end": 15.04
+        },
+        {
+          "text": "Trailguide.",
+          "start": 15.2,
+          "end": 16.107
+        },
+        {
+          "text": "When",
+          "start": 16.133,
+          "end": 16.16
+        },
+        {
+          "text": "a",
+          "start": 16.24,
+          "end": 16.32
+        },
+        {
+          "text": "source",
+          "start": 16.48,
+          "end": 16.64
+        },
+        {
+          "text": "adds",
+          "start": 16.72,
+          "end": 16.8
+        },
+        {
+          "text": "a",
+          "start": 16.88,
+          "end": 16.96
+        },
+        {
+          "text": "skill,",
+          "start": 17.04,
+          "end": 17.64
+        },
+        {
+          "text": "every",
+          "start": 17.68,
+          "end": 17.92
+        },
+        {
+          "text": "project",
+          "start": 18,
+          "end": 18.4
+        },
+        {
+          "text": "picks",
+          "start": 18.48,
+          "end": 18.64
+        },
+        {
+          "text": "it",
+          "start": 18.68,
+          "end": 18.72
+        },
+        {
+          "text": "up",
+          "start": 18.8,
+          "end": 18.96
+        },
+        {
+          "text": "on",
+          "start": 19.04,
+          "end": 19.08
+        },
+        {
+          "text": "its",
+          "start": 19.12,
+          "end": 19.28
+        },
+        {
+          "text": "next",
+          "start": 19.36,
+          "end": 19.6
+        },
+        {
+          "text": "trailguide",
+          "start": 19.72,
+          "end": 20.08
+        },
+        {
+          "text": "project",
+          "start": 20.28,
+          "end": 20.48
+        },
+        {
+          "text": "update.",
+          "start": 20.56,
+          "end": 21.36
+        }
+      ]
+    },
+    "fork-a-skill": {
+      "file": "voiceover/fork-a-skill.mp3",
+      "text": "Need a skill to work a little differently in one project? Fork it. Trailguide copies it into your project and records the version it started from.",
+      "context": "[\"Mark each skill required or recommended. A project installs them with one command, trailguide add skill, into every agent’s folder, and records where each came from. It works with any repository of skills, too, even one that knows nothing about Trailguide. When a source adds a skill, every project picks it up on its next trailguide project update.\",\"Then there are rules. A rule is one best practice in one Markdown file: what to do, when it applies, and how to check it, with its own version.\"]",
+      "words": [
+        {
+          "text": "Need",
+          "start": 0,
+          "end": 0.16
+        },
+        {
+          "text": "a",
+          "start": 0.24,
+          "end": 0.32
+        },
+        {
+          "text": "skill",
+          "start": 0.48,
+          "end": 0.64
+        },
+        {
+          "text": "to",
+          "start": 0.72,
+          "end": 0.8
+        },
+        {
+          "text": "work",
+          "start": 0.88,
+          "end": 0.96
+        },
+        {
+          "text": "a",
+          "start": 1.04,
+          "end": 1.08
+        },
+        {
+          "text": "little",
+          "start": 1.12,
+          "end": 1.36
+        },
+        {
+          "text": "differently",
+          "start": 1.4,
+          "end": 1.84
+        },
+        {
+          "text": "in",
+          "start": 1.92,
+          "end": 2
+        },
+        {
+          "text": "one",
+          "start": 2.08,
+          "end": 2.24
+        },
+        {
+          "text": "project?",
+          "start": 2.68,
+          "end": 3.147
+        },
+        {
+          "text": "Fork",
+          "start": 3.173,
+          "end": 3.36
+        },
+        {
+          "text": "it.",
+          "start": 3.44,
+          "end": 3.96
+        },
+        {
+          "text": "Trailguide",
+          "start": 4,
+          "end": 4.4
+        },
+        {
+          "text": "copies",
+          "start": 4.6,
+          "end": 4.8
+        },
+        {
+          "text": "it",
+          "start": 4.84,
+          "end": 4.88
+        },
+        {
+          "text": "into",
+          "start": 4.96,
+          "end": 5.2
+        },
+        {
+          "text": "your",
+          "start": 5.28,
+          "end": 5.44
+        },
+        {
+          "text": "project",
+          "start": 5.72,
+          "end": 6
+        },
+        {
+          "text": "and",
+          "start": 6.08,
+          "end": 6.16
+        },
+        {
+          "text": "records",
+          "start": 6.36,
+          "end": 6.56
+        },
+        {
+          "text": "the",
+          "start": 6.64,
+          "end": 6.72
+        },
+        {
+          "text": "version",
+          "start": 6.88,
+          "end": 7.04
+        },
+        {
+          "text": "it",
+          "start": 7.12,
+          "end": 7.2
+        },
+        {
+          "text": "started",
+          "start": 7.28,
+          "end": 7.52
+        },
+        {
+          "text": "from.",
+          "start": 7.6,
+          "end": 8.4
         }
       ]
     },
     "what-a-rule-is": {
       "file": "voiceover/what-a-rule-is.mp3",
-      "text": "Second, rules. A rule is one best practice in one Markdown file: what to do, when it applies, and how to check it, with its own version.",
+      "text": "Then there are rules. A rule is one best practice in one Markdown file: what to do, when it applies, and how to check it, with its own version.",
+      "context": "[\"Need a skill to work a little differently in one project? Fork it. Trailguide copies it into your project and records the version it started from.\",\"Mix and match rules and skills from many sources: your organization’s library, public libraries, and your own project. Adopt the ones that fit, and exclude the ones that don’t.\"]",
       "words": [
         {
-          "text": "Second,",
+          "text": "Then",
           "start": 0,
-          "end": 0.88
+          "end": 0.24
+        },
+        {
+          "text": "there",
+          "start": 0.32,
+          "end": 0.48
+        },
+        {
+          "text": "are",
+          "start": 0.56,
+          "end": 0.64
         },
         {
           "text": "rules.",
-          "start": 0.96,
-          "end": 2.08
+          "start": 0.72,
+          "end": 1.52
         },
         {
           "text": "A",
-          "start": 2.16,
-          "end": 2.24
+          "start": 1.76,
+          "end": 1.84
         },
         {
           "text": "rule",
-          "start": 2.32,
-          "end": 2.64
+          "start": 1.92,
+          "end": 2.24
         },
         {
           "text": "is",
-          "start": 2.72,
-          "end": 2.96
+          "start": 2.32,
+          "end": 2.56
         },
         {
           "text": "one",
-          "start": 3.08,
-          "end": 3.2
+          "start": 2.64,
+          "end": 2.72
         },
         {
           "text": "best",
-          "start": 3.32,
-          "end": 3.44
+          "start": 2.8,
+          "end": 3.04
         },
         {
           "text": "practice",
-          "start": 3.72,
-          "end": 4
+          "start": 3.12,
+          "end": 3.6
         },
         {
           "text": "in",
-          "start": 4.12,
-          "end": 4.24
+          "start": 3.72,
+          "end": 3.84
         },
         {
           "text": "one",
-          "start": 4.32,
-          "end": 4.48
+          "start": 3.92,
+          "end": 4.08
         },
         {
           "text": "Markdown",
-          "start": 4.56,
-          "end": 4.96
+          "start": 4.16,
+          "end": 4.56
         },
         {
           "text": "file:",
-          "start": 5.12,
-          "end": 5.84
+          "start": 4.64,
+          "end": 5.44
         },
         {
           "text": "what",
-          "start": 5.92,
-          "end": 6
+          "start": 5.52,
+          "end": 5.6
         },
         {
           "text": "to",
-          "start": 6.08,
-          "end": 6.16
+          "start": 5.68,
+          "end": 5.76
         },
         {
           "text": "do,",
-          "start": 6.44,
-          "end": 6.76
+          "start": 5.84,
+          "end": 6.4
         },
         {
           "text": "when",
-          "start": 6.8,
-          "end": 6.88
+          "start": 6.48,
+          "end": 6.56
         },
         {
           "text": "it",
-          "start": 6.96,
-          "end": 7.04
+          "start": 6.6,
+          "end": 6.64
         },
         {
           "text": "applies,",
-          "start": 7.08,
-          "end": 7.813
+          "start": 6.72,
+          "end": 7.44
         },
         {
           "text": "and",
-          "start": 7.867,
-          "end": 7.92
+          "start": 7.48,
+          "end": 7.52
         },
         {
           "text": "how",
-          "start": 8,
-          "end": 8.08
+          "start": 7.6,
+          "end": 7.68
         },
         {
           "text": "to",
-          "start": 8.16,
-          "end": 8.24
+          "start": 7.76,
+          "end": 7.84
         },
         {
           "text": "check",
-          "start": 8.36,
-          "end": 8.48
+          "start": 7.96,
+          "end": 8.08
         },
         {
           "text": "it,",
-          "start": 8.64,
-          "end": 8.853
+          "start": 8.16,
+          "end": 8.48
         },
         {
           "text": "with",
-          "start": 8.907,
-          "end": 8.96
+          "start": 8.52,
+          "end": 8.56
         },
         {
           "text": "its",
-          "start": 9.08,
-          "end": 9.2
+          "start": 8.64,
+          "end": 8.8
         },
         {
           "text": "own",
-          "start": 9.28,
-          "end": 9.52
+          "start": 8.88,
+          "end": 9.04
         },
         {
           "text": "version.",
-          "start": 10,
-          "end": 10.56
+          "start": 9.12,
+          "end": 10.08
         }
       ]
     },
     "mix-and-match": {
       "file": "voiceover/mix-and-match.mp3",
       "text": "Mix and match rules and skills from many sources: your organization’s library, public libraries, and your own project. Adopt the ones that fit, and exclude the ones that don’t.",
+      "context": "[\"Then there are rules. A rule is one best practice in one Markdown file: what to do, when it applies, and how to check it, with its own version.\",\"And because a rule is so small, every insight can become one. Say you’ve just read an article on how to build better software factories.\"]",
       "words": [
         {
           "text": "Mix",
@@ -1160,168 +1325,169 @@
         },
         {
           "text": "match",
-          "start": 0.48,
+          "start": 0.56,
           "end": 0.72
         },
         {
           "text": "rules",
           "start": 0.8,
+          "end": 1.12
+        },
+        {
+          "text": "and",
+          "start": 1.16,
           "end": 1.2
         },
         {
-          "text": "and",
-          "start": 1.24,
-          "end": 1.28
-        },
-        {
           "text": "skills",
-          "start": 1.44,
-          "end": 1.84
+          "start": 1.36,
+          "end": 1.76
         },
         {
           "text": "from",
-          "start": 1.92,
-          "end": 2.08
+          "start": 1.88,
+          "end": 2
         },
         {
           "text": "many",
-          "start": 2.16,
-          "end": 2.4
+          "start": 2.12,
+          "end": 2.24
         },
         {
           "text": "sources:",
-          "start": 2.48,
+          "start": 2.32,
+          "end": 3.333
+        },
+        {
+          "text": "your",
+          "start": 3.387,
           "end": 3.44
         },
         {
-          "text": "your",
-          "start": 3.52,
-          "end": 3.6
-        },
-        {
           "text": "organization’s",
-          "start": 3.68,
-          "end": 4.32
+          "start": 3.76,
+          "end": 4.16
         },
         {
           "text": "library,",
-          "start": 4.4,
-          "end": 5.28
+          "start": 4.6,
+          "end": 5.147
         },
         {
           "text": "public",
-          "start": 5.44,
-          "end": 5.6
+          "start": 5.253,
+          "end": 5.36
         },
         {
           "text": "libraries,",
-          "start": 5.68,
-          "end": 6.48
+          "start": 5.8,
+          "end": 6.293
         },
         {
           "text": "and",
-          "start": 6.6,
-          "end": 6.72
+          "start": 6.347,
+          "end": 6.4
         },
         {
           "text": "your",
-          "start": 6.8,
-          "end": 6.88
+          "start": 6.48,
+          "end": 6.56
         },
         {
           "text": "own",
-          "start": 6.96,
-          "end": 7.04
+          "start": 6.64,
+          "end": 6.8
         },
         {
           "text": "project.",
-          "start": 7.12,
-          "end": 8.16
+          "start": 7.32,
+          "end": 7.88
         },
         {
           "text": "Adopt",
+          "start": 7.92,
+          "end": 8.24
+        },
+        {
+          "text": "the",
           "start": 8.28,
+          "end": 8.32
+        },
+        {
+          "text": "ones",
+          "start": 8.4,
           "end": 8.56
         },
         {
-          "text": "the",
-          "start": 8.64,
-          "end": 8.72
-        },
-        {
-          "text": "ones",
-          "start": 8.84,
-          "end": 8.96
-        },
-        {
           "text": "that",
-          "start": 9.08,
-          "end": 9.2
+          "start": 8.68,
+          "end": 8.8
         },
         {
           "text": "fit,",
-          "start": 9.32,
-          "end": 9.68
+          "start": 9.04,
+          "end": 9.307
         },
         {
           "text": "and",
-          "start": 9.8,
-          "end": 9.92
+          "start": 9.333,
+          "end": 9.36
         },
         {
           "text": "exclude",
-          "start": 10,
-          "end": 10.4
+          "start": 9.44,
+          "end": 9.84
         },
         {
           "text": "the",
-          "start": 10.44,
-          "end": 10.48
+          "start": 9.88,
+          "end": 9.92
         },
         {
           "text": "ones",
-          "start": 10.56,
-          "end": 10.72
+          "start": 10,
+          "end": 10.24
         },
         {
           "text": "that",
-          "start": 10.8,
-          "end": 10.96
+          "start": 10.32,
+          "end": 10.4
         },
         {
           "text": "don’t.",
-          "start": 11.04,
-          "end": 11.76
+          "start": 10.48,
+          "end": 11.28
         }
       ]
     },
     "an-insight": {
       "file": "voiceover/an-insight.mp3",
       "text": "And because a rule is so small, every insight can become one. Say you’ve just read an article on how to build better software factories.",
+      "context": "[\"Mix and match rules and skills from many sources: your organization’s library, public libraries, and your own project. Adopt the ones that fit, and exclude the ones that don’t.\",\"Ask your agent to turn it into rules. Each recommendation becomes its own rule, with examples your agent can follow.\"]",
       "words": [
         {
           "text": "And",
           "start": 0,
-          "end": 0.08
+          "end": 0.16
         },
         {
           "text": "because",
-          "start": 0.24,
-          "end": 0.4
+          "start": 0.32,
+          "end": 0.48
         },
         {
           "text": "a",
-          "start": 0.48,
+          "start": 0.52,
           "end": 0.56
         },
         {
           "text": "rule",
-          "start": 0.68,
-          "end": 0.8
+          "start": 0.64,
+          "end": 0.88
         },
         {
           "text": "is",
-          "start": 0.88,
+          "start": 0.96,
           "end": 1.04
         },
         {
@@ -1332,103 +1498,104 @@
         {
           "text": "small,",
           "start": 1.44,
-          "end": 2.2
+          "end": 2.12
         },
         {
           "text": "every",
-          "start": 2.24,
-          "end": 2.56
+          "start": 2.16,
+          "end": 2.48
         },
         {
           "text": "insight",
-          "start": 2.64,
-          "end": 3.04
+          "start": 2.56,
+          "end": 2.96
         },
         {
           "text": "can",
-          "start": 3.12,
-          "end": 3.2
+          "start": 3.04,
+          "end": 3.12
         },
         {
           "text": "become",
-          "start": 3.28,
-          "end": 3.6
+          "start": 3.24,
+          "end": 3.44
         },
         {
           "text": "one.",
-          "start": 3.68,
-          "end": 4.6
+          "start": 3.52,
+          "end": 4.32
         },
         {
           "text": "Say",
-          "start": 4.64,
-          "end": 4.72
+          "start": 4.4,
+          "end": 4.48
         },
         {
           "text": "you’ve",
-          "start": 4.8,
-          "end": 4.96
+          "start": 4.52,
+          "end": 4.64
         },
         {
           "text": "just",
-          "start": 5.04,
-          "end": 5.2
+          "start": 4.72,
+          "end": 4.88
         },
         {
           "text": "read",
-          "start": 5.28,
-          "end": 5.36
+          "start": 4.92,
+          "end": 4.96
         },
         {
           "text": "an",
-          "start": 5.44,
-          "end": 5.52
+          "start": 5.04,
+          "end": 5.12
         },
         {
           "text": "article",
-          "start": 5.6,
-          "end": 6
+          "start": 5.2,
+          "end": 5.6
         },
         {
           "text": "on",
-          "start": 6.08,
-          "end": 6.24
+          "start": 5.68,
+          "end": 5.84
         },
         {
           "text": "how",
-          "start": 6.32,
-          "end": 6.4
+          "start": 5.88,
+          "end": 5.92
         },
         {
           "text": "to",
-          "start": 6.44,
-          "end": 6.48
+          "start": 6,
+          "end": 6.08
         },
         {
           "text": "build",
-          "start": 6.56,
-          "end": 6.8
+          "start": 6.2,
+          "end": 6.32
         },
         {
           "text": "better",
-          "start": 6.96,
-          "end": 7.12
+          "start": 6.48,
+          "end": 6.64
         },
         {
           "text": "software",
-          "start": 7.2,
-          "end": 7.6
+          "start": 6.84,
+          "end": 7.04
         },
         {
           "text": "factories.",
-          "start": 7.72,
-          "end": 8.8
+          "start": 7.12,
+          "end": 8.16
         }
       ]
     },
     "into-rules": {
       "file": "voiceover/into-rules.mp3",
       "text": "Ask your agent to turn it into rules. Each recommendation becomes its own rule, with examples your agent can follow.",
+      "context": "[\"And because a rule is so small, every insight can become one. Say you’ve just read an article on how to build better software factories.\",\"Keep them in your project, add them to your organization’s library so every project gets them, or publish them in a public library, versioned, for anyone to use.\"]",
       "words": [
         {
           "text": "Ask",
@@ -1457,57 +1624,57 @@
         },
         {
           "text": "it",
-          "start": 1.24,
-          "end": 1.28
+          "start": 1.28,
+          "end": 1.36
         },
         {
           "text": "into",
-          "start": 1.36,
-          "end": 1.6
+          "start": 1.44,
+          "end": 1.68
         },
         {
           "text": "rules.",
-          "start": 2.08,
-          "end": 2.6
+          "start": 2.16,
+          "end": 2.68
         },
         {
           "text": "Each",
-          "start": 2.64,
-          "end": 2.8
+          "start": 2.72,
+          "end": 2.88
         },
         {
           "text": "recommendation",
-          "start": 2.88,
+          "start": 2.96,
           "end": 3.68
         },
         {
           "text": "becomes",
           "start": 3.76,
-          "end": 4
+          "end": 4.08
         },
         {
           "text": "its",
-          "start": 4.12,
-          "end": 4.24
+          "start": 4.2,
+          "end": 4.32
         },
         {
           "text": "own",
-          "start": 4.32,
+          "start": 4.4,
           "end": 4.56
         },
         {
           "text": "rule,",
           "start": 4.64,
-          "end": 5.227
+          "end": 5.253
         },
         {
           "text": "with",
-          "start": 5.253,
-          "end": 5.28
+          "start": 5.307,
+          "end": 5.36
         },
         {
           "text": "examples",
-          "start": 5.36,
+          "start": 5.64,
           "end": 5.92
         },
         {
@@ -1535,6 +1702,7 @@
     "where-they-live": {
       "file": "voiceover/where-they-live.mp3",
       "text": "Keep them in your project, add them to your organization’s library so every project gets them, or publish them in a public library, versioned, for anyone to use.",
+      "context": "[\"Ask your agent to turn it into rules. Each recommendation becomes its own rule, with examples your agent can follow.\",\"In a Trailguide library, a skill can declare the rules it uses, so you can improve the playbook and each rule separately, and every skill that uses a rule gets the update.\"]",
       "words": [
         {
           "text": "Keep",
@@ -1543,12 +1711,12 @@
         },
         {
           "text": "them",
-          "start": 0.32,
-          "end": 0.4
+          "start": 0.28,
+          "end": 0.32
         },
         {
           "text": "in",
-          "start": 0.44,
+          "start": 0.4,
           "end": 0.48
         },
         {
@@ -1558,419 +1726,341 @@
         },
         {
           "text": "project,",
-          "start": 1.12,
-          "end": 1.68
+          "start": 0.92,
+          "end": 1.52
         },
         {
           "text": "add",
-          "start": 1.76,
-          "end": 1.84
+          "start": 1.6,
+          "end": 1.76
         },
         {
           "text": "them",
-          "start": 1.92,
-          "end": 2
+          "start": 1.84,
+          "end": 1.92
         },
         {
           "text": "to",
-          "start": 2.04,
-          "end": 2.08
+          "start": 1.96,
+          "end": 2
         },
         {
           "text": "your",
-          "start": 2.16,
-          "end": 2.24
+          "start": 2.08,
+          "end": 2.16
         },
         {
           "text": "organization’s",
-          "start": 2.32,
-          "end": 3.04
+          "start": 2.48,
+          "end": 2.88
         },
         {
           "text": "library",
-          "start": 3.36,
-          "end": 3.68
+          "start": 2.96,
+          "end": 3.52
         },
         {
           "text": "so",
-          "start": 3.76,
-          "end": 4
+          "start": 3.6,
+          "end": 3.84
         },
         {
           "text": "every",
-          "start": 4.08,
-          "end": 4.32
+          "start": 3.92,
+          "end": 4.16
         },
         {
           "text": "project",
-          "start": 4.4,
-          "end": 4.8
+          "start": 4.24,
+          "end": 4.56
         },
         {
           "text": "gets",
-          "start": 4.92,
-          "end": 5.04
+          "start": 4.64,
+          "end": 4.8
         },
         {
           "text": "them,",
-          "start": 5.12,
-          "end": 5.72
+          "start": 4.88,
+          "end": 5.48
         },
         {
           "text": "or",
-          "start": 5.76,
-          "end": 6.24
+          "start": 5.52,
+          "end": 5.76
         },
         {
           "text": "publish",
-          "start": 6.4,
-          "end": 6.56
+          "start": 5.92,
+          "end": 6.08
         },
         {
           "text": "them",
+          "start": 6.16,
+          "end": 6.24
+        },
+        {
+          "text": "in",
+          "start": 6.32,
+          "end": 6.36
+        },
+        {
+          "text": "a",
+          "start": 6.4,
+          "end": 6.48
+        },
+        {
+          "text": "public",
           "start": 6.64,
           "end": 6.8
         },
         {
-          "text": "in",
-          "start": 6.84,
-          "end": 6.88
-        },
-        {
-          "text": "a",
-          "start": 7.04,
-          "end": 7.08
-        },
-        {
-          "text": "public",
-          "start": 7.12,
-          "end": 7.44
-        },
-        {
           "text": "library,",
-          "start": 7.8,
-          "end": 8.2
+          "start": 6.88,
+          "end": 7.56
         },
         {
           "text": "versioned,",
-          "start": 8.24,
-          "end": 8.92
+          "start": 7.6,
+          "end": 8.2
         },
         {
           "text": "for",
-          "start": 8.96,
-          "end": 9.12
+          "start": 8.24,
+          "end": 8.4
         },
         {
           "text": "anyone",
-          "start": 9.2,
-          "end": 9.52
+          "start": 8.48,
+          "end": 8.8
         },
         {
           "text": "to",
-          "start": 9.6,
-          "end": 9.68
+          "start": 8.88,
+          "end": 8.96
         },
         {
           "text": "use.",
-          "start": 9.76,
-          "end": 10.72
+          "start": 9.12,
+          "end": 9.92
         }
       ]
     },
     "skills-as-playbooks": {
       "file": "voiceover/skills-as-playbooks.mp3",
-      "text": "Skills still matter. Trail Guide installs skills from any repository, library or not. But in a Trail Guide library, a skill can declare the rules it uses, so you can improve the playbook and each rule separately, and every skill that uses a rule gets the update.",
+      "text": "In a Trailguide library, a skill can declare the rules it uses, so you can improve the playbook and each rule separately, and every skill that uses a rule gets the update.",
+      "context": "[\"Keep them in your project, add them to your organization’s library so every project gets them, or publish them in a public library, versioned, for anyone to use.\",\"To get started, tell your agent to install Trailguide. It installs the command line tool, sets up your project, and installs your first skills.\"]",
       "words": [
         {
-          "text": "Skills",
+          "text": "In",
           "start": 0,
-          "end": 0.48
-        },
-        {
-          "text": "still",
-          "start": 0.72,
-          "end": 1.04
-        },
-        {
-          "text": "matter.",
-          "start": 1.12,
-          "end": 2.08
-        },
-        {
-          "text": "Trail",
-          "start": 2.2,
-          "end": 2.32
-        },
-        {
-          "text": "Guide",
-          "start": 2.4,
-          "end": 2.56
-        },
-        {
-          "text": "installs",
-          "start": 2.68,
-          "end": 3.04
-        },
-        {
-          "text": "skills",
-          "start": 3.24,
-          "end": 3.44
-        },
-        {
-          "text": "from",
-          "start": 3.6,
-          "end": 3.76
-        },
-        {
-          "text": "any",
-          "start": 3.84,
-          "end": 4
-        },
-        {
-          "text": "repository,",
-          "start": 4.36,
-          "end": 5.04
-        },
-        {
-          "text": "library",
-          "start": 5.12,
-          "end": 5.6
-        },
-        {
-          "text": "or",
-          "start": 5.68,
-          "end": 5.84
-        },
-        {
-          "text": "not.",
-          "start": 6,
-          "end": 6.64
-        },
-        {
-          "text": "But",
-          "start": 6.72,
-          "end": 6.96
-        },
-        {
-          "text": "in",
-          "start": 7.04,
-          "end": 7.08
+          "end": 0.08
         },
         {
           "text": "a",
-          "start": 7.12,
-          "end": 7.2
+          "start": 0.12,
+          "end": 0.16
         },
         {
-          "text": "Trail",
-          "start": 7.28,
-          "end": 7.44
-        },
-        {
-          "text": "Guide",
-          "start": 7.52,
-          "end": 7.68
+          "text": "Trailguide",
+          "start": 0.24,
+          "end": 0.72
         },
         {
           "text": "library,",
-          "start": 7.76,
-          "end": 8.4
+          "start": 0.96,
+          "end": 1.52
         },
         {
           "text": "a",
-          "start": 8.48,
-          "end": 8.56
+          "start": 1.6,
+          "end": 1.68
         },
         {
           "text": "skill",
-          "start": 8.64,
-          "end": 8.88
+          "start": 1.8,
+          "end": 1.92
         },
         {
           "text": "can",
-          "start": 8.96,
-          "end": 9.04
+          "start": 2,
+          "end": 2.08
         },
         {
           "text": "declare",
-          "start": 9.12,
-          "end": 9.52
+          "start": 2.16,
+          "end": 2.56
         },
         {
           "text": "the",
-          "start": 9.6,
-          "end": 9.68
+          "start": 2.64,
+          "end": 2.72
         },
         {
           "text": "rules",
-          "start": 9.84,
-          "end": 10
+          "start": 2.84,
+          "end": 2.96
         },
         {
           "text": "it",
-          "start": 10.08,
-          "end": 10.16
+          "start": 3.04,
+          "end": 3.12
         },
         {
           "text": "uses,",
-          "start": 10.24,
-          "end": 10.96
+          "start": 3.2,
+          "end": 3.867
         },
         {
           "text": "so",
-          "start": 11.04,
-          "end": 11.12
+          "start": 3.893,
+          "end": 3.92
         },
         {
           "text": "you",
-          "start": 11.2,
-          "end": 11.28
+          "start": 4,
+          "end": 4.08
         },
         {
           "text": "can",
-          "start": 11.32,
-          "end": 11.36
+          "start": 4.12,
+          "end": 4.16
         },
         {
           "text": "improve",
-          "start": 11.44,
-          "end": 11.76
+          "start": 4.24,
+          "end": 4.56
         },
         {
           "text": "the",
-          "start": 11.8,
-          "end": 11.84
+          "start": 4.64,
+          "end": 4.72
         },
         {
           "text": "playbook",
-          "start": 11.92,
-          "end": 12.4
+          "start": 4.84,
+          "end": 5.2
         },
         {
           "text": "and",
-          "start": 12.56,
-          "end": 12.8
+          "start": 5.36,
+          "end": 5.6
         },
         {
           "text": "each",
-          "start": 12.88,
-          "end": 13.04
+          "start": 5.72,
+          "end": 5.84
         },
         {
           "text": "rule",
-          "start": 13.12,
-          "end": 13.36
+          "start": 5.92,
+          "end": 6.16
         },
         {
           "text": "separately,",
-          "start": 13.44,
-          "end": 14.32
+          "start": 6.24,
+          "end": 7.093
         },
         {
           "text": "and",
-          "start": 14.4,
-          "end": 14.48
+          "start": 7.147,
+          "end": 7.2
         },
         {
           "text": "every",
-          "start": 14.56,
-          "end": 14.8
+          "start": 7.28,
+          "end": 7.52
         },
         {
           "text": "skill",
-          "start": 14.88,
-          "end": 15.12
+          "start": 7.6,
+          "end": 7.84
         },
         {
           "text": "that",
-          "start": 15.2,
-          "end": 15.28
+          "start": 7.92,
+          "end": 8
         },
         {
           "text": "uses",
-          "start": 15.36,
-          "end": 15.6
+          "start": 8.08,
+          "end": 8.32
         },
         {
           "text": "a",
-          "start": 15.68,
-          "end": 15.76
+          "start": 8.4,
+          "end": 8.48
         },
         {
           "text": "rule",
-          "start": 15.96,
-          "end": 16.16
+          "start": 8.64,
+          "end": 8.8
         },
         {
           "text": "gets",
-          "start": 16.28,
-          "end": 16.4
+          "start": 8.88,
+          "end": 9.04
         },
         {
           "text": "the",
-          "start": 16.44,
-          "end": 16.48
+          "start": 9.12,
+          "end": 9.2
         },
         {
           "text": "update.",
-          "start": 16.56,
-          "end": 17.52
+          "start": 9.68,
+          "end": 10.24
         }
       ]
     },
     "get-started": {
       "file": "voiceover/get-started.mp3",
-      "text": "To get started, tell your agent to install Trail Guide. It installs the command line tool, sets up your project, and adds your first rules and skills.",
+      "text": "To get started, tell your agent to install Trailguide. It installs the command line tool, sets up your project, and installs your first skills.",
+      "context": "[\"In a Trailguide library, a skill can declare the rules it uses, so you can improve the playbook and each rule separately, and every skill that uses a rule gets the update.\",\"Trailguide. The package manager for agent skills and rules.\"]",
       "words": [
         {
           "text": "To",
           "start": 0,
-          "end": 0.08
+          "end": 0.16
         },
         {
           "text": "get",
-          "start": 0.16,
-          "end": 0.24
+          "start": 0.24,
+          "end": 0.32
         },
         {
           "text": "started,",
-          "start": 0.32,
-          "end": 1
+          "start": 0.4,
+          "end": 1.08
         },
         {
           "text": "tell",
-          "start": 1.04,
-          "end": 1.2
+          "start": 1.12,
+          "end": 1.28
         },
         {
           "text": "your",
-          "start": 1.28,
-          "end": 1.36
+          "start": 1.36,
+          "end": 1.44
         },
         {
           "text": "agent",
-          "start": 1.44,
+          "start": 1.52,
           "end": 1.76
         },
         {
           "text": "to",
-          "start": 1.8,
-          "end": 1.84
+          "start": 1.84,
+          "end": 1.92
         },
         {
           "text": "install",
-          "start": 1.92,
-          "end": 2.32
+          "start": 2,
+          "end": 2.4
         },
         {
-          "text": "Trail",
-          "start": 2.4,
-          "end": 2.64
-        },
-        {
-          "text": "Guide.",
-          "start": 2.72,
+          "text": "Trailguide.",
+          "start": 2.56,
           "end": 3.547
         },
         {
@@ -1985,52 +2075,52 @@
         },
         {
           "text": "the",
-          "start": 4.16,
-          "end": 4.24
+          "start": 4.12,
+          "end": 4.16
         },
         {
           "text": "command",
-          "start": 4.4,
-          "end": 4.56
+          "start": 4.32,
+          "end": 4.48
         },
         {
           "text": "line",
-          "start": 4.68,
-          "end": 4.8
+          "start": 4.6,
+          "end": 4.72
         },
         {
           "text": "tool,",
-          "start": 5.08,
-          "end": 5.4
+          "start": 5,
+          "end": 5.32
         },
         {
           "text": "sets",
-          "start": 5.44,
-          "end": 5.6
+          "start": 5.36,
+          "end": 5.52
         },
         {
           "text": "up",
-          "start": 5.68,
-          "end": 5.76
+          "start": 5.6,
+          "end": 5.68
         },
         {
           "text": "your",
-          "start": 5.84,
-          "end": 5.92
+          "start": 5.76,
+          "end": 5.84
         },
         {
           "text": "project,",
-          "start": 6.32,
-          "end": 6.773
+          "start": 6.2,
+          "end": 6.587
         },
         {
           "text": "and",
-          "start": 6.827,
-          "end": 6.88
+          "start": 6.613,
+          "end": 6.64
         },
         {
-          "text": "adds",
-          "start": 6.96,
+          "text": "installs",
+          "start": 6.8,
           "end": 7.12
         },
         {
@@ -2040,79 +2130,65 @@
         },
         {
           "text": "first",
-          "start": 7.44,
-          "end": 7.76
-        },
-        {
-          "text": "rules",
-          "start": 7.84,
-          "end": 8.08
-        },
-        {
-          "text": "and",
-          "start": 8.16,
-          "end": 8.24
+          "start": 7.48,
+          "end": 7.6
         },
         {
           "text": "skills.",
-          "start": 8.32,
-          "end": 9.44
+          "start": 7.68,
+          "end": 8.72
         }
       ]
     },
     "close": {
       "file": "voiceover/close.mp3",
-      "text": "Trail Guide. The package manager for agent skills and rules.",
+      "text": "Trailguide. The package manager for agent skills and rules.",
+      "context": "[\"To get started, tell your agent to install Trailguide. It installs the command line tool, sets up your project, and installs your first skills.\",null]",
       "words": [
         {
-          "text": "Trail",
+          "text": "Trailguide.",
           "start": 0,
-          "end": 0.24
-        },
-        {
-          "text": "Guide.",
-          "start": 0.32,
           "end": 1.04
         },
         {
           "text": "The",
-          "start": 1.12,
-          "end": 1.2
+          "start": 1.08,
+          "end": 1.12
         },
         {
           "text": "package",
-          "start": 1.4,
-          "end": 1.6
+          "start": 1.2,
+          "end": 1.52
         },
         {
           "text": "manager",
-          "start": 1.84,
-          "end": 2.08
+          "start": 1.6,
+          "end": 2
         },
         {
           "text": "for",
-          "start": 2.2,
-          "end": 2.32
+          "start": 2.08,
+          "end": 2.16
         },
         {
           "text": "agent",
-          "start": 2.48,
-          "end": 2.64
+          "start": 2.24,
+          "end": 2.56
         },
         {
           "text": "skills",
-          "start": 2.72,
-          "end": 3.12
+          "start": 2.64,
+          "end": 3.04
         },
         {
           "text": "and",
-          "start": 3.2,
-          "end": 3.36
+          "start": 3.12,
+          "end": 3.2
         },
         {
           "text": "rules.",
-          "start": 3.6,
-          "end": 4.16
+          "start": 3.28,
+          "end": 4
         }
       ]
     }
