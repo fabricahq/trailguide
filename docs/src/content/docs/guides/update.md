@@ -30,7 +30,7 @@ Sync does take something new in two cases. A source that's new to the project, o
 
 ### A source without a ref
 
-Every source needs a `ref`. A project synced with an earlier Trail Guide may have library sources without one, and then sync, update, build, and check all fail, naming the release your project records:
+Every source needs a `ref`. A project synced with an earlier Trailguide may have library sources without one, and then sync, update, build, and check all fail, naming the release your project records:
 
 ```text
 Error: sources.fabrica has no ref, so .trailguide/config.yaml doesn't say which library release the project takes. Add ref: release/4 to sources.fabrica, the release this project records, or ref: latest-release to take the newest release at each update, then run the command again. No files were written.
@@ -106,7 +106,7 @@ team
             Installed because skills/build-feature uses it.
             script added: scripts/run-tests.sh
 
-Warning: some skills in this update add or change scripts. Trail Guide never runs them, but your agents may; read them before you confirm.
+Warning: some skills in this update add or change scripts. Trailguide never runs them, but your agents may; read them before you confirm.
 ```
 
 Each source lists its rules first, then its skills. Here, `team` has seven rule rows and two skill rows: a newer version of `skills/build-feature`, and a new skill, `skills/tdd`, that it now uses.
@@ -141,11 +141,11 @@ When you confirm, the update applies exactly the changes the preview showed, and
 
 You may have [replaced a library rule with your own rule](/guides/select-rules/#replace-a-rule), often by forking it: copying the library's rule into your project so you can edit it. Your rule doesn't follow the library, so when the library changes the original, the preview flags it as `replaced` and lists what changed. Update never touches your rule on its own; you choose one of two ways to bring it up to date.
 
-**Take the library's newest version, discarding your edits.** Choose this when you never edited your fork, or no longer need your edits. In a terminal, answer yes when the update asks whether to replace your rule; it first names the files it would replace or remove. In a script, pass `--update-fork team:<rule>` with `--yes`. Either way, your rule becomes a fresh fork of the newest version, exactly as [forking](/reference/cli/#project-fork-rule) that version would write it, its asset directory is replaced, and Trail Guide records the version you're now based on. Your edits are overwritten, so commit them first. See [Replace a fork with the newest version](/reference/cli/#replace-a-fork-with-the-newest-version).
+**Take the library's newest version, discarding your edits.** Choose this when you never edited your fork, or no longer need your edits. In a terminal, answer yes when the update asks whether to replace your rule; it first names the files it would replace or remove. In a script, pass `--update-fork team:<rule>` with `--yes`. Either way, your rule becomes a fresh fork of the newest version, exactly as [forking](/reference/cli/#project-fork-rule) that version would write it, its asset directory is replaced, and Trailguide records the version you're now based on. Your edits are overwritten, so commit them first. See [Replace a fork with the newest version](/reference/cli/#replace-a-fork-with-the-newest-version).
 
-**Keep your edits and merge by hand.** Copy the library's changes you want into your rule. Then set the rule's `basedOn` in `.trailguide/config.yaml` to the version you merged. `basedOn` is how Trail Guide knows which library changes your rule already has: later previews list only the changes after it. Trail Guide never moves `basedOn` itself, because only you know whether you took the changes in.
+**Keep your edits and merge by hand.** Copy the library's changes you want into your rule. Then set the rule's `basedOn` in `.trailguide/config.yaml` to the version you merged. `basedOn` is how Trailguide knows which library changes your rule already has: later previews list only the changes after it. Trailguide never moves `basedOn` itself, because only you know whether you took the changes in.
 
-A [forked skill](/guides/fork-skills/) is different: its update keeps your edits. When the source's copy changes, the preview lists the skill as `replaced` with the files that changed, and says whether merging them into your fork finds text conflicts. When it finds none, answer yes when a terminal update asks whether to merge them, or pass `--merge-fork fabrica:<skill>`, and Trail Guide merges the changes into your fork and moves its `basedOn`. When it finds conflicts, merge by hand and set `basedOn` yourself. See [Fork a skill](/guides/fork-skills/#merge-the-sources-changes).
+A [forked skill](/guides/fork-skills/) is different: its update keeps your edits. When the source's copy changes, the preview lists the skill as `replaced` with the files that changed, and says whether merging them into your fork finds text conflicts. When it finds none, answer yes when a terminal update asks whether to merge them, or pass `--merge-fork fabrica:<skill>`, and Trailguide merges the changes into your fork and moves its `basedOn`. When it finds conflicts, merge by hand and set `basedOn` yourself. See [Fork a skill](/guides/fork-skills/#merge-the-sources-changes).
 
 ### New rules: add or exclude
 
@@ -184,10 +184,10 @@ fabrica
             Merging them into your skill finds no text conflicts with your edits. To merge
             them and set basedOn to commit 4b8e0c2d6f1a, pass --merge-fork fabrica:skills/fix-bug.
 
-Warning: some skills in this update add or change scripts. Trail Guide never runs them, but your agents may; read them before you confirm.
+Warning: some skills in this update add or change scripts. Trailguide never runs them, but your agents may; read them before you confirm.
 ```
 
-Under each skill's row, the preview flags every executable file that's new or changed: a file whose executable bit is set at the new revision and that the update adds or changes, as `script added` or `script changed`, and a file whose executable bit changed, as `script changed`. When it flags any, the preview ends with one warning. Trail Guide never runs these scripts, but your agents may, so read them before you confirm. The warning doesn't block the update.
+Under each skill's row, the preview flags every executable file that's new or changed: a file whose executable bit is set at the new revision and that the update adds or changes, as `script added` or `script changed`, and a file whose executable bit changed, as `script changed`. When it flags any, the preview ends with one warning. Trailguide never runs these scripts, but your agents may, so read them before you confirm. The warning doesn't block the update.
 
 For a skill, the change levels describe what the skill does rather than an obligation:
 
@@ -230,7 +230,7 @@ A skill that becomes required while your project excludes or forks it stops the 
 
 ## Update a non-library source
 
-A **non-library source** is any Git repository of skills that hasn't adopted Trail Guide, that is, one without a Trail Guide library manifest. Most skill collections you'll find, such as a third party's, are non-library sources. Such a repository may tag its own releases, such as `v1.2.0`, and you can set `ref` to one of those tags. What it doesn't have is what a library release adds: a version for each skill, and a change note saying what changed in it. So the update preview can't say how each skill changed; it lists the skill folders and files that changed instead. With no library releases to follow, the source must name a `ref`, and an update follows that `ref`. See [Non-library sources](/reference/imports/#non-library-sources).
+A **non-library source** is any Git repository of skills that hasn't adopted Trailguide, that is, one without a Trailguide library manifest. Most skill collections you'll find, such as a third party's, are non-library sources. Such a repository may tag its own releases, such as `v1.2.0`, and you can set `ref` to one of those tags. What it doesn't have is what a library release adds: a version for each skill, and a change note saying what changed in it. So the update preview can't say how each skill changed; it lists the skill folders and files that changed instead. With no library releases to follow, the source must name a `ref`, and an update follows that `ref`. See [Non-library sources](/reference/imports/#non-library-sources).
 
 When its `ref` names a branch, the update moves it to the newest commit on the branch. The preview shows the commit it moves from and to, then lists each installed skill folder that changed between the two, with the files that changed:
 
@@ -243,7 +243,7 @@ pstack
   added     skills/review
   removed   skills/sketch
 
-Warning: some skills in this update add or change scripts. Trail Guide never runs them, but your agents may; read them before you confirm.
+Warning: some skills in this update add or change scripts. Trailguide never runs them, but your agents may; read them before you confirm.
 ```
 
 - `changed` lists a skill folder whose files differ, including a file whose executable bit changed.
@@ -289,7 +289,7 @@ An update changes what your agents read and may change scripts they run, so revi
 - For each `replaced` rule in the preview, compare the library's old and new text before deciding whether your own rule still makes sense.
 - When updated rules introduce competing obligations, use the [conflict-review prompt](/guides/conflicting-guidance/#generate-a-review-prompt) to inspect the combined guidance.
 
-The update also raises `minTrailguideVersion` in `.trailguide/config.yaml` to the Trail Guide version you ran, when it named an older one, and the preview says so before you confirm. Teammates whose Trail Guide is older then get an error asking them to upgrade, instead of regenerating the files differently. See [Minimum Trail Guide version](/reference/configuration/#minimum-trail-guide-version).
+The update also raises `minTrailguideVersion` in `.trailguide/config.yaml` to the Trailguide version you ran, when it named an older one, and the preview says so before you confirm. Teammates whose Trailguide is older then get an error asking them to upgrade, instead of regenerating the files differently. See [Minimum Trailguide version](/reference/configuration/#minimum-trailguide-version).
 
 Commit the configuration, vendor snapshots, generated files, and installed skill folders together.
 
@@ -399,7 +399,7 @@ A project that wants each update to take the newest release, without naming it i
 - **Another tag or a full commit SHA.** Library authors use these to test unreleased changes. Update doesn't move them; change `ref` and sync to take another revision.
 - **A branch, such as `main`.** The source takes the library's newest commit each time you update, so the library never has to publish a library release.
 
-The catch with anything other than a release is change notes. A library writes them only when it publishes a release, so rules and skills changed since its last release come without them. The update preview shows the commit move and skill changes instead. Trail Guide warns about such a source when you sync or update. See [Take one revision](/reference/configuration/#take-one-revision).
+The catch with anything other than a release is change notes. A library writes them only when it publishes a release, so rules and skills changed since its last release come without them. The update preview shows the commit move and skill changes instead. Trailguide warns about such a source when you sync or update. See [Take one revision](/reference/configuration/#take-one-revision).
 
 ### Change what you include
 

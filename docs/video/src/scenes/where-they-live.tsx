@@ -1,4 +1,4 @@
-/** @fileoverview Scene 11: the new rules can live in the project, the organization's library, or a public library. */
+/** @fileoverview Scene 12: the new rules can live in the project, the organization's library, or a public library. */
 import { LibraryCard, ProjectCard } from '../components/cards';
 import { Reveal } from '../components/reveal';
 import { SceneFrame } from '../components/scene-frame';
@@ -14,23 +14,13 @@ export function WhereTheyLive(props: SceneProps) {
       </Reveal>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 28, alignItems: 'stretch' }}>
         <Reveal at={cue(props, 0.05)}>
-          <ProjectCard name="This project" subtitle="Just for this codebase" style={{ height: '100%' }} />
+          <ProjectCard name="acme-payment-processing" style={{ height: '100%' }} />
         </Reveal>
         <Reveal at={cue(props, 0.3)}>
-          <LibraryCard
-            name="Your org’s library"
-            subtitle="Every project gets them"
-            visibility="private"
-            style={{ height: '100%' }}
-          />
+          <LibraryCard name="acme-library" visibility="private" style={{ height: '100%' }} />
         </Reveal>
         <Reveal at={cue(props, 0.6)}>
-          <LibraryCard
-            name="A public library"
-            subtitle="Versioned, for anyone"
-            visibility="public"
-            style={{ height: '100%' }}
-          />
+          <LibraryCard name="fabrica-public-library" visibility="public" style={{ height: '100%' }} />
         </Reveal>
       </div>
     </SceneFrame>

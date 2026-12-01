@@ -15,7 +15,7 @@ A rule states one expectation. To give agents ordered steps for a whole task, su
 
 - The [authoring rubric](/reference/rule-authoring/#authoring-rubric) defines what makes a useful rule and how to review it.
 - The [Markdown template](/reference/rule-authoring/#markdown-template) gives each rule a consistent starting structure.
-- The Trail Guide authoring skill guides an agent through drafting, revising, and reviewing rules using those two references.
+- The Trailguide authoring skill guides an agent through drafting, revising, and reviewing rules using those two references.
 
 The rubric is authoritative.
 The skill references it rather than maintaining a separate copy of the authoring guidance.
@@ -120,9 +120,9 @@ When publishing or adapting rules, follow [License rules](/guides/license-rules/
 
 For a step-by-step example with inspectable license provenance, follow [Adapt a third-party rule](/guides/adapt-rules/).
 
-The original repository does not have to change. The definition you give Trail Guide must use its input format: a technology group or practice group with `_group.yaml`, a Markdown rule with the required metadata, and retained supporting files. The body follows the flexible authoring rubric; it does not need every template heading.
+The original repository does not have to change. The definition you give Trailguide must use its input format: a technology group or practice group with `_group.yaml`, a Markdown rule with the required metadata, and retained supporting files. The body follows the flexible authoring rubric; it does not need every template heading.
 
-For an existing compatible Trail Guide library, [include its rules](/guides/select-rules/) instead. To use a third-party skill as a skill, install it from its repository instead of adapting it into a rule; see [Install skills](/guides/install-skills/). For a linter rule, style guide, skill whose practice you want as a rule, or other document that is not a compatible library:
+For an existing compatible Trailguide library, [include its rules](/guides/select-rules/) instead. To use a third-party skill as a skill, install it from its repository instead of adapting it into a rule; see [Install skills](/guides/install-skills/). For a linter rule, style guide, skill whose practice you want as a rule, or other document that is not a compatible library:
 
 1. Identify the exact source revision and establish permission to copy, adapt, and redistribute the material for your intended use. Preserve the applicable license and notices.
 2. Create an adapted definition in a compatible library, which may contain just this one rule. Preserve the original separately when useful for reviewing future updates.
@@ -130,6 +130,6 @@ For an existing compatible Trail Guide library, [include its rules](/guides/sele
 4. Declare the library-wide license and notice files in the library's [manifest](/reference/library-schema/#the-manifest). Record per-rule [attribution](/reference/rule-format/#rule-attribution) with a commit-pinned source URL and describe the adaptation.
 5. Review the adaptation against the [authoring rubric](/reference/rule-authoring/), then generate and inspect the resolved rule, its license links, and its source link. Commit the adapted source and retained notices together.
 
-An agent can help prepare the adaptation, but Trail Guide does not currently convert arbitrary repositories automatically. Do not place modified material in `vendor/` and claim it is an unchanged snapshot of the original commit. The adapted library has its own repository and rule versions while retaining the earlier attribution chain. A project's own rules are for guidance you author for that project.
+An agent can help prepare the adaptation, but Trailguide does not currently convert arbitrary repositories automatically. Do not place modified material in `vendor/` and claim it is an unchanged snapshot of the original commit. The adapted library has its own repository and rule versions while retaining the earlier attribution chain. A project's own rules are for guidance you author for that project.
 
 For later updates, compare the original pinned material with the new source, then deliberately revise the adaptation. Updating a source citation alone does not establish that the adapted rule incorporates the newer guidance.

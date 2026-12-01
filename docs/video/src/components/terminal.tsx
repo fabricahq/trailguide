@@ -62,7 +62,7 @@ export function Terminal({ lines, highlight, tag }: TerminalProps) {
   const firstAt = Math.min(...lines.map((line) => line.at));
   return (
     <Reveal at={Math.max(0, firstAt - 8)}>
-      <Panel title="Terminal · acme-checkout" tag={tag}>
+      <Panel title="Terminal · acme-payment-processing" tag={tag}>
         <div style={{ fontFamily: FONTS.mono, fontSize: 30, lineHeight: 1.65, minHeight: 120 }}>
           {lines
             .filter((line) => frame >= line.at)

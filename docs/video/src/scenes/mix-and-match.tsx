@@ -1,4 +1,4 @@
-/** @fileoverview Scene 8: a project pulls rules and skills from its organization's library and a public library, adds its own, and excludes what doesn't fit. */
+/** @fileoverview Scene 9: a project pulls rules and skills from its organization's library and a public library, adds its own, and excludes what doesn't fit. */
 import type { ReactNode } from 'react';
 import { ItemRow, LibraryCard, ProjectCard } from '../components/cards';
 import { Reveal } from '../components/reveal';
@@ -22,19 +22,19 @@ export function MixAndMatch(props: SceneProps) {
       <div style={{ display: 'grid', gridTemplateColumns: '1fr auto 1.15fr', gap: 32, alignItems: 'center' }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
           <Reveal at={cue(props, 0.12)}>
-            <LibraryCard name="acme" subtitle="Your organization" visibility="private" />
+            <LibraryCard name="acme-library" visibility="private" />
           </Reveal>
           <Reveal at={cue(props, 0.22)}>
-            <LibraryCard name="fabrica" subtitle="A public library" visibility="public" />
+            <LibraryCard name="fabrica-public-library" visibility="public" />
           </Reveal>
         </div>
         <Reveal at={cue(props, 0.3)}>
           <div style={{ fontSize: 72, color: COLORS.muted }}>→</div>
         </Reveal>
         <Reveal at={cue(props, 0.3)}>
-          <ProjectCard name="acme-checkout" subtitle="Your project">
+          <ProjectCard name="acme-payment-processing">
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              <From color={COLORS.success}>FROM ACME</From>
+              <From color={COLORS.success}>FROM ACME-LIBRARY</From>
               <Reveal at={cue(props, 0.36)}>
                 <ItemRow kind="skill" id="write-tests" />
               </Reveal>
@@ -49,7 +49,7 @@ export function MixAndMatch(props: SceneProps) {
                   note={<span style={{ color: COLORS.error }}>excluded</span>}
                 />
               </Reveal>
-              <From color={COLORS.action}>FROM FABRICA</From>
+              <From color={COLORS.action}>FROM FABRICA-PUBLIC-LIBRARY</From>
               <Reveal at={cue(props, 0.46)}>
                 <ItemRow kind="rules" id="techs/react/*" />
               </Reveal>

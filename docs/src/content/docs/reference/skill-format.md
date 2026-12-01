@@ -1,11 +1,11 @@
 ---
 title: "Skill format"
-description: "What Trail Guide accepts in a skill folder and its SKILL.md: IDs, frontmatter, metadata keys, links, files, and every library check."
+description: "What Trailguide accepts in a skill folder and its SKILL.md: IDs, frontmatter, metadata keys, links, files, and every library check."
 ---
 
-This page defines what Trail Guide accepts in a [skill](/concepts/skill/): its folder, its `SKILL.md` file, and the Trail Guide keys in its metadata. The same format applies to every skill a repository authors, whether it's a library, a project, or both. For how to write a skill well, see [Write a skill](/guides/write-skills/).
+This page defines what Trailguide accepts in a [skill](/concepts/skill/): its folder, its `SKILL.md` file, and the Trailguide keys in its metadata. The same format applies to every skill a repository authors, whether it's a library, a project, or both. For how to write a skill well, see [Write a skill](/guides/write-skills/).
 
-A skill uses the [Agent Skills](https://agentskills.io) format. Trail Guide adds optional `metadata` keys and checks the rest of the format as the Agent Skills specification defines it, so a skill that passes `trailguide library check` also works in tools that read Agent Skills directly.
+A skill uses the [Agent Skills](https://agentskills.io) format. Trailguide adds optional `metadata` keys and checks the rest of the format as the Agent Skills specification defines it, so a skill that passes `trailguide library check` also works in tools that read Agent Skills directly.
 
 ## Skill folders
 
@@ -69,7 +69,7 @@ Each skill folder holds a `SKILL.md` file and anything the skill bundles. The Ag
 
 `skills/` holds only skill folders and an optional `README.md`. A skill folder can't contain another skill's `SKILL.md`, and it can't contain `_group.yaml`. Skills don't belong to rule groups, so a skill folder is never inside `rules/`.
 
-Trail Guide 0.9 kept a project's skills in origin folders: `skills/local/<name>/` for the project's own skills, and `skills/<source>/<name>/` for a fork of that source's skill. In a project that still keeps any there, every project command but `trailguide project sync` and `trailguide project migrate` fails with `layout-migration-needed` and writes nothing, and so does `trailguide project create skill`. Run migrate once, offline, to move each skill to `skills/<name>/` and remove the emptied origin folders:
+Trailguide 0.9 kept a project's skills in origin folders: `skills/local/<name>/` for the project's own skills, and `skills/<source>/<name>/` for a fork of that source's skill. In a project that still keeps any there, every project command but `trailguide project sync` and `trailguide project migrate` fails with `layout-migration-needed` and writes nothing, and so does `trailguide project create skill`. Run migrate once, offline, to move each skill to `skills/<name>/` and remove the emptied origin folders:
 
 ```sh
 trailguide project migrate --dry-run
@@ -108,21 +108,21 @@ The origin folder isn't part of the skill's [ID](#skill-ids), so moving a skill 
 
 `skills/` holds only origin folders and an optional `README.md`, and each origin folder holds only skill folders, with the same rules for each skill folder as in a project. Two skills can't share a name, even in different origin folders. A skill in the wrong origin folder fails validation with a message that names the folder to move it to. [`trailguide library migrate`](/reference/cli/#library-migrate) moves a library to library schema version 3, which has no origin folders.
 
-Trail Guide 0.8 and earlier kept skill folders directly in `skills/`. In a library of library schema version 2 that still keeps any there, every command but `trailguide library migrate` fails and writes nothing of its own, listing each folder and the origin folder it belongs in, from the repository root. `trailguide library migrate` moves those folders to library schema version 3, rewriting their links. To stay on version 2, move each folder with every file it bundles, add one `../` to each link from it to a file outside its folder, and run the command again.
+Trailguide 0.8 and earlier kept skill folders directly in `skills/`. In a library of library schema version 2 that still keeps any there, every command but `trailguide library migrate` fails and writes nothing of its own, listing each folder and the origin folder it belongs in, from the repository root. `trailguide library migrate` moves those folders to library schema version 3, rewriting their links. To stay on version 2, move each folder with every file it bundles, add one `../` to each link from it to a file outside its folder, and run the command again.
 
 ### Git-tracked files
 
-A skill's content is the files Git tracks in its folder. Files Git ignores, such as `__pycache__/`, `node_modules/`, or `.venv/` that a skill's scripts create, are neither versioned nor installed. `trailguide library check` warns about a file in a skill folder that Git neither tracks nor ignores, because it isn't part of the skill until you commit it. A repository outside Git has no library releases, and Trail Guide reads every file in each skill folder.
+A skill's content is the files Git tracks in its folder. Files Git ignores, such as `__pycache__/`, `node_modules/`, or `.venv/` that a skill's scripts create, are neither versioned nor installed. `trailguide library check` warns about a file in a skill folder that Git neither tracks nor ignores, because it isn't part of the skill until you commit it. A repository outside Git has no library releases, and Trailguide reads every file in each skill folder.
 
-Symbolic links, submodules, and Git LFS pointers aren't supported in a skill folder, as for every file Trail Guide takes from a source.
+Symbolic links, submodules, and Git LFS pointers aren't supported in a skill folder, as for every file Trailguide takes from a source.
 
 ### File modes
 
-A file's executable bit is part of the skill's content. Git records it as mode `100755` for an executable file and `100644` for any other file. Trail Guide keeps the mode in a project's vendor snapshot and in every installed copy, so a step that runs `./scripts/verify.sh` works after install. Changing only a file's mode is a change to the skill, and after the first library release it needs a change note, like any other change.
+A file's executable bit is part of the skill's content. Git records it as mode `100755` for an executable file and `100644` for any other file. Trailguide keeps the mode in a project's vendor snapshot and in every installed copy, so a step that runs `./scripts/verify.sh` works after install. Changing only a file's mode is a change to the skill, and after the first library release it needs a change note, like any other change.
 
 ### File contents
 
-Markdown files in a skill folder, including `SKILL.md`, must be UTF-8, so their links can be checked. Other files can be binary; Trail Guide keeps their original bytes. The [source limits](/reference/imports/#source-limits-and-version-errors) on file size and count apply to skill files as to any other vendored file.
+Markdown files in a skill folder, including `SKILL.md`, must be UTF-8, so their links can be checked. Other files can be binary; Trailguide keeps their original bytes. The [source limits](/reference/imports/#source-limits-and-version-errors) on file size and count apply to skill files as to any other vendored file.
 
 ## Skill IDs
 
@@ -171,16 +171,16 @@ These are the Agent Skills fields. Unknown top-level fields are rejected, becaus
 | `description` | Required. One non-blank string of at most 1,024 characters saying what the skill does and when to use it. Agents read it to decide when to load the skill, so name the task that should trigger it. |
 | `license` | Optional string naming the skill's license, such as an SPDX expression. Informational in a library; see [Licenses](#licenses). |
 | `compatibility` | Optional non-blank string of at most 500 characters describing what the skill needs to run, such as tools, network access, or a product. |
-| `allowed-tools` | Optional string listing tools the skill is approved to use, separated by spaces, as the Agent Skills format defines it. Trail Guide preserves it and doesn't interpret it. |
-| `metadata` | Optional map of string keys to string values. Trail Guide reads the [keys below](#metadata) and preserves every other key unchanged. |
+| `allowed-tools` | Optional string listing tools the skill is approved to use, separated by spaces, as the Agent Skills format defines it. Trailguide preserves it and doesn't interpret it. |
+| `metadata` | Optional map of string keys to string values. Trailguide reads the [keys below](#metadata) and preserves every other key unchanged. |
 
 The frontmatter uses one YAML document. Duplicate keys, anchors, aliases, and explicit tags are rejected. A value that YAML reads as something other than a string, such as `true` or `2026-10-14`, must be quoted where a string is required.
 
-A skill has no version field, and no metadata key sets its version. In a library, its version comes from library releases; see [How a skill is versioned](/concepts/skill/#how-a-skill-is-versioned).
+A skill has no version field, and no metadata key sets its version. In a library, its version comes from library releases; see [Rule and skill versions](/reference/rule-versions/).
 
 ## Metadata
 
-Trail Guide reads six optional keys under `metadata`: the three `trailguide-` keys in the table below, and three keys for the [text agents show](#text-agents-show). Each value is a string, as the Agent Skills format requires, so the file stays valid everywhere skills are read.
+Trailguide reads six optional keys under `metadata`: the three `trailguide-` keys in the table below, and three keys for the [text agents show](#text-agents-show). Each value is a string, as the Agent Skills format requires, so the file stays valid everywhere skills are read.
 
 | Key | Value | Checks |
 | --- | --- | --- |
@@ -188,13 +188,13 @@ Trail Guide reads six optional keys under `metadata`: the three `trailguide-` ke
 | `trailguide-rules-used` | The IDs of the rules the skill applies, one per line | Each must be a current rule in this repository, or, outside a library, in a source the project names. |
 | `trailguide-skills-used` | The IDs of the skills this skill calls, one per line | Each must be a current skill in the same repository, other than this one, or, in a library, a skill the library curates, and the skills called can't form a cycle. |
 
-Other `metadata` keys, such as `author`, are preserved and ignored, apart from the [interface keys](#text-agents-show) below. Keys that start with `trailguide-` are reserved for Trail Guide, so any other `trailguide-` key fails `trailguide library check`.
+Other `metadata` keys, such as `author`, are preserved and ignored, apart from the [interface keys](#text-agents-show) below. Keys that start with `trailguide-` are reserved for Trailguide, so any other `trailguide-` key fails `trailguide library check`.
 
 ### Skill type
 
-`trailguide-skill-type` labels the skill as a `playbook` or a `review`; see [Skill types](/concepts/skill/#skill-types). Leave it out when neither fits. The type is a plain label: Trail Guide installs, checks, and updates every skill the same way, whatever its type.
+`trailguide-skill-type` labels the skill as a `playbook` or a `review`; see [Skill types](/concepts/skill/#skill-types). Leave it out when neither fits. The type is a plain label: Trailguide installs, checks, and updates every skill the same way, whatever its type.
 
-The canonical type list is `canonical-skill-types.yaml` in the Trail Guide repository. Each Trail Guide release builds the list in, so a new type needs a Trail Guide release, and your library's CI must use that release before a skill can declare the type. Only `trailguide library check` checks the type: a project installs a skill whose type its Trail Guide doesn't know without complaint, and shows the type as written.
+The canonical type list is `canonical-skill-types.yaml` in the Trailguide repository. Each Trailguide release builds the list in, so a new type needs a Trailguide release, and your library's CI must use that release before a skill can declare the type. Only `trailguide library check` checks the type: a project installs a skill whose type its Trailguide doesn't know without complaint, and shows the type as written.
 
 ### Rules a skill applies
 
@@ -210,7 +210,7 @@ metadata:
 
 In a library, each line is a rule ID in this library: the rule's path in `rules/` without `.md`, and without a source name, because each project chooses its own source names. Surrounding whitespace and blank lines are ignored. Each ID can appear once. A library's skill can cite rules from any rule group in its library, and only rules in its library. A skill in a repository that isn't a library can also cite its sources' rules by project ID; see [Skills in a project](#skills-in-a-project).
 
-When a project installs the skill, Trail Guide takes every cited rule, even ones the project's rule `include` doesn't name, and appends a generated section to the installed `SKILL.md` that links to the project's version of each one. Cited rules are for reference only: they never join `RULES.md`. See [Installed copies](#installed-copies).
+When a project installs the skill, Trailguide takes every cited rule, even ones the project's rule `include` doesn't name, and appends a generated section to the installed `SKILL.md` that links to the project's version of each one. Cited rules are for reference only: they never join `RULES.md`. See [Installed copies](#installed-copies).
 
 ### Skills a skill uses
 
@@ -223,7 +223,7 @@ metadata:
     skills/tdd
 ```
 
-Each line is a skill ID in the same repository, `skills/<name>`. A skill can't call itself, and the skills called can't form a cycle, directly or through other skills. When a project installs the skill, Trail Guide also installs every skill it calls, and the skills those call in turn, from the same repository and revision. A project declares calls a skill's metadata leaves out with [`skills.uses`](/reference/configuration/#declare-the-skills-a-skill-calls); Trail Guide doesn't search skill text for them.
+Each line is a skill ID in the same repository, `skills/<name>`. A skill can't call itself, and the skills called can't form a cycle, directly or through other skills. When a project installs the skill, Trailguide also installs every skill it calls, and the skills those call in turn, from the same repository and revision. A project declares calls a skill's metadata leaves out with [`skills.uses`](/reference/configuration/#declare-the-skills-a-skill-calls); Trailguide doesn't search skill text for them.
 
 A library's skill can also call a skill the library [curates](/reference/configuration/#curated-skills), by the ID the library's manifest lists it under, such as `anthropic:skills/skill-creator`:
 
@@ -233,7 +233,7 @@ metadata:
     anthropic:skills/skill-creator
 ```
 
-The manifest must declare the skill's source, here `anthropic`. A curated skill that no level lists becomes a [dependency](/reference/configuration/#dependencies), which projects install only with the skills that use it. In a library of library schema version 2, `library.skills` must list it, at a level or as a dependency. When a project installs the calling skill, Trail Guide also installs the curated skill, from the repository the library curates it from, at the commit the project resolves for that repository, as it installs any curated skill, whatever level the library gives it. A curated skill brings the skills it calls in its own repository, but not skills that repository curates in turn.
+The manifest must declare the skill's source, here `anthropic`. A curated skill that no level lists becomes a [dependency](/reference/configuration/#dependencies), which projects install only with the skills that use it. In a library of library schema version 2, `library.skills` must list it, at a level or as a dependency. When a project installs the calling skill, Trailguide also installs the curated skill, from the repository the library curates it from, at the commit the project resolves for that repository, as it installs any curated skill, whatever level the library gives it. A curated skill brings the skills it calls in its own repository, but not skills that repository curates in turn.
 
 ### Text agents show
 
@@ -252,17 +252,17 @@ metadata:
 | `short-description` | A short line about the skill, for lists. Agents still choose the skill by its `description`. |
 | `default-prompt` | A prompt that starts the skill, such as `Use $add-skill to create or update a Fabrica agent skill.` |
 
-Each value is a string; a value that isn't one fails like any other unreadable frontmatter. Trail Guide maps the keys into the file each agent reads. Today that's Codex, which reads `agents/openai.yaml` in the skill folder: when a project installs the skill, Trail Guide writes that file into the copy in `.agents/skills/` only, with `interface.display_name`, `short_description`, and `default_prompt`. The display name falls back to the skill's install name, a key the skill leaves out stays out of the file, and a skill that sets none of the keys gets no file. When a project gives the skill an [alias](/reference/configuration/#give-a-skill-another-name), each `$<name>` mention of the skill's own name in these values becomes `$<install-name>`, so the prompt starts the skill as installed:
+Each value is a string; a value that isn't one fails like any other unreadable frontmatter. Trailguide maps the keys into the file each agent reads. Today that's Codex, which reads `agents/openai.yaml` in the skill folder: when a project installs the skill, Trailguide writes that file into the copy in `.agents/skills/` only, with `interface.display_name`, `short_description`, and `default_prompt`. The display name falls back to the skill's install name, a key the skill leaves out stays out of the file, and a skill that sets none of the keys gets no file. When a project gives the skill an [alias](/reference/configuration/#give-a-skill-another-name), each `$<name>` mention of the skill's own name in these values becomes `$<install-name>`, so the prompt starts the skill as installed:
 
 ```yaml
-# Generated by Trail Guide from the display-name, short-description, and default-prompt metadata in SKILL.md. Do not edit.
+# Generated by Trailguide from the display-name, short-description, and default-prompt metadata in SKILL.md. Do not edit.
 interface:
   display_name: "Add Skill"
   short_description: "Create and place Fabrica agent skills"
   default_prompt: "Use $add-skill to create or update a Fabrica agent skill."
 ```
 
-The keys cover only this text. To set anything else Codex reads from `agents/openai.yaml`, such as icons, tool dependencies, or `policy.allow_implicit_invocation`, ship the file in your skill folder. A skill that ships its own file, such as a third party's skill you install or curate, keeps it unchanged in every copy, and Trail Guide generates nothing for it, whatever its metadata says. Mentions of the skill's name in your own file aren't changed when a project renames the skill.
+The keys cover only this text. To set anything else Codex reads from `agents/openai.yaml`, such as icons, tool dependencies, or `policy.allow_implicit_invocation`, ship the file in your skill folder. A skill that ships its own file, such as a third party's skill you install or curate, keeps it unchanged in every copy, and Trailguide generates nothing for it, whatever its metadata says. Mentions of the skill's name in your own file aren't changed when a project renames the skill.
 
 When your skill's `agents/openai.yaml` sets only `interface.display_name`, `short_description`, or `default_prompt`, `trailguide library check` warns and suggests the metadata keys instead, so the file isn't tied to one agent. It doesn't warn about a file with any other setting.
 
@@ -282,9 +282,9 @@ Projects install the built skills, which link only to their own files and to eac
 
 ### Links in a project's skills
 
-In a project, and in a library of library schema version 2, a skill's Markdown can link to web pages, to its own files, and to other files in its repository: a sibling skill it compares itself with, a shared checklist in `assets/`, or a diagram outside `.trailguide/`. Write each link as a path relative to the file it's in, so it works while you read the repository. In a project, whose skills sit in `.trailguide/skills/<name>/`, that's `references/slicing.md`, `../redesign/SKILL.md` for another skill, `../../assets/review-checklist.md` for a file in `.trailguide/assets/`, or `../../../docs/schema.md` for one at the repository root. In a library of schema version 2, whose skills sit one folder deeper, in an [origin folder](#origin-folders), it's `../redesign/SKILL.md` for a sibling in the same origin folder, `../../pstack/show-me-your-work/SKILL.md` for one in another, and `../../../assets/review-checklist.md`. Installed copies keep working too: when a project installs the skill, Trail Guide keeps a copy of every file its links reach, from the same revision, and changes the installed links to point at those copies. See [Files a skill links to](/concepts/skill/#files-a-skill-links-to).
+In a project, and in a library of library schema version 2, a skill's Markdown can link to web pages, to its own files, and to other files in its repository: a sibling skill it compares itself with, a shared checklist in `assets/`, or a diagram outside `.trailguide/`. Write each link as a path relative to the file it's in, so it works while you read the repository. In a project, whose skills sit in `.trailguide/skills/<name>/`, that's `references/slicing.md`, `../redesign/SKILL.md` for another skill, `../../assets/review-checklist.md` for a file in `.trailguide/assets/`, or `../../../docs/schema.md` for one at the repository root. In a library of schema version 2, whose skills sit one folder deeper, in an [origin folder](#origin-folders), it's `../redesign/SKILL.md` for a sibling in the same origin folder, `../../pstack/show-me-your-work/SKILL.md` for one in another, and `../../../assets/review-checklist.md`. Installed copies keep working too: when a project installs the skill, Trailguide keeps a copy of every file its links reach, from the same revision, and changes the installed links to point at those copies. See [Links](#links).
 
-Trail Guide reads Markdown links, images, and reference definitions in every Markdown file of the skill, and in every Markdown file those links reach, so a link from a linked file is kept too. Links in inline code, code blocks, and prose aren't links, and links in raw HTML aren't followed. External URLs, links that start with `#` or `?`, and other addresses with a scheme, such as `mailto:`, stay as they are and are never downloaded. Files other than Markdown, such as scripts, aren't read for links.
+Trailguide reads Markdown links, images, and reference definitions in every Markdown file of the skill, and in every Markdown file those links reach, so a link from a linked file is kept too. Links in inline code, code blocks, and prose aren't links, and links in raw HTML aren't followed. External URLs, links that start with `#` or `?`, and other addresses with a scheme, such as `mailto:`, stay as they are and are never downloaded. Files other than Markdown, such as scripts, aren't read for links.
 
 A local link must name a file in the skill's repository. It fails when it names:
 
@@ -295,11 +295,11 @@ A local link must name a file in the skill's repository. It fails when it names:
 
 A linked file can be anywhere else in the repository, including a folder at the repository root that has the name of one in `.trailguide/`, such as `assets/notes.md`. A project keeps each linked file from outside `.trailguide/` under `_repository/` in its copy of the library, at its path from the repository root, so it never takes the place of one of the library's own files. A linked file outside the skill folder isn't a skill: a project keeps it to read and never installs it in an agent's skills folder. That holds for a sibling skill a project excludes too: the project keeps the files the link reaches for reading, without installing the skill, and warns about it.
 
-A project's own skills, in its `.trailguide/skills/`, including forks that replace a source's skill, follow the same rules, checked against the project's files as the command leaves them, with or without skill targets. A link to a sibling folder, such as `../review/SKILL.md`, names the skill the project installs as `review`: its own skill or fork in `.trailguide/skills/review/`, or, when it has none, the skill a source installs under that name, so a fork keeps its links to its source's skills that the project installs. A link into a skill target folder, such as `../../../.claude/skills/review/SKILL.md`, must also name a skill the command installs, and a link into `.trailguide/vendor/` fails, since sync replaces those files. A link to a file Trail Guide generates, such as `.trailguide/SKILLS.md`, must name one the command writes; Trail Guide writes that file's own links, so the check doesn't follow them. Their installed links point at the project's file where it is, or at the installed copy of another of the project's skills. When a linked file changes while the command runs, it fails with `concurrent-change` and writes nothing.
+A project's own skills, in its `.trailguide/skills/`, including forks that replace a source's skill, follow the same rules, checked against the project's files as the command leaves them, with or without skill targets. A link to a sibling folder, such as `../review/SKILL.md`, names the skill the project installs as `review`: its own skill or fork in `.trailguide/skills/review/`, or, when it has none, the skill a source installs under that name, so a fork keeps its links to its source's skills that the project installs. A link into a skill target folder, such as `../../../.claude/skills/review/SKILL.md`, must also name a skill the command installs, and a link into `.trailguide/vendor/` fails, since sync replaces those files. A link to a file Trailguide generates, such as `.trailguide/SKILLS.md`, must name one the command writes; Trailguide writes that file's own links, so the check doesn't follow them. Their installed links point at the project's file where it is, or at the installed copy of another of the project's skills. When a linked file changes while the command runs, it fails with `concurrent-change` and writes nothing.
 
 ## Licenses
 
-A library's license, declared in its [manifest](/reference/library-schema/#license-metadata), covers its skills as it covers its rules. The `license` field in `SKILL.md` is informational: Trail Guide preserves it, and when it differs from the library's SPDX expression, `trailguide library check` warns. Skills from a non-library source have no library declaration, so their license comes from the skill or the repository instead. See [License rules](/guides/license-rules/#license-skills).
+A library's license, declared in its [manifest](/reference/library-schema/#license-metadata), covers its skills as it covers its rules. The `license` field in `SKILL.md` is informational: Trailguide preserves it, and when it differs from the library's SPDX expression, `trailguide library check` warns. Skills from a non-library source have no library declaration, so their license comes from the skill or the repository instead. See [License rules](/guides/license-rules/#license-skills).
 
 ## Validation
 
@@ -373,7 +373,7 @@ In every library, check fails with these problems. Rows about origin folders and
 | A `description` over 1,024 characters | `skills/src/skills/build-feature/SKILL.md: description is 1,310 characters; use at most 1,024` |
 | A `compatibility` over 500 characters, or blank | `skills/src/skills/build-feature/SKILL.md: compatibility is 612 characters; use at most 500` |
 | A field or `metadata` value that isn't a string | `skills/src/skills/build-feature/SKILL.md: metadata.trailguide-skill-type must be a string` |
-| A reserved `trailguide-` key Trail Guide doesn't define | `skills/src/skills/build-feature/SKILL.md: metadata.trailguide-groups isn't a Trail Guide key; use trailguide-skill-type, trailguide-rules-used, or trailguide-skills-used` |
+| A reserved `trailguide-` key Trailguide doesn't define | `skills/src/skills/build-feature/SKILL.md: metadata.trailguide-groups isn't a Trailguide key; use trailguide-skill-type, trailguide-rules-used, or trailguide-skills-used` |
 | A type that isn't on the canonical list | `skills/src/skills/build-feature/SKILL.md: trailguide-skill-type is design; use playbook or review, or leave it out` |
 | A cited rule that doesn't exist | `skills/src/skills/build-feature/SKILL.md: trailguide-rules-used names practices/testing/test-behaviour-not-implementation, which isn't a rule in this library` |
 | A cited rule with a source name or `.md` | `skills/src/skills/build-feature/SKILL.md: trailguide-rules-used names fabrica:practices/testing/test-behavior-not-implementation; cite a rule by its ID in this library, such as practices/testing/test-behavior-not-implementation` |
@@ -399,7 +399,7 @@ Check warns, without failing, when:
 - A skill's `license` differs from the library's declared SPDX expression: `skills/src/skills/build-feature/SKILL.md: license is Apache-2.0, but the library declares MIT. The library's license applies to its skills; make them match.`
 - A skill declares a `license` and the library declares none: `skills/src/skills/build-feature/SKILL.md: license is MIT, but the library declares no license. Declare the library's terms in library.license.`
 - A file in a skill folder is neither tracked nor ignored by Git: `skills/build-feature/scripts/new-check.sh isn't tracked by Git, so it isn't part of the skill. Add it with git add, or ignore it.`
-- A skill ships its own `agents/openai.yaml` that sets only the text the metadata keys generate: `skills/add-skill/agents/openai.yaml: it sets only interface text, which Trail Guide generates for each project from SKILL.md. Set metadata.display-name, short-description, and default-prompt in SKILL.md instead, then delete this file.` See [Text agents show](#text-agents-show).
+- A skill ships its own `agents/openai.yaml` that sets only the text the metadata keys generate: `skills/add-skill/agents/openai.yaml: it sets only interface text, which Trailguide generates for each project from SKILL.md. Set metadata.display-name, short-description, and default-prompt in SKILL.md instead, then delete this file.` See [Text agents show](#text-agents-show).
 
 To find curated skills' names, check reads each curated source at its `ref`, so it needs access to those repositories.
 
@@ -407,7 +407,7 @@ Check validates the format, not whether the steps are good. Use [Write a skill](
 
 ## Installed copies
 
-When a project installs a skill, Trail Guide writes a copy of its folder into the folder each agent in `skills.installFor` reads, such as `.claude/skills/build-feature/`. Every file is copied as the source has it, with its executable bit, and `SKILL.md` gets two changes, plus a new `name` when the project gives the skill an [alias](/reference/configuration/#give-a-skill-another-name):
+When a project installs a skill, Trailguide writes a copy of its folder into the folder each agent in `skills.installFor` reads, such as `.claude/skills/build-feature/`. Every file is copied as the source has it, with its executable bit, and `SKILL.md` gets two changes, plus a new `name` when the project gives the skill an [alias](/reference/configuration/#give-a-skill-another-name):
 
 - A marker comment becomes the first line after the frontmatter, so the frontmatter still starts the file:
 
@@ -419,20 +419,20 @@ When a project installs a skill, Trail Guide writes a copy of its folder into th
 
 The copy in `.agents/skills/` also gets a generated `agents/openai.yaml` when the skill sets [interface text](#text-agents-show) and doesn't ship that file itself.
 
-Don't edit installed copies: sync rewrites them, and `trailguide project check` fails when one differs from what sync would write. [Installed skills](/reference/files/#installed-skills) shows the complete generated section and how Trail Guide records the folders it owns.
+Don't edit installed copies: sync rewrites them, and `trailguide project check` fails when one differs from what sync would write. [Installed skills](/reference/files/#installed-skills) shows the complete generated section and how Trailguide records the folders it owns.
 
 ## Skills in a project
 
 A repository that isn't a library authors skills, and its forks, in `.trailguide/skills/<name>/`, with the same format, and two differences:
 
-- They can cite rules and call skills from the project's sources, by project ID with the source name, because a project can use several sources: `fabrica:practices/testing/test-behavior-not-implementation` or `fabrica:skills/tdd`. Bare IDs, such as `practices/architecture/follow-bounded-contexts`, name the repository's own rules and skills. Trail Guide takes each cited rule, and installs each called skill, from the source it names.
+- They can cite rules and call skills from the project's sources, by project ID with the source name, because a project can use several sources: `fabrica:practices/testing/test-behavior-not-implementation` or `fabrica:skills/tdd`. Bare IDs, such as `practices/architecture/follow-bounded-contexts`, name the repository's own rules and skills. Trailguide takes each cited rule, and installs each called skill, from the source it names.
 - They have no versions and need no change notes.
 
 `trailguide project create skill` creates one, and `trailguide project fork skill` forks a skill from a source into one; see [project create skill](/reference/cli/#project-create-skill). Sync and build validate these skills with the checks above and fail on the first problem. `trailguide project check` also fails when one cites a rule its library retired, naming the replacement when there is one, so a project's skills never point at a rule that's gone.
 
 ## Skills from non-library sources
 
-A repository without a library manifest, such as a third party's skill collection, can supply skills too. Each folder in it that has a `SKILL.md` file is a skill, and its ID is the folder's path from the repository root, such as `skills/engineering/to-spec`. Trail Guide checks these skills leniently: where a skill breaks this format, such as a `name` that doesn't match its folder or a missing `description`, sync warns and installs the skill as it is. The checks that protect your project still fail: unsafe paths, [links](#links) the project can't keep working, symbolic links, submodules, Git LFS pointers, and the [source limits](/reference/imports/#source-limits-and-version-errors). A non-library source's `trailguide-rules-used` lists are ignored, because it has no rules. Its `trailguide-skills-used` lists name skills in the same repository; the project declares calls they leave out with `skills.uses`. See [Non-library sources](/reference/imports/#non-library-sources).
+A repository without a library manifest, such as a third party's skill collection, can supply skills too. Each folder in it that has a `SKILL.md` file is a skill, and its ID is the folder's path from the repository root, such as `skills/engineering/to-spec`. Trailguide checks these skills leniently: where a skill breaks this format, such as a `name` that doesn't match its folder or a missing `description`, sync warns and installs the skill as it is. The checks that protect your project still fail: unsafe paths, [links](#links) the project can't keep working, symbolic links, submodules, Git LFS pointers, and the [source limits](/reference/imports/#source-limits-and-version-errors). A non-library source's `trailguide-rules-used` lists are ignored, because it has no rules. Its `trailguide-skills-used` lists name skills in the same repository; the project declares calls they leave out with `skills.uses`. See [Non-library sources](/reference/imports/#non-library-sources).
 
 ## Related pages
 

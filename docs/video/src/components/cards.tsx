@@ -1,5 +1,5 @@
 /**
- * @fileoverview Cards for Trail Guide's two kinds of repository, drawn differently so a
+ * @fileoverview Cards for Trailguide's two kinds of repository, drawn differently so a
  * viewer can tell them apart at a glance: a library is a bound volume with a colored
  * spine, and a project is a folder with a tab.
  */

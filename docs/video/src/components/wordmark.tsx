@@ -1,18 +1,21 @@
-/** @fileoverview The Trail Guide logo: the symbol beside the name, in one color, as the docs homepage sets it. */
-import { COLORS } from '../theme';
-import { BrandMark } from './brand-mark';
+/** @fileoverview The Trailguide logo, drawn from the docs site's horizontal logo file for dark backgrounds. */
+import { Img } from 'remotion';
 
 /** Props for Wordmark. */
 export type WordmarkProps = { fontSize: number };
 
-/** Draws the symbol and "Trail Guide", sized from the name's font size in pixels. */
+/** The logo file's width and height, in its own units. */
+const LOGO_WIDTH = 302;
+const LOGO_HEIGHT = 72;
+
+/** Draws the logo, sized so its name matches a font size in pixels. */
 export function Wordmark({ fontSize }: WordmarkProps) {
+  const height = Math.round(fontSize * 1.25);
   return (
-    <span style={{ display: 'inline-flex', alignItems: 'center', gap: fontSize * 0.28 }}>
-      <BrandMark size={Math.round(fontSize * 1.2)} />
-      <span style={{ fontSize, fontWeight: 650, letterSpacing: '-0.04em', lineHeight: 1, color: COLORS.ink }}>
-        Trail Guide
-      </span>
-    </span>
+    <Img
+      src={new URL('../../../public/brand/logos/trailguide-horizontal-dark.svg', import.meta.url).href}
+      alt="Trailguide"
+      style={{ display: 'inline-block', height, width: Math.round((height * LOGO_WIDTH) / LOGO_HEIGHT) }}
+    />
   );
 }

@@ -4,8 +4,8 @@ description: "A suggested workflow for agents using the project\u2019s resolved 
 ---
 
 This page suggests an agent workflow for using the project's committed resolved rules during planning, implementation, and review.
-Adapt it to your project, or use your own prompts and tooling. Trail Guide supplies the rule files; it does not run this workflow or require a particular validation or enforcement method.
-See [product scope](/start-here/overview/#what-trail-guide-does-not-do).
+Adapt it to your project, or use your own prompts and tooling. Trailguide supplies the rule files; it does not run this workflow or require a particular validation or enforcement method.
+See [product scope](/start-here/overview/#what-trailguide-does-not-do).
 
 ## Project instructions
 
@@ -62,7 +62,7 @@ Reading the index alone is not enough.
 
 ## Use installed skills
 
-A project can also install [skills](/concepts/skill/): step-by-step procedures for one kind of task, such as building a feature or reviewing a pull request. Trail Guide writes them into `.claude/skills/` and `.agents/skills/`, where tools with native skill support find them. When the project has skills, `RULES.md` links to `.trailguide/SKILLS.md`, which lists each installed skill with its description, type, and installed path. If your tool doesn't load skills on its own, read `SKILLS.md` and open a skill's `SKILL.md` when its description matches the task.
+A project can also install [skills](/concepts/skill/): step-by-step procedures for one kind of task, such as building a feature or reviewing a pull request. Trailguide writes them into `.claude/skills/` and `.agents/skills/`, where tools with native skill support find them. When the project has skills, `RULES.md` links to `.trailguide/SKILLS.md`, which lists each installed skill with its description, type, and installed path. If your tool doesn't load skills on its own, read `SKILLS.md` and open a skill's `SKILL.md` when its description matches the task.
 
 When you use a skill:
 
@@ -102,7 +102,7 @@ Skills can't be pinned. When asked to keep a skill from a source as it is, ask w
 ## Write or review rules and skills themselves
 
 When the task changes a rule, use the [authoring rubric and template](/reference/rule-authoring/).
-Follow those documents directly. The [Trail Guide authoring skill](/guides/write-rules/#write-with-the-skill) is planned and is not available yet.
+Follow those documents directly. The [Trailguide authoring skill](/guides/write-rules/#write-with-the-skill) is planned and is not available yet.
 
 Read the target library's conventions and evaluate each rule against every rubric criterion.
 In a library that has published its first library release, add or update the rule's change note with `trailguide library change` in the same change, and choose `major` whenever work that complied with the previous version could fail the new one. See [Record changes to a library rule](/reference/rule-authoring/#record-changes-to-a-library-rule).

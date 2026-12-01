@@ -35,7 +35,7 @@ Use `--name` when creating a rule group to give it a readable title; the title d
 
 ## Canonical rule group IDs
 
-Each library chooses its own rule group IDs, so the same technology could be `techs/go` in one library and `techs/golang` in another. The canonical rule group list, `canonical-groups.yaml` at the root of the [Trail Guide repository](https://github.com/fabricahq/trailguide), names the shared IDs, such as `techs/go` and `practices/testing`. Each entry has a display name and a line saying which rules belong in the rule group.
+Each library chooses its own rule group IDs, so the same technology could be `techs/go` in one library and `techs/golang` in another. The canonical rule group list, `canonical-groups.yaml` at the root of the [Trailguide repository](https://github.com/fabricahq/trailguide), names the shared IDs, such as `techs/go` and `practices/testing`. Each entry has a display name and a line saying which rules belong in the rule group.
 
 When you create a rule group, use a canonical ID if one fits. Tools and catalogs can read the list to combine rule groups across libraries, for example to show every library's Go rules together. A rule group whose ID isn't on the list works the same way in projects, but those tools show it on its own. The list has no aliases: a rule group ID is part of every rule's ID, so another name for the same rule group is a different rule group.
 
@@ -67,7 +67,7 @@ See [Rule and rule group format](/reference/rule-format/#rule-group-metadata) fo
 
 ## Assets
 
-Rules can optionally link to diagrams, sample data, or longer explanations in `assets/`. You maintain these supporting files; Trail Guide includes them in the generated guidance. See [Supporting assets](/reference/rule-format/#supporting-assets) for the layout.
+Rules can optionally link to diagrams, sample data, or longer explanations in `assets/`. You maintain these supporting files; Trailguide includes them in the generated guidance. See [Supporting assets](/reference/rule-format/#supporting-assets) for the layout.
 
 ## When to read a rule group
 
