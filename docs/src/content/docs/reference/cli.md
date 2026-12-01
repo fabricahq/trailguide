@@ -416,9 +416,17 @@ Each row shows:
 - **SET BY:** the library and the library release, or the commit, whose manifest set the level; `not a library` for a source without a manifest; or `this project` for an authored skill.
 - **STATUS:** `installed` for a skill the project installs, whether included, required, or used by another installed skill; `excluded` for one `skills.exclude` leaves out, by ID or by level; `replaced by` and the fork that `skills.forks` installs in its place; and `not installed` for one a source publishes that the project doesn't install.
 
+When an installed skill belongs to one of its library's [stacks](/reference/library-schema/#skills), a **STACK** column names it, with `-` for skills in none and for skills the project doesn't install. When an installed skill is a fork, a **Forks** list follows the table, with the skill it was forked from, that skill's repository, and the commit the fork is based on: for a source's skill, as its library's build recorded it, and for one of your forks, its `skills.forks` entry.
+
+```text
+Forks:
+  fabrica:skills/5k-build  forked from pstack/skills/poteto-mode in https://github.com/example/pstack.git at commit 699e1e7488c5
+  skills/review-change     forked from skills/review-change in https://github.com/fabricahq/public-library.git at commit 4f1c2a95e0b7
+```
+
 Source skills are sorted by project ID, and authored skills follow them. To install a skill that isn't installed, add it to `skills.include` and run `trailguide project sync`. A `dependency` can't be included on its own: include a skill that calls it instead.
 
-JSON output lists the skills in `value.skills`, each with its `id`, `status` (`installed`, `excluded`, `replaced`, or `not-installed`), and, where they apply, `source`, `level`, `setBy` (the `source`, `release`, and `commit` that set the level), and `replacedBy`.
+JSON output lists the skills in `value.skills`, each with its `id`, `status` (`installed`, `excluded`, `replaced`, or `not-installed`), and, where they apply, `source`, `level`, `setBy` (the `source`, `release`, and `commit` that set the level), `replacedBy`, `stack`, and `forkedFrom` (the `repository`, `skill`, and `commit` a fork came from).
 
 ### project list rules
 

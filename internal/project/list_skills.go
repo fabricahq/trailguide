@@ -7,7 +7,9 @@ import (
 	"maps"
 	"slices"
 
+	"github.com/fabricahq/trailguide/internal/build"
 	"github.com/fabricahq/trailguide/internal/library"
+	"github.com/fabricahq/trailguide/internal/skills"
 )
 
 // The statuses a listed skill can have.
@@ -42,6 +44,11 @@ type ListedSkill struct {
 	Status string `json:"status"`
 	// ReplacedBy is the authored skill installed in place of a replaced skill, or empty.
 	ReplacedBy string `json:"replacedBy,omitempty"`
+	// ForkedFrom is where an installed skill that is a fork came from, or nil: for a source's skill, as its library's
+	// build recorded it, and for an authored skill that replaces a source's, that skill.
+	ForkedFrom *skills.ForkOrigin `json:"forkedFrom,omitempty"`
+	// Stack is the stack of an installed source's skill, as its library's build recorded it, or empty.
+	Stack string `json:"stack,omitempty"`
 }
 
 // LevelSetter names the library, by source name, that set a skill's level, and the revision whose manifest set it:
@@ -107,14 +114,26 @@ func ListSkills(ctx context.Context, options Options) (SkillListing, error) {
 				skill.Status = SkillExcluded
 			case installed:
 				skill.Status = SkillInstalled
+				provenance := build.SourceProvenance(snapshot, id)
+				skill.ForkedFrom, skill.Stack = provenance.ForkedFrom, provenance.Stack
 			case source.ExcludesLevel(id, levels[id].Level):
 				skill.Status = SkillExcluded
 			}
 			listing.Skills = append(listing.Skills, skill)
 		}
 	}
+	forks := map[string]skills.ForkOrigin{}
+	for _, source := range state.config.Sources {
+		for id, fork := range source.SkillForks {
+			forks[fork.As] = build.ForkOrigin(source, snapshots[source.Name], id)
+		}
+	}
 	for _, id := range slices.Sorted(maps.Keys(authored)) {
-		listing.Skills = append(listing.Skills, ListedSkill{ID: id, Status: SkillInstalled})
+		skill := ListedSkill{ID: id, Status: SkillInstalled}
+		if origin, forked := forks[id]; forked {
+			skill.ForkedFrom = &origin
+		}
+		listing.Skills = append(listing.Skills, skill)
 	}
 	return listing, ctx.Err()
 }

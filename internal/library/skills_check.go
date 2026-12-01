@@ -55,8 +55,9 @@ func librarySkills(tree *filetxn.Tree, manifest []byte, layout librarytree.Layou
 // sources names the sources a library of library schema version 3 or later declares, whose skills its own skills can
 // use without a level listing them, or is nil for an earlier version, and forked maps each curated skill that one
 // of the library's own skills forks to the fork's ID, which a skill must name instead. skills.Read has already
-// rejected every problem with the skills' folders.
-func skillProblems(found map[string]skills.Skill[[]byte], locations map[string]string, current, curated, sources []string, forked map[string]string, changes libraryChanges) []string {
+// rejected every problem with the skills' folders. built reports that found are the library's built skills, whose
+// trailguide-forked-from and trailguide-stack the build wrote and requireCurrentBuild has checked.
+func skillProblems(found map[string]skills.Skill[[]byte], locations map[string]string, current, curated, sources []string, forked map[string]string, changes libraryChanges, built bool) []string {
 	problems := []string{}
 	_, retiring := changes.namedRules()
 	for _, id := range slices.Sorted(maps.Keys(found)) {
@@ -69,6 +70,9 @@ func skillProblems(found map[string]skills.Skill[[]byte], locations map[string]s
 		}
 		if rules.HasDraftMarker(skill.Files[skills.File]) {
 			problems = append(problems, location+": complete the draft and remove its trailguide:draft marker")
+		}
+		if built {
+			metadata.ForkedFrom, metadata.Stack = "", ""
 		}
 		for _, problem := range skills.Check(skill.Name, metadata, false) {
 			problems = append(problems, location+": "+problem)

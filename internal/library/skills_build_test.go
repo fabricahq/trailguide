@@ -172,3 +172,57 @@ func TestBuild_SkipsFilesGitIgnoresAsCheckDoes(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestBuild_RecordsEachSkillsProvenanceThatCheckRequires(t *testing.T) {
+	ctx := context.Background()
+	options := Options{Directory: t.TempDir(), ToolVersion: "1.2.3"}
+	if _, err := Initialize(ctx, options, "acme", nil); err != nil {
+		t.Fatal(err)
+	}
+	const commit = "699e1e7488c53c05ca13409f40da83cd37682091"
+	writeFiles(t, options.Directory, map[string]string{
+		".trailguide/library.yaml":                      "schemaVersion: 3\nminTrailguideVersion: 1.2.3\nname: acme\nsources:\n  pstack:\n    repository: https://github.com/example/pstack.git\n    ref: main\nskills:\n  forks:\n    skills/fk-build:\n      from: pstack:pstack/skills/poteto-mode\n      basedOn: \"" + commit + "\"\n      reason: We build with the FK components.\n",
+		"skills/src/stacks/fk/skills/fk-build/SKILL.md": "---\nname: fk-build\ndescription: Builds a feature. Use when building.\nmetadata:\n  trailguide-skill-type: playbook\n---\n\nBuild it.\n",
+		"skills/src/skills/plain/SKILL.md":              "---\nname: plain\ndescription: Does plain things. Use when needed.\n---\n\nPlain.\n",
+	})
+	if _, err := Build(ctx, options); err != nil {
+		t.Fatal(err)
+	}
+	fork, err := os.ReadFile(filepath.Join(options.Directory, "skills/dist/fk-build/SKILL.md"))
+	want := "---\nname: fk-build\ndescription: Builds a feature. Use when building.\nmetadata:\n  trailguide-skill-type: playbook\n  trailguide-forked-from: \"https://github.com/example/pstack.git//pstack/skills/poteto-mode@" + commit + "\"\n  trailguide-stack: \"fk\"\n---\n\nBuild it.\n"
+	if err != nil || string(fork) != want {
+		t.Fatalf("built fork = %q, %v; want %q", fork, err, want)
+	}
+	// A standalone skill that isn't a fork has no provenance to record, so it builds as written.
+	plain, err := os.ReadFile(filepath.Join(options.Directory, "skills/dist/plain/SKILL.md"))
+	if err != nil || strings.Contains(string(plain), "trailguide-") {
+		t.Fatalf("built plain skill = %q, %v", plain, err)
+	}
+	if _, err := Check(ctx, options); err != nil {
+		t.Fatal(err)
+	}
+
+	// A hand edit to the recorded origin fails check, like any other edit to a built skill.
+	writeFiles(t, options.Directory, map[string]string{"skills/dist/fk-build/SKILL.md": strings.Replace(want, "poteto-mode", "other", 1)})
+	if _, err := Check(ctx, options); failureCode(err) != "stale-build" {
+		t.Fatalf("check accepted an edited origin: %v", err)
+	}
+	// Only the build writes provenance, so a source that carries it fails, at the source.
+	writeFiles(t, options.Directory, map[string]string{"skills/src/skills/plain/SKILL.md": "---\nname: plain\ndescription: Does plain things. Use when needed.\nmetadata:\n  trailguide-stack: fk\n---\n\nPlain.\n"})
+	for name, run := range map[string]func() error{
+		"build": func() error { _, err := Build(ctx, options); return err },
+		"check": func() error { _, err := Check(ctx, options); return err },
+	} {
+		if err := run(); failureCode(err) != "invalid-skill" || !strings.Contains(err.Error(), "skills/src/skills/plain/SKILL.md: metadata.trailguide-stack is written by trailguide library build; remove it from the source") {
+			t.Errorf("%s accepted a source with provenance: %v", name, err)
+		}
+	}
+	// Metadata written as a flow mapping can't take the origin, which the build says.
+	writeFiles(t, options.Directory, map[string]string{
+		"skills/src/skills/plain/SKILL.md":              "---\nname: plain\ndescription: Does plain things. Use when needed.\n---\n\nPlain.\n",
+		"skills/src/stacks/fk/skills/fk-build/SKILL.md": "---\nname: fk-build\ndescription: Builds a feature. Use when building.\nmetadata: {trailguide-skill-type: playbook}\n---\n\nBuild it.\n",
+	})
+	if _, err := Build(ctx, options); failureCode(err) != "invalid-skill" || !strings.Contains(err.Error(), "write the frontmatter's metadata as a block mapping") {
+		t.Fatalf("build = %v", err)
+	}
+}

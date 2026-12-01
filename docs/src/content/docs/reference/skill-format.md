@@ -188,7 +188,25 @@ Trail Guide reads six optional keys under `metadata`: the three `trailguide-` ke
 | `trailguide-rules-used` | The IDs of the rules the skill applies, one per line | Each must be a current rule in this repository, or, outside a library, in a source the project names. |
 | `trailguide-skills-used` | The IDs of the skills this skill calls, one per line | Each must be a current skill in the same repository, other than this one, or, in a library, a skill the library curates, and the skills called can't form a cycle. |
 
-Other `metadata` keys, such as `author`, are preserved and ignored, apart from the [interface keys](#text-agents-show) below. Keys that start with `trailguide-` are reserved for Trail Guide, so any other `trailguide-` key fails `trailguide library check`.
+Other `metadata` keys, such as `author`, are preserved and ignored, apart from the [interface keys](#text-agents-show) below. Keys that start with `trailguide-` are reserved for Trail Guide, so any other `trailguide-` key fails `trailguide library check`, apart from the two [provenance](#provenance) keys Trail Guide writes into built and installed copies.
+
+### Provenance
+
+Trail Guide writes two more `trailguide-` keys into the copies of a skill it builds and installs, never into the skill you edit. They record where the skill comes from, so projects and catalogs can show it:
+
+| Key | Value | Written by |
+| --- | --- | --- |
+| `trailguide-stack` | The name of the skill's [stack](/reference/library-schema/#skills), such as `5k` | `trailguide library build`, for a skill in `skills/src/stacks/<stack>/` |
+| `trailguide-forked-from` | Where a fork came from: the source's repository, `//`, the forked skill's ID there, and `@` and the commit the fork is based on | `trailguide library build`, for a skill the library's [`skills.forks`](/reference/library-schema/#forks) records; `trailguide project build`, in the installed copy of a project's [fork](/reference/configuration/#fork-a-skill) |
+
+```yaml
+metadata:
+  trailguide-skill-type: playbook
+  trailguide-forked-from: "https://github.com/example/pstack.git//pstack/skills/poteto-mode@699e1e7488c53c05ca13409f40da83cd37682091"
+  trailguide-stack: "5k"
+```
+
+The `//` separates the repository from the skill's path in it, as Terraform module sources do. The commit is left out when the fork records no `basedOn`. For a fork of a skill its source's library curates, the ID is the curated skill's ID in that library, such as `mattpocock:skills/to-spec`. Neither key goes in a skill's source: `trailguide library check` and `trailguide project build` fail when one is there. Edit `skills.forks` instead, and `trailguide library check` fails until the built copy is rebuilt. Forking a skill leaves out the provenance of the copy you fork, since your fork's own is written when it's built or installed.
 
 ### Skill type
 
@@ -374,6 +392,7 @@ In every library, check fails with these problems. Rows about origin folders and
 | A `compatibility` over 500 characters, or blank | `skills/src/skills/build-feature/SKILL.md: compatibility is 612 characters; use at most 500` |
 | A field or `metadata` value that isn't a string | `skills/src/skills/build-feature/SKILL.md: metadata.trailguide-skill-type must be a string` |
 | A reserved `trailguide-` key Trail Guide doesn't define | `skills/src/skills/build-feature/SKILL.md: metadata.trailguide-groups isn't a Trail Guide key; use trailguide-skill-type, trailguide-rules-used, or trailguide-skills-used` |
+| A provenance key in a skill's source | `skills/src/skills/build-feature/SKILL.md: metadata.trailguide-stack is written by trailguide library build; remove it from the source` |
 | A type that isn't on the canonical list | `skills/src/skills/build-feature/SKILL.md: trailguide-skill-type is design; use playbook or review, or leave it out` |
 | A cited rule that doesn't exist | `skills/src/skills/build-feature/SKILL.md: trailguide-rules-used names practices/testing/test-behaviour-not-implementation, which isn't a rule in this library` |
 | A cited rule with a source name or `.md` | `skills/src/skills/build-feature/SKILL.md: trailguide-rules-used names fabrica:practices/testing/test-behavior-not-implementation; cite a rule by its ID in this library, such as practices/testing/test-behavior-not-implementation` |

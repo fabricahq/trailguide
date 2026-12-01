@@ -88,7 +88,7 @@ func buildIn(ctx context.Context, root *os.Root, options gitexec.Options) (Build
 	if sources, err = git.trackedSkills(ctx, sources, skillbuild.SourceFolder); err != nil {
 		return BuildResult{}, err
 	}
-	built, err := buildSkills(sources)
+	built, err := buildSkills(sources, manifest)
 	if err != nil {
 		return BuildResult{}, err
 	}
@@ -145,14 +145,73 @@ func buildTree(sources *filetxn.Tree) skillbuild.Tree {
 	return skillbuild.Tree{Files: sources.Files, Executable: sources.Executable, Directories: sources.Directories}
 }
 
-// buildSkills builds sources, the files of skills/src/, failing with invalid-skill, listing every problem, when they
-// don't build.
-func buildSkills(sources *filetxn.Tree) (skillbuild.Library, error) {
+// buildSkills builds sources, the files of skills/src/, and writes each built skill's provenance into its SKILL.md:
+// for a fork, where it came from, as manifest, the library's library.yaml, records it in skills.forks, and for a
+// skill in a stack, the stack. It fails with invalid-skill, listing every problem, when the sources don't build, when
+// a source's SKILL.md already has trailguide-forked-from or trailguide-stack, which only the build writes, and when
+// the build can't add them to a SKILL.md.
+func buildSkills(sources *filetxn.Tree, manifest []byte) (skillbuild.Library, error) {
 	built, problems := skillbuild.Build(buildTree(sources))
 	if len(problems) > 0 {
 		return skillbuild.Library{}, problemsFailure("skills/src/ doesn't build:", problems)
 	}
+	origins, err := forkOrigins(manifest)
+	if err != nil {
+		return skillbuild.Library{}, err
+	}
+	for _, name := range slices.Sorted(maps.Keys(built.Skills)) {
+		skill := built.Skills[name]
+		location := skill.Source.Path() + "/" + skills.File
+		metadata, err := skills.ReadMetadata(skill.Files[skills.File], location)
+		if err != nil {
+			// Library check reports unreadable frontmatter with every other problem of the skill's SKILL.md.
+			continue
+		}
+		written := false
+		for key, value := range map[string]string{skills.ForkedFromKey: metadata.ForkedFrom, skills.StackKey: metadata.Stack} {
+			if value != "" {
+				written = true
+				problems = append(problems, skillbuild.Problem{Location: location, Problem: "metadata." + key + " is written by trailguide library build; remove it from the source"})
+			}
+		}
+		provenance := skills.Provenance{Stack: skill.Source.Stack}
+		if origin, forked := origins[skills.AuthoredID(name)]; forked {
+			provenance.ForkedFrom = &origin
+		}
+		if written || provenance.IsZero() {
+			continue
+		}
+		stamped, ok := skills.Stamp(skill.Files[skills.File], metadata, provenance)
+		if !ok {
+			problems = append(problems, skillbuild.Problem{Location: location, Problem: "library build can't record the skill's provenance, " + skills.ForkedFromKey + " and " + skills.StackKey + ", in its metadata; write the frontmatter's metadata as a block mapping, one key per line"})
+			continue
+		}
+		skill.Files[skills.File] = stamped
+	}
+	if len(problems) > 0 {
+		slices.SortFunc(problems, func(a, b skillbuild.Problem) int {
+			return strings.Compare(a.Location+a.Problem, b.Location+b.Problem)
+		})
+		return skillbuild.Library{}, problemsFailure("skills/src/ doesn't build:", problems)
+	}
 	return built, nil
+}
+
+// forkOrigins returns, by the ID of the library's own skill, where each fork that manifest, the library's
+// library.yaml, records in skills.forks came from: the source's repository, the forked skill's ID in it as the fork
+// names it, and the commit the fork is based on, when it records one.
+func forkOrigins(manifest []byte) (map[string]skills.ForkOrigin, error) {
+	config, err := rules.ParseLibraryConfiguration(manifest)
+	if err != nil {
+		return nil, err
+	}
+	origins := map[string]skills.ForkOrigin{}
+	for _, source := range config.Sources {
+		for id, fork := range source.SkillForks {
+			origins[fork.As] = skills.ForkOrigin{Repository: source.Repository, Skill: id, Commit: fork.BasedOn.Canonical()}
+		}
+	}
+	return origins, nil
 }
 
 // requireReadmes fails with invalid-skill, listing every problem, when the README.md of a skill in sources, the files

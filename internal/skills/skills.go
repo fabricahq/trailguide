@@ -127,7 +127,13 @@ type Metadata struct {
 	// surrounding whitespace, without blank lines, in the order written; nil when the key is absent. Their IDs are
 	// unchecked: Check validates them.
 	RulesUsed, SkillsUsed []string
-	// ReservedKeys lists, sorted, the metadata keys that start with trailguide- but aren't one of the three Trail Guide
+	// ForkedFrom is metadata.trailguide-forked-from as written, or empty: where a forked skill came from, which Trail
+	// Guide writes into the copies it builds and installs, and ParseForkOrigin reads. Check rejects it in a source.
+	ForkedFrom string
+	// Stack is metadata.trailguide-stack as written, or empty: the stack of a library's built skill, which library
+	// build writes. Check rejects it in a source.
+	Stack string
+	// ReservedKeys lists, sorted, the metadata keys that start with trailguide- but aren't one of the five Trail Guide
 	// defines, which only Check rejects; nil when there are none.
 	ReservedKeys []string
 	// Interface is the text the skill's metadata gives agents' interfaces to show; zero when it declares none.
@@ -193,13 +199,13 @@ func ReadMetadata(data []byte, location string) (Metadata, error) {
 		for _, field := range []struct {
 			key   string
 			value *string
-		}{{DisplayNameKey, &result.Interface.DisplayName}, {ShortDescriptionKey, &result.Interface.ShortDescription}, {DefaultPromptKey, &result.Interface.DefaultPrompt}} {
+		}{{DisplayNameKey, &result.Interface.DisplayName}, {ShortDescriptionKey, &result.Interface.ShortDescription}, {DefaultPromptKey, &result.Interface.DefaultPrompt}, {ForkedFromKey, &result.ForkedFrom}, {StackKey, &result.Stack}} {
 			if raw, ok := metadata[field.key]; ok && !readString(raw, field.value) {
 				return Metadata{}, invalid(location+".metadata."+field.key, "expected a string; quote the value")
 			}
 		}
 		for _, key := range slices.Sorted(maps.Keys(metadata)) {
-			if strings.HasPrefix(key, "trailguide-") && !slices.Contains([]string{TypeKey, RulesUsedKey, SkillsUsedKey}, key) {
+			if strings.HasPrefix(key, "trailguide-") && !slices.Contains([]string{TypeKey, RulesUsedKey, SkillsUsedKey, ForkedFromKey, StackKey}, key) {
 				result.ReservedKeys = append(result.ReservedKeys, key)
 			}
 		}
