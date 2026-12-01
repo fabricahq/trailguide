@@ -280,6 +280,29 @@ func TestMigrate_KeepsNestedContentAnInterruptedRunDidntMove(t *testing.T) {
 	}
 }
 
+// TestMigrate_KeepsALibraryYAMLThatSaysSomethingElse fails, and changes nothing, when a library section is back beside
+// a library.yaml that was edited since migrate wrote it.
+func TestMigrate_KeepsALibraryYAMLThatSaysSomethingElse(t *testing.T) {
+	ctx := context.Background()
+	options := schemaTwoLibrary(t, true)
+	if _, err := Migrate(ctx, options, false); err != nil {
+		t.Fatal(err)
+	}
+	file := filepath.Join(options.Directory, ".trailguide/library.yaml")
+	written, err := os.ReadFile(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	edited := strings.Replace(string(written), "\nname: ", "\nname: renamed-", 1)
+	writeFiles(t, options.Directory, map[string]string{".trailguide/config.yaml": schemaTwoConfig, ".trailguide/library.yaml": edited})
+	if _, err := Migrate(ctx, options, false); failureCode(err) != "migrate-conflict" || !strings.Contains(err.Error(), "already exists and says something else") {
+		t.Fatalf("got %v; want migrate-conflict", err)
+	}
+	if data, err := os.ReadFile(file); err != nil || string(data) != edited {
+		t.Fatalf("library.yaml is %q, %v; want the edit kept", data, err)
+	}
+}
+
 // TestMigratedWorkflow_WritesTheLinesInitWrites points the check workflow at library.yaml with the lines library init
 // writes in a new workflow, so a migrated library's workflow matches a new one's.
 func TestMigratedWorkflow_WritesTheLinesInitWrites(t *testing.T) {
@@ -292,5 +315,11 @@ func TestMigratedWorkflow_WritesTheLinesInitWrites(t *testing.T) {
 	}
 	if migrated, warnings := migratedWorkflow(checkWorkflow, "0.10.0"); migrated != nil || len(warnings) != 0 {
 		t.Fatalf("a workflow that reads library.yaml already: got %q, warnings %q", migrated, warnings)
+	}
+	for pin, warned := range map[string]bool{"0.8.0": true, "0.10.0": false, "0.11.0": false} {
+		_, warnings := migratedWorkflow([]byte("run: |\n          version="+pin+"\n"), "0.10.0")
+		if (len(warnings) == 1) != warned {
+			t.Errorf("a workflow pinned to %s: warnings %q; want a warning: %v", pin, warnings, warned)
+		}
 	}
 }

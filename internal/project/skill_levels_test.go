@@ -430,3 +430,13 @@ func TestUpdate_PreviewsALevelChangeThatRemovesASkillOnItsRow(t *testing.T) {
 		t.Fatalf("level rows = %+v; want %+v", source.SkillLevels, want)
 	}
 }
+
+// TestReadRecordSkillLevels_ReadsOfferedAsAvailable reads the level offered, which source records written before
+// Trail Guide called it available name, as available.
+func TestReadRecordSkillLevels_ReadsOfferedAsAvailable(t *testing.T) {
+	offered := "offered"
+	got, err := readRecordSkillLevels(map[string]*string{"skills/deploy": &offered}, "skills", false, nil, false)
+	if err != nil || got["skills/deploy"].Level != "available" {
+		t.Fatalf("got %+v, %v; want skills/deploy available", got, err)
+	}
+}

@@ -104,7 +104,7 @@ func TestLibraryCheck_ChecksTheCuratedSkillsALibrarysSkillsUse(t *testing.T) {
 		t.Fatalf("exit %d:\n%s%s", code, out, diagnostic)
 	}
 	out, diagnostic, code := checkCuratingLibraryWith(t, config, using("pocock:skills/missing"))
-	if want := "skills/fix names pocock:skills/missing in trailguide-skills-used, which pocock doesn't have at stable"; code == 0 || !strings.Contains(out+diagnostic, want) {
+	if want := "skills/fix names pocock:skills/missing in trailguide-skills-used, which pocock doesn't have at stable"; code == 0 || !strings.Contains(out+diagnostic, want) || !strings.Contains(out+diagnostic, "skills/src/skills/fix/SKILL.md: trailguide-skills-used") {
 		t.Fatalf("exit %d, want %q:\n%s%s", code, want, out, diagnostic)
 	}
 }

@@ -147,7 +147,7 @@ Two included skills with the same install name, which the project resolves by re
 _Avoid_: Collision, conflict, duplicate
 
 **Alias**:
-A library's choice of the install name for a curated skill, written as `alias` on its `library.skills` entry. A project's rename wins over it.
+A library's choice of the install name for a curated skill, in `skills.aliases` of its `library.yaml`, keyed by the curated skill's ID. A project's rename wins over it.
 _Avoid_: As, nickname
 
 **Rename**:

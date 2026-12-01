@@ -259,7 +259,7 @@ Scripts are flagged and warned about as they are for [library skills](#update-sk
 
 ### Curated skills
 
-A library can also offer skills that live in another repository. These are **curated skills**: the library names the other repository, a `ref` in it, and a level for each skill. See [Curated skills](/reference/configuration/#curated-skills).
+A library can also offer skills that live in another repository. These are **curated skills**: the library names the other repository, usually with a `ref` in it, and either lists each skill at a level or uses it from one of its own skills. See [Curated skills](/reference/configuration/#curated-skills).
 
 Your project resolves the curated source's `ref` itself when it updates, so a curated skill can move even when the library doesn't publish a new library release. The preview lists the curated source's move under the library that curates it, with the same rows as a non-library source:
 

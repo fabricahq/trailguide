@@ -100,11 +100,14 @@ func librarySkillForkedReport(result library.AuthoringResult, from project.Skill
 	}
 	if plan.Listed() {
 		instruction += "\n" + manifest + " now lists " + id + " in place of " + from.String() + ", at the same level."
-		if plan.Aliased() {
-			instruction += "\nThe fork is named " + plan.Name() + ", the alias the library gave " + from.String() + ", so projects\nkeep installing it under that name; the alias is gone from skills.aliases."
-		}
 	} else {
 		instruction += "\nThe fork is available: projects install it only when they name it. To require or recommend it,\nadd " + id + " to " + levels + "."
+	}
+	if plan.Aliased() {
+		instruction += "\nThe fork is named " + plan.Name() + ", the alias the library gave " + from.String() + ", so projects\nkeep installing it under that name; the alias is gone from skills.aliases."
+	}
+	if !plan.Listed() && path.Base(plan.Manifest()) == "library.yaml" {
+		instruction += "\nA skill of the library that names " + from.String() + " in trailguide-skills-used must name " + id + "\ninstead; library check fails until it does."
 	}
 	steps := []nextStep{}
 	if fixes := plan.Fixes(); len(fixes) > 0 {

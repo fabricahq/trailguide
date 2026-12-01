@@ -214,7 +214,7 @@ func configuration(ctx context.Context, root *os.Root) ([]byte, rules.Configurat
 		return data, config, err
 	}
 	if config.Library != nil {
-		return nil, rules.Configuration{}, &ValidationError{Location: ".trailguide/config.yaml: library", Problem: "the repository's library manifest is .trailguide/library.yaml, so the configuration can't have a library section too; remove the section"}
+		return nil, rules.Configuration{}, &ValidationError{Location: ".trailguide/config.yaml: library", Problem: "the repository's library manifest is .trailguide/library.yaml, so the configuration can't have a library section too. Run trailguide library migrate to finish moving it, or remove the section"}
 	}
 	if config.Library, err = rules.ParseLibraryFile(manifest, ".trailguide/"+librarytree.LibraryFile); err != nil {
 		return nil, rules.Configuration{}, err

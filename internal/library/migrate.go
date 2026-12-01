@@ -14,11 +14,13 @@ import (
 	"maps"
 	"os"
 	"path"
+	"reflect"
 	"slices"
 	"strings"
 	"syscall"
 
 	"github.com/fabricahq/trailguide/internal/decode"
+	"github.com/fabricahq/trailguide/internal/errs"
 	"github.com/fabricahq/trailguide/internal/filetxn"
 	"github.com/fabricahq/trailguide/internal/librarytree"
 	"github.com/fabricahq/trailguide/internal/rules"
@@ -58,7 +60,10 @@ type MigrateResult struct {
 	Warnings        []string `json:"warnings"`
 	// Resumed reports that migrate finished a migration an earlier run stopped after it wrote library.yaml: the
 	// content had moved already, and Removed lists the old folders it removes.
-	Resumed       bool        `json:"resumed"`
+	Resumed bool `json:"resumed"`
+	// BuildProblem is why library build failed after the migration was written, or empty when it built or didn't
+	// run; the author fixes it, then runs library build.
+	BuildProblem  string      `json:"buildProblem,omitempty"`
 	SchemaVersion int         `json:"schemaVersion"`
 	Built         BuildResult `json:"built"`
 }
@@ -119,6 +124,11 @@ func Migrate(ctx context.Context, options Options, dryRun bool) (MigrateResult, 
 		if err != nil {
 			return err
 		}
+		// library.yaml beside a library section is what an interrupted migration wrote, unless it was edited since,
+		// or the section came back, as a merge can bring it, beside a library.yaml that moved on.
+		if file != nil && !sameManifest(file, split.Library) {
+			return failure("migrate-conflict", manifestPath+" has a library section, but "+libraryFilePath+" already exists and says something else, so migrating would replace it. Keep the manifest you want in "+libraryFilePath+", remove the library section from "+manifestPath+", then run trailguide library check", nil)
+		}
 		plan := &migration{}
 		// A library of schema 3 whose manifest is still its library section, as Trail Guide wrote it before
 		// library.yaml, has its content at the root already; so does a migration interrupted after it wrote
@@ -147,8 +157,16 @@ func Migrate(ctx context.Context, options Options, dryRun bool) (MigrateResult, 
 		if err := plan.write(ctx, root); err != nil {
 			return err
 		}
-		if len(result.Problems) == 0 {
-			result.Built, err = buildIn(ctx, root, options.Git)
+		if len(result.Problems) > 0 {
+			return nil
+		}
+		// The migration is written, so a build that fails, such as on a skill the move left invalid, is reported
+		// beside what changed, not in its place.
+		result.Built, err = buildIn(ctx, root, options.Git)
+		var failed *filetxn.Error
+		var invalid errs.ValidationError
+		if errors.As(err, &failed) || errors.As(err, &invalid) {
+			result.BuildProblem, result.Built, err = err.Error(), unbuilt(), nil
 		}
 		return err
 	})
@@ -412,8 +430,8 @@ func (m *migration) result(dryRun bool) MigrateResult {
 }
 
 // write makes the migration in root: it writes rules/ and skills/src/, then library.yaml, if the migration has one,
-// then the check workflow, if it changes, then the configuration, removing it when nothing is left in it, then
-// removes the nested folders. An interruption before library.yaml's
+// then the check workflow, if it changes, then removes the nested folders, then writes the configuration, removing it
+// when nothing is left in it. An interruption before library.yaml's
 // write leaves the old content to migrate again once the new folders are removed; one after it leaves a migration
 // that a second run finishes.
 func (m *migration) write(ctx context.Context, root *os.Root) error {
@@ -441,22 +459,23 @@ func (m *migration) write(ctx context.Context, root *os.Root) error {
 			return err
 		}
 	}
-	if m.library != nil {
-		if m.config != nil {
-			if err := filetxn.ReplaceFile(ctx, root, manifestPath, m.config); err != nil {
+	// The old folders go before the configuration too, so a run interrupted before it finishes leaves the
+	// section that tells a second run to finish.
+	if m.nested {
+		for _, folder := range nestedFolders {
+			if err := root.RemoveAll(folder); err != nil {
 				return err
 			}
-		} else if err := root.Remove(manifestPath); err != nil && !errors.Is(err, fs.ErrNotExist) {
-			return err
 		}
 	}
-	if !m.nested {
+	if m.library == nil {
 		return nil
 	}
-	for _, folder := range nestedFolders {
-		if err := root.RemoveAll(folder); err != nil {
-			return err
-		}
+	if m.config != nil {
+		return filetxn.ReplaceFile(ctx, root, manifestPath, m.config)
+	}
+	if err := root.Remove(manifestPath); err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return err
 	}
 	return nil
 }
@@ -486,8 +505,8 @@ const (
 
 // migratedWorkflow returns workflow, the library's check workflow, or nil for none, with the line that reads
 // minTrailguideVersion from config.yaml, as an earlier Trail Guide wrote it, reading it from library.yaml instead, or
-// nil when it has no such line. For a workflow that pins a release, or reads config.yaml some other way, it returns
-// a warning instead, naming running, this build's version, as the release to install when it's a release.
+// nil when it has no such line. For a workflow that pins a release older than running, or reads config.yaml some
+// other way, it returns a warning instead, naming running, this build's version, as the release to install when it's a release.
 func migratedWorkflow(workflow []byte, running string) ([]byte, []string) {
 	switch {
 	case workflow == nil:
@@ -498,6 +517,10 @@ func migratedWorkflow(workflow []byte, running string) ([]byte, []string) {
 	if match := pinnedWorkflowVersion.FindSubmatch(workflow); match != nil {
 		release := "a release that reads library.yaml"
 		if version, ok := rules.ReleaseVersion(running); ok {
+			// A pin at this release or a later one reads library.yaml already.
+			if pinned, ok := rules.ReleaseVersion(string(match[1])); ok && pinned.Compare(version) >= 0 {
+				return nil, nil
+			}
 			release = version.String()
 		}
 		return nil, []string{fmt.Sprintf("%s installs trailguide %s, which can't read library.yaml, so its next check fails; change its version=%s line to install %s.", checkWorkflowPath, match[1], match[1], release)}
@@ -506,6 +529,20 @@ func migratedWorkflow(workflow []byte, running string) ([]byte, []string) {
 		return nil, []string{checkWorkflowPath + " reads " + manifestPath + ", which no longer holds the library's manifest; read minTrailguideVersion from " + libraryFilePath + " instead."}
 	}
 	return nil, nil
+}
+
+// sameManifest reports whether a and b, two library.yaml files, declare the same, apart from minTrailguideVersion,
+// comments, and formatting. A file that doesn't parse is the same as none.
+func sameManifest(a, b []byte) bool {
+	values := [2]map[string]any{}
+	for i, text := range [][]byte{a, b} {
+		_, data, err := decode.YAML(text, libraryFilePath)
+		if err != nil || json.Unmarshal(data, &values[i]) != nil {
+			return false
+		}
+		delete(values[i], rules.MinimumVersionField)
+	}
+	return reflect.DeepEqual(values[0], values[1])
 }
 
 // hasLibrarySection reports whether config, a configuration, or nil for none, holds a library section, the manifest

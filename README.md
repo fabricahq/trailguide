@@ -156,7 +156,7 @@ Commit `.trailguide/` and `AGENTS.md`, and you're done. Now ask your agent for a
 
 ## Share rules across projects
 
-Once a rule proves itself, you may want to move it into a **library**: a Git repository of rule groups that any project can import. A library keeps the rules and skills it publishes at the repository root, in `rules/` and `skills/`, with its manifest in the `library` section of `.trailguide/config.yaml`. A project keeps its own in `.trailguide/`, so one repository can be both.
+Once a rule proves itself, you may want to move it into a **library**: a Git repository of rule groups that any project can import. A library keeps the rules and skills it publishes at the repository root, in `rules/` and `skills/`, with its manifest in `.trailguide/library.yaml`; `.trailguide/config.yaml` holds only what a repository uses as a project. A project keeps its own in `.trailguide/`, so one repository can be both.
 
 We recommend publishing your team's default rules in a repository such as `acme/.trailguide`, or starting from an existing library like the [Fabrica Public Rules Library](https://github.com/fabricahq/public-library):
 

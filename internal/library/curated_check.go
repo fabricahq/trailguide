@@ -33,8 +33,10 @@ type CuratedReader func(ctx context.Context, name string, source rules.CuratedSo
 // projects install with them, have the same install name, which agents find skills by. read reads each curated
 // source; nil skips the check. It also fails when skills.aliases gives an alias to a curated skill the library
 // doesn't publish this way. It returns the IDs, as the manifest names them, of the curated skills that listed
-// curated skills use in their own repository, directly or through others, or nil when it skips the check.
-func requireCuratedSkills(ctx context.Context, manifest []byte, authored map[string]skills.Skill[[]byte], read CuratedReader) (map[string]bool, error) {
+// curated skills use in their own repository, directly or through others, or nil when it skips the check. locations
+// gives the folder, by skill ID, that problems name for each of authored, where its author edits it, or is nil to
+// name its skills/ folder.
+func requireCuratedSkills(ctx context.Context, manifest []byte, authored map[string]skills.Skill[[]byte], locations map[string]string, read CuratedReader) (map[string]bool, error) {
 	declaration, err := rules.ParseAuthoredManifest(manifest, manifestPath)
 	if err != nil || declaration == nil || read == nil {
 		return nil, err
@@ -45,7 +47,11 @@ func requireCuratedSkills(ctx context.Context, manifest []byte, authored map[str
 	// for a dependency library schema version 3 infers, the trailguide-skills-used of the first skill that uses it.
 	at := func(id string) (string, string) {
 		if users := usedBy[id]; len(users) > 0 {
-			return skills.Directory + "/" + strings.TrimPrefix(users[0], skills.Directory+"/") + "/" + skills.File + ": " + skills.SkillsUsedKey, users[0] + " names " + id + " in " + skills.SkillsUsedKey
+			folder, ok := locations[users[0]]
+			if !ok {
+				folder = skills.Directory + "/" + strings.TrimPrefix(users[0], skills.Directory+"/")
+			}
+			return folder + "/" + skills.File + ": " + skills.SkillsUsedKey, users[0] + " names " + id + " in " + skills.SkillsUsedKey
 		}
 		field := declaration.Field(id)
 		return file + ": " + field, field + " names " + id

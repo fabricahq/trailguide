@@ -51,19 +51,19 @@ func pstackReader(asked *[]string) CuratedReader {
 func TestRequireCuratedSkills_ChecksTheCuratedSkillsTheLibrarysSkillsUse(t *testing.T) {
 	ctx := context.Background()
 	var asked []string
-	called, err := requireCuratedSkills(ctx, curatedLibrary(""), ownSkills(map[string]string{"skills/fix": "pstack:skills/grill"}), pstackReader(&asked))
+	called, err := requireCuratedSkills(ctx, curatedLibrary(""), ownSkills(map[string]string{"skills/fix": "pstack:skills/grill"}), nil, pstackReader(&asked))
 	if err != nil {
 		t.Fatal(err)
 	}
 	if !slices.Equal(asked, []string{"skills/build", "skills/grill"}) || !called["pstack:skills/tdd"] {
 		t.Fatalf("asked for %q, called %v; want the listed and the used curated skills read, and build's tdd called", asked, called)
 	}
-	_, err = requireCuratedSkills(ctx, curatedLibrary(""), ownSkills(map[string]string{"skills/fix": "pstack:skills/missing"}), pstackReader(&asked))
+	_, err = requireCuratedSkills(ctx, curatedLibrary(""), ownSkills(map[string]string{"skills/fix": "pstack:skills/missing"}), nil, pstackReader(&asked))
 	var validation *ValidationError
 	if !errors.As(err, &validation) || validation.Location != "skills/fix/SKILL.md: trailguide-skills-used" || !strings.HasPrefix(validation.Problem, "skills/fix names pstack:skills/missing in trailguide-skills-used, which pstack doesn't have at main") {
 		t.Fatalf("got %v; want the used skill pstack lacks reported at the skill that uses it", err)
 	}
-	_, err = requireCuratedSkills(ctx, curatedLibrary(""), ownSkills(map[string]string{"skills/grill": "pstack:skills/grill"}), pstackReader(&asked))
+	_, err = requireCuratedSkills(ctx, curatedLibrary(""), ownSkills(map[string]string{"skills/grill": "pstack:skills/grill"}), nil, pstackReader(&asked))
 	if !errors.As(err, &validation) || !strings.Contains(validation.Problem, "projects would install skills/grill and pstack:skills/grill both as grill") {
 		t.Fatalf("got %v; want the used curated skill's name clash reported", err)
 	}
@@ -74,10 +74,10 @@ func TestRequireCuratedSkills_RequiresEachAliasToNameASkillTheLibraryPublishes(t
 	var asked []string
 	// An alias can rename a listed skill, one the library's skills use, and one a listed skill uses.
 	aliases := "  aliases:\n    pstack:skills/build: acme-build\n    pstack:skills/grill: acme-grill\n    pstack:skills/tdd: acme-tdd\n"
-	if _, err := requireCuratedSkills(ctx, curatedLibrary(aliases), ownSkills(map[string]string{"skills/fix": "pstack:skills/grill", "skills/grill": ""}), pstackReader(&asked)); err != nil {
+	if _, err := requireCuratedSkills(ctx, curatedLibrary(aliases), ownSkills(map[string]string{"skills/fix": "pstack:skills/grill", "skills/grill": ""}), nil, pstackReader(&asked)); err != nil {
 		t.Fatalf("an alias of each published curated skill, one of which frees the name grill: %v", err)
 	}
-	_, err := requireCuratedSkills(ctx, curatedLibrary("  aliases:\n    pstack:skills/grill: acme-grill\n"), ownSkills(map[string]string{"skills/fix": ""}), pstackReader(&asked))
+	_, err := requireCuratedSkills(ctx, curatedLibrary("  aliases:\n    pstack:skills/grill: acme-grill\n"), ownSkills(map[string]string{"skills/fix": ""}), nil, pstackReader(&asked))
 	var validation *ValidationError
 	if !errors.As(err, &validation) || validation.Location != ".trailguide/library.yaml: skills.aliases.pstack:skills/grill" || !strings.Contains(validation.Problem, "the library doesn't publish it") {
 		t.Fatalf("got %v; want the alias of a skill the library doesn't publish reported", err)

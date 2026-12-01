@@ -366,11 +366,17 @@ func (l curatedSource) declares(revision library.CuratedSource) bool {
 // resolve resolves the ref the library declares for the curated source, or, for latest-release, and for no ref, which
 // library.yaml allows for a repository that publishes library releases, as a library release published before refs
 // were required does, the repository's newest library release, and fetches the revision. It fails with ref-required
-// when that repository has no library releases. It reports what a ref named: a commit, a tag, or a branch, or "" for
+// when that repository has no library releases, and for no ref in a maintainer's library section of config.yaml,
+// whose sources all need one. It reports what a ref named: a commit, a tag, or a branch, or "" for
 // the newest library release.
 func (l curatedSource) resolve(ctx context.Context, repo *repository) (_ library.CuratedSource, resolved rules.GitRefKind, _ error) {
 	p := &planner{ctx: ctx, repo: repo, source: rules.Source{Name: l.name, Repository: l.declared.Repository, Ref: l.declared.Ref}}
 	revision := library.CuratedSource{Repository: l.declared.Repository, Ref: l.declared.Ref}
+	// A library section of config.yaml, the manifest of library schema version 2, needs a ref for each source, as
+	// every source of a configuration does.
+	if l.declared.Ref.IsZero() && l.maintained && l.manifest() == librarytree.RepositoryPath(librarytree.Manifest) {
+		return library.CuratedSource{}, "", fail("ref-required", fmt.Sprintf("The library curates skills from its source %s, which has no ref. Set sources.%s.ref in %s to a library release, such as release/4, or latest-release, or to a branch, tag, or full commit SHA.", l.name, l.name, l.manifest()), nil)
+	}
 	// library.yaml can leave the ref out for a repository that publishes library releases, and so can a library
 	// release published before Trail Guide required a ref, which follows the newest library release, as
 	// latest-release does.
@@ -420,14 +426,19 @@ func (l curatedSource) subject() string {
 // fixRef advises how to fix the ref the library declares for the curated source, with verb, such as set or fix:
 // the maintainer edits the library's manifest, and a project asks them to or overrides the ref.
 func (l curatedSource) fixRef(verb string) string {
-	manifest := l.declared.Manifest
-	if manifest == "" {
-		manifest = librarytree.RepositoryPath(librarytree.Manifest)
-	}
+	manifest := l.manifest()
 	if l.maintained {
 		return fmt.Sprintf("%s sources.%s.ref in %s.", strings.ToUpper(verb[:1])+verb[1:], l.name, manifest)
 	}
 	return fmt.Sprintf("Ask the library's maintainer to %s sources.%s.ref in its %s, or declare the repository as a source of your own with a ref, which overrides the library's.", verb, l.name, manifest)
+}
+
+// manifest returns the repository path of the library's manifest that declares the curated source.
+func (l curatedSource) manifest() string {
+	if l.declared.Manifest == "" {
+		return librarytree.RepositoryPath(librarytree.Manifest)
+	}
+	return l.declared.Manifest
 }
 
 // missing explains a curated skill, id, that the curated source's revision doesn't have: a revision a record or an

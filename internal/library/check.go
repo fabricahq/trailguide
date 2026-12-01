@@ -137,7 +137,7 @@ func checkLibrary(ctx context.Context, root *os.Root, git *libraryGit, curated C
 	if input.references, err = requireSkillReferences(ctx, root, git, input.skills, found, input.layout); err != nil {
 		return checkedLibrary{}, err
 	}
-	curatedCalls, err := requireCuratedSkills(ctx, manifestIn(input.tree.Files), found, curated)
+	curatedCalls, err := requireCuratedSkills(ctx, manifestIn(input.tree.Files), found, locations, curated)
 	if err != nil {
 		return checkedLibrary{}, err
 	}

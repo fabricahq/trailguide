@@ -735,6 +735,11 @@ func readRecordSkillLevels(records map[string]*string, location string, nonLibra
 	for _, id := range slices.Sorted(maps.Keys(records)) {
 		where := location + "." + id
 		level := records[id]
+		if level != nil && *level == skills.LegacyAvailable {
+			// Records written before Trail Guide called the level available name it offered.
+			available := skills.LevelAvailable
+			level = &available
+		}
 		if source, skill, isCurated := library.SplitCurated(id); isCurated {
 			if err := skills.ValidateID(skill, where); err != nil {
 				return nil, err

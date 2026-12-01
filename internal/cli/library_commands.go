@@ -272,6 +272,10 @@ func libraryMigratedReport(result library.MigrateResult, scope authoringScope) c
 		fmt.Fprintf(&out, "\nNext: Run it:\n  %s\n", scope.command("migrate"))
 		return commandReport{value: result, human: out.String()}
 	}
+	if result.BuildProblem != "" {
+		fmt.Fprintf(&out, "\nlibrary build failed, so skills/dist/ isn't built yet:\n  %s\n\nNext: Fix it, then build and validate the library:\n  %s\n  %s\n", strings.ReplaceAll(result.BuildProblem, "\n", "\n  "), scope.command("build"), scope.command("check"))
+		return commandReport{value: result, human: out.String()}
+	}
 	fmt.Fprintf(&out, "Built %d skill(s) into skills/dist/.\n", len(result.Built.Skills))
 	fmt.Fprintf(&out, "\nNext: Update README.md if it describes the old folders. Once the library has a library release, record each rule whose links migrate rewrote with %s. Then review the diff, validate the library, and commit:\n  %s\n", scope.command("change RULE_ID --bump patch"), scope.command("check"))
 	return commandReport{value: result, human: out.String()}
