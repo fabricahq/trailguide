@@ -109,7 +109,9 @@ func retiredForkTarget(kind, from string, args []string) string {
 
 // includedReport says what add skill or add rule added to the configuration, then lists the sync's changes.
 func includedReport(kind string, result project.IncludeResult, root, workdir string) commandReport {
-	report := projectChangesReport("sync", withExcludedLinkWarnings(result.FileChanges), root, workdir)
+	// The JSON value carries the same excluded-link warnings as the human report.
+	result.FileChanges = withExcludedLinkWarnings(result.FileChanges)
+	report := projectChangesReport("sync", result.FileChanges, root, workdir)
 	var out strings.Builder
 	if result.Initialized {
 		out.WriteString("Initialized Trail Guide in .trailguide/.\n")
