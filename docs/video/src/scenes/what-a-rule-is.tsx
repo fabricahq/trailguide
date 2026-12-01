@@ -1,4 +1,4 @@
-/** @fileoverview Scene 8: a rule is one best practice in one versioned Markdown file, shown with a real rule from Fabrica's public library. */
+/** @fileoverview Scene 8: skills are coarse-grained and rules fine-grained; a rule is one best practice in one versioned Markdown file, shown with a real rule from Fabrica's public library. */
 import { Panel } from '../components/panel';
 import { Reveal } from '../components/reveal';
 import { SceneFrame } from '../components/scene-frame';
@@ -12,15 +12,15 @@ export function WhatARuleIs(props: SceneProps) {
     <SceneFrame durationInFrames={props.durationInFrames}>
       <Reveal at={0}>
         <Headline style={{ fontSize: 60 }}>
-          A rule: <span style={{ color: COLORS.muted }}>one best practice, one file, its own version.</span>
+          Skills are coarse-grained. <span style={{ color: COLORS.muted }}>Rules are fine-grained.</span>
         </Headline>
       </Reveal>
-      <Reveal at={cue(props, 0.18)}>
+      <Reveal at={cue(props, 0.25)}>
         <Panel
           title={
             <span style={{ display: 'flex', justifyContent: 'space-between' }}>
               <span>techs/react/rendering-conditional-render.md</span>
-              <Reveal at={cue(props, 0.8)}>
+              <Reveal at={cue(props, 0.42)}>
                 <Provenance>1.0.0</Provenance>
               </Reveal>
             </span>
@@ -30,16 +30,16 @@ export function WhatARuleIs(props: SceneProps) {
             <div>
               <span style={{ color: COLORS.action }}>title</span>: Use a boolean condition for conditional rendering
             </div>
-            <Reveal at={cue(props, 0.45)}>
+            <Reveal at={cue(props, 0.5)}>
               <span style={{ color: COLORS.action }}>whenToRead</span>: Before writing JSX that renders with && on a
               non-boolean.
             </Reveal>
-            <Reveal at={cue(props, 0.55)} style={{ marginTop: 18 }}>
+            <Reveal at={cue(props, 0.6)} style={{ marginTop: 18 }}>
               <span style={{ color: COLORS.error }}>Incorrect:</span>
               {' {count && <Badge count={count} />}   '}
               <Muted>renders a stray “0”</Muted>
             </Reveal>
-            <Reveal at={cue(props, 0.65)}>
+            <Reveal at={cue(props, 0.7)}>
               <span style={{ color: COLORS.success }}>Correct:</span>
               {'   {count > 0 ? <Badge count={count} /> : null}'}
             </Reveal>

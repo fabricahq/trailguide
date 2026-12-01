@@ -9,7 +9,7 @@ import { cue, type SceneProps } from './scene-props';
 const STEPS = [
   { text: 'Installed Trailguide', detail: null },
   { text: 'Set up the project', detail: 'trailguide project init' },
-  { text: 'Installed your first skills', detail: 'trailguide add skill acme:recommended' },
+  { text: 'Installed your first skills', detail: 'trailguide add skill acme-library:recommended' },
 ] as const;
 
 /** Shows the agent installing Trailguide, then the guide's address. */

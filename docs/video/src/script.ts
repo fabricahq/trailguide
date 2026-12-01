@@ -58,7 +58,7 @@ export const SCENES = [
   {
     id: 'a-library',
     narration:
-      'Fill your library with skills you write yourself, or curate them from others, even from repositories that don’t use Trailguide.',
+      'A library is where you write your own skills. It can also curate skills from other repositories, even ones that don’t use Trailguide, and recommend them to every project that uses your library.',
   },
   {
     id: 'package-manager',
@@ -73,7 +73,7 @@ export const SCENES = [
   {
     id: 'what-a-rule-is',
     narration:
-      'Then there are rules. A rule is one best practice in one Markdown file: what to do, when it applies, and how to check it, with its own version.',
+      'Then there are rules. Skills are coarse-grained: one skill walks an agent through a whole task. Rules are fine-grained: each is one best practice in its own Markdown file, with its own version. So a project can adopt, skip, or update one practice at a time, and many skills can share the same rule. Use a skill to teach a workflow. Use a rule to pin down one practice your code must follow.',
   },
   {
     id: 'mix-and-match',

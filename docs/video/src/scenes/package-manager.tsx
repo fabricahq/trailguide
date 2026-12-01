@@ -14,7 +14,7 @@ const SKILLS = [
 ] as const;
 
 const NEW_SKILL = 'debug-flaky-tests';
-const ADD_COMMAND = 'trailguide add skill acme:recommended';
+const ADD_COMMAND = 'trailguide add skill acme-library:recommended';
 const THIRD_PARTY_COMMAND = 'trailguide add skill mattpocock:skills/productivity/grill-me';
 const UPDATE_COMMAND = 'trailguide project update';
 
@@ -34,7 +34,7 @@ export function PackageManager(props: SceneProps) {
   return (
     <SceneFrame durationInFrames={props.durationInFrames}>
       <Reveal at={0}>
-        <LibraryCard name="acme/.trailguide" subtitle="Your organization’s library" visibility="private">
+        <LibraryCard name="acme-library" visibility="private">
           {SKILLS.map((skill, index) => (
             <ItemRow
               key={skill.name}
@@ -71,7 +71,7 @@ export function PackageManager(props: SceneProps) {
             content: (
               <>
                 <Check />
-                {' 3 skills from acme  → .claude/skills  .agents/skills'}
+                {' 3 skills from acme-library  → .claude/skills  .agents/skills'}
               </>
             ),
           },
@@ -95,7 +95,7 @@ export function PackageManager(props: SceneProps) {
               <>
                 <span style={{ color: COLORS.success }}>+</span>
                 {` ${NEW_SKILL}  `}
-                <Muted>new required skill from acme</Muted>
+                <Muted>new required skill from acme-library</Muted>
               </>
             ),
           },

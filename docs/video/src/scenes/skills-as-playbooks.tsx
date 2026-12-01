@@ -31,7 +31,7 @@ export function SkillsAsPlaybooks(props: SceneProps) {
         </Headline>
       </Reveal>
       <Reveal at={cue(props, 0.1)}>
-        <LibraryCard name="acme/.trailguide" subtitle="Your organization’s library" visibility="private">
+        <LibraryCard name="acme-library" visibility="private">
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1.25fr', gap: 36 }}>
             <Chip style={{ fontSize: 28 }}>
               <div style={{ fontWeight: 600, marginBottom: 12 }}>
