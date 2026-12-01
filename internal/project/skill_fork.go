@@ -61,6 +61,8 @@ type SkillForkPlan struct {
 	// name is the skill's install name, which names the fork's folder, and commit the commit of the source's
 	// repository that the source's lock entry records, which the fork records as basedOn.
 	name, commit string
+	// folder is the repository path of the fork's folder.
+	folder string
 	// renamed reports whether the source's skills.rename gave the skill its install name; Commit then removes that
 	// entry, since the fork replaces it.
 	renamed bool
@@ -158,7 +160,8 @@ func PlanSkillFork(ctx context.Context, from SkillForkSource, options Options) (
 		} else if plan.name, err = skills.InstallName(id, metadata, location); err != nil {
 			return err
 		}
-		folder := skillFolderPath(from.Source, plan.name)
+		folder := skillFolderPath(config.SkillOrigins().ForkOf(from.Source), plan.name)
+		plan.folder = librarytree.Directory + "/" + folder
 		if err := requireSkillForkTarget(ctx, root, config, from.Source, plan.name); err != nil {
 			return err
 		}
@@ -171,7 +174,7 @@ func PlanSkillFork(ctx context.Context, from SkillForkSource, options Options) (
 		if err != nil {
 			return err
 		}
-		linked, fixes, err := forkLinks(snapshot, source, from.Skill, plan.name, files, build.InstalledSkills(record))
+		linked, fixes, err := forkLinks(snapshot, source, from.Skill, plan.name, files, build.InstalledSkills(record), config.SkillOrigins())
 		if err != nil {
 			return err
 		}
@@ -208,7 +211,8 @@ func PlanSkillFork(ctx context.Context, from SkillForkSource, options Options) (
 }
 
 // requireSkillForkTarget fails when the Trail Guide directory already has a skill named name, the fork's name, in
-// source's origin folder, where the fork goes, or any other, or when another fork already installs as the authored
+// the folder the fork goes in, directly in skills/ in a project or source's origin folder in a library of library
+// schema version 2, or in any other, or when another fork already installs as the authored
 // skill skills/<name>.
 func requireSkillForkTarget(ctx context.Context, root *os.Root, config rules.Configuration, source, name string) error {
 	id := skills.AuthoredID(name)
@@ -219,11 +223,14 @@ func requireSkillForkTarget(ctx context.Context, root *os.Root, config rules.Con
 			}
 		}
 	}
-	return requireNoSkillNamed(ctx, root, source, name)
+	return requireNoSkillNamed(ctx, root, config.SkillOrigins().ForkOf(source), name)
 }
 
 // Name returns the fork's name, which is the skill's install name, so its ID is skills/<name>.
 func (p *SkillForkPlan) Name() string { return p.name }
+
+// Folder returns the repository path of the fork's folder, such as .trailguide/skills/fix-bug.
+func (p *SkillForkPlan) Folder() string { return p.folder }
 
 // Fixes says what the author must change in the fork's SKILL.md, which then carries the draft marker, or is empty
 // when the fork is complete.
@@ -334,7 +341,7 @@ func forkedSkillFile(data []byte, metadata skills.Metadata, name, source string,
 // skill targets, as installed lists them, or forks pointing at it by the name it installs as, so the fork, skills/<name>, reaches that skill's
 // installed copy. A link that reaches any other file outside the folder, such as a shared document, or a skill the
 // project doesn't install, has nothing the fork can reach, so it returns a fix for each.
-func forkLinks(snapshot library.Snapshot, source rules.Source, id, name string, files map[string][]byte, installed []build.InstalledSkill) (map[string][]byte, []string, error) {
+func forkLinks(snapshot library.Snapshot, source rules.Source, id, name string, files map[string][]byte, installed []build.InstalledSkill, origins skills.Origins) (map[string][]byte, []string, error) {
 	folder := snapshot.SkillFolder(id)
 	origin := snapshot.Origins()[snapshot.OriginOf(folder+"/")]
 	installedAs := map[string]string{}
@@ -371,8 +378,8 @@ func forkLinks(snapshot library.Snapshot, source rules.Source, id, name string, 
 					continue
 				}
 				if as, ok := installedAs[other]; ok && other != id {
-					forked := librarytree.Directory + "/" + skillFolderPath(source.Name, name) + "/" + file
-					relative, err := url.PathUnescape(rules.RelativeLink(forked, librarytree.Directory+"/"+skillFolderPath(source.Name, as)+"/"+rest))
+					forked := librarytree.Directory + "/" + skillFolderPath(origins.ForkOf(source.Name), name) + "/" + file
+					relative, err := url.PathUnescape(rules.RelativeLink(forked, librarytree.Directory+"/"+skillFolderPath(origins.ForkOf(source.Name), as)+"/"+rest))
 					if err == nil {
 						changed = changed || relative != link.Destination
 						return relative

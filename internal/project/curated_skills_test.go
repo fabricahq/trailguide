@@ -540,7 +540,7 @@ func TestSync_NeedsNoCuratedSourceForSkillsALibraryOnlyOffers(t *testing.T) {
 func TestSync_UsesOfAnOverridingSourcesCopyReachTheCuratedSkill(t *testing.T) {
 	ctx := context.Background()
 	b := newCurating(t, `{"schemaVersion":2,"skillTargets":["claude"],"sources":{"team":{"repository":TEAM,"rules":{"include":["techs/go/*"]}},"mine":{"repository":POCOCK,"ref":"stable","skills":{"include":["skills/ops/deploy"]}}}}`)
-	writeFixture(t, b.root, "skills/local/ship/SKILL.md", string(usingSkill("ship", "mine:skills/ops/deploy")))
+	writeFixture(t, b.root, "skills/ship/SKILL.md", string(usingSkill("ship", "mine:skills/ops/deploy")))
 	if _, err := Sync(ctx, b.options, b.git); err != nil {
 		t.Fatal(err)
 	}

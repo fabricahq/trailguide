@@ -294,17 +294,17 @@ Sync reads each record, checks it and the vendored files as 0.5 did, writes `loc
 
 A record changed outside Trail Guide 0.5 is refused as an edited lock entry is, and recovers the same way.
 
-### Migrate from Trail Guide 0.10
+### Migrate from Trail Guide 0.9
 
-Trail Guide 0.8 to 0.10 kept vendor snapshots and generated guidance under `.trailguide/_managed/`, with `RULES.md` and `SKILLS.md` in `_managed/generated/`. They now live at the top of the Trail Guide directory, in `vendor/` and `generated/`, with `RULES.md` and `SKILLS.md` beside `config.yaml`, where the `AGENTS.md` section points agents. `README.md` becomes a short page that says what each file and folder is, and the full guide moves to `generated/GUIDE.md`. Every command but sync and migrate, including init, build, check, and update, refuses a project in the old layout with `layout-migration-needed`. Move it once, and commit the result:
+Trail Guide 0.8 and 0.9 kept vendor snapshots and generated guidance under `.trailguide/_managed/`, with `RULES.md` and `SKILLS.md` in `_managed/generated/`. They now live at the top of the Trail Guide directory, in `vendor/` and `generated/`, with `RULES.md` and `SKILLS.md` beside `config.yaml`, where the `AGENTS.md` section points agents. `README.md` becomes a short page that says what each file and folder is, and the full guide moves to `generated/GUIDE.md`. Trail Guide 0.9 also kept the project's skills in origin folders, `skills/local/<name>/` and `skills/<source>/<name>/`; each now sits in `skills/<name>/`, and a fork's `skills.forks` entry alone records its source. Every command but sync and migrate, including init, build, check, and update, refuses a project in the old layout with `layout-migration-needed`. Move it once, and commit the result:
 
 ```sh
 trailguide project migrate
 ```
 
-Migrate builds from the snapshots the project already has, so it needs no network and moves no source. It writes the new folders and files, refreshes `README.md`, the `AGENTS.md` section, and the installed skills, and removes `_managed/`, in one step. Add `--dry-run` to see the changes first. `trailguide project sync` moves the project too.
+Migrate builds from the snapshots the project already has, so it needs no network and moves no source. It writes the new folders and files, moves each skill out of its origin folder, rewriting the relative links in its Markdown for the move, refreshes `README.md`, the `AGENTS.md` section, and the installed skills, and removes `_managed/` and the emptied origin folders, in one step. When two origin folders hold a skill with the same name, migrate names both and writes nothing; keep one and run it again. Add `--dry-run` to see the changes first. `trailguide project sync` moves the project too.
 
-Those releases would take the new folders for the layout of Trail Guide 0.7 and move them back under `_managed/`. So a release build of migrate or sync also sets [`minTrailguideVersion`](/reference/configuration/#minimum-trail-guide-version) to its own version, when the configuration names none or an older one: teammates on an older release are then told to upgrade.
+Those releases would take the new folders for the layout of Trail Guide 0.7 and move them back under `_managed/`, and refuse skills outside origin folders. So a release build of migrate or sync also sets [`minTrailguideVersion`](/reference/configuration/#minimum-trail-guide-version) to its own version, when the configuration names none or an older one: teammates on an older release are then told to upgrade.
 
 If both `_managed/` and either new folder are present, usually because a merge combined a migrated branch with one that wasn't, commands fail with `mixed-layout`. Take one branch's `_managed/`, `vendor/`, and `generated/` folders and `lock.json`, then run `trailguide project sync`, which moves the project if you kept `_managed/` and rebuilds it either way.
 

@@ -1,4 +1,4 @@
-// Check that commands refuse a project in the layout Trail Guide 0.8 to 0.10 wrote until migrate moves it.
+// Check that commands refuse a project in the layout Trail Guide 0.8 and 0.9 wrote until migrate moves it.
 
 package cli
 
@@ -114,4 +114,61 @@ func readFiles(t *testing.T, directory string) map[string]string {
 		t.Fatal(err)
 	}
 	return files
+}
+
+// TestProjectMigrate_MovesSkillsOutOfTheirOriginFolders adds a skill, completes it, then moves it to .trailguide/skills/local/, as
+// Trail Guide 0.9 kept a project's skills. build fails with layout-migration-needed in both output modes, naming
+// migrate and changing nothing, and migrate lists the move and makes it.
+func TestProjectMigrate_MovesSkillsOutOfTheirOriginFolders(t *testing.T) {
+	binary := buildCLI(t)
+	directory := t.TempDir()
+	for _, args := range [][]string{{"project", "init"}, {"project", "add", "skill", "tidy", "--description", "Tidy up.", "--non-interactive"}} {
+		if out, diagnostic, code := runCLI(t, binary, directory, args...); code != 0 {
+			t.Fatalf("%v: exit %d\n%s%s", args, code, out, diagnostic)
+		}
+	}
+	skills := filepath.Join(directory, ".trailguide", "skills")
+	draft, err := os.ReadFile(filepath.Join(skills, "tidy", "SKILL.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(skills, "tidy", "SKILL.md"), []byte(strings.Replace(string(draft), "<!-- trailguide:draft -->\n", "", 1)), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir(filepath.Join(skills, "local"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Rename(filepath.Join(skills, "tidy"), filepath.Join(skills, "local", "tidy")); err != nil {
+		t.Fatal(err)
+	}
+	before := readFiles(t, directory)
+	out, diagnostic, code := runCLI(t, binary, directory, "project", "build")
+	if code != 1 || !strings.Contains(diagnostic, "as Trail Guide 0.9 did. Run trailguide project migrate once") {
+		t.Fatalf("build: exit %d\n%s%s", code, out, diagnostic)
+	}
+	out, diagnostic, code = runCLI(t, binary, directory, "--json", "project", "build")
+	var result struct {
+		OK    bool
+		Error struct{ Code string }
+	}
+	if err := json.Unmarshal([]byte(out), &result); err != nil || code != 1 || result.OK || result.Error.Code != "layout-migration-needed" {
+		t.Fatalf("build --json: exit %d, %v:\n%s%s", code, err, out, diagnostic)
+	}
+	if after := readFiles(t, directory); !maps.Equal(before, after) {
+		t.Fatal("build changed the project before migrate moved its skill")
+	}
+	var migrated struct {
+		OK    bool
+		Value struct {
+			Migrated       bool
+			Added, Removed []string
+		}
+	}
+	out, diagnostic, code = runCLI(t, binary, directory, "--json", "project", "migrate")
+	if err := json.Unmarshal([]byte(out), &migrated); err != nil || code != 0 || !migrated.OK || !migrated.Value.Migrated || !slices.Contains(migrated.Value.Added, "skills/tidy/SKILL.md") || !slices.Contains(migrated.Value.Removed, "skills/local/tidy/SKILL.md") {
+		t.Fatalf("migrate --json: exit %d, %v:\n%s%s", code, err, out, diagnostic)
+	}
+	if _, err := os.Stat(filepath.Join(skills, "local")); !errors.Is(err, fs.ErrNotExist) {
+		t.Fatalf("skills/local: %v, want it removed", err)
+	}
 }

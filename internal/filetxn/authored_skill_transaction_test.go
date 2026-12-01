@@ -6,6 +6,7 @@ package filetxn
 import (
 	"context"
 	"errors"
+	"io/fs"
 	"maps"
 	"os"
 	"os/exec"
@@ -44,19 +45,17 @@ func TestApply_ReplacesAnAuthoredSkillWithTheConfiguration(t *testing.T) {
 	}
 }
 
-// TestApply_RefusesInvalidAuthoredSkillTargets refuses a folder that isn't a valid skill name in an origin folder,
-// a skill folder directly under skills/, which only older journals name, and removing a fork's folder, which only
-// the person who owns the fork does.
+// TestApply_RefusesInvalidAuthoredSkillTargets refuses a folder that isn't a valid skill name, in an origin folder or
+// directly in skills/, and the skills/ folder itself.
 func TestApply_RefusesInvalidAuthoredSkillTargets(t *testing.T) {
 	_, root := openSkillProject(t)
 	for _, output := range []map[Target]map[string][]byte{
 		{"skills/Build": {"SKILL.md": []byte("x")}},
-		{"skills/build": {"SKILL.md": []byte("x")}},
 		{"skills/fabrica/build/nested": {"SKILL.md": []byte("x")}},
 		{"skills/Fabrica/build": {"SKILL.md": []byte("x")}},
 		{"skills/fabrica/build--it": {"SKILL.md": []byte("x")}},
 		{"skills": {"build/SKILL.md": []byte("x")}},
-		{AuthoredSkill("fabrica", "build"): nil},
+		{"skills/Build": nil},
 	} {
 		projectCode(t, WithWriter(context.Background(), root, func(w *Writer) error { return w.Apply(output, nil) }), "invalid-target")
 	}
@@ -183,5 +182,27 @@ func TestKilledAuthoredSkillWriterRecovers(t *testing.T) {
 				t.Fatalf("fork = %+v, %v; want %q", tree, err, fork)
 			}
 		})
+	}
+}
+
+// TestApply_MovesAnAuthoredSkillOutOfItsOriginFolder removes a skill from its origin folder and writes it directly in
+// skills/ in one transaction, in format 14, and removes the emptied origin folder.
+func TestApply_MovesAnAuthoredSkillOutOfItsOriginFolder(t *testing.T) {
+	_, root := openSkillProject(t)
+	writeFixture(t, root, "skills/fabrica/build/SKILL.md", "fork")
+	writeFixture(t, root, "skills/local/keep/SKILL.md", "kept")
+	if err := WithWriter(context.Background(), root, func(w *Writer) error {
+		return w.Apply(map[Target]map[string][]byte{AuthoredSkill("fabrica", "build"): nil, AuthoredSkill("", "build"): {"SKILL.md": []byte("fork")}}, nil)
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if data, err := root.ReadFile("skills/build/SKILL.md"); err != nil || string(data) != "fork" {
+		t.Fatalf("skills/build/SKILL.md = %q, %v", data, err)
+	}
+	if _, err := root.Stat("skills/fabrica"); !errors.Is(err, fs.ErrNotExist) {
+		t.Fatalf("skills/fabrica: %v, want the emptied origin folder removed", err)
+	}
+	if _, err := root.Stat("skills/local/keep/SKILL.md"); err != nil {
+		t.Fatalf("another origin folder's skill: %v", err)
 	}
 }

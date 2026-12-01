@@ -44,7 +44,7 @@ type deliveredReferences struct {
 // withoutCuratedCopies dropped to the curated skill installed in its place. It leaves resolved unchanged, and fails
 // with a *skillrefs.Error for a link whose destination the project can't deliver.
 func deliverReferences(resolved []resolvedSkill, config rules.Configuration, libraries map[string]Library, aliases map[string]string) (deliveredReferences, error) {
-	authored, err := authoredLinks(resolved)
+	authored, err := authoredLinks(resolved, config.SkillOrigins())
 	if err != nil {
 		return deliveredReferences{}, err
 	}
@@ -76,14 +76,14 @@ func deliverReferences(resolved []resolvedSkill, config rules.Configuration, lib
 // each local link rewritten to reach, from every target, the same file it names in skills/: the installed copy of
 // an authored skill's file, under its install name, or the project's file in place. It fails as skillrefs.Links
 // does, which the caller's check of the authored skills' links rules out.
-func authoredLinks(resolved []resolvedSkill) (map[string]map[string][]byte, error) {
-	// A link into skills/<origin>/<name> names the skill installed as name: the authored skill in that folder, or,
-	// when origin is a source, that source's skill, which has no authored folder, as a fork's link to a sibling skill
-	// of its source does.
+func authoredLinks(resolved []resolvedSkill, origins skills.Origins) (map[string]map[string][]byte, error) {
+	// A link into skills/<origin>/<name>, or skills/<name> in a project, names the skill installed as name: the
+	// authored skill in that folder, or a source's skill, which has no authored folder, as a fork's link to a sibling
+	// skill of its source does.
 	installed := map[string]resolvedSkill{}
 	for _, skill := range resolved {
 		if skill.Source != "" && len(skill.Targets) > 0 {
-			installed[librarytree.Directory+"/"+skills.Directory+"/"+skills.Folder(skill.Source, skill.Name)] = skill
+			installed[librarytree.Directory+"/"+skills.Directory+"/"+skills.Folder(origins.ForkOf(skill.Source), skill.Name)] = skill
 		}
 	}
 	for _, skill := range resolved {

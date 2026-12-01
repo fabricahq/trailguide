@@ -165,7 +165,7 @@ func PlanLocalSkill(ctx context.Context, name string, options Options) (*LocalSk
 		if err := requireNestedContent(config, "project add skill", "run trailguide library add skill "+name+" instead"); err != nil {
 			return err
 		}
-		origin := config.SkillOrigins().Own
+		origin := config.SkillOrigins().OwnFolder()
 		folder = path.Join(librarytree.Directory, skillFolderPath(origin, name))
 		return checkLocalSkill(ctx, root, origin, name)
 	})
@@ -175,7 +175,7 @@ func PlanLocalSkill(ctx context.Context, name string, options Options) (*LocalSk
 	return &LocalSkillPlan{name, folder, options}, nil
 }
 
-// Folder returns the path in the repository of the planned skill's folder, such as .trailguide/skills/local/fix-bug.
+// Folder returns the path in the repository of the planned skill's folder, such as .trailguide/skills/fix-bug.
 func (p *LocalSkillPlan) Folder() string { return p.folder }
 
 // Commit rechecks the target before creating the skill's SKILL.md, a marked draft with description and kind, a
@@ -201,7 +201,7 @@ func (p *LocalSkillPlan) Commit(ctx context.Context, description, kind string) (
 		if err := requireNestedContent(config, "project add skill", "run trailguide library add skill "+p.name+" instead"); err != nil {
 			return nil, err
 		}
-		origin := config.SkillOrigins().Own
+		origin := config.SkillOrigins().OwnFolder()
 		if err := checkLocalSkill(ctx, root, origin, p.name); err != nil {
 			return nil, err
 		}

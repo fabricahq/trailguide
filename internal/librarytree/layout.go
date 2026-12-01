@@ -111,11 +111,11 @@ const (
 	SkillsIndex = "SKILLS.md"
 )
 
-// Managed is the folder of the Trail Guide directory where Trail Guide 0.8 to 0.10 kept Vendor and Generated, as
+// Managed is the folder of the Trail Guide directory where Trail Guide 0.8 and 0.9 kept Vendor and Generated, as
 // PreviousVendor and PreviousGenerated. Sync and migrate move them out of it.
 const Managed = "_managed"
 
-// PreviousVendor and PreviousGenerated are where Trail Guide 0.8 to 0.10 kept Vendor and Generated.
+// PreviousVendor and PreviousGenerated are where Trail Guide 0.8 and 0.9 kept Vendor and Generated.
 const (
 	PreviousVendor    = Managed + "/vendor"
 	PreviousGenerated = Managed + "/generated"
