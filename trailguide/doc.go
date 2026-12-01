@@ -1,8 +1,10 @@
 // Package trailguide parses the files and Git tags of a Trail Guide library exactly as Trail Guide reads them:
 // library release tag names and messages, the release records in those messages, the library's manifest (the library
 // section of .trailguide/config.yaml), rule files, group metadata (_group.yaml), and the canonical group list. It also
-// places each library file in the library's repository: RepositoryPath and LibraryPath map between the library
-// paths that rule IDs and release records use and the paths in the repository. The library schema is specified at
+// places each library file in the library's repository: Library.RepositoryPath and Library.LibraryPath map between
+// the library paths that rule IDs and release records use and the paths in the repository, in the layout of the
+// library's schema version, where the package-level RepositoryPath and LibraryPath know only library schema version
+// 2. Package skillcatalog reads the skills a library of library schema version 3 publishes. The library schema is specified at
 // https://trailguide.fabricahq.com/reference/library-schema/ and
 // https://trailguide.fabricahq.com/reference/rule-versions/.
 //

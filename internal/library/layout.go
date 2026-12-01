@@ -286,7 +286,7 @@ func requireNoNestedContent(root *os.Root) error {
 		// A folder's README.md guides people; it isn't content.
 		entries = slices.DeleteFunc(entries, func(entry fs.DirEntry) bool { return entry.Name() == "README.md" })
 		if len(entries) > 0 {
-			return failure("nested-content", folder+"/ isn't empty, but a library of library schema version 3 keeps that content in "+moves[folder]+" and reads nothing from "+folder+"/. Run trailguide library migrate to move it, or move it yourself.", nil)
+			return failure("nested-content", folder+"/ isn't empty, but a library of library schema version 3 keeps that content in "+moves[folder]+" and reads nothing from "+folder+"/. Move there what isn't there yet, fix the relative links that leave it, remove "+folder+"/, and run trailguide library build; trailguide library migrate only moves a library of library schema version 2.", nil)
 		}
 	}
 	return nil

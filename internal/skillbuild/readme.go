@@ -1,7 +1,10 @@
+// Check the images a skill's README.md, its page for people browsing the library, shows.
+
 package skillbuild
 
 import (
 	"fmt"
+	"regexp"
 	"strings"
 
 	"github.com/fabricahq/trailguide/internal/rules"
@@ -13,7 +16,7 @@ const MaxReadmeImageBytes = 2 << 20
 
 // ReadmeProblems returns the problems, sorted by location, in the README.md of each skill in tree that has one: an
 // image without alt text, which people using screen readers depend on, a local image outside the skill's folder or
-// missing from it, and a local image over MaxReadmeImageBytes. An image on the web, such as an https URL, needs only
+// missing from it, a local image over MaxReadmeImageBytes, and an image in an HTML <img> tag, which it can't check. An image on the web, such as an https URL, needs only
 // alt text. A README.md never ships, so these don't stop Build; library check reports them.
 func ReadmeProblems(tree Tree) []Problem {
 	sources, _, _ := Sources(tree)
@@ -27,6 +30,9 @@ func ReadmeProblems(tree Tree) []Problem {
 		location := SourceFolder + "/" + name
 		body := string(text)
 		body = body[rules.MarkdownBodyStart(body):]
+		if htmlImage(body) {
+			problems = append(problems, Problem{Location: location, Problem: "an HTML <img> tag shows an image that library check can't verify; write it in Markdown, as in ![The dashboard it builds](images/dashboard.png)"})
+		}
 		for _, image := range rules.MarkdownImages(body) {
 			if problem := readmeImageProblem(tree, source, location, image); problem != "" {
 				problems = append(problems, Problem{Location: location, Problem: problem})
@@ -61,4 +67,28 @@ func readmeImageProblem(tree Tree, source Source, location string, image rules.M
 		return fmt.Sprintf("the image %s is larger than 2 MB; shrink it to 2 MB or less", image.Destination)
 	}
 	return ""
+}
+
+// imgTag matches the start of an HTML img tag.
+var imgTag = regexp.MustCompile(`(?i)<img[\s>/]`)
+
+// htmlImage reports whether body, Markdown, has an HTML img tag outside fenced code blocks and inline code.
+func htmlImage(body string) bool {
+	fenced := false
+	for _, line := range strings.Split(body, "\n") {
+		if trimmed := strings.TrimSpace(line); strings.HasPrefix(trimmed, "```") || strings.HasPrefix(trimmed, "~~~") {
+			fenced = !fenced
+			continue
+		}
+		if fenced {
+			continue
+		}
+		parts := strings.Split(line, "`")
+		for i := 0; i < len(parts); i += 2 {
+			if imgTag.MatchString(parts[i]) {
+				return true
+			}
+		}
+	}
+	return false
 }

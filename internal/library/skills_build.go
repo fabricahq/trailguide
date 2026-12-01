@@ -34,6 +34,11 @@ type BuildResult struct {
 	Written []string `json:"written"`
 }
 
+// unbuilt returns the result of a build that didn't run, with each list empty.
+func unbuilt() BuildResult {
+	return BuildResult{Skills: []string{}, Changed: []string{}, Removed: []string{}, Written: []string{}}
+}
+
 // Build builds the skills of the library in options.Directory from skills/src/ into skills/dist/, and regenerates
 // skills/README.md. It replaces only output that differs, under the writer of the library's Trail Guide directory.
 // It fails with needs-schema-3 for a library of an earlier library schema version, which keeps no skill sources,

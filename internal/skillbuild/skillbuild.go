@@ -286,7 +286,8 @@ func (b *builder) links(src string) ([]skillrefs.Link, *Problem) {
 }
 
 // shipped returns the files of source's folder, relative to skills/src/, that ship: every file but README.md and
-// the files only it links to, keeping each that a shipped Markdown file links to, or that is in a folder one links to.
+// the files only it links to, keeping SKILL.md and each file that a shipped Markdown file links to, or that is in a
+// folder one links to.
 func (b *builder) shipped(source Source) ([]string, []Problem) {
 	readme := source.Folder + "/" + Readme
 	candidates := map[string]bool{}
@@ -303,6 +304,9 @@ func (b *builder) shipped(source Source) ([]string, []Problem) {
 			}
 		}
 	}
+	// SKILL.md always ships, even when README.md links to it.
+	skill := source.Folder + "/" + skills.File
+	delete(candidates, skill)
 	kept := map[string]bool{}
 	for _, file := range b.filesAt(source.Folder) {
 		if file != readme && !candidates[file] {

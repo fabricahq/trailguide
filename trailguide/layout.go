@@ -4,8 +4,8 @@ package trailguide
 
 import "github.com/fabricahq/trailguide/internal/librarytree"
 
-// Directory is the Trail Guide directory at the repository root. It holds a library's manifest, rules, shared
-// assets, and change notes, beside the project files of the same repository.
+// Directory is the Trail Guide directory at the repository root. It holds a library's manifest and change notes,
+// beside the project files of the same repository, and in library schema version 2 its rules and shared assets too.
 const Directory = librarytree.Directory
 
 // LegacyDirectory is the Trail Guide directory's name from before Code Rules was renamed Trail Guide. Every library
@@ -44,7 +44,8 @@ func (l *Library) LibraryPath(file string) (string, bool) {
 // LibraryPath returns the library path of the file or directory at repository path file, the inverse of
 // RepositoryPath. It reports false for a path that holds no library file: anything else in .trailguide/, such as
 // vendor/, generated/, or rules/README.md, and a path outside .trailguide/ whose library path would be one of a
-// file inside it, such as assets/logo.svg or config.yaml at the repository root.
+// file inside it, such as assets/logo.svg or config.yaml at the repository root. Library.LibraryPath reads the
+// paths of a library of any schema version.
 func LibraryPath(file string) (string, bool) { return librarytree.LibraryPath(file) }
 
 // GroupFromPath returns the ID of the group that holds the rule file at library path path, such as techs/go for

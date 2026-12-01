@@ -85,7 +85,7 @@ func Migrate(ctx context.Context, options Options, dryRun bool) (MigrateResult, 
 			return failure("not-a-library", manifestPath+" has no library section, so there's no library to migrate; run trailguide library init to make the repository a library", nil)
 		}
 		if librarytree.LayoutFor(declared.SchemaVersion).AtRoot() {
-			result = MigrateResult{DryRun: dryRun, Already: true, SchemaVersion: declared.SchemaVersion, Moves: []Move{}, Rewritten: []string{}, Removed: []string{}, Problems: []string{}}
+			result = MigrateResult{DryRun: dryRun, Already: true, SchemaVersion: declared.SchemaVersion, Moves: []Move{}, Rewritten: []string{}, Removed: []string{}, Problems: []string{}, Built: unbuilt()}
 			return nil
 		}
 		plan, err := planMigration(ctx, root)
@@ -237,7 +237,8 @@ func planMigration(ctx context.Context, root *os.Root) (*migration, error) {
 }
 
 // rewriteMovedLinks returns data, the file at repository path from that moves to to, with each relative link to a
-// file rewritten for where both are after the move, as moved maps repository paths. A link to a file that doesn't
+// file or folder rewritten for where both are after the move, as moved maps repository paths, keeping a folder
+// link's trailing slash. A link to a file that doesn't
 // move keeps its target. In a rule, group, or shared asset, a link that starts with / names a path in .trailguide/,
 // and after the move names it from the repository root, where schema 3 resolves such links. A file that isn't
 // Markdown is returned as it is.
@@ -264,12 +265,15 @@ func rewriteMovedLinks(from, to string, data []byte, moved map[string]string) ([
 			target = librarytree.Directory + "/" + target
 		}
 		after := target
-		if next, moves := moved[target]; moves {
+		if next, moves := movedPath(target, moved); moves {
 			after = next
 		}
 		value := rules.RelativeLink(to, after)
 		if absolute {
 			value = "/" + rules.EncodeLinkPath(after)
+		}
+		if strings.HasSuffix(strings.TrimSuffix(destination.Value, suffix), "/") && !strings.HasSuffix(value, "/") {
+			value += "/"
 		}
 		value += suffix
 		if value == destination.Value {
@@ -288,7 +292,7 @@ func rewriteMovedLinks(from, to string, data []byte, moved map[string]string) ([
 // result returns what the migration does, as MigrateResult reports it, with the problems the moved skills' build
 // would report.
 func (m *migration) result(dryRun bool) MigrateResult {
-	result := MigrateResult{DryRun: dryRun, Moves: m.moves, Rewritten: m.rewritten, Removed: m.removed, Problems: []string{}, SchemaVersion: librarytree.RootLayoutSchema}
+	result := MigrateResult{DryRun: dryRun, Moves: m.moves, Rewritten: m.rewritten, Removed: m.removed, Problems: []string{}, SchemaVersion: librarytree.RootLayoutSchema, Built: unbuilt()}
 	if result.Moves == nil {
 		result.Moves = []Move{}
 	}
@@ -328,4 +332,20 @@ func (m *migration) write(ctx context.Context, root *os.Root) error {
 		}
 	}
 	return nil
+}
+
+// movedPath returns where target, a repository path, is after the move moved maps: the file's new path, or, for a
+// folder whose files move, the folder they move to. It reports false when target doesn't move.
+func movedPath(target string, moved map[string]string) (string, bool) {
+	if next, ok := moved[target]; ok {
+		return next, true
+	}
+	for _, from := range slices.Sorted(maps.Keys(moved)) {
+		if rest, inside := strings.CutPrefix(from, target+"/"); inside {
+			if folder, ok := strings.CutSuffix(moved[from], "/"+rest); ok {
+				return folder, true
+			}
+		}
+	}
+	return "", false
 }

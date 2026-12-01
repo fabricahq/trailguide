@@ -1,3 +1,5 @@
+// Check what library build ships for each skill in skills/src/, how it rewrites links, and what it rejects.
+
 package skillbuild
 
 import (
@@ -89,6 +91,20 @@ func TestBuild_ShipsAFileReadmeLinksWhenAShippedFileLinksItToo(t *testing.T) {
 		t.Fatalf("problems: %v", problems)
 	}
 	if got, want := slices.Sorted(maps.Keys(library.Skills["a"].Files)), []string{"SKILL.md", "diagram.png", "guide.md", "notes/unlinked.md"}; !slices.Equal(got, want) {
+		t.Fatalf("files = %v, want %v", got, want)
+	}
+}
+
+func TestBuild_ShipsSkillMDAndWhatItLinksWhenReadmeLinksThem(t *testing.T) {
+	library, problems := Build(tree(map[string]string{
+		"skills/a/SKILL.md":  skillFile("a", "Follow [the steps](steps.md).\n"),
+		"skills/a/README.md": "Start with [the skill](SKILL.md) and [its steps](steps.md).\n",
+		"skills/a/steps.md":  "1. Do it.\n",
+	}))
+	if len(problems) > 0 {
+		t.Fatalf("problems: %v", problems)
+	}
+	if got, want := slices.Sorted(maps.Keys(library.Skills["a"].Files)), []string{"SKILL.md", "steps.md"}; !slices.Equal(got, want) {
 		t.Fatalf("files = %v, want %v", got, want)
 	}
 }
@@ -196,5 +212,18 @@ func TestReadmeProblems_RequiresAltTextAndSmallImagesInTheSkillsFolder(t *testin
 	}
 	if len(got) != 5 {
 		t.Errorf("problems = %q, want 5", got)
+	}
+}
+
+func TestReadmeProblems_RejectsHTMLImagesOutsideCode(t *testing.T) {
+	problems := ReadmeProblems(tree(map[string]string{
+		"skills/a/SKILL.md":  skillFile("a", "A.\n"),
+		"skills/a/README.md": "# A\n\n<IMG src=\"shot.png\" alt=\"Shot\">\n",
+		"skills/a/shot.png":  "png",
+		"skills/b/SKILL.md":  skillFile("b", "B.\n"),
+		"skills/b/README.md": "# B\n\nWrite `<img src=x>` as Markdown.\n\n```html\n<img src=\"x.png\">\n```\n",
+	}))
+	if len(problems) != 1 || problems[0].Location != "skills/src/skills/a/README.md" || !strings.HasPrefix(problems[0].Problem, "an HTML <img> tag") {
+		t.Fatalf("problems = %+v", problems)
 	}
 }

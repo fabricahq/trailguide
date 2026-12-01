@@ -306,6 +306,13 @@ func Initialize(ctx context.Context, options Options, name string, terms *Terms)
 		}
 		planned := map[string][]byte{}
 		created = declared == nil
+		if created && requireNoNestedContent(root) != nil {
+			// Planning the move of the project's own content first keeps a move that can't happen from writing a
+			// library section that would leave that content behind.
+			if _, err := planMigration(ctx, root); err != nil {
+				return nil, err
+			}
+		}
 		if declared == nil {
 			// A struct keeps schemaVersion first in the section, where a map would sort it after license.
 			if name == "" {

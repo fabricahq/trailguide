@@ -1,3 +1,5 @@
+// Read the skill IDs and curated sources a raw library section lists, before the manifest parser validates it.
+
 package skills
 
 import (

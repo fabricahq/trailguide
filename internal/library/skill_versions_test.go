@@ -323,3 +323,39 @@ func TestRelease_RefusesAnExecutableBitItsCommitLacks(t *testing.T) {
 		t.Fatalf("got %v; want the uncommitted executable bit refused", err)
 	}
 }
+
+// TestCheck_VersionsASchemaThreeSkillByItsBuiltFolder releases a skill in library schema version 2, then migrates
+// the library: the built folder is byte for byte the released one, so the skill needs no note, nor does a README
+// that never ships. Once the built skill changes, check asks for a note.
+func TestCheck_VersionsASchemaThreeSkillByItsBuiltFolder(t *testing.T) {
+	ctx := context.Background()
+	files := libraryFiles()
+	files["config.yaml"] = []byte("schemaVersion: 2\nsources: {}\nlibrary: {schemaVersion: 2, name: acme}\n")
+	files[".trailguide/skills/acme/review/SKILL.md"] = []byte("---\nname: review\ndescription: Review a change. Use when a change is ready.\n---\n\nRead the diff.\n")
+	released := strings.Replace(releaseOne, "rules:\n", "skills:\n  versions:\n    skills/review: 1.0.0\n  changes:\n    skills/review:\n      change: new\n      summaries:\n        - Add review.\nrules:\n", 1)
+	_, options := authorClone(t, files, released)
+	options.ToolVersion = "1.2.3"
+	if _, err := Migrate(ctx, options, false); err != nil {
+		t.Fatal(err)
+	}
+	if result, err := Check(ctx, options); err != nil || len(result.PendingRelease.Skills) != 0 {
+		t.Fatalf("after migrate: got %+v, %v; want no skill to need a note", result.PendingRelease.Skills, err)
+	}
+	writeFiles(t, options.Directory, map[string]string{"skills/src/skills/review/README.md": "# Review\n\nIt reads the diff.\n"})
+	if _, err := Build(ctx, options); err != nil {
+		t.Fatal(err)
+	}
+	if result, err := Check(ctx, options); err != nil || len(result.PendingRelease.Skills) != 0 {
+		t.Fatalf("after a README edit: got %+v, %v; want no skill to need a note", result.PendingRelease.Skills, err)
+	}
+	writeFiles(t, options.Directory, map[string]string{
+		"skills/src/shared/checklist.md":    "# Checklist\n",
+		"skills/src/skills/review/SKILL.md": "---\nname: review\ndescription: Review a change. Use when a change is ready.\n---\n\nRead the diff with [the checklist](../../shared/checklist.md).\n",
+	})
+	if _, err := Build(ctx, options); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Check(ctx, options); errorCode(err) != "change-notes" || !strings.Contains(err.Error(), "skills/review changed since release/1") {
+		t.Fatalf("after a built change: got %v; want a note for skills/review", err)
+	}
+}

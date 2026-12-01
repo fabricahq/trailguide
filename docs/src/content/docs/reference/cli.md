@@ -71,7 +71,7 @@ Sync checks the source when it first reads it. A source without `ref` fails with
 trailguide project add group ID [options]
 ```
 
-Create an authored rule group in `.trailguide/rules/ID/`, with `_group.yaml` metadata and an authoring README. `ID` is a rule group path such as `practices/testing` or `techs/typescript`.
+Create an authored rule group in `.trailguide/rules/ID/`, with `_group.yaml` metadata and an authoring README. `ID` is a rule group path such as `practices/testing` or `techs/typescript`. In a repository that's a library of library schema version 3, which keeps its own rules and skills at the repository root, it refuses with `library-content-at-root` and names the `trailguide library` command to use instead.
 
 | Option | Meaning |
 | --- | --- |
@@ -88,7 +88,7 @@ A rule group can exist before it has rules. Authored rule groups need no source 
 trailguide project add rule ID [options]
 ```
 
-Create a rule in an existing authored rule group, at `.trailguide/rules/ID.md`. `ID` includes the rule group path and rule name, such as `practices/testing/check-retries`, without `.md`.
+Create a rule in an existing authored rule group, at `.trailguide/rules/ID.md`. `ID` includes the rule group path and rule name, such as `practices/testing/check-retries`, without `.md`. In a repository that's a library of library schema version 3, which keeps its own rules and skills at the repository root, it refuses with `library-content-at-root` and names the `trailguide library` command to use instead.
 
 | Option | Meaning |
 | --- | --- |
@@ -107,7 +107,7 @@ Create the rule group first with `trailguide project add group`. A missing rule 
 trailguide project add rule ID --from LIBRARY@VERSION [options]
 ```
 
-Copy one version of a library rule into `.trailguide/rules/` so the project controls its text. Use a fork to change what a rule says. To take one rule without the rest of its rule group, [include it by ID](/reference/configuration/#rule-selectors) instead, and to keep a rule at an older version, [pin it](/reference/configuration/#pin-a-rule); both keep the rule's identity and update reports. `ID` is the library rule ID, such as `practices/testing/verify-retry-limits`, and the fork keeps it: `.trailguide/rules/practices/testing/verify-retry-limits.md`.
+Copy one version of a library rule into `.trailguide/rules/` so the project controls its text. Use a fork to change what a rule says. To take one rule without the rest of its rule group, [include it by ID](/reference/configuration/#rule-selectors) instead, and to keep a rule at an older version, [pin it](/reference/configuration/#pin-a-rule); both keep the rule's identity and update reports. `ID` is the library rule ID, such as `practices/testing/verify-retry-limits`, and the fork keeps it: `.trailguide/rules/practices/testing/verify-retry-limits.md`. In a repository that's a library of library schema version 3, which keeps its own rules and skills at the repository root, it refuses with `library-content-at-root` and names the `trailguide library` command to use instead.
 
 | Option | Meaning |
 | --- | --- |
@@ -130,7 +130,7 @@ If the rule links to files in the library's shared `.trailguide/assets/` directo
 trailguide project add skill NAME [options]
 ```
 
-Create an authored skill in `.trailguide/skills/local/NAME/`, the folder for the project's own skills, or `.trailguide/skills/<library.name>/NAME/` when the repository is also a library. `NAME` follows the [skill name grammar](/reference/skill-format/#skill-ids), such as `release-checklist`; the skill's ID is `skills/NAME`.
+Create an authored skill in `.trailguide/skills/local/NAME/`, the folder for the project's own skills, or `.trailguide/skills/<library.name>/NAME/` when the repository is also a library. `NAME` follows the [skill name grammar](/reference/skill-format/#skill-ids), such as `release-checklist`; the skill's ID is `skills/NAME`. In a repository that's a library of library schema version 3, which keeps its own rules and skills at the repository root, it refuses with `library-content-at-root` and names the `trailguide library` command to use instead.
 
 | Option | Meaning |
 | --- | --- |
@@ -146,7 +146,7 @@ The command writes `SKILL.md` with the name, description, and type in its frontm
 trailguide project add skill --from SOURCE:SKILL [options]
 ```
 
-Copy a skill the project installs into `.trailguide/skills/<source>/`, the folder for forks of that source's skills, so the project controls its steps. `SOURCE:SKILL` names a configured source and the skill's ID in it, such as `fabrica:skills/fix-bug`, or a skill the source's library [curates](/reference/configuration/#curated-skills), by its project ID without the source's name repeated, such as `fabrica:mattpocock:skills/to-spec`. The fork keeps the skill's name, so leave out `NAME`.
+Copy a skill the project installs into `.trailguide/skills/<source>/`, the folder for forks of that source's skills, so the project controls its steps. `SOURCE:SKILL` names a configured source and the skill's ID in it, such as `fabrica:skills/fix-bug`, or a skill the source's library [curates](/reference/configuration/#curated-skills), by its project ID without the source's name repeated, such as `fabrica:mattpocock:skills/to-spec`. The fork keeps the skill's name, so leave out `NAME`. In a repository that's a library of library schema version 3, which keeps its own rules and skills at the repository root, it refuses with `library-content-at-root` and names the `trailguide library` command to use instead.
 
 | Option | Meaning |
 | --- | --- |
@@ -220,7 +220,7 @@ trailguide project update [SOURCE | SOURCE:RULE ...] [options]
 
 Preview each source's move along its `ref`: to the newest library release for a release such as `release/4`, or to a branch's newest commit, with newer rule and skill versions, new rules and skills, level changes, and retirements, then apply it after you confirm, and regenerate guidance and installed skills like sync. With no arguments, every source is updated. `SOURCE`, such as `team`, limits the update to one source. `SOURCE:RULE`, such as `team:techs/react/prefer-server-components`, moves only that rule; nothing else changes, including new rules.
 
-A source's skills all come from one revision: the library release that supplies its library-wide files, or a non-library source's commit. They move together, with those library-wide files or that commit, and `trailguide project update SOURCE:SKILL`, such as `fabrica:skills/build-feature`, is refused with a message asking you to update the whole source. `--keep` and `--update-fork` are for rules only. `--exclude` takes a skill as `SOURCE:SKILL` the same way it takes a rule, and `--merge-fork` takes only a forked skill.
+A source's skills all come from one revision: the library release that supplies its library-wide files, or a non-library source's commit. They move together, with those library-wide files or that commit, and `trailguide project update SOURCE:SKILL`, such as `fabrica:skills/build-feature`, is refused with a message asking you to update the whole source. `--keep` and `--update-fork` are for rules only. `--exclude` takes a skill as `SOURCE:SKILL` the same way it takes a rule, and `--merge-fork` takes only a forked skill. In a library of library schema version 3, `--update-fork`, `--merge-fork`, and answering yes to replace or merge a fork refuse with `library-content-at-root`: the library keeps its forks in `skills/src/`, so merge the source's changes there by hand, update the fork's `basedOn` in `skills.forks`, and run `trailguide library build`.
 
 | Option | Meaning |
 | --- | --- |
@@ -422,7 +422,7 @@ trailguide library init [options]
 
 Add a `library` section, the [manifest](/reference/library-schema/#the-manifest), with `schemaVersion: 3`, to `.trailguide/config.yaml`, creating the configuration with `schemaVersion: 2` and `sources: {}` when it doesn't exist, and create an authoring README and a GitHub Actions workflow, without overwriting existing authored files. Optionally copy explicitly supplied license terms into the library and declare them in `library.license`. A configuration that already has a `library` section keeps it.
 
-In a repository that's already a project with rules or skills of its own, in `.trailguide/rules/`, `.trailguide/assets/`, or `.trailguide/skills/`, init moves them to where a library keeps them, as [library migrate](#library-migrate) does, builds the skills, and lists each move. It lists each skill link the build can't keep instead of building; fix them, then run `trailguide library build`. The moved rules and skills become the library's: rule and skill IDs don't change, so the project's configuration needs no edits.
+In a repository that's already a project with rules or skills of its own, in `.trailguide/rules/`, `.trailguide/assets/`, or `.trailguide/skills/`, init moves them to where a library keeps them, as [library migrate](#library-migrate) does, builds the skills, and lists each move. It lists each skill link the build can't keep instead of building; fix them, then run `trailguide library build`. The moved rules and skills become the library's: rule and skill IDs don't change, so the project's configuration needs no edits. When the content can't move, such as when `rules/` already exists at the root, init fails with `migrate-conflict` and writes nothing.
 
 The workflow, `.github/workflows/trailguide.yml`, runs `trailguide library check` on every pull request, using the release that the library's [`minTrailguideVersion`](/reference/configuration/#minimum-trail-guide-version) names when it runs, so it moves when `trailguide project update` raises the minimum. When the configuration names none, such as one a development build created, it uses the latest release. Either way, the workflow installs only that version's archive, after verifying it against the release's attested `SHA256SUMS`, and prints the version it installed in the job's log and summary. Rerunning `trailguide library init` never changes an existing workflow, so one written by Trail Guide 0.8 or earlier keeps installing the release it names; `trailguide project update` warns when raising the minimum would make that release refuse the library. See [Check changes in CI](/guides/version-rules/#check-changes-in-ci).
 
@@ -622,9 +622,9 @@ Move a library of library schema version 2 to version 3, with its content at the
 | `--dry-run` | List what would move, without changing anything. |
 | `--non-interactive` | Accepted; library migrate does not prompt. |
 
-Migrate rewrites the links the moved Markdown files make to each other, so each still names the same file, sets `library.schemaVersion` to `3`, moves declared license and notice files that were in `.trailguide/assets/`, removes the old folders' guides, and builds the skills. Rule and skill IDs don't change, and `skills.forks` stays as it is. It lists each skill link library build can't keep, such as a link to a rule or another file outside the skill's folder, and doesn't build: move what each link points to into `skills/src/shared/`, or link a web address, then run `trailguide library build`. In JSON, `value.moves`, `value.rewritten`, `value.removed`, and `value.problems` list what it did.
+Migrate rewrites the links the moved Markdown files make to each other, so each still names the same file, sets `library.schemaVersion` to `3`, moves declared license and notice files that were in `.trailguide/assets/`, removes the files outside any rule group or skill, such as the old folders' guides, and builds the skills. Rule and skill IDs don't change, and `skills.forks` stays as it is. It lists each skill link library build can't keep, such as a link to a rule or another file outside the skill's folder, and doesn't build: move what each link points to into `skills/src/shared/`, or link a web address, then run `trailguide library build`. In JSON, `value.moves`, `value.rewritten`, `value.removed`, and `value.problems` list what it did. Its next steps say to update the root `README.md` if it describes the old folders and, once the library has a library release, to record each rule whose links it rewrote with `trailguide library change RULE_ID --bump patch`.
 
-Migrate refuses, with `migrate-conflict` and writing nothing, when `rules/`, `skills/src/`, `skills/dist/`, or `skills/README.md` already exists. A library already at version 3 has nothing to migrate. Projects need a Trail Guide that reads library schema version 3 before they update to the library's first library release in it; see [Libraries in library schema version 2](/reference/library-schema/#libraries-in-library-schema-version-2).
+Migrate refuses, with `migrate-conflict` and writing nothing, when `rules/`, `skills/src/`, `skills/dist/`, or `skills/README.md` already exists. A library already at version 3 has nothing to migrate; move content left in `.trailguide/` yourself, as `trailguide library check`'s `nested-content` error explains. Projects need a Trail Guide that reads library schema version 3 before they update to the library's first library release in it; see [Libraries in library schema version 2](/reference/library-schema/#libraries-in-library-schema-version-2).
 
 ### library release
 

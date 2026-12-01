@@ -292,7 +292,7 @@ A library's license, declared in its [manifest](/reference/library-schema/#licen
 
 ## Validation
 
-`trailguide library check` validates every skill in the library, whatever a project selects. It reports every skill problem it finds, one per line, each starting with the file or folder it's about, and fails with the code `invalid-skill`. The examples below are from a library of library schema version 3; in a library of version 2, each location starts in `.trailguide/skills/<origin>/` instead, such as `skills/engineering/build-feature/SKILL.md`:
+`trailguide library check` validates every skill in the library, whatever a project selects. It reports every skill problem it finds, one per line, each starting with the file or folder it's about, and fails with the code `invalid-skill`. The examples below are from a library of library schema version 3; in a library of version 2, each location starts with `skills/<origin>/` instead, such as `skills/engineering/build-feature/SKILL.md`:
 
 ```text
 $ trailguide library check
@@ -320,11 +320,12 @@ In a library of library schema version 3, check first refuses content left in `.
 | A link to a file outside `skills/src/`, such as a rule | `skills/src/skills/build-feature/SKILL.md: the link to ../../../../rules/practices/testing/verify-retries.md leaves skills/src/ for rules/practices/testing/verify-retries.md, which a built skill can't take with it. Move it into skills/src/shared/ and link it there, or link a web address` |
 | Two shared copies with the same name in one skill | `skills/src/skills/build-feature: the build copies in both skills/src/shared/checklist.md and skills/src/stacks/delivery/shared/checklist.md, which the skill links to, as checklist.md; rename one of them` |
 | An image in a skill's `README.md` without alt text | `skills/src/skills/build-feature/README.md: the image images/dashboard.png has no alt text; describe what it shows, as in ![The dashboard it builds](images/dashboard.png)` |
+| An HTML `<img>` tag in a skill's `README.md`, outside code | `skills/src/skills/build-feature/README.md: an HTML <img> tag shows an image that library check can't verify; write it in Markdown, as in ![The dashboard it builds](images/dashboard.png)` |
 | An image outside the skill's folder, missing, or larger than 2 MB | `skills/src/skills/build-feature/README.md: the image ../../shared/logo.png is outside the skill's folder; keep the images its README.md shows in skills/src/skills/build-feature` |
 | A built skill that isn't what its source builds, with code `stale-build` | `skills/dist/build-feature/ isn't what skills/src/skills/build-feature/ builds. Edit the source, not the built folder` |
 | A built skill without a source, with code `stale-build` | `skills/dist/old-skill/ has no source in skills/src/` |
 | A skills index that isn't what build writes, with code `stale-build` | `skills/README.md is missing or out of date` |
-| Content left in `.trailguide/rules/`, `.trailguide/assets/`, or `.trailguide/skills/`, with code `nested-content` | `.trailguide/skills/ isn't empty, but a library of library schema version 3 keeps that content in skills/src/ and reads nothing from .trailguide/skills/. Run trailguide library migrate to move it, or move it yourself.` |
+| Content left in `.trailguide/rules/`, `.trailguide/assets/`, or `.trailguide/skills/`, with code `nested-content` | `.trailguide/skills/ isn't empty, but a library of library schema version 3 keeps that content in skills/src/ and reads nothing from .trailguide/skills/. Move there what isn't there yet, fix the relative links that leave it, remove .trailguide/skills/, and run trailguide library build; trailguide library migrate only moves a library of library schema version 2.` |
 
 In every library, check fails with these problems. Rows about origin folders and `.trailguide/skills/` apply to a library of library schema version 2:
 

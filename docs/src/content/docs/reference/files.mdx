@@ -106,6 +106,8 @@ Installed skills are output too: Trail Guide writes a copy of each installed ski
 Think of authored content and `_managed/vendor/` as inputs, and `_managed/generated/` and the installed skills as the output for your agents.
 For example, when you replace a library rule, its vendored copy stays in `_managed/vendor/`, your replacement lives in `rules/`, and `_managed/generated/` presents the replacement to your agent.
 
+A repository that's a library of [library schema version 3](/reference/library-schema/) keeps its own rules and skills at the repository root, in `rules/` and `skills/src/`, not in the Trail Guide directory. There, the project commands that write authored content, such as `trailguide project add rule` and `trailguide project add skill --from`, refuse with `library-content-at-root` and name the `trailguide library` command to use instead.
+
 ## What to edit
 
 | File or directory | Who maintains it | Purpose |

@@ -78,4 +78,16 @@ func TestLibraryMigrate_DryRunChangesNothing(t *testing.T) {
 	if after, _ := os.ReadFile(config); !strings.Contains(string(after), "  schemaVersion: 2\n") {
 		t.Error("a dry run changed config.yaml")
 	}
+	if err := os.WriteFile(filepath.Join(directory, ".trailguide/skills/library/a/SKILL.md"), []byte("---\nname: a\ndescription: Does a. Use when needed.\n---\n\nDo a.\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(directory, ".trailguide/skills/README.md"), []byte("# Skills\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	out, diagnostic, code = runCLI(t, binary, directory, "library", "migrate")
+	for _, want := range []string{"Migrated the library to library schema version 3.", "Removed files outside any rule group or skill, which library schema version 2 didn't read either:\n  .trailguide/skills/README.md", "Built 1 skill(s) into skills/dist/.", "Next: Update README.md if it describes the old folders. Once the library has a library release, record each rule whose links migrate rewrote with trailguide library change RULE_ID --bump patch."} {
+		if code != 0 || !strings.Contains(out, want) {
+			t.Errorf("exit %d, output lacks %q:\n%s%s", code, want, out, diagnostic)
+		}
+	}
 }

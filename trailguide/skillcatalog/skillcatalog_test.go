@@ -98,7 +98,17 @@ func TestStandaloneSkill_AddsTheCitedRules(t *testing.T) {
 	if string(built["SKILL.md"]) != "---\nname: a\ndescription: A.\n---\n\nDo it.\n" {
 		t.Error("StandaloneSkill changed its input")
 	}
-	if _, err := skillcatalog.StandaloneSkill(map[string][]byte{}, nil); err == nil {
-		t.Error("accepted a skill without SKILL.md")
+	var validation *trailguide.ValidationError
+	if _, err := skillcatalog.StandaloneSkill(map[string][]byte{}, nil); !errors.As(err, &validation) {
+		t.Errorf("a skill without SKILL.md: got %v", err)
+	}
+	taken := map[string][]byte{"SKILL.md": built["SKILL.md"], "rules/techs/go/errors.md": []byte("mine")}
+	if _, err := skillcatalog.StandaloneSkill(taken, map[string][]byte{"techs/go/errors": []byte("# Errors\n")}); !errors.As(err, &validation) || validation.Location != "rules/techs/go/errors.md" {
+		t.Errorf("a taken rule path: got %v", err)
+	}
+	for _, id := range []string{"techs/go/../../../evil", "../evil", "skills/x"} {
+		if _, err := skillcatalog.StandaloneSkill(built, map[string][]byte{id: []byte("x")}); !errors.As(err, &validation) {
+			t.Errorf("rule ID %q: got %v", id, err)
+		}
 	}
 }

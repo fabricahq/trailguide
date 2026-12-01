@@ -1,3 +1,5 @@
+// Check that library build writes skills/dist/ and skills/README.md, and what library check requires of them.
+
 package library
 
 import (
@@ -139,7 +141,7 @@ func TestCheck_RejectsContentLeftWhereSchemaVersionTwoKeptIt(t *testing.T) {
 		t.Fatal(err)
 	}
 	writeFiles(t, options.Directory, map[string]string{".trailguide/skills/acme/old/SKILL.md": "---\nname: old\ndescription: Old.\n---\n"})
-	if _, err := Check(ctx, options); failureCode(err) != "nested-content" || !strings.Contains(err.Error(), ".trailguide/skills/ isn't empty") || !strings.Contains(err.Error(), "skills/src/") {
+	if _, err := Check(ctx, options); failureCode(err) != "nested-content" || !strings.Contains(err.Error(), ".trailguide/skills/ isn't empty") || !strings.Contains(err.Error(), "skills/src/") || !strings.Contains(err.Error(), "remove .trailguide/skills/") {
 		t.Fatalf("got %v", err)
 	}
 }

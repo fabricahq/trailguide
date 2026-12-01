@@ -18,6 +18,7 @@ import (
 	"strings"
 
 	"github.com/fabricahq/trailguide/internal/errs"
+	"github.com/fabricahq/trailguide/internal/librarytree"
 	"github.com/fabricahq/trailguide/internal/rules"
 	"github.com/fabricahq/trailguide/internal/skillbuild"
 	"github.com/fabricahq/trailguide/internal/skills"
@@ -122,7 +123,10 @@ func Forks(manifest []byte) (map[string]Fork, error) {
 }
 
 // InstallCommands returns the shell commands that add the skill with ID id, such as skills/fix-bug, from the library
-// at repository to a project as a source named source, following its newest library release, then install it.
+// at repository to a project as a source named source, following its newest library release, then install it. They
+// suit a project that trailguide project init set up and that has no source named source yet; a project that
+// already takes the library adds id to that source's skills.include in .trailguide/config.yaml and runs
+// trailguide project sync instead.
 func InstallCommands(source, repository, id string) []string {
 	return []string{
 		"trailguide project add source " + shellWord(source) + " --repository " + shellWord(repository) + " --ref latest-release --skills " + shellWord(id) + " --non-interactive",
@@ -147,7 +151,7 @@ const StandaloneRulesFolder = "rules"
 // path in the skill's folder: built, the files of its built folder by path in it, with each rule in cited, the rules
 // it cites by ID, such as techs/go/errors, and their Markdown, added at rules/<ID>.md, and a section at the end of
 // its SKILL.md that names them. A skill that cites no rules is returned unchanged. It fails when built has no
-// SKILL.md or already has a file where a rule would go.
+// SKILL.md, already has a file where a rule would go, or cited has an ID that isn't a rule ID.
 func StandaloneSkill(built map[string][]byte, cited map[string][]byte) (map[string][]byte, error) {
 	skill, ok := built[skills.File]
 	if !ok {
@@ -159,6 +163,9 @@ func StandaloneSkill(built map[string][]byte, cited map[string][]byte) (map[stri
 	}
 	section := "\n\n## Rules this skill applies\n\nThis copy includes the rules this skill cites. Read each one before the step that applies it:\n\n"
 	for _, id := range slices.Sorted(maps.Keys(cited)) {
+		if err := librarytree.ValidateRuleID(id, "rules"); err != nil {
+			return nil, translate(err)
+		}
 		name := path.Join(StandaloneRulesFolder, id+".md")
 		if _, taken := files[name]; taken {
 			return nil, &trailguide.ValidationError{Location: name, Problem: "the built skill already has a file where the rule " + id + " goes"}

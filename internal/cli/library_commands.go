@@ -238,7 +238,7 @@ func libraryMigratedReport(result library.MigrateResult, scope authoringScope) c
 		fmt.Fprintf(&out, "%s links in:\n  %s\n", rewrote, strings.Join(result.Rewritten, "\n  "))
 	}
 	if len(result.Removed) > 0 {
-		fmt.Fprintf(&out, "%s the old folders' guides:\n  %s\n", removed, strings.Join(result.Removed, "\n  "))
+		fmt.Fprintf(&out, "%s files outside any rule group or skill, which library schema version 2 didn't read either:\n  %s\n", removed, strings.Join(result.Removed, "\n  "))
 	}
 	if len(result.Problems) > 0 {
 		fmt.Fprintf(&out, "\nThese skill links leave the skill's folder for something library build can't copy:\n  - %s\n", strings.Join(result.Problems, "\n  - "))
@@ -254,7 +254,7 @@ func libraryMigratedReport(result library.MigrateResult, scope authoringScope) c
 		return commandReport{value: result, human: out.String()}
 	}
 	fmt.Fprintf(&out, "Built %d skill(s) into skills/dist/.\n", len(result.Built.Skills))
-	fmt.Fprintf(&out, "\nNext: Update .trailguide/README.md if it describes the old folders, review the diff, validate the library, and commit:\n  %s\n", scope.command("check"))
+	fmt.Fprintf(&out, "\nNext: Update README.md if it describes the old folders. Once the library has a library release, record each rule whose links migrate rewrote with %s. Then review the diff, validate the library, and commit:\n  %s\n", scope.command("change RULE_ID --bump patch"), scope.command("check"))
 	return commandReport{value: result, human: out.String()}
 }
 
