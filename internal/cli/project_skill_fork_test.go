@@ -388,3 +388,45 @@ func TestForkSkill_AsksForBlockMetadataItCanRecordTheOriginIn(t *testing.T) {
 		t.Fatalf("installed fork, %v:\n%s", err, installed)
 	}
 }
+
+// TestForkSkill_RecordsTheRepositoryPathOfASkillFromAFolderSource forks a skill of a source with a path, and the
+// installed fork records the skill's path in the repository, which starts with the source's folder, not its ID in the
+// source.
+func TestForkSkill_RecordsTheRepositoryPathOfASkillFromAFolderSource(t *testing.T) {
+	ctx := context.Background()
+	f, err := gitfixture.New(ctx, map[string][]byte{
+		"pstack/skills/architect/SKILL.md": []byte("---\nname: architect\ndescription: Plan the architecture.\nlicense: MIT\n---\n# Architect\n"),
+		"README.md":                        []byte("Plugins.\n"),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = f.Close() })
+	commit, err := f.Command(ctx, "rev-parse", "HEAD")
+	if err != nil {
+		t.Fatal(err)
+	}
+	commit = strings.TrimSpace(commit)
+	u := updateFixture{binary: buildCLI(t), directory: t.TempDir(), fixture: f}
+	if out, diagnostic, code := runCLI(t, u.binary, u.directory, "project", "init", "--install-for", "claude-code"); code != 0 {
+		t.Fatal(code, out, diagnostic)
+	}
+	u.write(t, "config.yaml", "schemaVersion: 3\nsources:\n  pstack:\n    repository: "+f.Repository+"\n    path: pstack\n    ref: main\nskills:\n  installFor: [claude-code]\n  include:\n    - pstack:skills/architect\n")
+	if out, diagnostic, code := u.run(t, "project", "sync"); code != 0 {
+		t.Fatal(code, out, diagnostic)
+	}
+	if out, diagnostic, code := u.run(t, "project", "fork", "skill", "pstack:skills/architect", "--reason", "Ours.", "--non-interactive"); code != 0 {
+		t.Fatal(code, out, diagnostic)
+	}
+	if out, diagnostic, code := u.run(t, "project", "build"); code != 0 {
+		t.Fatal(code, out, diagnostic)
+	}
+	installed, err := os.ReadFile(filepath.Join(u.directory, ".claude/skills/architect/SKILL.md"))
+	if want := "trailguide-forked-from: \"" + f.Repository + "//pstack/skills/architect@" + commit + "\"\n"; err != nil || !strings.Contains(string(installed), want) {
+		t.Fatalf("installed copy, %v, want %q:\n%s", err, want, installed)
+	}
+	out, _, _ := u.run(t, "project", "list", "skills", "--json")
+	if !strings.Contains(out, `"skill": "pstack/skills/architect",`) {
+		t.Fatalf("listing:\n%s", out)
+	}
+}

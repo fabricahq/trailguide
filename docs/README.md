@@ -1,12 +1,12 @@
-# Trail Guide documentation
+# Trailguide documentation
 
-The [Fabrica Trail Guide](https://trailguide.fabricahq.com) website documents the Go CLI and its file formats.
+The [Fabrica Trailguide](https://trailguide.fabricahq.com) website documents the Go CLI and its file formats.
 
 The site uses Astro and Starlight, with human-facing guides, a reference, and a dedicated “For agents” section.
 Its visual direction follows [FM Linear's documentation](https://github.com/josh-padnick/fm-linear/tree/main/docs): monochrome typography, generous spacing, and rounded example panels.
 The starting design reference is commit `bbb6bb3f1b94d0506120277179128066270f2e3b`.
 Shared theme tokens and the accessible-callout transform are adapted from that project.
-Homepage content and illustrations are original Trail Guide examples; no FM Linear brand imagery is included.
+Homepage content and illustrations are original Trailguide examples; no FM Linear brand imagery is included.
 
 ## Run locally
 
@@ -52,7 +52,7 @@ Homepage composition lives in `src/components/HomePage.astro` and its illustrati
 The Trailguide mark is a folded map with two rule lines in its center panel.
 The [brand reference](src/content/docs/reference/brand.mdx) explains how to use it and links the downloadable logo exports in `public/brand/`.
 The header uses a text-only product name. The homepage hero uses the approved compact horizontal SVGs, switching between dark and light ink by theme, and `src/components/BrandAsset.astro` renders the reference page's previews.
-The site's favicons at the root of `public/` (`favicon.svg`, `favicon.ico`, and `apple-touch-icon.png`) come from the brand package; its favicon and app icon exports are deliberately not published for download because they identify Trail Guide itself.
+The site's favicons at the root of `public/` (`favicon.svg`, `favicon.ico`, and `apple-touch-icon.png`) come from the brand package; its favicon and app icon exports are deliberately not published for download because they identify Trailguide itself.
 Pages link only `favicon.svg`, which switches ink with the browser's color scheme. Don't link `favicon.ico` too: Chrome prefers an ICO that lists its sizes and shows its dark tile in light mode. `favicon.ico` stays at the site root for browsers and tools that request it by convention.
 
 ### Styling

@@ -134,7 +134,7 @@ func Links(file string, data []byte) ([]Link, error) {
 		}
 		target := path.Clean(path.Join(path.Dir(file), decoded))
 		if target == ".." || strings.HasPrefix(target, "../") {
-			return nil, &Error{Reason: Escapes, File: file, Destination: value, Problem: "is outside the repository that supplies the file, so no revision of it can supply the destination. Link within the repository, or to a web address."}
+			return nil, &Error{Reason: Escapes, File: file, Destination: value, Problem: "is outside the repository that supplies the file, or outside the folder of it that a source's path takes, so no revision of the source can supply the destination. Link within the repository or folder, or to a web address."}
 		}
 		links = append(links, Link{Start: start + destination.Start, End: start + destination.End, Destination: value, Target: target, Suffix: suffix})
 	}

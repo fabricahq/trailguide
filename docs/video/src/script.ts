@@ -21,6 +21,7 @@ export type SceneId =
   | 'libraries-and-projects'
   | 'a-library'
   | 'package-manager'
+  | 'fork-a-skill'
   | 'what-a-rule-is'
   | 'mix-and-match'
   | 'an-insight'
@@ -42,32 +43,37 @@ export const SCENES = [
   {
     id: 'skills-today',
     narration:
-      'Today, the most common way to give that guidance is skills. But a skill is coarse-grained: one file bundles dozens of insights, so you can’t adopt one and leave the rest. And skills are versioned only loosely. Most people just take the latest and hope nothing important changed.',
+      'Today, the most common way to give that guidance is skills. But skills are hard to track: you copy them between repositories, lose track of where each came from, and take the latest and hope nothing important changed.',
   },
   {
     id: 'enter-trail-guide',
     narration:
-      'Enter Trail Guide. Trail Guide gives your agents better guidance in two ways: it’s a package manager for skills, and it introduces a more granular kind of guidance, called a rule.',
+      'Enter Trailguide, the package manager for your agent skills. And when you need finer control, it adds a more granular kind of guidance, called a rule.',
   },
   {
     id: 'libraries-and-projects',
     narration:
-      'Trail Guide has libraries and projects. A library is a repository of the skills and rules you want others to use. A project is a codebase that uses them.',
+      'Trailguide has libraries and projects. A library is a repository of the skills and rules you want others to use. A project is a codebase that uses them.',
   },
   {
     id: 'a-library',
     narration:
-      'First, the package manager. Fill your library with skills you write yourself, or curate them from others, even from repositories that don’t use Trail Guide.',
+      'A library is where you write your own skills. It can also curate skills from other repositories, even ones that don’t use Trailguide, and recommend them to every project that uses your library.',
   },
   {
     id: 'package-manager',
     narration:
-      'Mark each skill required or recommended, and a project installs them with one command, into every agent’s folder. When the library adds a skill, every project picks it up on its next trailguide project update.',
+      'Mark each skill required or recommended. A project installs them with one command, trailguide add skill, into every agent’s folder, and records where each came from. It works with any repository of skills, too, even one that knows nothing about Trailguide. When the library adds a required skill, every project that uses it picks it up on its next trailguide project update.',
+  },
+  {
+    id: 'fork-a-skill',
+    narration:
+      'Need a skill to work a little differently in one project? Fork it. Trailguide copies it into your project and records the version it started from.',
   },
   {
     id: 'what-a-rule-is',
     narration:
-      'Second, rules. A rule is one best practice in one Markdown file: what to do, when it applies, and how to check it, with its own version.',
+      'Then there are rules. Skills are coarse-grained: one skill walks an agent through a whole task. Rules are fine-grained: each is one best practice in its own Markdown file, with its own version. So a project can adopt, skip, or update one practice at a time, and many skills can share the same rule. Use a skill to teach a workflow. Use a rule to pin down one practice your code must follow.',
   },
   {
     id: 'mix-and-match',
@@ -92,16 +98,16 @@ export const SCENES = [
   {
     id: 'skills-as-playbooks',
     narration:
-      'Skills still matter. Trail Guide installs skills from any repository, library or not. But in a Trail Guide library, a skill can declare the rules it uses, so you can improve the playbook and each rule separately, and every skill that uses a rule gets the update.',
+      'In a Trailguide library, a skill can declare the rules it uses, so you can improve the playbook and each rule separately, and every skill that uses a rule gets the update.',
   },
   {
     id: 'get-started',
     narration:
-      'To get started, tell your agent to install Trail Guide. It installs the command line tool, sets up your project, and adds your first rules and skills.',
+      'To get started, tell your agent to install Trailguide. It installs the command line tool, sets up your project, and installs your first skills.',
   },
   {
     id: 'close',
-    narration: 'Trail Guide. The package manager for agent skills and rules.',
+    narration: 'Trailguide. The package manager for agent skills and rules.',
   },
 ] as const satisfies ReadonlyArray<SceneScript>;
 

@@ -3,11 +3,11 @@ title: "Adapt a third-party rule"
 description: "Package external guidance in a compatible library with one library-wide license and preserved attribution."
 ---
 
-**Adapting a rule** means turning guidance from another source, such as a linter or style guide, into a Trail Guide rule. You can reuse useful advice even when its author hasn't published a compatible library. The adapted rule needs to preserve the original meaning, attribution, and applicable terms.
+**Adapting a rule** means turning guidance from another source, such as a linter or style guide, into a Trailguide rule. You can reuse useful advice even when its author hasn't published a compatible library. The adapted rule needs to preserve the original meaning, attribution, and applicable terms.
 
 In this guide, you'll adapt a JavaScript rule from ESLint Unicorn. You'll check the source and its terms, create a library for the adaptation, write the rule, and inspect the result in a consuming project.
 
-Trail Guide takes rules from compatible libraries; it does not automatically convert arbitrary documents. If the source already provides a compatible library, follow [Include rules](/guides/select-rules/) instead.
+Trailguide takes rules from compatible libraries; it does not automatically convert arbitrary documents. If the source already provides a compatible library, follow [Include rules](/guides/select-rules/) instead.
 
 ## 1. Identify the material and its terms
 
@@ -16,7 +16,7 @@ This example uses ESLint Unicorn at commit `5d9d745c5365b6fdb824db1122ff982dd824
 Select the specific document and record its repository, file path, and exact revision.
 Read the source and applicable license files before adapting it.
 Follow [License rules](/guides/license-rules/) to record the terms for your intended use.
-Trail Guide preserves declarations; it does not establish permission for you.
+Trailguide preserves declarations; it does not establish permission for you.
 
 ## 2. Create a compatible library
 

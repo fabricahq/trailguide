@@ -8,6 +8,7 @@ import { ALibrary } from './scenes/a-library';
 import { AnInsight } from './scenes/an-insight';
 import { Close } from './scenes/close';
 import { EnterTrailGuide } from './scenes/enter-trail-guide';
+import { ForkASkill } from './scenes/fork-a-skill';
 import { GetStarted } from './scenes/get-started';
 import { Guidance } from './scenes/guidance';
 import { IntoRules } from './scenes/into-rules';
@@ -43,6 +44,7 @@ const SCENE_COMPONENTS = {
   'libraries-and-projects': LibrariesAndProjects,
   'a-library': ALibrary,
   'package-manager': PackageManager,
+  'fork-a-skill': ForkASkill,
   'what-a-rule-is': WhatARuleIs,
   'mix-and-match': MixAndMatch,
   'an-insight': AnInsight,

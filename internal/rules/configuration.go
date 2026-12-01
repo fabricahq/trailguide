@@ -48,6 +48,9 @@ type Source struct {
 	Schema     int    `json:"-"`
 	Name       string `json:"name"`
 	Repository string `json:"repository"`
+	// Path is the folder of the repository that the source is, such as pstack, or empty for the whole repository.
+	// Every ID in the source, and its manifest and skills, are relative to it. Only a version 3 configuration sets it.
+	Path string `json:"path,omitempty"`
 	// Ref is the library release, such as release/4, or latest-release, or the branch, tag, or full commit SHA the source
 	// imports, keeping its authored text. Every source needs one; the zero GitRef, which configuration from before
 	// Trail Guide required it can leave, fails sync, check, and build with code ref-required.
@@ -237,7 +240,7 @@ func ParseConfiguration(input json.RawMessage) (Configuration, error) {
 	// repositories maps each repository identity to the first source, in name order, that imports it.
 	repositories := make(map[string]string)
 	for _, name := range slices.Sorted(maps.Keys(sources)) {
-		source, err := parseSource(name, sources[name], repositories)
+		source, err := parseSource(name, sources[name], "", repositories)
 		if err != nil {
 			return Configuration{}, err
 		}
@@ -300,8 +303,10 @@ var movedSourceFields = map[string]string{
 	"exclude": "exclude moved to rules.exclude, a list of entries with an id",
 }
 
-// parseSource validates identity, then revision, then selection, then pins and exclusions.
-func parseSource(name string, input json.RawMessage, repositories map[string]string) (Source, error) {
+// parseSource validates identity, then revision, then selection, then pins and exclusions. folder is the source's
+// path, already validated, or empty for the whole repository; repositories maps each repository identity and path
+// already declared to the source that declares it.
+func parseSource(name string, input json.RawMessage, folder string, repositories map[string]string) (Source, error) {
 	where := "sources." + name
 	if !skills.ValidSourceName(name) || name == "local" {
 		return Source{}, invalid(where, "invalid or reserved source name")
@@ -326,11 +331,15 @@ func parseSource(name string, input json.RawMessage, repositories map[string]str
 	if err != nil {
 		return Source{}, err
 	}
-	if other, declared := repositories[address.Identity]; declared {
+	key := address.Identity + "\x00" + folder
+	if other, declared := repositories[key]; declared {
+		if folder != "" {
+			return Source{}, invalid(where, "repository "+repository+" with path "+folder+" is declared more than once: sources."+other+" imports it too; import each folder of a repository with one source")
+		}
 		return Source{}, invalid(where, "repository "+repository+" is declared more than once: sources."+other+" imports it too; import each repository with one source")
 	}
-	repositories[address.Identity] = name
-	result := Source{Name: name, Repository: repository}
+	repositories[key] = name
+	result := Source{Name: name, Repository: repository, Path: folder}
 	if raw, ok := fields["ref"]; ok {
 		if result.Ref, err = gitsource.ParseRefField(raw, where+".ref"); err != nil {
 			return Source{}, err

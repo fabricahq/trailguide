@@ -1,4 +1,4 @@
-/** @fileoverview Scene 4: Trail Guide has libraries, which share skills and rules, and projects, which use them */
+/** @fileoverview Scene 4: Trailguide has libraries, which share skills and rules, and projects, which use them */
 import { ItemRow, LibraryCard, ProjectCard } from '../components/cards';
 import { Reveal } from '../components/reveal';
 import { SceneFrame } from '../components/scene-frame';
@@ -17,7 +17,7 @@ export function LibrariesAndProjects(props: SceneProps) {
       </Reveal>
       <div style={{ display: 'grid', gridTemplateColumns: '1fr auto 1fr', gap: 40, alignItems: 'start' }}>
         <Reveal at={cue(props, 0.15)} style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
-          <LibraryCard name="acme/.trailguide" subtitle="Skills and rules to share" visibility="private">
+          <LibraryCard name="acme-library" visibility="private">
             <ItemRow kind="skills" id="write-tests, review-change" />
             <ItemRow kind="rules" id="practices/*" />
           </LibraryCard>
@@ -26,9 +26,7 @@ export function LibrariesAndProjects(props: SceneProps) {
           <div style={{ fontSize: 72, color: COLORS.muted, marginTop: 70 }}>→</div>
         </Reveal>
         <Reveal at={cue(props, 0.6)} style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
-          <ProjectCard name="acme-checkout" subtitle="A codebase that uses them">
-            <ItemRow kind="skills" id=".claude/skills/" />
-          </ProjectCard>
+          <ProjectCard name="acme-payment-processing" />
         </Reveal>
       </div>
     </SceneFrame>

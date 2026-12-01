@@ -1,4 +1,4 @@
-/** @fileoverview Configures the Trail Guide documentation site, navigation, and Markdown rendering. */
+/** @fileoverview Configures the Trailguide documentation site, navigation, and Markdown rendering. */
 
 import { defineConfig } from 'astro/config';
 import { unified } from '@astrojs/markdown-remark';
@@ -30,7 +30,7 @@ export default defineConfig({
   },
   markdown: { processor: unified({ rehypePlugins: [accessibleAsideTitles] }) },
   integrations: [starlight({
-    title: 'Trail Guide',
+    title: 'Trailguide',
     description: 'The package manager for your agent skills and rules',
     favicon: '/favicon.svg',
     head: [
@@ -50,22 +50,21 @@ export default defineConfig({
     // Open the active section initially; Starlight remembers subsequent toggles in this tab.
     sidebar: [
       { label: 'Start here', collapsed: true, items: [
-        { label: 'What is Trail Guide?', slug: 'start-here/overview' },
-        { label: 'Install Trail Guide', slug: 'start-here/install' },
+        { label: 'What is Trailguide?', slug: 'start-here/overview' },
+        { label: 'Install Trailguide', slug: 'start-here/install' },
         { label: 'Set up your first project', slug: 'start-here/set-up-project' },
         { label: 'Create your first library', slug: 'start-here/create-library' },
       ] },
       { label: 'Concepts', collapsed: true, items: [
+        { label: 'Skill', slug: 'concepts/skill' },
         { label: 'Rule', slug: 'concepts/rule' },
         { label: 'Rule group', slug: 'concepts/groups' },
-        { label: 'Skill', slug: 'concepts/skill' },
-        { label: 'Library', slug: 'concepts/libraries' },
-        { label: 'Skill', slug: 'concepts/skill' },
         { label: 'Project', slug: 'concepts/project' },
+        { label: 'Library', slug: 'concepts/libraries' },
       ] },
       { label: 'Guides', collapsed: true, items: [
-        { label: 'Write a rule', slug: 'guides/write-rules' },
         { label: 'Write a skill', slug: 'guides/write-skills' },
+        { label: 'Write a rule', slug: 'guides/write-rules' },
         { label: 'Projects', collapsed: true, items: [
           { label: 'Include rules', slug: 'guides/select-rules' },
           { label: 'Install skills', slug: 'guides/install-skills' },

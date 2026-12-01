@@ -49,6 +49,9 @@ type resolvedSkill struct {
 	// empty for a source's skill.
 	Source, Folder, Path string
 	BuiltFrom            bool
+	// SourcePath is the folder of Repository that a source's skill's source is, its path, which Folder starts from,
+	// or empty for the whole repository.
+	SourcePath string
 	// Name is the install name; Description, Type, and Interface are as SKILL.md declares them.
 	Name, Description, Type string
 	Interface               skills.Interface
@@ -217,23 +220,27 @@ func requestedRef(source rules.Source, snapshot library.Snapshot) string {
 // sourceSkill returns the origin of skill id of source, whose snapshot is snapshot: the source's repository and
 // revision for a skill it publishes, and, for a curated one, the repository and revision it was curated from.
 func sourceSkill(source rules.Source, snapshot library.Snapshot, id string) resolvedSkill {
-	skill := resolvedSkill{ID: source.Name + ":" + id, Source: source.Name, Folder: id, Vendored: snapshot.SkillFolder(id), Repository: source.Repository, Ref: requestedRef(source, snapshot), Commit: snapshot.Commit, Release: snapshot.Release, NonLibrary: snapshot.NonLibrary, Level: snapshot.Skills[id].Level, Included: snapshot.Skills[id].Included}
+	skill := resolvedSkill{ID: source.Name + ":" + id, Source: source.Name, Folder: id, Vendored: snapshot.SkillFolder(id), Repository: source.Repository, SourcePath: source.Path, Ref: requestedRef(source, snapshot), Commit: snapshot.Commit, Release: snapshot.Release, NonLibrary: snapshot.NonLibrary, Level: snapshot.Skills[id].Level, Included: snapshot.Skills[id].Included}
 	if skill.Level != "" {
 		skill.LevelRelease = snapshot.Release
 	}
 	if name, folder, curated := library.SplitCurated(id); curated {
 		origin := snapshot.Curated[name]
-		skill.Folder, skill.Curated, skill.Override = folder, name, origin.Source
+		skill.Folder, skill.Curated, skill.Override, skill.SourcePath = folder, name, origin.Source, ""
 		skill.Repository, skill.Ref, skill.Commit, skill.Release, skill.NonLibrary = origin.Repository, origin.Ref.String(), origin.Commit, origin.Release, origin.NonLibrary
 	}
 	return skill
 }
 
 // forkOrigin returns where a fork of skill, a source's skill, based on its copy at basedOn, the zero GitRef when the
-// fork records none, came from: its repository, and its ID there, which for a curated skill are those it was curated
-// from.
+// fork records none, came from: its repository, and its path there, its ID after the source's path, if any, which for
+// a curated skill are those it was curated from.
 func (skill resolvedSkill) forkOrigin(basedOn rules.GitRef) skills.ForkOrigin {
-	return skills.ForkOrigin{Repository: skill.Repository, Skill: skill.Folder, Commit: basedOn.Canonical()}
+	folder := skill.Folder
+	if skill.SourcePath != "" {
+		folder = skill.SourcePath + "/" + folder
+	}
+	return skills.ForkOrigin{Repository: skill.Repository, Skill: folder, Commit: basedOn.Canonical()}
 }
 
 // ForkOrigin returns where the project's fork of skill id of source, whose snapshot is snapshot, came from, as the

@@ -52,6 +52,9 @@ func AppendConfigurationSource(input []byte, alias string, source Source) ([]byt
 		}
 		return encodeConfiguration(document)
 	}
+	if source.Path != "" {
+		return nil, invalid("--path", "a source with a path needs a configuration of schema version 3, and this one is version 2; move it with trailguide library migrate first")
+	}
 	include := []string{}
 	if source.Groups.Pattern != "" {
 		include = append(include, source.Groups.Pattern)

@@ -1,4 +1,4 @@
-/** @fileoverview Scene 13: tell your agent to install Trail Guide, and where the getting-started guide is. */
+/** @fileoverview Scene 14: tell your agent to install Trailguide, and where the getting-started guide is. */
 import { AgentLine, AgentSession, UserMessage } from '../components/chat';
 import { Reveal } from '../components/reveal';
 import { SceneFrame } from '../components/scene-frame';
@@ -7,17 +7,17 @@ import { COLORS, FONTS } from '../theme';
 import { cue, type SceneProps } from './scene-props';
 
 const STEPS = [
-  { text: 'Installed Trail Guide', detail: null },
+  { text: 'Installed Trailguide', detail: null },
   { text: 'Set up the project', detail: 'trailguide project init' },
-  { text: 'Added your first rules and skills', detail: 'from acme' },
+  { text: 'Installed your first skills', detail: 'trailguide add skill acme-library:recommended' },
 ] as const;
 
-/** Shows the agent installing Trail Guide, then the guide's address. */
+/** Shows the agent installing Trailguide, then the guide's address. */
 export function GetStarted(props: SceneProps) {
   return (
     <SceneFrame durationInFrames={props.durationInFrames}>
       <AgentSession>
-        <UserMessage at={0} text="Install Trail Guide in this project." />
+        <UserMessage at={0} text="Install Trailguide in this project." />
         {STEPS.map((step, index) => (
           <AgentLine key={step.text} at={cue(props, 0.4 + index * 0.12)}>
             <Check /> {step.text}
