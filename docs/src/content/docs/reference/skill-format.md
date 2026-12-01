@@ -69,7 +69,7 @@ Each skill folder holds a `SKILL.md` file and anything the skill bundles. The Ag
 
 `skills/` holds only skill folders and an optional `README.md`. A skill folder can't contain another skill's `SKILL.md`, and it can't contain `_group.yaml`. Skills don't belong to rule groups, so a skill folder is never inside `rules/`.
 
-Trail Guide 0.9 kept a project's skills in origin folders: `skills/local/<name>/` for the project's own skills, and `skills/<source>/<name>/` for a fork of that source's skill. In a project that still keeps any there, every project command but `trailguide project sync` and `trailguide project migrate` fails with `layout-migration-needed` and writes nothing, and so does `trailguide project add skill`. Run migrate once, offline, to move each skill to `skills/<name>/` and remove the emptied origin folders:
+Trail Guide 0.9 kept a project's skills in origin folders: `skills/local/<name>/` for the project's own skills, and `skills/<source>/<name>/` for a fork of that source's skill. In a project that still keeps any there, every project command but `trailguide project sync` and `trailguide project migrate` fails with `layout-migration-needed` and writes nothing, and so does `trailguide project create skill`. Run migrate once, offline, to move each skill to `skills/<name>/` and remove the emptied origin folders:
 
 ```sh
 trailguide project migrate --dry-run
@@ -412,7 +412,7 @@ When a project installs a skill, Trail Guide writes a copy of its folder into th
 - A marker comment becomes the first line after the frontmatter, so the frontmatter still starts the file:
 
   ```markdown
-  <!-- trailguide:installed fabrica:skills/build-feature 1.3.0. Do not edit; fork it with trailguide project add skill --from. -->
+  <!-- trailguide:installed fabrica:skills/build-feature 1.3.0. Do not edit; trailguide project sync replaces this copy. -->
   ```
 
 - When the skill cites rules, a generated **Rules this skill applies** section is appended at the end. It links to the project's version of each rule the skill cites, including an authored rule that replaces one, and marks a rule the project excluded. A **Skills this skill uses** line follows when the skill calls others.
@@ -428,7 +428,7 @@ A repository that isn't a library authors skills, and its forks, in `.trailguide
 - They can cite rules and call skills from the project's sources, by project ID with the source name, because a project can use several sources: `fabrica:practices/testing/test-behavior-not-implementation` or `fabrica:skills/tdd`. Bare IDs, such as `practices/architecture/follow-bounded-contexts`, name the repository's own rules and skills. Trail Guide takes each cited rule, and installs each called skill, from the source it names.
 - They have no versions and need no change notes.
 
-`trailguide project add skill` creates one, and `trailguide project add skill --from` forks a skill from a source into one; see [project add skill](/reference/cli/#project-add-skill). Sync and build validate these skills with the checks above and fail on the first problem. `trailguide project check` also fails when one cites a rule its library retired, naming the replacement when there is one, so a project's skills never point at a rule that's gone.
+`trailguide project create skill` creates one, and `trailguide project fork skill` forks a skill from a source into one; see [project create skill](/reference/cli/#project-create-skill). Sync and build validate these skills with the checks above and fail on the first problem. `trailguide project check` also fails when one cites a rule its library retired, naming the replacement when there is one, so a project's skills never point at a rule that's gone.
 
 ## Skills from non-library sources
 

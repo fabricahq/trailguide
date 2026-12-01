@@ -42,7 +42,7 @@ Human-readable output is the default. Add `--json` to any command for a structur
 Choose a technology group path such as `techs/go`, or a practice group path such as `practices/testing`. Use `description` to describe its scope and `when-to-read` to tell agents when to open it. Create a group once, before adding its rules.
 
 ```sh
-trailguide project add group techs/go \
+trailguide project create group techs/go \
   --name 'Go' \
   --description 'Go conventions for this project.' \
   --when-to-read 'When writing or reviewing Go code.'
@@ -52,7 +52,7 @@ Read `.trailguide/rules/techs/go/README.md` for group authoring instructions. Co
 
 #### Add a rule
 
-Choose a rule path within an existing group. If the group is missing, create it first with `trailguide project add group`; rule creation returns an error without creating the group. Supply a complete Markdown body and discovery metadata. This example creates a new body file without overwriting an existing one:
+Choose a rule path within an existing group. If the group is missing, create it first with `trailguide project create group`; rule creation returns an error without creating the group. Supply a complete Markdown body and discovery metadata. This example creates a new body file without overwriting an existing one:
 
 ```sh
 set -C
@@ -61,7 +61,7 @@ cat > return-errors.body.md <<'RULE_BODY'
 
 Return a descriptive error when an operation fails. Let the caller decide whether to retry, report, or stop.
 RULE_BODY
-trailguide project add rule techs/go/return-errors \
+trailguide project create rule techs/go/return-errors \
   --title 'Return errors to the caller' \
   --impact HIGH \
   --impact-description 'Keep failures visible so callers can respond.' \

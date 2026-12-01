@@ -72,7 +72,7 @@ func (f forkFixture) read(t *testing.T, name string) []byte {
 // wrote and what to run next, and the next build uses the fork instead of the imported rule.
 func TestForkRule_ReplacesTheImportedRuleInTheBuild(t *testing.T) {
 	f := newForkFixture(t)
-	out, diagnostic, code := f.run(t, "project", "add", "rule", "techs/go/errors", "--from", "team@1.0.0", "--reason", "Our wording.", "--non-interactive")
+	out, diagnostic, code := f.run(t, "project", "fork", "rule", "team:techs/go/errors@1.0.0", "--reason", "Our wording.", "--non-interactive")
 	if code != 0 || diagnostic != "" {
 		t.Fatalf("exit %d:\n%s%s", code, out, diagnostic)
 	}
@@ -116,7 +116,7 @@ func TestForkRule_ReportsJSON(t *testing.T) {
 	}
 	run := func(want int, args ...string) response {
 		t.Helper()
-		out, diagnostic, code := f.run(t, append([]string{"--json", "project", "add", "rule"}, args...)...)
+		out, diagnostic, code := f.run(t, append([]string{"--json", "project", "fork", "rule"}, args...)...)
 		var result response
 		if code != want || diagnostic != "" || json.Unmarshal([]byte(out), &result) != nil {
 			t.Fatalf("%v: exit %d, want %d:\n%s%s", args, code, want, out, diagnostic)
@@ -124,7 +124,7 @@ func TestForkRule_ReportsJSON(t *testing.T) {
 		return result
 	}
 	config := string(f.read(t, "config.yaml"))
-	forked := run(0, "practices/testing/verify", "--from", "team@1.0.0")
+	forked := run(0, "team:practices/testing/verify@1.0.0")
 	steps := []nextStep{{Instruction: "Next: Edit the forked rule to change what it says. A fork has no version: it changes\nonly when you edit it. The library's license still applies to the copied text.", Commands: []string{}}, {Instruction: "Then rebuild this project's guidance:", Commands: []string{"trailguide project build", "trailguide project check"}}}
 	if !forked.OK || len(forked.Value.Added) != 3 || len(forked.Value.Changed) != 0 || !reflect.DeepEqual(forked.Value.NextSteps, steps) || string(f.read(t, "config.yaml")) != config {
 		t.Fatalf("fork %+v, configuration:\n%s", forked, f.read(t, "config.yaml"))
@@ -134,10 +134,10 @@ func TestForkRule_ReportsJSON(t *testing.T) {
 		exit                 int
 		kind, code, location string
 	}{
-		{[]string{"techs/go/errors", "--from", "team@1.2.0", "--reason", "Ours."}, 1, "operation", "version-not-found", ""},
-		{[]string{"practices/testing/verify", "--from", "team@1.0.0"}, 1, "operation", "already-exists", ""},
-		{[]string{"techs/go/errors", "--from", "team@1.0.0"}, 2, "usage", "invalid-arguments", ""},
-		{[]string{"techs/go/errors", "--from", "other@1.0.0", "--reason", "Ours."}, 1, "validation", "", "--from"},
+		{[]string{"team:techs/go/errors@1.2.0", "--reason", "Ours."}, 1, "operation", "version-not-found", ""},
+		{[]string{"team:practices/testing/verify@1.0.0"}, 1, "operation", "already-exists", ""},
+		{[]string{"team:techs/go/errors@1.0.0"}, 2, "usage", "invalid-arguments", ""},
+		{[]string{"other:techs/go/errors@1.0.0", "--reason", "Ours."}, 1, "validation", "", "SOURCE:RULE"},
 	} {
 		failed := run(test.exit, test.args...)
 		if failed.OK || failed.Error.Kind != test.kind || failed.Error.Code != test.code || failed.Error.Location != test.location {
@@ -155,17 +155,15 @@ func TestForkRule_RejectsUsage(t *testing.T) {
 		args []string
 		text string
 	}{
-		{[]string{"techs/go/errors", "--from", "team@1.0.0", "--reason", "Ours.", "--title", "Errors"}, "--title doesn't apply to a fork"},
-		{[]string{"techs/go/errors", "--from", "team@1.0.0", "--reason", "Ours.", "--body-file", "body.md"}, "--body-file doesn't apply to a fork"},
-		{[]string{"techs/go/errors", "--reason", "Ours."}, "--reason applies only to a fork"},
-		{[]string{"techs/go/errors", "--from", "team"}, "expected LIBRARY@VERSION"},
-		{[]string{"techs/go/errors", "--from", ""}, "--from"},
-		{[]string{"techs/go/errors", "--from=", "--reason", "Ours."}, "--from"},
-		{[]string{"techs/go/errors", "--from", "team@1.0"}, "--from"},
-		{[]string{"techs/go/errors", "--from", "team@1.0.0", "--non-interactive"}, "--reason is required: the project imports techs/go/errors from team"},
-		{[]string{"practices/testing/verify", "--from", "team@1.0.0", "--reason", "Ours."}, "no source imports practices/testing/verify from team"},
+		{[]string{"team:techs/go/errors@1.0.0", "--reason", "Ours.", "--title", "Errors"}, "unknown flag: --title"},
+		{[]string{"techs/go/errors", "--reason", "Ours."}, "expected SOURCE:RULE"},
+		{[]string{"team:", "--reason", "Ours."}, "expected SOURCE:RULE"},
+		{[]string{"team:techs/go/errors@1.0", "--reason", "Ours."}, "SOURCE:RULE"},
+		{[]string{"team:techs/go/missing", "--reason", "Ours."}, "the project's sources have no rule team:techs/go/missing"},
+		{[]string{"team:techs/go/errors@1.0.0", "--non-interactive"}, "--reason is required: the project imports techs/go/errors from team"},
+		{[]string{"team:practices/testing/verify@1.0.0", "--reason", "Ours."}, "no source imports practices/testing/verify from team"},
 	} {
-		out, diagnostic, code := f.run(t, append([]string{"project", "add", "rule"}, test.args...)...)
+		out, diagnostic, code := f.run(t, append([]string{"project", "fork", "rule"}, test.args...)...)
 		if code != 2 || !strings.Contains(diagnostic, test.text) {
 			t.Errorf("%v: exit %d, want 2 with %q:\n%s%s", test.args, code, test.text, out, diagnostic)
 		}
@@ -180,7 +178,7 @@ func TestForkRule_RejectsUsage(t *testing.T) {
 func TestForkRule_AsksForTheReasonInATerminal(t *testing.T) {
 	f := newForkFixture(t)
 	before := projectFileContents(t, f.directory)
-	args := []string{"project", "add", "rule", "techs/go/errors", "--from", "team@1.1.0"}
+	args := []string{"project", "fork", "rule", "team:techs/go/errors@1.1.0"}
 	ended, err := terminalfixture.RunWithEnvironment(context.Background(), f.binary, f.directory, f.fixture.Environment, args, []terminalfixture.Step{{Prompt: "Why use the fork instead of the imported rule?", EOF: true}})
 	if err != nil || ended.ExitCode != 2 {
 		t.Fatalf("exit %d, %v\n%s", ended.ExitCode, err, ended.Transcript)

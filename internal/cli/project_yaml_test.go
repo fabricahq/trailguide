@@ -30,12 +30,12 @@ func TestYAMLProjectLifecycle(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(directory, ".trailguide/config.json")); !os.IsNotExist(err) {
 		t.Fatal("created legacy config", err)
 	}
-	run("project", "add", "group", "techs/go", "--name", "Go", "--description", "Go guidance", "--when-to-read", "When writing Go", "--non-interactive")
+	run("project", "create", "group", "techs/go", "--name", "Go", "--description", "Go guidance", "--when-to-read", "When writing Go", "--non-interactive")
 	body := filepath.Join(directory, "body.md")
 	if err := os.WriteFile(body, []byte("Return errors to the caller.\n"), 0600); err != nil {
 		t.Fatal(err)
 	}
-	run("project", "add", "rule", "techs/go/errors", "--title", "Return errors", "--when-to-read", "When calling functions", "--impact", "HIGH", "--impact-description", "Preserve failures", "--body-file", body, "--non-interactive")
+	run("project", "create", "rule", "techs/go/errors", "--title", "Return errors", "--when-to-read", "When calling functions", "--impact", "HIGH", "--impact-description", "Preserve failures", "--body-file", body, "--non-interactive")
 	run("project", "build")
 	run("project", "check")
 	run("project", "add", "source", "team", "--repository", "https://example.invalid/team.git", "--ref", "v1.2.3", "--rules", "*", "--non-interactive")

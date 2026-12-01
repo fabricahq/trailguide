@@ -1,5 +1,5 @@
-// Register project add skill, which creates a draft skill through project.PlanLocalSkill, or forks a skill a source
-// installs through project.PlanSkillFork.
+// Register project create skill, which creates a draft skill through project.PlanLocalSkill, and project fork skill,
+// which forks a skill a source installs through project.PlanSkillFork.
 
 package cli
 
@@ -11,19 +11,24 @@ import (
 	"github.com/spf13/cobra"
 )
 
-// projectSkillCommand registers project add skill: NAME creates a draft skill, and --from forks one under its name.
-func projectSkillCommand(options Options, output *commandOutput) *cobra.Command {
-	skill, sf := newAuthoringCommand("skill NAME | --from SOURCE:SKILL", "Create a draft skill, or fork a skill a source installs to replace it with your own", skillArguments("release-checklist"), options)
-	skill.Long = skill.Short + "\n\nWith NAME, writes .trailguide/skills/NAME/SKILL.md, or\n.trailguide/skills/<library.name>/NAME/ in a library of library schema version 2,\nwith the name, the description, and the type in its frontmatter, and a body\nwith the trailguide:draft marker. Complete the steps and remove the marker;\nbuild fails until you do.\n\nWith --from, copies the skill from vendor/, as the source's last sync recorded it,\nwith every file's executable bit, into .trailguide/skills/<name>/, where <name>\nis the name agents already know the skill by. The skills and rules its SKILL.md\ncites get the source's name, such as fabrica:skills/tdd, so they still name the\nsource's, and the skills the source's skills.uses adds for it join\ntrailguide-skills-used. config.yaml gets a skills.forks entry keyed by your\nskill, such as skills/fix-bug, that names the source's skill as from, such as\nfabrica:skills/fix-bug, records the commit it copied as basedOn, and records\nyour reason, so the fork installs in place of the source's skill and\ntrailguide project update lists the source's later changes to it." + documentationHelp
+// projectCreateSkillCommand registers project create skill, which writes a draft skill of the project's own.
+func projectCreateSkillCommand(options Options, output *commandOutput) *cobra.Command {
+	skill, sf := newAuthoringCommand("skill NAME", "Write a draft skill of your own", requiredArgument("skill name", "release-checklist", "The name is the skill's folder and the name agents know it by."), options)
+	skill.Long = "Write a draft skill of your own.\n\nWrites .trailguide/skills/NAME/SKILL.md, or\n.trailguide/skills/<library.name>/NAME/ in a library of library schema version 2,\nwith the name, the description, and the type in its frontmatter, and a body\nwith the trailguide:draft marker. Complete the steps and remove the marker;\nbuild fails until you do." + documentationHelp
 	sf.addSkillFlags(skill)
 	skill.RunE = func(cmd *cobra.Command, args []string) error {
-		if len(args) == 1 {
-			return createProjectSkill(cmd, sf, args[0], output)
-		}
-		if err := refuseOptions(cmd, "a fork, which keeps the source skill's frontmatter", "description", "type"); err != nil {
-			return err
-		}
-		from, err := project.ParseSkillForkSource(sf.value("from"))
+		return createProjectSkill(cmd, sf, args[0], output)
+	}
+	return skill
+}
+
+// projectForkSkillCommand registers project fork skill, which copies a source's skill to install in its place.
+func projectForkSkillCommand(options Options, output *commandOutput) *cobra.Command {
+	skill, sf := newAuthoringCommand("skill SOURCE:SKILL", "Copy a source's skill to replace it with your own", requiredArgument("skill to fork", "fabrica:skills/fix-bug", "Name a source and the skill's ID in it."), options)
+	skill.Long = "Copy a source's skill into this project to replace it with your own.\n\nCopies the skill from vendor/, as the source's last sync recorded it,\nwith every file's executable bit, into .trailguide/skills/<name>/, where <name>\nis the name agents already know the skill by. The skills and rules its SKILL.md\ncites get the source's name, such as fabrica:skills/tdd, so they still name the\nsource's, and the skills the configuration's skills.uses adds for it join\ntrailguide-skills-used. config.yaml gets a skills.forks entry keyed by your\nskill, such as skills/fix-bug, that names the source's skill as from, such as\nfabrica:skills/fix-bug, records the commit it copied as basedOn, and records\nyour reason, so the fork installs in place of the source's skill and\ntrailguide project update lists the source's later changes to it." + documentationHelp
+	sf.add(skill, "reason", "Why you use your own version instead of the source's skill")
+	skill.RunE = func(cmd *cobra.Command, args []string) error {
+		from, err := project.ParseSkillForkSource(args[0])
 		if err != nil {
 			return usage(err)
 		}

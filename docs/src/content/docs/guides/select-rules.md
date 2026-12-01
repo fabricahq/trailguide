@@ -48,6 +48,14 @@ rules:
     - fabrica:practices/error-handling/*
 ```
 
+To add selectors from the command line, run `trailguide add rule`. It adds each one to `rules.include`, adding the source first when the project doesn't have one for that repository, and syncs:
+
+```sh
+trailguide add rule 'fabrica:practices/testing/*' 'fabrica:practices/observability/*'
+```
+
+See [add skill and add rule](/reference/cli/#add-skill-and-add-rule).
+
 You can also use `rules.exclude` to leave out individual rules, and `rules.forks` to replace them with your own. We'll cover both below.
 
 See the [complete configuration example](/reference/configuration/#complete-example) for how these fields fit together.
@@ -117,7 +125,7 @@ rules:
 
 Your rule lives at `.trailguide/rules/techs/typescript/prefer-interfaces.md`.
 
-To start from the library's text instead of writing your own, [fork the rule](/reference/cli/#fork-a-library-rule), which copies it into `.trailguide/rules/` and writes the `rules.forks` entry for you, with the forked version as `basedOn`. With `basedOn`, `trailguide project update` lists the library's changes after that version, so you can decide whether your rule needs them; see [Fork a rule](/reference/configuration/#fork-a-rule).
+To start from the library's text instead of writing your own, [fork the rule](/reference/cli/#project-fork-rule), which copies it into `.trailguide/rules/` and writes the `rules.forks` entry for you, with the forked version as `basedOn`. With `basedOn`, `trailguide project update` lists the library's changes after that version, so you can decide whether your rule needs them; see [Fork a rule](/reference/configuration/#fork-a-rule).
 
 The resolved rule uses your complete definition, including its ID, title, reading cue, impact, body, attribution, and asset references.
 In this example, the generated ID is `techs/typescript/prefer-interfaces`.

@@ -14,8 +14,8 @@ func TestAuthoringArgumentErrors(t *testing.T) {
 	binary := buildCLI(t)
 	for _, test := range []struct{ command, name, example string }{
 		{"project add source", "source name", "team"},
-		{"project add group", "group path", "practices/testing"},
-		{"project add rule", "rule path", "practices/testing/my-rule"},
+		{"project create group", "group path", "practices/testing"},
+		{"project create rule", "rule path", "practices/testing/my-rule"},
 		{"library add group", "group path", "practices/testing"},
 		{"library add rule", "rule path", "practices/testing/my-rule"},
 	} {

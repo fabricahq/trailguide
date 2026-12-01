@@ -49,8 +49,8 @@ func TestJSONOutput_ListsAreAlwaysPresent(t *testing.T) {
 		lists     []string
 	}{
 		{project, []string{"project", "init"}, []string{"added", "changed", "warnings", "nextSteps"}},
-		{project, []string{"project", "add", "group", "techs/go", "--name", "Go", "--description", "Go guidance.", "--when-to-read", "When editing Go."}, []string{"added", "changed", "warnings", "nextSteps"}},
-		{project, []string{"project", "add", "rule", "techs/go/errors", "--title", "Return errors", "--impact", "HIGH", "--impact-description", "Preserve failures.", "--when-to-read", "When calling functions.", "--body-file", "body.md"}, []string{"added", "changed", "warnings", "nextSteps"}},
+		{project, []string{"project", "create", "group", "techs/go", "--name", "Go", "--description", "Go guidance.", "--when-to-read", "When editing Go."}, []string{"added", "changed", "warnings", "nextSteps"}},
+		{project, []string{"project", "create", "rule", "techs/go/errors", "--title", "Return errors", "--impact", "HIGH", "--impact-description", "Preserve failures.", "--when-to-read", "When calling functions.", "--body-file", "body.md"}, []string{"added", "changed", "warnings", "nextSteps"}},
 		{project, []string{"project", "build"}, []string{"added", "changed", "removed", "warnings"}},
 		{project, []string{"project", "sync"}, []string{"added", "changed", "removed", "warnings"}},
 		{project, []string{"project", "check"}, []string{"problems"}},
@@ -118,7 +118,7 @@ func enumValues(value any, path string) map[string]string {
 // kebab-case, as error codes are.
 func TestJSONOutput_EnumeratedValuesAreKebabCase(t *testing.T) {
 	directory := t.TempDir()
-	for _, args := range [][]string{{"project", "init"}, {"project", "add", "group", "techs/go", "--name", "Go", "--description", "Go guidance.", "--when-to-read", "When editing Go."}, {"project", "build"}} {
+	for _, args := range [][]string{{"project", "init"}, {"project", "create", "group", "techs/go", "--name", "Go", "--description", "Go guidance.", "--when-to-read", "When editing Go."}, {"project", "build"}} {
 		if out, diagnostic, code := invokeReport(t, context.Background(), directory, args...); code != 0 {
 			t.Fatal(args, code, out, diagnostic)
 		}

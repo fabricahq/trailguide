@@ -42,9 +42,9 @@ func TestProjectInitGuidance(t *testing.T) {
 		for _, line := range strings.Split(out, "\n") {
 			command := strings.TrimSpace(line)
 			switch {
-			case strings.HasPrefix(command, "trailguide project add group "):
+			case strings.HasPrefix(command, "trailguide project create group "):
 				command += " --name Testing --description 'Testing practices.' --when-to-read 'When writing tests.'"
-			case strings.HasPrefix(command, "trailguide project add rule "):
+			case strings.HasPrefix(command, "trailguide project create rule "):
 				command += " --title 'Test boundaries' --impact HIGH --impact-description 'Catch edge cases.' --when-to-read 'When writing tests.'"
 			default:
 				continue

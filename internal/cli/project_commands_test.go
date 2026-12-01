@@ -17,15 +17,17 @@ func TestScopedCommandHelp(t *testing.T) {
 		args         []string
 		want, absent []string
 	}{
-		{nil, []string{"  project ", "  library "}, []string{"\n  help ", "  init ", "  add ", "  local ", "  build ", "  sync ", "  check "}},
+		{nil, []string{"  project ", "  library ", "  add "}, []string{"\n  help ", "  init ", "  local ", "  build ", "  sync ", "  check "}},
 		{[]string{"project"}, []string{"Main commands:", "Utility commands:", "  init ", "  add ", "  sync ", "  build ", "  check "}, []string{"  local ", "Available Commands:", "Additional Commands:"}},
 		{[]string{"project", "--help"}, []string{"Main commands:", "Utility commands:"}, []string{"Available Commands:"}},
-		{[]string{"project", "add"}, []string{"  rule ", "  group ", "  source "}, []string{"  library ", "  repository ", "  local "}},
+		{[]string{"project", "add"}, []string{"  skill ", "  rule ", "  source "}, []string{"  group ", "  library ", "  repository ", "  local "}},
+		{[]string{"project", "create"}, []string{"  skill ", "  group ", "  rule "}, nil},
+		{[]string{"project", "fork"}, []string{"  skill ", "  rule "}, nil},
 		{[]string{"project", "add", "source", "--help"}, []string{"without fetching", "trailguide project sync", "--repository", "--rules", "--skills"}, nil},
 		{[]string{"project", "check", "--help"}, []string{"not whether application code follows"}, []string{"--config"}},
-		{[]string{"project", "add", "rule", "-h"}, []string{"trailguide project add rule RULE_PATH", "--body-file"}, nil},
+		{[]string{"project", "create", "rule", "-h"}, []string{"trailguide project create rule RULE_PATH", "--body-file"}, nil},
 		{[]string{"library"}, []string{"  init ", "  add ", "  check "}, nil},
-		{[]string{"library", "add"}, []string{"  rule ", "  group "}, nil},
+		{[]string{"library", "add"}, []string{"  skill ", "  rule ", "  group "}, nil},
 	} {
 		t.Run(strings.Join(test.args, " "), func(t *testing.T) {
 			out, diagnostic, code := runCLI(t, binary, directory, test.args...)
@@ -70,7 +72,7 @@ func TestScopedUsageErrors(t *testing.T) {
 		{"project", "build", "--config", "--json"},
 		{"--json", "project", "build", "--config", "one", "--config", "two"},
 		{"project", "--json", "add", "source", "team"},
-		{"project", "add", "group", "techs/go", "--json"},
+		{"project", "create", "group", "techs/go", "--json"},
 		{"project", "check", "unexpected", "--json"},
 		{"project", "build", "--bad", "--json"},
 		{"project", "add", "source", "team", "--version", ">= 1.0.0", "--json"},

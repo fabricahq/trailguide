@@ -227,10 +227,10 @@ func readLibraryConfiguration(ctx context.Context, root *os.Root) ([]byte, rules
 func forkSource(config rules.Configuration, name, id string) (rules.Source, error) {
 	index := slices.IndexFunc(config.Sources, func(source rules.Source) bool { return source.Name == name })
 	if index < 0 {
-		return rules.Source{}, &ValidationError{Location: "--from", Problem: "the library declares no source named " + name + "; add the repository the skill comes from to sources, then name it"}
+		return rules.Source{}, &ValidationError{Location: "SOURCE:SKILL", Problem: "the library declares no source named " + name + "; add the repository the skill comes from to sources, then name it"}
 	}
 	if _, _, curated := SplitCurated(id); curated {
-		return rules.Source{}, &ValidationError{Location: "--from", Problem: fmt.Sprintf("%s names a skill that source %s curates from another repository; declare that repository as a source of your own, and fork the skill from it", id, name)}
+		return rules.Source{}, &ValidationError{Location: "SOURCE:SKILL", Problem: fmt.Sprintf("%s names a skill that source %s curates from another repository; declare that repository as a source of your own, and fork the skill from it", id, name)}
 	}
 	source := config.Sources[index]
 	if _, excluded := source.SkillExclude[id]; excluded {

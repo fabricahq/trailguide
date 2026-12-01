@@ -52,7 +52,7 @@ func TestLibraryAddSkill_ForksACuratedSkillAndCheckListsTheSourcesChanges(t *tes
 	ctx := context.Background()
 	directory, pocock, environment := forkingLibrary(t, "    required: [pocock:skills/ops/deploy]\n")
 	binary := buildCLI(t)
-	out, diagnostic, code := runCLIWithEnvironment(t, binary, directory, environment, "library", "add", "skill", "--from", "pocock:skills/ops/deploy", "--reason", "Deploy with our pipeline.")
+	out, diagnostic, code := runCLIWithEnvironment(t, binary, directory, environment, "library", "fork", "skill", "pocock:skills/ops/deploy", "--reason", "Deploy with our pipeline.")
 	if code != 0 {
 		t.Fatalf("exit %d:\n%s%s", code, out, diagnostic)
 	}
@@ -115,7 +115,7 @@ func TestLibraryAddSkill_ForksACuratedSkillAndCheckListsTheSourcesChanges(t *tes
 func TestLibraryAddSkill_ForksASkillItCantAdaptAsADraftToFinish(t *testing.T) {
 	directory, pocock, environment := forkingLibrary(t, "    offered: [pocock:skills/ops/ratchet]\n")
 	binary := buildCLI(t)
-	out, diagnostic, code := runCLIWithEnvironment(t, binary, directory, environment, "library", "add", "skill", "--from", "pocock:skills/ops/ratchet", "--reason", "Ours.")
+	out, diagnostic, code := runCLIWithEnvironment(t, binary, directory, environment, "library", "fork", "skill", "pocock:skills/ops/ratchet", "--reason", "Ours.")
 	for _, want := range []string{
 		"Finish the fork: Trail Guide couldn't finish adapting the skill, so it marked the fork's",
 		"Until you finish it, library check fails and projects can't install the fork.\nIn the fork:\n",
@@ -160,7 +160,7 @@ func TestLibraryAddSkill_AsksADraftForkToListTheSkillsTheSourcesUsesAdds(t *test
 	if err := os.WriteFile(file, config, 0600); err != nil {
 		t.Fatal(err)
 	}
-	out, diagnostic, code := runCLIWithEnvironment(t, buildCLI(t), directory, environment, "library", "add", "skill", "--from", "pocock:skills/ops/ratchet", "--reason", "Ours.")
+	out, diagnostic, code := runCLIWithEnvironment(t, buildCLI(t), directory, environment, "library", "fork", "skill", "pocock:skills/ops/ratchet", "--reason", "Ours.")
 	if want := "List these in trailguide-skills-used too, since sources.pocock.skills.uses adds them for the skill: pocock:skills/ops/deploy."; code != 0 || !strings.Contains(out, want) {
 		t.Fatalf("exit %d, want %q:\n%s%s", code, want, out, diagnostic)
 	}
@@ -168,7 +168,7 @@ func TestLibraryAddSkill_AsksADraftForkToListTheSkillsTheSourcesUsesAdds(t *test
 
 func TestLibraryAddSkill_RefusesASkillTheSourceLacks(t *testing.T) {
 	directory, _, environment := forkingLibrary(t, "    required: [pocock:skills/ops/deploy]\n")
-	out, diagnostic, code := runCLIWithEnvironment(t, buildCLI(t), directory, environment, "library", "add", "skill", "--from", "pocock:skills/ops/grill", "--reason", "Ours.")
+	out, diagnostic, code := runCLIWithEnvironment(t, buildCLI(t), directory, environment, "library", "fork", "skill", "pocock:skills/ops/grill", "--reason", "Ours.")
 	if code == 0 || !strings.Contains(out+diagnostic, "source pocock has no skill skills/ops/grill at stable") {
 		t.Fatalf("exit %d:\n%s%s", code, out, diagnostic)
 	}
@@ -177,7 +177,7 @@ func TestLibraryAddSkill_RefusesASkillTheSourceLacks(t *testing.T) {
 func TestLibraryCheck_AsksToForkTheCuratedSkillThatUsesAFork(t *testing.T) {
 	directory, _, environment := forkingLibrary(t, "    recommended: [pocock:skills/ops/deploy, pocock:skills/ops/release]\n")
 	binary := buildCLI(t)
-	if out, diagnostic, code := runCLIWithEnvironment(t, binary, directory, environment, "library", "add", "skill", "--from", "pocock:skills/ops/deploy", "--reason", "Ours."); code != 0 {
+	if out, diagnostic, code := runCLIWithEnvironment(t, binary, directory, environment, "library", "fork", "skill", "pocock:skills/ops/deploy", "--reason", "Ours."); code != 0 {
 		t.Fatalf("exit %d:\n%s%s", code, out, diagnostic)
 	}
 	out, diagnostic, code := runCLIWithEnvironment(t, binary, directory, environment, "library", "check")
@@ -185,7 +185,7 @@ func TestLibraryCheck_AsksToForkTheCuratedSkillThatUsesAFork(t *testing.T) {
 	if code == 0 || !strings.Contains(out+diagnostic, want) {
 		t.Fatalf("exit %d, want %q:\n%s%s", code, want, out, diagnostic)
 	}
-	if out, diagnostic, code := runCLIWithEnvironment(t, binary, directory, environment, "library", "add", "skill", "--from", "pocock:skills/ops/release", "--reason", "Ours."); code != 0 {
+	if out, diagnostic, code := runCLIWithEnvironment(t, binary, directory, environment, "library", "fork", "skill", "pocock:skills/ops/release", "--reason", "Ours."); code != 0 {
 		t.Fatalf("exit %d:\n%s%s", code, out, diagnostic)
 	}
 	if skill, err := os.ReadFile(filepath.Join(directory, ".trailguide", "skills", "pocock", "release", "SKILL.md")); err != nil || !strings.Contains(string(skill), "trailguide-skills-used: |\n    skills/deploy\n") {
@@ -199,7 +199,7 @@ func TestLibraryCheck_AsksToForkTheCuratedSkillThatUsesAFork(t *testing.T) {
 func TestLibraryAddSkill_NamesTheCuratedSkillsAForkUses(t *testing.T) {
 	directory, _, environment := forkingLibrary(t, "    recommended: [pocock:skills/ops/deploy, pocock:skills/ops/release]\n")
 	binary := buildCLI(t)
-	if out, diagnostic, code := runCLIWithEnvironment(t, binary, directory, environment, "library", "add", "skill", "--from", "pocock:skills/ops/release", "--reason", "Ours."); code != 0 {
+	if out, diagnostic, code := runCLIWithEnvironment(t, binary, directory, environment, "library", "fork", "skill", "pocock:skills/ops/release", "--reason", "Ours."); code != 0 {
 		t.Fatalf("exit %d:\n%s%s", code, out, diagnostic)
 	}
 	if skill, err := os.ReadFile(filepath.Join(directory, ".trailguide", "skills", "pocock", "release", "SKILL.md")); err != nil || !strings.Contains(string(skill), "trailguide-skills-used: |\n    pocock:skills/ops/deploy\n") {
@@ -212,7 +212,7 @@ func TestLibraryAddSkill_NamesTheCuratedSkillsAForkUses(t *testing.T) {
 
 func TestLibraryAddSkill_AsksToListOrForkTheSkillsAForkUses(t *testing.T) {
 	directory, _, environment := forkingLibrary(t, "    recommended: [pocock:skills/ops/release]\n")
-	out, diagnostic, code := runCLIWithEnvironment(t, buildCLI(t), directory, environment, "library", "add", "skill", "--from", "pocock:skills/ops/release", "--reason", "Ours.")
+	out, diagnostic, code := runCLIWithEnvironment(t, buildCLI(t), directory, environment, "library", "fork", "skill", "pocock:skills/ops/release", "--reason", "Ours.")
 	if want := "the skill uses pocock:skills/ops/deploy, which the library neither forked nor lists"; code == 0 || !strings.Contains(out+diagnostic, want) {
 		t.Fatalf("exit %d, want %q:\n%s%s", code, want, out, diagnostic)
 	}
@@ -237,7 +237,7 @@ func TestLibraryAddSkill_ReadsTheSkillsTheSourcesUsesAdds(t *testing.T) {
 	if err := os.WriteFile(file, config, 0600); err != nil {
 		t.Fatal(err)
 	}
-	out, diagnostic, code := runCLIWithEnvironment(t, buildCLI(t), directory, environment, "library", "add", "skill", "--from", "pocock:skills/ops/deploy", "--reason", "Ours.")
+	out, diagnostic, code := runCLIWithEnvironment(t, buildCLI(t), directory, environment, "library", "fork", "skill", "pocock:skills/ops/deploy", "--reason", "Ours.")
 	if want := "the skill uses pocock:skills/ops/release, which the library neither forked nor lists"; code == 0 || !strings.Contains(out+diagnostic, want) {
 		t.Fatalf("exit %d, want %q:\n%s%s", code, want, out, diagnostic)
 	}
@@ -255,7 +255,7 @@ func TestLibraryAddSkill_ForksACuratedSkillIntoLibraryYAMLUnderItsAlias(t *testi
 		t.Fatal(err)
 	}
 	binary := buildCLI(t)
-	out, diagnostic, code := runCLIWithEnvironment(t, binary, directory, environment, "library", "add", "skill", "--from", "pocock:skills/ops/deploy", "--reason", "Deploy with our pipeline.")
+	out, diagnostic, code := runCLIWithEnvironment(t, binary, directory, environment, "library", "fork", "skill", "pocock:skills/ops/deploy", "--reason", "Deploy with our pipeline.")
 	if code != 0 || !strings.Contains(out, "The fork is named library-deploy, the alias the library gave pocock:skills/ops/deploy") {
 		t.Fatalf("exit %d:\n%s%s", code, out, diagnostic)
 	}
@@ -302,7 +302,7 @@ func TestLibraryAddSkill_ForksAnAliasedDependencyUnderItsAlias(t *testing.T) {
 		t.Fatal(err)
 	}
 	binary := buildCLI(t)
-	out, diagnostic, code := runCLIWithEnvironment(t, binary, directory, environment, "library", "add", "skill", "--from", "pocock:skills/ops/deploy", "--reason", "Deploy with our pipeline.")
+	out, diagnostic, code := runCLIWithEnvironment(t, binary, directory, environment, "library", "fork", "skill", "pocock:skills/ops/deploy", "--reason", "Deploy with our pipeline.")
 	for _, want := range []string{"The fork is available", "The fork is named library-deploy, the alias the library gave pocock:skills/ops/deploy", "A skill of the library that names pocock:skills/ops/deploy in trailguide-skills-used must name skills/library-deploy"} {
 		if code != 0 || !strings.Contains(out, want) {
 			t.Fatalf("exit %d, want %q:\n%s%s", code, want, out, diagnostic)

@@ -22,8 +22,8 @@ func TestProjectCommandsRejectCustomConfiguration(t *testing.T) {
 	for _, command := range [][]string{
 		{"project", "init"}, {"project", "build"}, {"project", "sync"}, {"project", "check"},
 		{"project", "add", "source", "team"},
-		{"project", "add", "group", "techs/go"},
-		{"project", "add", "rule", "techs/go/errors"},
+		{"project", "create", "group", "techs/go"},
+		{"project", "create", "rule", "techs/go/errors"},
 	} {
 		t.Run(strings.Join(command, "/"), func(t *testing.T) {
 			for _, flags := range [][]string{{"--config", custom}, {"--config=" + custom}, {"--config", custom, "--help"}} {
@@ -92,7 +92,7 @@ func TestProjectUsesOnlyRootTrailGuideDirectory(t *testing.T) {
 
 func TestProjectRootFailuresAreConsistent(t *testing.T) {
 	binary := buildCLI(t)
-	commands := [][]string{{"build"}, {"sync"}, {"check"}, {"add", "group", "techs/go"}, {"add", "rule", "techs/go/errors"}, {"add", "source", "team"}}
+	commands := [][]string{{"build"}, {"sync"}, {"check"}, {"create", "group", "techs/go"}, {"create", "rule", "techs/go/errors"}, {"add", "source", "team"}}
 	for _, state := range []string{"missing-directory", "missing-config", "symlink"} {
 		t.Run(state, func(t *testing.T) {
 			directory, target := t.TempDir(), t.TempDir()

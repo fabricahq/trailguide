@@ -268,7 +268,7 @@ An alias changes the installed folder and the `name` in `SKILL.md`, not the skil
 
 ### Forks
 
-A **fork** is the library's own skill that started as a copy of another repository's skill, published in that skill's place. `trailguide library add skill --from <source>:<skill-id>` copies the skill into `skills/src/skills/<name>/` and records it in `skills.forks`, under the fork's ID:
+A **fork** is the library's own skill that started as a copy of another repository's skill, published in that skill's place. `trailguide library fork skill <source>:<skill-id>` copies the skill into `skills/src/skills/<name>/` and records it in `skills.forks`, under the fork's ID:
 
 ```yaml
 skills:
@@ -285,7 +285,7 @@ skills:
 | `basedOn` | Optional. The full commit, in quotes, of the copy the fork was made from. |
 | `reason` | Required. Why the library publishes its own version. |
 
-A level can list the fork, but not the skill it forks, since the library publishes the fork in its place. For the same reason, a skill of the library's own that names the forked skill in `trailguide-skills-used` must name the fork instead, and `trailguide library check` fails until it does. When `skills.aliases` gives the forked skill an alias, `trailguide library add skill --from` names the fork by the alias, so projects keep installing it under that name, and removes the alias. `trailguide library check` compares the fork with the source's skill at the source's `ref`, and lists what changed upstream since `basedOn`.
+A level can list the fork, but not the skill it forks, since the library publishes the fork in its place. For the same reason, a skill of the library's own that names the forked skill in `trailguide-skills-used` must name the fork instead, and `trailguide library check` fails until it does. When `skills.aliases` gives the forked skill an alias, `trailguide library fork skill` names the fork by the alias, so projects keep installing it under that name, and removes the alias. `trailguide library check` compares the fork with the source's skill at the source's `ref`, and lists what changed upstream since `basedOn`.
 
 ### Name clashes
 

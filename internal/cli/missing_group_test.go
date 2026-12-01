@@ -26,8 +26,8 @@ func TestRuleRequiresExistingGroup(t *testing.T) {
 				t.Fatal(code, out, diagnostic)
 			}
 			before := projectFileContents(t, directory)
-			args := []string{family, "add", "rule", "techs/go/errors"}
-			want := "trailguide " + family + " add group techs/go"
+			args := []string{family, authorVerb(family), "rule", "techs/go/errors"}
+			want := "trailguide " + family + " " + authorVerb(family) + " group techs/go"
 			out, diagnostic, code := runCLI(t, binary, directory, append(args, "--json")...)
 			if code == 0 || !strings.Contains(out, want) || diagnostic != "" {
 				t.Fatal(code, out, diagnostic)
@@ -41,7 +41,7 @@ func TestRuleRequiresExistingGroup(t *testing.T) {
 			if !reflect.DeepEqual(before, projectFileContents(t, directory)) {
 				t.Fatal("missing-group refusal wrote files")
 			}
-			groupArgs := []string{family, "add", "group", "techs/go", "--name", "Go", "--description", "Go guidance.", "--when-to-read", "When editing Go."}
+			groupArgs := []string{family, authorVerb(family), "group", "techs/go", "--name", "Go", "--description", "Go guidance.", "--when-to-read", "When editing Go."}
 			if out, diagnostic, code := runCLI(t, binary, directory, groupArgs...); code != 0 {
 				t.Fatal(code, out, diagnostic)
 			}

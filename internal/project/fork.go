@@ -31,9 +31,9 @@ type ForkSource struct {
 func ParseForkSource(value string) (ForkSource, error) {
 	at := strings.LastIndex(value, "@")
 	if at <= 0 {
-		return ForkSource{}, &ValidationError{Location: "--from", Problem: fmt.Sprintf("%q: expected LIBRARY@VERSION, such as team@1.3.0", value)}
+		return ForkSource{}, &ValidationError{Location: "SOURCE:RULE", Problem: fmt.Sprintf("%q: expected SOURCE:RULE@VERSION, such as team:techs/go/errors@1.3.0", value)}
 	}
-	version, err := trailguide.ParseRuleVersion(value[at+1:], "--from")
+	version, err := trailguide.ParseRuleVersion(value[at+1:], "SOURCE:RULE")
 	if err != nil {
 		return ForkSource{}, err
 	}
@@ -199,7 +199,7 @@ func (p *ForkPlan) groupFiles(ctx context.Context, root *os.Root, config rules.C
 		return nil, err
 	}
 	if p.groupMetadata == nil {
-		return nil, failure("missing-group", fmt.Sprintf("release/%d has no metadata for group %s; create the group with trailguide project add group %s, then retry the fork", p.release, group, group), nil)
+		return nil, failure("missing-group", fmt.Sprintf("release/%d has no metadata for group %s; create the group with trailguide project create group %s, then retry the fork", p.release, group, group), nil)
 	}
 	files := []filetxn.File{}
 	for _, file := range groupFiles(directory, group, p.groupMetadata, manualPath) {
@@ -257,12 +257,12 @@ func forkLibrary(config rules.Configuration, name, id, group string) (rules.Sour
 	if !strings.Contains(name, ":") {
 		index := slices.IndexFunc(config.Sources, func(source rules.Source) bool { return source.Name == name })
 		if index < 0 {
-			return rules.Source{}, nil, &ValidationError{Location: "--from", Problem: "no source named " + name + " in .trailguide/config.yaml; name a configured source or the library's repository address"}
+			return rules.Source{}, nil, &ValidationError{Location: "SOURCE:RULE", Problem: "no source named " + name + " in .trailguide/config.yaml; name a configured source or the library's repository address"}
 		}
 		configured = &config.Sources[index]
 		library.Repository = configured.Repository
 	} else {
-		address, err := repositoryIdentity(name, "--from")
+		address, err := repositoryIdentity(name, "SOURCE:RULE")
 		if err != nil {
 			return rules.Source{}, nil, err
 		}
@@ -309,7 +309,7 @@ func repositoryIdentity(address, location string) (string, error) {
 // addresses. It returns nil for other addresses, which have no HTTP(S) URL to cite.
 func forkAttribution(repository, id string, version trailguide.RuleVersion, published imports.PublishedRule) (*trailguide.Attribution, error) {
 	raw, _ := json.Marshal(repository)
-	parsed, err := rules.ParseRepository(raw, "--from")
+	parsed, err := rules.ParseRepository(raw, "SOURCE:RULE")
 	if err != nil {
 		return nil, err
 	}

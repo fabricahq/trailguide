@@ -30,6 +30,25 @@ Rerunning init on an existing configuration changes `skills.installFor` only whe
 
 Init does not fetch sources or generate rule guidance. It refuses to overwrite a manually edited Trail Guide guide or `AGENTS.md` section, and leaves an `AGENTS.md` that already points to `RULES.md` outside the section alone. For file locations and ownership, see [Project and rule group guides](/reference/files/#project-and-rule-group-guides).
 
+### add skill and add rule
+
+```sh
+trailguide add skill SOURCE:SELECTOR... [options]
+trailguide add rule SOURCE:SELECTOR... [options]
+```
+
+Install a source's skills or rules. `trailguide project add skill` and `trailguide project add rule` are the same commands. Each `SOURCE:SELECTOR` adds the selector to `skills.include` or `rules.include` in `.trailguide/config.yaml`, under the name of the source SOURCE names, such as `public-library:skills/fk-build-ui` for `fabricahq/public-library:skills/fk-build-ui`, then the project [syncs](#project-sync), so what it names is installed when the command returns:
+
+```sh
+trailguide add skill fabricahq/public-library:skills/fk-build-ui
+trailguide add skill fabrica:recommended
+trailguide add rule 'fabrica:practices/testing/*'
+```
+
+`SOURCE` is the name of a source the project has, a GitHub repository written `owner/name`, such as `fabricahq/public-library`, or a [repository address](/reference/configuration/#repository-addresses). When the project has no source for that repository, the command adds one at `ref: latest-release`, named after the repository, such as `public-library`, or after its owner for a repository named `.trailguide`, and says so. A repository without library releases fails with `ref-required`; add it with [`trailguide project add source`](#project-add-source) and `--ref`, then name the source. `SELECTOR` is a [skill selector](/reference/configuration/#skill-selectors) or a [rule selector](/reference/configuration/#rule-selectors) in that source, written without the source's name, such as `fabrica:curated:skills/to-spec` for a skill the library curates. A selector the list already has is left as it is. The command runs from anywhere in an initialized project. In a repository without `.trailguide/`, it runs [`trailguide project init`](#project-init) first, at the repository root; a source name can't resolve there yet, so it fails before initializing.
+
+When the sync fails, or is interrupted, the command puts back the configuration it changed, so the project is as it was, apart from an initialization, which the error then names. An argument without a source, such as `review`, fails with exit code `2`, naming [`trailguide project create skill`](#project-create-skill) or [`trailguide project create rule`](#project-create-rule), which write your own; so does an option those commands take, such as `--title` or `--description`; `--from` does too, naming [`trailguide project fork skill`](#project-fork-skill) or [`trailguide project fork rule`](#project-fork-rule). In JSON output, `value.initialized` reports an initialization, `value.addedSources` maps each source it added to its ref, `value.included` lists the selectors it added, as `source:selector`, and `value.alreadyIncluded` those the list already had, beside the `added`, `changed`, and `removed` lists that sync reports.
+
 ### project add source
 
 ```sh
@@ -65,10 +84,10 @@ Without `--ref`, the command lists the repository's `release/<number>` tags, wri
 
 Sync checks the source when it first reads it. A source without `ref` fails with `ref-required`, naming the library release to write when there is one. `rules` on a non-library source fails, because it has no rules. A `--ref` that names no branch, tag, or commit fails with `version-not-found`, a branch of a library warns that the source takes changes the library hasn't released, and a skill from a non-library source with no license terms fails with `license-not-found`; see [License rules](/guides/license-rules/#license-skills). An existing source name or repository fails before writing anything; declare each repository once.
 
-### project add group
+### project create group
 
 ```sh
-trailguide project add group ID [options]
+trailguide project create group ID [options]
 ```
 
 Create an authored rule group in `.trailguide/rules/ID/`, with `_group.yaml` metadata and an authoring README. `ID` is a rule group path such as `practices/testing` or `techs/typescript`. In a repository that's a library of library schema version 3, which keeps its own rules and skills at the repository root, it refuses with `library-content-at-root` and names the `trailguide library` command to use instead.
@@ -82,10 +101,10 @@ Create an authored rule group in `.trailguide/rules/ID/`, with `_group.yaml` met
 
 A rule group can exist before it has rules. Authored rule groups need no source declaration. Existing rule group files are preserved.
 
-### project add rule
+### project create rule
 
 ```sh
-trailguide project add rule ID [options]
+trailguide project create rule ID [options]
 ```
 
 Create a rule in an existing authored rule group, at `.trailguide/rules/ID.md`. `ID` includes the rule group path and rule name, such as `practices/testing/check-retries`, without `.md`. In a repository that's a library of library schema version 3, which keeps its own rules and skills at the repository root, it refuses with `library-content-at-root` and names the `trailguide library` command to use instead.
@@ -99,35 +118,35 @@ Create a rule in an existing authored rule group, at `.trailguide/rules/ID.md`. 
 | `--body-file PATH` | Optional UTF-8 Markdown body, without frontmatter. Relative paths start at your working directory. Omit to create an unfinished draft. |
 | `--non-interactive` | Never prompt. Supply all required inputs as flags. |
 
-Create the rule group first with `trailguide project add group`. A missing rule group fails before metadata prompts. Without `--body-file`, complete the [template](/reference/rule-authoring/#markdown-template) and remove its `trailguide:draft` marker before building. Existing rules are not overwritten.
+Create the rule group first with `trailguide project create group`. A missing rule group fails before metadata prompts. Without `--body-file`, complete the [template](/reference/rule-authoring/#markdown-template) and remove its `trailguide:draft` marker before building. Existing rules are not overwritten.
 
-#### Fork a library rule
+### project fork rule
 
 ```sh
-trailguide project add rule ID --from LIBRARY@VERSION [options]
+trailguide project fork rule SOURCE:ID[@VERSION] [options]
 ```
 
-Copy one version of a library rule into `.trailguide/rules/` so the project controls its text. Use a fork to change what a rule says. To take one rule without the rest of its rule group, [include it by ID](/reference/configuration/#rule-selectors) instead, and to keep a rule at an older version, [pin it](/reference/configuration/#pin-a-rule); both keep the rule's identity and update reports. `ID` is the library rule ID, such as `practices/testing/verify-retry-limits`, and the fork keeps it: `.trailguide/rules/practices/testing/verify-retry-limits.md`. In a repository that's a library of library schema version 3, which keeps its own rules and skills at the repository root, it refuses with `library-content-at-root` and names the `trailguide library` command to use instead.
+Copy one version of a library rule into `.trailguide/rules/` so the project controls its text. Use a fork to change what a rule says. To take one rule without the rest of its rule group, [include it by ID](/reference/configuration/#rule-selectors) instead, and to keep a rule at an older version, [pin it](/reference/configuration/#pin-a-rule); both keep the rule's identity and update reports. `SOURCE` is a configured source name, such as `team`, or a [repository address](/reference/configuration/#repository-addresses), and `ID` is the library rule ID, such as `practices/testing/verify-retry-limits`, which the fork keeps: `.trailguide/rules/practices/testing/verify-retry-limits.md`. In a repository that's a library of library schema version 3, which keeps its own rules and skills at the repository root, it refuses with `library-content-at-root` and names the `trailguide library` command to use instead.
 
 | Option | Meaning |
 | --- | --- |
-| `--from LIBRARY@VERSION` | Required for a fork. `LIBRARY` is a configured source name, such as `team`, or a [repository address](/reference/configuration/#repository-addresses). `VERSION` is one of the rule's versions, such as `1.3.0`. |
+| `@VERSION` | Optional. One of the rule's versions, such as `1.3.0`. Without it, the command forks the version the project's lock records for the source's rule, which a repository address or a rule with unreleased changes can't supply. |
 | `--reason TEXT` | Why the project uses the fork instead of the library's rule. Required when the fork adds an exclusion, as in step 4 below, and refused otherwise. |
 | `--non-interactive` | Never prompt. Supply all required inputs as flags. |
 
-Metadata options and `--body-file` don't apply to a fork. The command:
+The command:
 
 1. Finds the library release that published `<VERSION>` from the release records in the library's `release/<number>` tags, and reads the rule and its asset directory at that tag's commit.
 2. Writes them under `.trailguide/rules/`. When neither authored rule group metadata nor a source the project includes supplies the rule's rule group, it also creates the authored rule group from the library's rule group metadata.
 3. Adds an `attribution` entry that links to the rule at the tag's commit. Libraries hosted outside GitHub.com and GitLab.com get an attribution entry only when the repository address is an HTTPS URL, and the entry links to that address.
-4. When the `LIBRARY` source includes the rule and its last sync took it, adds a [`rules.forks`](/reference/configuration/#fork-a-rule) entry, keyed by the fork's ID, with the rule as `from`, the forked version as `basedOn`, and your reason, so agents read only the fork, and updates list the library's later changes to it. If the source pins the rule, the same edit removes the pin and warns that it did: the fork, not a pinned copy, now decides what agents read. If you changed that source's configuration since its last sync, run `trailguide project sync` first.
+4. When the `SOURCE` source includes the rule and its last sync took it, adds a [`rules.forks`](/reference/configuration/#fork-a-rule) entry, keyed by the fork's ID, with the rule as `from`, the forked version as `basedOn`, and your reason, so agents read only the fork, and updates list the library's later changes to it. If the source pins the rule, the same edit removes the pin and warns that it did: the fork, not a pinned copy, now decides what agents read. If you changed that source's configuration since its last sync, run `trailguide project sync` first.
 
 If the rule links to files in the library's shared `.trailguide/assets/` directory, the fork copies them into its own asset directory and updates the links, because authored rules can't depend on a source's files. For the same reason, the command refuses a fork whose links would point outside the copied files, such as links to declared license or notice files, or raw HTML links. Existing authored rules and exclusions are never overwritten. A forked rule has no version in your project; it changes only when you edit it. Run `trailguide project build` afterward. The library's license still applies to the copied text; see [License rules](/guides/license-rules/).
 
-### project add skill
+### project create skill
 
 ```sh
-trailguide project add skill NAME [options]
+trailguide project create skill NAME [options]
 ```
 
 Create an authored skill in `.trailguide/skills/NAME/`, or `.trailguide/skills/<library.name>/NAME/` when the repository is also a library of library schema version 2. `NAME` follows the [skill name grammar](/reference/skill-format/#skill-ids), such as `release-checklist`; the skill's ID is `skills/NAME`. In a repository that's a library of library schema version 3, which keeps its own rules and skills at the repository root, it refuses with `library-content-at-root` and names the `trailguide library` command to use instead.
@@ -140,21 +159,20 @@ Create an authored skill in `.trailguide/skills/NAME/`, or `.trailguide/skills/<
 
 The command writes `SKILL.md` with the name, description, and type in its frontmatter, and a body with the `trailguide:draft` marker. Complete it and remove the marker before building; an authored skill that still has the marker fails sync and build. An authored skill cites your own rules by their IDs and rules from sources by project ID, such as `fabrica:practices/testing/verify-retry-limits`; see [Skills in a project](/reference/skill-format/#skills-in-a-project). In a library, use [library add skill](#library-add-skill) instead, whose skills cite only the library's own rules. Existing skills are not overwritten, and the command refuses a name that another of the repository's skills has. In a project whose skills still sit in origin folders, as Trail Guide 0.9 kept them, it fails with `layout-migration-needed` until [migrate](#project-migrate) moves them. When a skill the repository installs from a source already has the name, the command warns that sync will fail with `skill-name-clash` until you rename or exclude one of them.
 
-#### Fork a skill
+### project fork skill
 
 ```sh
-trailguide project add skill --from SOURCE:SKILL [options]
+trailguide project fork skill SOURCE:SKILL [options]
 ```
 
-Copy a skill the project installs into `.trailguide/skills/`, beside the project's own skills, or into `.trailguide/skills/<source>/` in a library of library schema version 2, so the project controls its steps. `SOURCE:SKILL` names a configured source and the skill's ID in it, such as `fabrica:skills/fix-bug`, or a skill the source's library [curates](/reference/configuration/#curated-skills), by its project ID without the source's name repeated, such as `fabrica:mattpocock:skills/to-spec`. The fork keeps the skill's name, so leave out `NAME`. In a repository that's a library of library schema version 3, which keeps its own rules and skills at the repository root, it refuses with `library-content-at-root` and names the `trailguide library` command to use instead.
+Copy a skill the project installs into `.trailguide/skills/`, beside the project's own skills, or into `.trailguide/skills/<source>/` in a library of library schema version 2, so the project controls its steps. `SOURCE:SKILL` names a configured source and the skill's ID in it, such as `fabrica:skills/fix-bug`, or a skill the source's library [curates](/reference/configuration/#curated-skills), by its project ID without the source's name repeated, such as `fabrica:mattpocock:skills/to-spec`. It must be a skill that the source's last sync installed, whether the project included it or another skill uses it. A [required skill](/reference/configuration/#skill-levels) is refused, naming the library that requires it, and so is a curated skill the library doesn't list, which the project installs only because a listed skill uses it; fork the skill that uses it instead. The fork keeps the skill's name. In a repository that's a library of library schema version 3, which keeps its own rules and skills at the repository root, it refuses with `library-content-at-root` and names the `trailguide library` command to use instead.
 
 | Option | Meaning |
 | --- | --- |
-| `--from SOURCE:SKILL` | Required for a fork. A skill that the source's last sync installed, whether the project included it or another skill uses it, including a curated one. A [required skill](/reference/configuration/#skill-levels) is refused, naming the library that requires it, and so is a curated skill the library doesn't list, which the project installs only because a listed skill uses it; fork the skill that uses it instead. |
 | `--reason TEXT` | Required. Why the project uses the fork instead of the source's skill, recorded with the fork. |
 | `--non-interactive` | Never prompt. Supply all required inputs as flags. |
 
-`--description` and `--type` don't apply to a fork. The command:
+The command:
 
 1. Copies the skill's folder from `vendor/`, exactly as the project installs it, with every file's executable bit, to `.trailguide/skills/<name>/`, such as `.trailguide/skills/fix-bug/`, or `.trailguide/skills/<source>/<name>/` in a library of library schema version 2: the version `lock.json` records for the source, or, for a non-library source, the locked commit. A curated skill comes from the commit the library's entry holds for the repository the library curates it from. A renamed skill's fork takes its install name, so the folder and `name` match what agents already see, and the fork's entry in step 3 replaces the skill's `skills.aliases` entry.
 2. Rewrites the fork's `trailguide-rules-used` and `trailguide-skills-used` to project IDs, such as `fabrica:practices/testing/verify-retry-limits`, because an authored skill cites rules and skills from sources by project ID. For a non-library source, it writes the skills that `skills.uses` lists for the skill into `trailguide-skills-used`. A curated skill's uses name skills of the repository it comes from, which the library curates with it, such as `fabrica:mattpocock:skills/grilling`; a curated skill that cites rules of a curated library is forked as a draft for you to remove them from, since a project takes no rules from a curated source.
@@ -299,7 +317,7 @@ When your decisions keep a `SOURCE:RULE` update's library-wide files at an older
 
 This section describes rule forks, whose update discards your edits. A skill fork's update keeps them, so it takes its own flag, `--merge-fork`; see [Merge a source's changes into a forked skill](#merge-a-sources-changes-into-a-forked-skill).
 
-`--update-fork SOURCE:RULE` replaces the authored rule that a `replaced` row names, the key of its `rules.forks` entry, with a fork of the version the row lists changes up to: the library's newest version, also when a pin keeps the vendored copy at an older one. The new fork is exactly what [`trailguide project add rule RULE --from SOURCE@VERSION`](#fork-a-library-rule) writes, with its attribution, its assets, and the shared assets its links reach, placed at the path of that rule, with links rewritten for that path. The update sets the fork entry's `basedOn` to that version, adding it to a replacement you wrote yourself, and installs the fork, `config.yaml`, `vendor/`, and `generated/` in one step, so an interrupted update restores or finishes them together.
+`--update-fork SOURCE:RULE` replaces the authored rule that a `replaced` row names, the key of its `rules.forks` entry, with a fork of the version the row lists changes up to: the library's newest version, also when a pin keeps the vendored copy at an older one. The new fork is exactly what [`trailguide project fork rule SOURCE:RULE`](#project-fork-rule) writes, with its attribution, its assets, and the shared assets its links reach, placed at the path of that rule, with links rewritten for that path. The update sets the fork entry's `basedOn` to that version, adding it to a replacement you wrote yourself, and installs the fork, `config.yaml`, `vendor/`, and `generated/` in one step, so an interrupted update restores or finishes them together.
 
 Passing `--update-fork` is your consent to overwrite the authored rule: your edits to it are lost, so commit them first if you want to compare. The preview, human and JSON, lists every file it replaces and, separately, every file it removes, reading the new fork from the library to tell them apart. The authored rule's asset directory is replaced as a whole, including files you added to it, and the shared assets the new version links to are copied into it, as a fork copies them. Nothing outside the rule and its asset directory changes, because each rule owns its asset directory and no other rule may link into it. A pin stays: it governs only the vendored copy.
 
@@ -307,7 +325,7 @@ Passing `--update-fork` is your consent to overwrite the authored rule: your edi
 
 #### Merge a source's changes into a forked skill
 
-A `replaced` row for a skill you [forked](#fork-a-skill) with `basedOn` also says whether merging the source's changes since `basedOn` into your fork finds text conflicts. Trail Guide compares, file by file, three copies of the skill: the source's copy at `basedOn` and at the revision the update takes, each as forking it would write it, and your fork. A file only one side changed takes that side's copy. A text file both sides changed is merged line by line, as `git merge-file` merges it, and conflicts when your edits and the source's touch the same or adjacent lines. A file that one side deleted and the other changed, one both added with different contents, and a binary file both changed conflict too. A fork with no edits of its own never conflicts. The merge compares text, not meaning: changes to different lines can still contradict each other, so review the merged skill.
+A `replaced` row for a skill you [forked](#project-fork-skill) with `basedOn` also says whether merging the source's changes since `basedOn` into your fork finds text conflicts. Trail Guide compares, file by file, three copies of the skill: the source's copy at `basedOn` and at the revision the update takes, each as forking it would write it, and your fork. A file only one side changed takes that side's copy. A text file both sides changed is merged line by line, as `git merge-file` merges it, and conflicts when your edits and the source's touch the same or adjacent lines. A file that one side deleted and the other changed, one both added with different contents, and a binary file both changed conflict too. A fork with no edits of its own never conflicts. The merge compares text, not meaning: changes to different lines can still contradict each other, so review the merged skill.
 
 When the merge finds no text conflicts, the preview says so, and `--merge-fork SOURCE:SKILL`, such as `fabrica:skills/build-feature`, or `fabrica:pocock:skills/to-spec` for a skill the library curates, writes the merged fork to the folder of the skill that the fork's entry is keyed by and sets `basedOn` to the commit merged, in the same step that installs `config.yaml`, `vendor/`, and `generated/`. Your edits stay, and later updates list only newer changes. In a terminal, the update asks whether to merge each such skill now; answer no to review it later.
 
@@ -457,7 +475,7 @@ If you omit the license options, the manifest leaves the license undeclared. Ini
 trailguide library add group ID [options]
 ```
 
-Create a rule group in `rules/ID/`, with `_group.yaml` metadata and an authoring README, or in `.trailguide/rules/ID/` in a library of library schema version 2. `ID` is a rule group path such as `practices/testing` or `techs/typescript`. It writes the same files as `trailguide project add group`.
+Create a rule group in `rules/ID/`, with `_group.yaml` metadata and an authoring README, or in `.trailguide/rules/ID/` in a library of library schema version 2. `ID` is a rule group path such as `practices/testing` or `techs/typescript`. It writes the same files as `trailguide project create group`.
 
 | Option | Meaning |
 | --- | --- |
@@ -509,17 +527,16 @@ The command writes `SKILL.md` with the name, description, and type in its frontm
 
 After the first library release, the next steps include adding the new skill's change note with `trailguide library change`. Like `trailguide library check`, it fails with instructions in a shallow clone, or a clone with change notes but no release tags, where it can't tell whether the library has a library release.
 
-#### Fork a skill into the library
+### library fork skill
 
 ```sh
-trailguide library add skill --from SOURCE:SKILL [options]
+trailguide library fork skill SOURCE:SKILL [options]
 ```
 
-Copy a skill from a source the library declares into `skills/src/skills/`, then build the library's skills, so the library publishes its own version of it. In a library of library schema version 2, the fork goes in `.trailguide/skills/<source>/`, the folder for forks of that source's skills. `SOURCE:SKILL` names a source in the manifest's `sources`, or in the library's configuration in library schema version 2, and the skill's ID in its repository, such as `pstack:pstack/skills/show-me-your-work`. The fork keeps the skill's name, so leave out `NAME`.
+Copy a skill from a source the library declares into `skills/src/skills/`, then build the library's skills, so the library publishes its own version of it. In a library of library schema version 2, the fork goes in `.trailguide/skills/<source>/`, the folder for forks of that source's skills. `SOURCE:SKILL` names a source in the manifest's `sources`, or in the library's configuration in library schema version 2, and the skill's ID in its repository, such as `pstack:pstack/skills/show-me-your-work`: a skill in the source's repository at the revision its `ref` names now, or its newest library release when its `ref` is `latest-release`. The fork keeps the skill's name.
 
 | Option | Meaning |
 | --- | --- |
-| `--from SOURCE:SKILL` | Required for a fork. A skill in the source's repository at the revision its `ref` names now, or its newest library release when its `ref` is `latest-release`. |
 | `--reason TEXT` | Required. Why the library publishes its own version, recorded with the fork. |
 | `--directory PATH` | Directory to operate in. Defaults to your working directory; repository discovery applies. |
 | `--non-interactive` | Never prompt. Supply all required inputs as flags. |
@@ -595,7 +612,7 @@ Check validates every skill folder and its `SKILL.md`: the folder's name and con
 
 Check also validates the manifest's skill levels. It fails when a level lists a skill the library doesn't have, a skill appears in two levels, or two listed skills, authored or curated, have the same name. To check curated skills, it reads each curated source at the `ref` the library's manifest names, so it needs access to those repositories; see [Name clashes](/reference/library-schema/#name-clashes). Levels are library-wide settings, so changing one needs no change note.
 
-Check also compares each skill the library [forked](#fork-a-skill-into-the-library) from one of its sources, a `skills.forks` entry with `basedOn` in `library.yaml`, or in the source's entry of `config.yaml` in library schema version 2, with the source's copy at the revision its `ref` names now. For each one that differs, it lists the files that changed since `basedOn`, or says the source no longer has the skill, and the `basedOn` value to set once your fork has the changes you want; in JSON, `value.forkedSkills` lists each with its `source`, `id`, `skill`, `basedOn`, `basedOnField` (the manifest field that records `basedOn`), `commit`, `revision`, `files`, and `removed`. The listing doesn't fail check, and check never changes the fork. `trailguide library release --dry-run` shows the same list. This also needs access to the sources' repositories.
+Check also compares each skill the library [forked](#library-fork-skill) from one of its sources, a `skills.forks` entry with `basedOn` in `library.yaml`, or in the source's entry of `config.yaml` in library schema version 2, with the source's copy at the revision its `ref` names now. For each one that differs, it lists the files that changed since `basedOn`, or says the source no longer has the skill, and the `basedOn` value to set once your fork has the changes you want; in JSON, `value.forkedSkills` lists each with its `source`, `id`, `skill`, `basedOn`, `basedOnField` (the manifest field that records `basedOn`), `commit`, `revision`, `files`, and `removed`. The listing doesn't fail check, and check never changes the fork. `trailguide library release --dry-run` shows the same list. This also needs access to the sources' repositories.
 
 After the first library release, check compares each rule's [versioned content](/reference/rule-versions/#what-a-version-covers), meaning its Markdown file and its asset directory, and each skill's, meaning the tracked files in its folder and their modes, with the latest `release/<number>` tag in the current branch's history. Notes added since that tag are pending. Check fails when any of the following is true of a rule, and the same for a skill, with the message naming the skill:
 
@@ -801,7 +818,7 @@ Project check returns `value.status` as `up-to-date` or `out-of-date`, and a `va
 
 Authoring results include `value.nextSteps`, an ordered list of steps, each an `instruction` and its copyable `commands`. Human output shows those steps after initialization and rule or rule group creation.
 
-Sync, update, and build report `added`, `changed`, and `removed` file lists, with paths relative to the Trail Guide directory, except paths in a skill target, such as `.claude/skills/build-feature/SKILL.md`, which are relative to the project root. Authoring commands, such as init, add source, add group, add rule, add skill, and library change, report the absolute paths of the files they created in `added` and of those they modified, such as `config.yaml`, in `changed`. Their human output lists the same files under `Added:` and `Changed:`, relative to the working directory when they're inside it. Update also reports each source's rule changes in `value.sources`. Sync and update list their warnings, such as for an unreleased `ref`, an entry naming a retired rule, a rename, a personal skill with the same name, or authored rule group metadata they wrote, in `value.warnings`, which is empty when there are none. Sync, update, and build also list each installed skill whose links reach a skill the project excludes in `value.excludedSkillLinks`, with its `skill` and the `excluded` skill's project IDs, the `chain` of files, by path in the repository that supplied them, from the installed skill's file to the excluded skill's, and `uses`, which is `true` when the skill also calls the excluded skill; `value.warnings` has the matching warning. When they refresh the managed Trail Guide guide, `value.guide` reports its path relative to the Trail Guide directory and whether it was `created`. When they change the Trail Guide section of `AGENTS.md`, `value.agents` reports the file's path relative to the repository root and an `action`: `created` for a new file, `added` for a section added to an existing file, or `updated`. Init lists `AGENTS.md` among its `added` or `changed` files instead. Help, version, and license return their text in `value.text`.
+Sync, update, build, add skill, and add rule report `added`, `changed`, and `removed` file lists, with paths relative to the Trail Guide directory, except paths in a skill target, such as `.claude/skills/build-feature/SKILL.md`, which are relative to the project root. Authoring commands, such as init, add source, create group, create rule, create skill, fork rule, fork skill, and library change, report the absolute paths of the files they created in `added` and of those they modified, such as `config.yaml`, in `changed`. Their human output lists the same files under `Added:` and `Changed:`, relative to the working directory when they're inside it. Update also reports each source's rule changes in `value.sources`. Sync and update list their warnings, such as for an unreleased `ref`, an entry naming a retired rule, a rename, a personal skill with the same name, or authored rule group metadata they wrote, in `value.warnings`, which is empty when there are none. Sync, update, and build also list each installed skill whose links reach a skill the project excludes in `value.excludedSkillLinks`, with its `skill` and the `excluded` skill's project IDs, the `chain` of files, by path in the repository that supplied them, from the installed skill's file to the excluded skill's, and `uses`, which is `true` when the skill also calls the excluded skill; `value.warnings` has the matching warning. When they refresh the managed Trail Guide guide, `value.guide` reports its path relative to the Trail Guide directory and whether it was `created`. When they change the Trail Guide section of `AGENTS.md`, `value.agents` reports the file's path relative to the repository root and an `action`: `created` for a new file, `added` for a section added to an existing file, or `updated`. Init lists `AGENTS.md` among its `added` or `changed` files instead. Help, version, and license return their text in `value.text`.
 
 In human mode, operational errors go to stderr. An out-of-date check prints its status, problems, and next steps on stdout. Human output, prompts, and errors show control characters, which could make a terminal clear or rewrite what it displays, as visible escapes: ESC as `\x1b`, other controls from `\x00` to `\x1f` and `\x7f` the same way, C1 controls as `\u0080` to `\u009f`, and bytes that aren't valid UTF-8 as `\xNN`. Libraries supply much of that text, such as change summaries and rule IDs. JSON output encodes text as JSON strings instead. In JSON mode, errors go in the response; stderr is reserved for failures writing that response. Unreleased preview builds also print a non-production warning with their source commit to stderr before every command, including help, version, and JSON commands. JSON output on stdout is unchanged. See [Test a PR build](https://github.com/fabricahq/trailguide/blob/main/CONTRIBUTING.md#test-a-pr-build) in the contributing guide.
 
@@ -834,17 +851,23 @@ Usage errors point to the relevant help page. Operational errors identify the af
 
 ## Migrating from earlier commands
 
-Only the `project` and `library` command trees are supported. Earlier command paths now fail with an unknown-command error.
+Only the `project` and `library` command trees, and the top-level [`add skill` and `add rule`](#add-skill-and-add-rule), are supported. Earlier command paths now fail with an unknown-command error, except the `add` forms that Trail Guide 0.10 and earlier used to create and fork, which fail naming the command that replaced them: `project add skill` and `project add rule` now install a source's skills and rules.
 Update existing scripts to use the scoped commands below. Use `-h` or `--help` for help; there is no `help` subcommand.
 
 | Earlier command | Canonical command |
 | --- | --- |
 | `trailguide init` | `trailguide project init` |
 | `trailguide add source` | `trailguide project add source` |
-| `trailguide local add group` | `trailguide project add group` |
-| `trailguide local add rule` | `trailguide project add rule` |
+| `trailguide local add group` | `trailguide project create group` |
+| `trailguide local add rule` | `trailguide project create rule` |
 | `trailguide sync` | `trailguide project sync` |
 | `trailguide build` | `trailguide project build` |
 | `trailguide check` | `trailguide project check` |
+| `trailguide project add group ID` | `trailguide project create group ID` |
+| `trailguide project add rule ID` | `trailguide project create rule ID` |
+| `trailguide project add rule ID --from SOURCE@VERSION` | `trailguide project fork rule SOURCE:ID@VERSION` |
+| `trailguide project add skill NAME` | `trailguide project create skill NAME` |
+| `trailguide project add skill --from SOURCE:SKILL` | `trailguide project fork skill SOURCE:SKILL` |
+| `trailguide library add skill --from SOURCE:SKILL` | `trailguide library fork skill SOURCE:SKILL` |
 
 `trailguide project add library` and `trailguide project add repository` are replaced by `trailguide project add source`, which adds either kind of source. Library command paths are unchanged. For configuration fields that changed, see [Move from version 2](/reference/configuration/#move-from-version-2).

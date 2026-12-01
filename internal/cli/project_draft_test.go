@@ -16,9 +16,9 @@ func TestProjectDraftBlocksConsumption(t *testing.T) {
 	directory := t.TempDir()
 	commands := [][]string{
 		{"project", "init"},
-		{"project", "add", "group", "techs/go", "--name", "Go", "--description", "Go guidance.", "--when-to-read", "When writing Go."},
+		{"project", "create", "group", "techs/go", "--name", "Go", "--description", "Go guidance.", "--when-to-read", "When writing Go."},
 		{"project", "build"},
-		{"project", "add", "rule", "techs/go/draft", "--title", "Return errors", "--when-to-read", "When writing Go.", "--impact", "HIGH", "--impact-description", "Preserves failures."},
+		{"project", "create", "rule", "techs/go/draft", "--title", "Return errors", "--when-to-read", "When writing Go.", "--impact", "HIGH", "--impact-description", "Preserves failures."},
 	}
 	for _, args := range commands {
 		out, diagnostic, code := runCLI(t, binary, directory, args...)

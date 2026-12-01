@@ -229,7 +229,7 @@ func lifecycleScenario(ctx context.Context, report *Report, invoke invocation, f
 
 	// The project forks errors 2.0.0, with its asset, so it controls the text; the fork replaces the imported rule.
 	forkReason := "Adapt wrapping to our error types."
-	if err := invoke("Fork a library rule", consumer, online, 0, "project", "add", "rule", "techs/go/errors", "--from", "team@2.0.0", "--reason", forkReason, "--non-interactive"); err != nil {
+	if err := invoke("Fork a library rule", consumer, online, 0, "project", "fork", "rule", "team:techs/go/errors@2.0.0", "--reason", forkReason, "--non-interactive"); err != nil {
 		return err
 	}
 	if err := invoke("Build the fork offline", consumer, offline, 0, "project", "build"); err != nil {
