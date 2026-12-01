@@ -305,11 +305,15 @@ func libraryBuiltReport(result library.BuildResult, scope authoringScope) comman
 		fmt.Fprintf(&out, "  %s\n", displayPath(scope.workdir, file))
 	}
 	if result.MinimumRaised != "" {
-		fmt.Fprintf(&out, "\nSet minTrailguideVersion in .trailguide/library.yaml to %s: the built skills record their provenance, which\nolder releases would call stale and strip. Teammates need trailguide %s or newer.\n", result.MinimumRaised, result.MinimumRaised)
+		fmt.Fprintf(&out, "\nSet minTrailguideVersion in .trailguide/library.yaml to %s: the built skills record their provenance, which\nreleases before %s would call stale and strip. Teammates need trailguide %s or newer.\n", result.MinimumRaised, rules.ProvenanceRelease, result.MinimumRaised)
 	}
 	for _, warning := range result.Warnings {
 		fmt.Fprintf(&out, "Warning: %s\n", warning)
 	}
-	fmt.Fprintf(&out, "\nNext: Commit skills/dist/ and skills/README.md with the sources, then validate the library:\n  %s\n", scope.command("check"))
+	commit := "skills/dist/ and skills/README.md"
+	if result.MinimumRaised != "" {
+		commit = "skills/dist/, skills/README.md, and .trailguide/library.yaml"
+	}
+	fmt.Fprintf(&out, "\nNext: Commit %s with the sources, then validate the library:\n  %s\n", commit, scope.command("check"))
 	return commandReport{value: result, human: out.String()}
 }

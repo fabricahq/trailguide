@@ -72,7 +72,7 @@ func skillProblems(found map[string]skills.Skill[[]byte], locations map[string]s
 			problems = append(problems, location+": complete the draft and remove its trailguide:draft marker")
 		}
 		if built {
-			metadata.ForkedFrom, metadata.Stack = "", ""
+			metadata = metadata.Unstamped()
 		}
 		for _, problem := range skills.Check(skill.Name, metadata, false) {
 			problems = append(problems, location+": "+problem)

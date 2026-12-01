@@ -72,7 +72,7 @@ func Build(ctx context.Context, options Options) (BuildResult, error) {
 
 // buildIn is Build for the library at root, whose Trail Guide directory's writer the caller holds. It builds only
 // the sources Git doesn't ignore, as library check does, running Git as options says, and raises the library's
-// minTrailguideVersion to version, this build's version, as raiseMinimum says.
+// minTrailguideVersion to version, this build's version, as planMinimumRaise says.
 func buildIn(ctx context.Context, root *os.Root, options gitexec.Options, version string) (BuildResult, error) {
 	files, _, err := libraryManifest(ctx, root)
 	if err != nil {
@@ -94,6 +94,10 @@ func buildIn(ctx context.Context, root *os.Root, options gitexec.Options, versio
 		return BuildResult{}, err
 	}
 	built, err := buildSkills(sources, manifest)
+	if err != nil {
+		return BuildResult{}, err
+	}
+	raise, err := planMinimumRaise(ctx, root, built, manifest, version)
 	if err != nil {
 		return BuildResult{}, err
 	}
@@ -139,49 +143,62 @@ func buildIn(ctx context.Context, root *os.Root, options gitexec.Options, versio
 		}
 		result.Written = append(result.Written, filepath.Join(root.Name(), filepath.FromSlash(skillbuild.Index)))
 	}
-	if err := raiseMinimum(ctx, root, built, files, version, &result); err != nil {
-		return BuildResult{}, err
+	if raise.manifest != nil {
+		if err := filetxn.ReplaceFile(ctx, root, libraryFilePath, raise.manifest); err != nil {
+			return BuildResult{}, err
+		}
+		result.MinimumRaised = raise.version
+		result.Warnings = append(result.Warnings, raise.warnings...)
+		result.Written = append(result.Written, filepath.Join(root.Name(), filepath.FromSlash(libraryFilePath)))
 	}
 	return result, nil
 }
 
-// raiseMinimum sets minTrailguideVersion in the library's library.yaml, whose files hold it, to version, this
-// build's version, when built, the library's built skills, record provenance, version is a release, and the field
-// names no release or an older one. Releases before provenance read its keys as reserved and build without them, so
-// their check would call the built skills stale and their build would strip what this one wrote; the raise shuts
-// them out with a message naming the release to install, as moving a project's layout does. It records the raise,
-// and a warning when the repository's check workflow installs an older release, in result.
-func raiseMinimum(ctx context.Context, root *os.Root, built skillbuild.Library, files map[string][]byte, version string, result *BuildResult) error {
+// minimumRaise is how a build raises the library's minTrailguideVersion: manifest is library.yaml with the field set
+// to version, or nil when the build doesn't raise it, and warnings says when the repository's check workflow installs
+// an older release.
+type minimumRaise struct {
+	manifest []byte
+	version  string
+	warnings []string
+}
+
+// planMinimumRaise decides, before the build writes anything, whether it raises minTrailguideVersion in manifest, the
+// library's library.yaml, to version, this build's version: when version is a release, built, the library's built
+// skills, record provenance, and the field still admits a release before rules.ProvenanceRelease. Those releases read
+// the provenance keys as reserved and build without them, so their check would call the built skills stale and their
+// build would strip what this one wrote; the raise shuts them out with a message naming the release to install, once,
+// as moving a project's layout does.
+func planMinimumRaise(ctx context.Context, root *os.Root, built skillbuild.Library, manifest []byte, version string) (minimumRaise, error) {
 	release, ok := rules.ReleaseVersion(version)
-	manifest := manifestIn(files)
 	if !ok || librarytree.ManifestName(manifest) != librarytree.LibraryFile {
-		return nil
+		return minimumRaise{}, nil
 	}
-	if minimum, declared := rules.MinimumVersion(manifest); declared && minimum.Compare(release) >= 0 {
-		return nil
+	var declared *rules.ToolVersion
+	if minimum, ok := rules.MinimumVersion(manifest); ok {
+		declared = &minimum
+	}
+	if !rules.AdmitsPreProvenance(declared) || (declared != nil && declared.Compare(release) >= 0) {
+		return minimumRaise{}, nil
 	}
 	stamped := slices.ContainsFunc(slices.Collect(maps.Values(built.Skills)), func(skill skillbuild.Skill) bool {
 		metadata, err := skills.ReadMetadata(skill.Files[skills.File], "")
 		return err == nil && !skills.ReadProvenance(metadata).IsZero()
 	})
 	if !stamped {
-		return nil
+		return minimumRaise{}, nil
 	}
 	raised, err := rules.SetLibraryMinimumVersion(manifest, release)
 	if err != nil {
-		return err
+		return minimumRaise{}, err
 	}
-	if err := filetxn.ReplaceFile(ctx, root, libraryFilePath, raised); err != nil {
-		return err
-	}
-	result.MinimumRaised = release.String()
-	result.Written = append(result.Written, filepath.Join(root.Name(), filepath.FromSlash(libraryFilePath)))
+	plan := minimumRaise{manifest: raised, version: release.String()}
 	if installed, pinned, err := CheckWorkflowRelease(ctx, root); err != nil {
-		return err
+		return minimumRaise{}, err
 	} else if pinned && installed.Compare(release) < 0 {
-		result.Warnings = append(result.Warnings, CheckWorkflowRaiseWarning(installed, release))
+		plan.warnings = append(plan.warnings, CheckWorkflowRaiseWarning(installed, release))
 	}
-	return nil
+	return plan, nil
 }
 
 // buildTree returns sources, the files of skills/src/, as the build reads them; nil means the folder is absent.

@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/fabricahq/trailguide/internal/project"
+	"github.com/fabricahq/trailguide/internal/rules"
 	"github.com/spf13/cobra"
 )
 
@@ -91,6 +92,12 @@ func skillForkedReport(result project.AuthoringResult, from project.SkillForkSou
 	var out strings.Builder
 	fmt.Fprintf(&out, "Skill forked from %s at commit %s.\n", from, shortCommit(plan.BasedOn()))
 	formatAuthored(&out, result.Added, result.Changed, result.Warnings, workdir)
+	if result.MinimumRaised != "" {
+		fmt.Fprintf(&out, "\nSet minTrailguideVersion in .trailguide/config.yaml to %s: the fork's installed copy records where\nit came from, which releases before %s would call stale and strip. Teammates need trailguide %s or newer.\n", result.MinimumRaised, rules.ProvenanceRelease, result.MinimumRaised)
+	}
+	for _, warning := range result.RaiseWarnings {
+		fmt.Fprintf(&out, "Warning: %s\n", warning)
+	}
 	instruction := "Next: Edit the forked skill to change its steps. A fork has no version: it changes\nonly when you edit it. The source's license still applies to the copied files." +
 		"\nconfig.yaml now forks " + from.String() + " as skills/" + plan.Name() + ", based on commit " + shortCommit(plan.BasedOn()) + ";\ntrailguide project update lists the source's later changes to it."
 	steps := []nextStep{}

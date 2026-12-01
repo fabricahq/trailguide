@@ -39,6 +39,17 @@ func ReleaseVersion(running string) (ToolVersion, bool) {
 	return version, err == nil
 }
 
+// ProvenanceRelease is the first release that writes skill provenance, trailguide-forked-from and trailguide-stack,
+// into the copies of skills it builds and installs. Earlier releases read both keys as unknown reserved keys and
+// build without them, so their check calls the copies stale and their build strips the keys.
+var ProvenanceRelease = ToolVersion{trailguide.RuleVersion{Major: 0, Minor: 12, Patch: 0}}
+
+// AdmitsPreProvenance reports whether minimum, a minTrailguideVersion or nil when there is none, still lets a release
+// before ProvenanceRelease work in the repository, so that a release that writes provenance should raise it.
+func AdmitsPreProvenance(minimum *ToolVersion) bool {
+	return minimum == nil || minimum.Compare(ProvenanceRelease) < 0
+}
+
 // String returns the canonical major.minor.patch text.
 func (v ToolVersion) String() string { return v.version.String() }
 

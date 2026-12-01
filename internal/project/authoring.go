@@ -31,6 +31,10 @@ type AuthoringResult struct {
 	// LibraryAtRoot reports, after project init, that the repository is a library of library schema version 3,
 	// which authors its own rules and skills with library commands.
 	LibraryAtRoot bool `json:"-"`
+	// MinimumRaised is the release a fork set minTrailguideVersion to, so that releases before provenance refuse
+	// the project, or empty; RaiseWarnings says when the repository's library check workflow installs an older one.
+	MinimumRaised string   `json:"minimumRaised,omitempty"`
+	RaiseWarnings []string `json:"raiseWarnings,omitempty"`
 }
 
 // Written returns every path the operation wrote: its created files, then its changed ones.

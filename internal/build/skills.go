@@ -313,7 +313,7 @@ func describeSkill(skill *resolvedSkill, rename, location string) error {
 		checked := metadata
 		if skill.BuiltFrom {
 			// The library's build wrote them, and library check checks them.
-			checked.ForkedFrom, checked.Stack = "", ""
+			checked = checked.Unstamped()
 		}
 		if problems := skills.Check(path.Base(skill.Folder), checked, true); len(problems) > 0 {
 			return invalid(location, problems[0])

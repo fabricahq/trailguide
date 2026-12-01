@@ -635,7 +635,7 @@ func (g *libraryGit) changedSkills(ctx context.Context, base map[string]treeEntr
 		changed[name] = len(differs) > 0
 		if slices.Equal(differs, []string{skills.File}) {
 			// Provenance alone, which the build writes from the library's manifest, isn't a change to the skill.
-			if changed[name], err = g.changedBeyondProvenance(ctx, base[baseLayout.Path(name, skills.File)].object, tree.Files[layout.Path(name, skills.File)]); err != nil {
+			if changed[name], err = g.changedBeyondProvenance(ctx, baseLayout.Path(name, skills.File), base[baseLayout.Path(name, skills.File)].object, tree.Files[layout.Path(name, skills.File)]); err != nil {
 				return nil, err
 			}
 		}
@@ -644,13 +644,17 @@ func (g *libraryGit) changedSkills(ctx context.Context, base map[string]treeEntr
 }
 
 // changedBeyondProvenance reports whether working, a skill's SKILL.md, differs from object, the Git blob of its
-// released copy, in more than the provenance a library build writes into its metadata.
-func (g *libraryGit) changedBeyondProvenance(ctx context.Context, object string, working []byte) (bool, error) {
+// released copy at path in the release's tree, in more than the provenance a library build writes into its metadata.
+// It compares line endings as Git does, so a working copy checked out with CRLF line endings matches its release.
+func (g *libraryGit) changedBeyondProvenance(ctx context.Context, path, object string, working []byte) (bool, error) {
 	released, err := g.runner.Output(ctx, g.dir, []string{"cat-file", "blob", object}, maxFileBytes)
 	if err != nil {
-		return false, fmt.Errorf("read the released SKILL.md: %w", err)
+		return false, fmt.Errorf("read the released %s, blob %s: %w", path, object, err)
 	}
-	return !bytes.Equal(skills.WithoutProvenance(released), skills.WithoutProvenance(working)), nil
+	normalized := func(data []byte) []byte {
+		return bytes.ReplaceAll(skills.WithoutProvenance(data), []byte("\r\n"), []byte("\n"))
+	}
+	return !bytes.Equal(normalized(released), normalized(working)), nil
 }
 
 // trackedSkills returns tree, the working tree's folder at repository path folder, without the files Git ignores and

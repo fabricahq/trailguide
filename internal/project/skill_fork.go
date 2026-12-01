@@ -260,7 +260,9 @@ func (p *SkillForkPlan) Commit(ctx context.Context, reason string) (AuthoringRes
 		return AuthoringResult{}, err
 	}
 	id := skills.AuthoredID(p.name)
-	return editProject(ctx, p.options, func(root *os.Root, original []byte, config rules.Configuration) ([]filetxn.File, error) {
+	var raised string
+	var raiseWarnings []string
+	result, err := editProject(ctx, p.options, func(root *os.Root, original []byte, config rules.Configuration) ([]filetxn.File, error) {
 		if !bytes.Equal(original, p.configBytes) {
 			return nil, failure("concurrent-change", "the project's configuration changed after the fork was planned; run the command again", nil)
 		}
@@ -284,13 +286,26 @@ func (p *SkillForkPlan) Commit(ctx context.Context, reason string) (AuthoringRes
 		}
 		// The fork's installed copy records where it came from, which releases before provenance would call stale
 		// and strip, so they must refuse the project.
-		if version, raise := minimumRaise(config, p.options.ToolVersion); raise {
-			if edited, _, err = setMinimumVersion(edited, config.Library, version); err != nil {
-				return nil, err
-			}
+		forked, err := rules.ParseConfigurationYAML(edited)
+		if err != nil {
+			return nil, err
+		}
+		if forked.Library == nil {
+			forked.Library = config.Library
+		}
+		if raisedConfig, version, warnings, err := provenanceRaise(ctx, root, edited, forked, p.options.ToolVersion); err != nil {
+			return nil, err
+		} else if raisedConfig != nil {
+			edited, raised, raiseWarnings = raisedConfig, version, warnings
 		}
 		return withSkillsGuide(ctx, root, append(slices.Clone(p.files), filetxn.File{Path: configurationFile, Content: edited, Previous: original}))
 	})
+	if err != nil {
+		return AuthoringResult{}, err
+	}
+	result.MinimumRaised = raised
+	result.RaiseWarnings = raiseWarnings
+	return result, nil
 }
 
 // forkedSkillFile returns data, the SKILL.md of a skill a source supplies, as its fork, the authored skill

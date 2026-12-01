@@ -188,7 +188,7 @@ Trailguide reads six optional keys under `metadata` that authors write: the thre
 | `trailguide-rules-used` | The IDs of the rules the skill applies, one per line | Each must be a current rule in this repository, or, outside a library, in a source the project names. |
 | `trailguide-skills-used` | The IDs of the skills this skill calls, one per line | Each must be a current skill in the same repository, other than this one, or, in a library, a skill the library curates, and the skills called can't form a cycle. |
 
-Other `metadata` keys, such as `author`, are preserved and ignored, apart from the [interface keys](#text-agents-show) below. Keys that start with `trailguide-` are reserved for Trailguide, so any other `trailguide-` key fails `trailguide library check`, apart from the two [provenance](#provenance) keys Trailguide writes into built and installed copies.
+Other `metadata` keys, such as `author`, are preserved and ignored, apart from the [interface keys](#text-agents-show) below. Keys that start with `trailguide-` are reserved for Trailguide, so any other `trailguide-` key fails `trailguide library check`. The two [provenance](#provenance) keys belong only in the copies Trailguide builds and installs, and fail check in a skill's source.
 
 ### Provenance
 
@@ -197,7 +197,7 @@ Trailguide writes two more `trailguide-` keys into the copies of a skill it buil
 | Key | Value | Written by |
 | --- | --- | --- |
 | `trailguide-stack` | The name of the skill's [stack](/reference/library-schema/#skills), such as `5k` | `trailguide library build`, for a skill in `skills/src/stacks/<stack>/` |
-| `trailguide-forked-from` | Where a fork came from: the source's repository, `//`, the forked skill's ID there, and `@` and the commit the fork is based on | `trailguide library build`, for a skill the library's [`skills.forks`](/reference/library-schema/#forks) records; `trailguide project build`, in the installed copy of a project's [fork](/reference/configuration/#fork-a-skill) |
+| `trailguide-forked-from` | Where a fork came from: the source's repository, `//`, the forked skill's path there, and `@` and the commit the fork is based on | `trailguide library build`, for a skill the library's [`skills.forks`](/reference/library-schema/#forks) records; `trailguide project sync`, `update`, and `build`, in the installed copy of a project's [fork](/reference/configuration/#fork-a-skill) |
 
 ```yaml
 metadata:
@@ -210,7 +210,7 @@ The `//` separates the repository from the skill's path in it, as Terraform modu
 
 Projects show provenance only from skills a library publishes; a repository that isn't a library has no build to write it, so its skills show none, whatever their metadata says. Values that aren't in the forms above are ignored. Provenance alone isn't a change to a skill: when a build adds or updates it, `trailguide library check` asks for no change note, and the skill's version stays the same.
 
-Releases before provenance read both keys as unknown `trailguide-` keys and build without them, so their check would call the built skills stale and their build would strip the keys. When a release build first writes provenance, it raises [`minTrailguideVersion`](/reference/configuration/#minimum-trailguide-version) to its own version, in `library.yaml` for a library and in `config.yaml` for a project that forks a skill, so older releases refuse the repository with a message naming the release to install.
+Releases before provenance read both keys as unknown `trailguide-` keys and build without them, so their check would call the built skills stale and their build would strip the keys. So while [`minTrailguideVersion`](/reference/configuration/#minimum-trailguide-version) still names a release before 0.12.0, the first that writes provenance, or none, a release build that writes provenance raises it to its own version: `trailguide library build` in `library.yaml`, and, in `config.yaml` of a project that forks a skill, `trailguide project fork skill`, `trailguide project build`, and `trailguide project sync`. Older releases then refuse the repository with a message naming the release to install. Each command says when it raises the field, and warns when the repository's check workflow installs an older release. Once the field names 0.12.0 or newer, provenance raises it no further.
 
 ### Skill type
 

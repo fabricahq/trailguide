@@ -81,3 +81,22 @@ func TestFork_DropsTheProvenanceOfTheCopyItForks(t *testing.T) {
 		t.Fatalf("Fork = %q, %v; want %q", got, ok, want)
 	}
 }
+
+// TestReadMetadata_IgnoresProvenanceItCantRead reads a skill whose provenance values aren't strings, as a repository
+// that isn't a library can have, without failing and without provenance, while Check still rejects the keys in a
+// skill's source, and Unstamped drops them for a built copy's check.
+func TestReadMetadata_IgnoresProvenanceItCantRead(t *testing.T) {
+	metadata, err := skills.ReadMetadata([]byte("---\nname: tdd\ndescription: Test first.\nmetadata:\n  trailguide-forked-from: [x]\n  trailguide-stack: {a: b}\n---\n"), "SKILL.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if provenance := skills.ReadProvenance(metadata); !provenance.IsZero() {
+		t.Fatalf("provenance = %+v", provenance)
+	}
+	if problems := skills.Check("tdd", metadata, false); len(problems) != 2 {
+		t.Fatalf("problems = %q", problems)
+	}
+	if problems := skills.Check("tdd", metadata.Unstamped(), false); len(problems) != 0 {
+		t.Fatalf("problems without provenance = %q", problems)
+	}
+}

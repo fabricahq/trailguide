@@ -133,6 +133,9 @@ type Metadata struct {
 	// Stack is metadata.trailguide-stack as written, or empty: the stack of a library's built skill, which library
 	// build writes. Check rejects it in a source.
 	Stack string
+	// provenanceKeys records which of the two provenance keys the frontmatter has, whatever their values, so Check
+	// rejects them in a skill's source even when a value isn't a string, which reading leaves out.
+	forkedFromKey, stackKey bool
 	// ReservedKeys lists, sorted, the metadata keys that start with trailguide- but aren't one of the five Trail Guide
 	// defines, which only Check rejects; nil when there are none.
 	ReservedKeys []string
@@ -199,10 +202,21 @@ func ReadMetadata(data []byte, location string) (Metadata, error) {
 		for _, field := range []struct {
 			key   string
 			value *string
-		}{{DisplayNameKey, &result.Interface.DisplayName}, {ShortDescriptionKey, &result.Interface.ShortDescription}, {DefaultPromptKey, &result.Interface.DefaultPrompt}, {ForkedFromKey, &result.ForkedFrom}, {StackKey, &result.Stack}} {
+		}{{DisplayNameKey, &result.Interface.DisplayName}, {ShortDescriptionKey, &result.Interface.ShortDescription}, {DefaultPromptKey, &result.Interface.DefaultPrompt}} {
 			if raw, ok := metadata[field.key]; ok && !readString(raw, field.value) {
 				return Metadata{}, invalid(location+".metadata."+field.key, "expected a string; quote the value")
 			}
+		}
+		// Provenance a value can't be read from is ignored, as one in another form is, rather than failing to read
+		// a skill a consumer can't change; Check still rejects the key in a skill's source.
+		raw, forkedFrom := metadata[ForkedFromKey]
+		if forkedFrom {
+			result.forkedFromKey = true
+			readString(raw, &result.ForkedFrom)
+		}
+		if raw, stack := metadata[StackKey]; stack {
+			result.stackKey = true
+			readString(raw, &result.Stack)
 		}
 		for _, key := range slices.Sorted(maps.Keys(metadata)) {
 			if strings.HasPrefix(key, "trailguide-") && !slices.Contains([]string{TypeKey, RulesUsedKey, SkillsUsedKey, ForkedFromKey, StackKey}, key) {

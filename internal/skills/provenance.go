@@ -84,13 +84,21 @@ type Provenance struct {
 // trailguide-stack.
 func (metadata Metadata) ProvenanceKeys() []string {
 	keys := []string{}
-	if metadata.ForkedFrom != "" {
+	if metadata.forkedFromKey || metadata.ForkedFrom != "" {
 		keys = append(keys, ForkedFromKey)
 	}
-	if metadata.Stack != "" {
+	if metadata.stackKey || metadata.Stack != "" {
 		keys = append(keys, StackKey)
 	}
 	return keys
+}
+
+// Unstamped returns metadata without its provenance, as the source of a built or installed copy has it, for checks
+// that a built copy's stamp mustn't fail.
+func (metadata Metadata) Unstamped() Metadata {
+	metadata.ForkedFrom, metadata.Stack = "", ""
+	metadata.forkedFromKey, metadata.stackKey = false, false
+	return metadata
 }
 
 // ProvenanceProblem explains that key, ForkedFromKey or StackKey, doesn't belong in a skill's source.
