@@ -208,6 +208,18 @@ Then run `trailguide project sync`. You don't declare what kind of source it is:
 - **Expect warnings, not failures.** Trailguide checks these skills leniently: where one doesn't follow the Agent Skills format, sync warns and installs it as it is. A non-library source has no rules or versions, so naming its rules in `rules` is rejected.
 - **Check the license.** Trailguide looks for terms in the skill's `license` field, then a `LICENSE*` file in its folder, then `LICENSE*` and `NOTICE*` files at the repository root. When a skill has none, sync fails with `license-not-found`; ask the owner to add a license, or stop including the skill.
 
+Some repositories keep several collections side by side, such as a marketplace that keeps each plugin in its own folder. To take one folder, add `--path` with a branch, tag, or commit `--ref`:
+
+```sh
+trailguide project add source pstack \
+  --repository https://github.com/example/plugins.git \
+  --ref main --path pstack \
+  --skills skills/architect \
+  --non-interactive
+```
+
+IDs then start from the folder, so `pstack:skills/architect` names `pstack/skills/architect`, and `pstack:*` takes only that folder's skills. See [Take one folder of a repository](/reference/configuration/#take-one-folder-of-a-repository).
+
 Trailguide never runs a skill's scripts. Before you install or update a skill from a repository you don't control, read its files, scripts included: your agents may run them. To help, the `trailguide project update` preview flags each new or changed executable script and warns you to read it; see [Update skills](/guides/update/#update-skills).
 
 ## Try a newer version of a curated skill
@@ -224,7 +236,7 @@ sources:
     ref: v2.0.0
 ```
 
-The skills Fabrica curates from that repository now come from `v2.0.0`, still at the level Fabrica sets and with the same IDs, such as `fabrica:mattpocock:skills/engineering/to-spec`. Repository identity decides the match, not the source name. Remove the source to go back to the library's ref.
+The skills Fabrica curates from that repository now come from `v2.0.0`, still at the level Fabrica sets and with the same IDs, such as `fabrica:mattpocock:skills/engineering/to-spec`. Repository identity decides the match, not the source name, and only a source of the whole repository, without a `path`, matches. Remove the source to go back to the library's ref.
 
 ## Resolve a name clash
 

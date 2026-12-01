@@ -78,12 +78,19 @@ func planSource(ctx context.Context, repo *repository, source rules.Source, reco
 	return plan, p.requireUnmoved(plan)
 }
 
-// newPlanner plans source against recorded, which it ignores when it records another repository.
+// newPlanner plans source against recorded, which it ignores when it records another repository, or another folder
+// of it.
 func newPlanner(ctx context.Context, repo *repository, source rules.Source, recorded *library.Snapshot) *planner {
-	if recorded != nil && recorded.Repository != source.Repository {
+	if recorded != nil && !recordsOrigin(recorded, source) {
 		recorded = nil
 	}
 	return &planner{ctx: ctx, repo: repo, source: source, recorded: recorded}
+}
+
+// recordsOrigin reports whether recorded, a source's snapshot, was taken from the repository and folder source names
+// now, so its commits and rule records still describe the source.
+func recordsOrigin(recorded *library.Snapshot, source rules.Source) bool {
+	return recorded.Repository == source.Repository && recorded.Path == source.Path
 }
 
 // choose plans what the source imports as project sync does, without fetching the commits the plan names that
@@ -937,6 +944,9 @@ func unreleasedWarning(source rules.Source, imported map[string]library.Imported
 	listed := ""
 	if len(unreleased) > 0 {
 		listed = " Unreleased rules: " + strings.Join(unreleased, ", ") + "."
+	}
+	if source.Path != "" {
+		return fmt.Sprintf("Source %s takes the %s folder of its repository, which holds a library. Library releases tag a whole repository, so a folder has none: its rules have no versions, and its rules and skills no change notes.", source.Name, source.Path)
 	}
 	if branch {
 		differ := slices.DeleteFunc(slices.Sorted(maps.Keys(imported)), func(id string) bool {

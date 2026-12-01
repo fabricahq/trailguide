@@ -147,8 +147,12 @@ func (h releaseHistory) summaries(id string, from *trailguide.RuleVersion, to tr
 
 // loadHistory lists the library's release/<number> tags, fetches them without history or blobs, and reads their
 // release records. Tags under release/ with other names are ignored. A lightweight or unreadable release tag,
-// or one that moved while it was fetched, fails with code invalid-release-tag.
+// or one that moved while it was fetched, fails with code invalid-release-tag. A source with a path has none.
 func (r *repository) loadHistory(ctx context.Context) (releaseHistory, error) {
+	// Release tags belong to the whole repository, so a folder of it has no releases of its own.
+	if r.path != "" {
+		return releaseHistory{}, nil
+	}
 	advertised, err := r.listReleases(ctx)
 	if err != nil || len(advertised) == 0 {
 		return releaseHistory{}, err

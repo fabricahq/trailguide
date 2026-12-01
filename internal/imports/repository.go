@@ -37,7 +37,10 @@ type Options struct {
 // arrive with depth 1 and no blobs, and blobs arrive only when requested. It isn't safe for concurrent use.
 type repository struct {
 	// source names the configured source in diagnostics.
-	source    string
+	source string
+	// path is the folder of the repository that the source is, or empty for the whole repository; trees list only
+	// its files, by their paths in it.
+	path      string
 	directory string
 	runner    gitexec.Runner
 	// present lists the commits already fetched, so later fetches request only missing ones.
@@ -74,7 +77,7 @@ func openRepository(ctx context.Context, source rules.Source, options Options) (
 	if err != nil {
 		return nil, fail("temporary-storage", "Cannot create temporary Git storage.", err)
 	}
-	repo := &repository{source: source.Name, directory: dir, runner: runner, present: map[string]bool{}, trees: map[string]map[string]treeEntry{}, raw: map[string]map[string]treeEntry{}, owned: map[string]map[string]map[string]treeEntry{}, legacy: map[string]bool{}, layouts: map[string]librarytree.Layout{}}
+	repo := &repository{source: source.Name, path: source.Path, directory: dir, runner: runner, present: map[string]bool{}, trees: map[string]map[string]treeEntry{}, raw: map[string]map[string]treeEntry{}, owned: map[string]map[string]map[string]treeEntry{}, legacy: map[string]bool{}, layouts: map[string]librarytree.Layout{}}
 	defer func() {
 		if err != nil {
 			err = errors.Join(err, repo.Close())
@@ -279,14 +282,37 @@ func (r *repository) tree(ctx context.Context, commit string) (map[string]treeEn
 	return entries, nil
 }
 
-// repositoryTree returns the parsed file tree of a fetched commit by repository path, listing it once. A commit that
+// repositoryTree returns the parsed file tree of a fetched commit by repository path, listing it once; for a source
+// with a path, it lists only that folder, by paths in it, so the folder reads as a repository of its own. A commit that
 // keeps its Trail Guide directory under the name from before the rename lists it as .trailguide/, as librarytree.Upgrade
 // spells it.
 func (r *repository) repositoryTree(ctx context.Context, commit string) (map[string]treeEntry, error) {
 	if entries, ok := r.raw[commit]; ok {
 		return entries, nil
 	}
-	data, err := r.runner.Output(ctx, r.directory, []string{"ls-tree", "-r", "-z", "--full-tree", commit}, maxTreeBytes)
+	treeish := commit
+	if r.path != "" {
+		treeish = commit + ":" + r.path
+		// Listing the path's own entry tells a folder from a file or submodule without fetching any blob.
+		listed, err := r.runner.Run(ctx, r.directory, []string{"ls-tree", "-z", commit, "--", r.path}, 64<<10, nil)
+		if err != nil {
+			return nil, err
+		}
+		if listed.Status != 0 {
+			return nil, gitFailure("git-failed", fmt.Sprintf("Could not list sources.%s.path, %s, at commit %s.", r.source, r.path, commit), listed.Diagnostics)
+		}
+		mode, _, _ := strings.Cut(string(listed.Output), " ")
+		switch mode {
+		case "040000":
+		case "":
+			return nil, fail("path-not-found", fmt.Sprintf("sources.%s.path: the repository has no folder %s at commit %s; check the path, and whether the folder was moved, renamed, or deleted.", r.source, r.path, commit), nil)
+		case "160000":
+			return nil, fail("path-not-found", fmt.Sprintf("sources.%s.path: %s is a submodule at commit %s, not a folder of the repository; add the submodule's own repository as the source instead.", r.source, r.path, commit), nil)
+		default:
+			return nil, fail("path-not-found", fmt.Sprintf("sources.%s.path: %s is a file at commit %s, not a folder; set path to the folder that holds the source's skills or rules.", r.source, r.path, commit), nil)
+		}
+	}
+	data, err := r.runner.Output(ctx, r.directory, []string{"ls-tree", "-r", "-z", "--full-tree", treeish}, maxTreeBytes)
 	if err != nil {
 		return nil, err
 	}

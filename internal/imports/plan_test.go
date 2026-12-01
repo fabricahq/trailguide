@@ -858,3 +858,37 @@ func TestUnreleasedWarning_ListsRulesThatDifferFromTheNewestRelease(t *testing.T
 		t.Fatalf("warning = %q; want it to end %q", warning, want)
 	}
 }
+
+// TestUnreleasedWarning_AFolderSourceHasNoReleases warns that a library in a folder has no releases, instead of
+// suggesting a library release ref, which a source with a path can't take.
+func TestUnreleasedWarning_AFolderSourceHasNoReleases(t *testing.T) {
+	ref, err := rules.ParseGitRef("main", "ref")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, branch := range []bool{true, false} {
+		warning := unreleasedWarning(rules.Source{Name: "team", Ref: ref, Path: "team"}, map[string]library.ImportedRule{"techs/go/new": {}}, branch, nil)
+		if !strings.Contains(warning, "takes the team folder") || strings.Contains(warning, "release/4") {
+			t.Fatalf("warning = %q", warning)
+		}
+	}
+}
+
+// TestNewPlanner_IgnoresARecordOfAnotherFolder plans a source without its recorded snapshot when the snapshot was
+// taken from another folder of the repository, so no commit or rule record of that folder carries over.
+func TestNewPlanner_IgnoresARecordOfAnotherFolder(t *testing.T) {
+	recorded := &library.Snapshot{Repository: "https://example.com/mono.git", Path: "team"}
+	ref, err := rules.ParseGitRef("refs/heads/main", "ref")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for path, kept := range map[string]bool{"team": true, "other": false, "": false} {
+		source := rules.Source{Name: "team", Repository: "https://example.com/mono.git", Path: path, Ref: ref}
+		if got := newPlanner(context.Background(), nil, source, recorded).recorded != nil; got != kept {
+			t.Errorf("path %q: kept the record = %v, want %v", path, got, kept)
+		}
+		if got := followsRef(source, recorded); got != kept {
+			t.Errorf("path %q: update follows the recorded ref = %v, want %v", path, got, kept)
+		}
+	}
+}

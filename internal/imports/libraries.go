@@ -171,6 +171,7 @@ func (r *repository) importPlan(ctx context.Context, source rules.Source, plan s
 	}
 	snapshot := library.Snapshot{
 		Repository:    source.Repository,
+		Path:          source.Path,
 		RetiredRules:  plan.retired,
 		Ref:           ref,
 		Release:       plan.release,
@@ -223,6 +224,7 @@ func (r *repository) importNonLibrary(ctx context.Context, source rules.Source, 
 	}
 	snapshot := library.Snapshot{
 		Repository:    source.Repository,
+		Path:          source.Path,
 		RetiredRules:  []string{},
 		Ref:           plan.ref,
 		Commit:        plan.commit,
@@ -281,7 +283,7 @@ func (r *repository) snapshotFiles(ctx context.Context, source rules.Source, pla
 	if err := r.requireLibraryLayout(source.Name, plan.release, plan.commit); err != nil {
 		return nil, err
 	}
-	terms, err := r.terms(ctx, source.Name, main)
+	terms, err := r.terms(ctx, source.Name, main, 0)
 	if err != nil {
 		return nil, err
 	}

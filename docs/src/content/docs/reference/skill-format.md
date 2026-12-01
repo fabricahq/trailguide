@@ -126,7 +126,7 @@ Markdown files in a skill folder, including `SKILL.md`, must be UTF-8, so their 
 
 ## Skill IDs
 
-For a skill a repository authors, its ID is `skills/<name>`, such as `skills/build-feature`, whichever [folder](#skill-folders) holds it: a stack, an origin folder, or none. For a skill in a [non-library source](#skills-from-non-library-sources), it's the folder's path from the repository root, such as `skills/engineering/to-spec`. A skill's identity is its repository plus its ID, so two sources that reach the same repository name the same skill.
+For a skill a repository authors, its ID is `skills/<name>`, such as `skills/build-feature`, whichever [folder](#skill-folders) holds it: a stack, an origin folder, or none. For a skill in a [non-library source](#skills-from-non-library-sources), it's the folder's path from the repository root, or from the source's [`path`](/reference/configuration/#take-one-folder-of-a-repository) when it takes one folder, such as `skills/engineering/to-spec`. A skill's identity is its repository and the source's path, plus its ID, so two sources that reach the same repository, or the same folder of it, name the same skill, while two folders can each have a skill with the same ID.
 
 In a project, an ID from a source is qualified by the source name the project chose, such as `fabrica:skills/build-feature`. A skill a library curates adds the curated source's name, such as `fabrica:mattpocock:skills/engineering/to-spec`. An authored skill's ID has no source name. See [Source names and IDs](/reference/configuration/#source-names-and-ids).
 

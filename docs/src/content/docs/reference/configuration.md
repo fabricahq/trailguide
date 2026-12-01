@@ -19,8 +19,9 @@ sources:
     repository: https://github.com/fabricahq/.trailguide.git
     ref: release/4
   pstack:
-    repository: https://github.com/example/pstack.git
+    repository: https://github.com/example/plugins.git
     ref: main
+    path: pstack
 skills:
   installFor: [claude-code, codex]
   include: [fabrica:recommended, fabrica:skills/deploy-preview, pstack:*]
@@ -39,9 +40,9 @@ rules:
       reason: Waiting on the author's response to fabricahq/.trailguide#45.
 ```
 
-This project takes Fabrica's library release 4, and installs its skills for Claude Code and Codex. It installs the skills Fabrica requires, the ones it recommends, and one other available skill, and installs Fabrica's `review-change` skill under another name. From `pstack`, a repository without a manifest, it installs every skill from the newest commit on `main` at its last update. It includes every Go rule and every testing rule from Fabrica except one, and keeps one rule at an older version.
+This project takes Fabrica's library release 4, and installs its skills for Claude Code and Codex. It installs the skills Fabrica requires, the ones it recommends, and one other available skill, and installs Fabrica's `review-change` skill under another name. From `pstack`, a plugin that the `example/plugins` repository keeps in its `pstack/` folder, it installs every skill in that folder from the newest commit on `main` at its last update. It includes every Go rule and every testing rule from Fabrica except one, and keeps one rule at an older version.
 
-Sources say only where each repository is and which revision the project takes. The top-level `skills` and `rules` sections choose from all of them, and name each skill and rule by its source, as `<source>:<id>`, such as `fabrica:skills/deploy-preview`.
+Sources say only where each repository is, which revision the project takes, and optionally which folder of it. The top-level `skills` and `rules` sections choose from all of them, and name each skill and rule by its source, as `<source>:<id>`, such as `fabrica:skills/deploy-preview`.
 
 Repository names, rule IDs, and skill IDs in examples are illustrative.
 Replace them with libraries, rules, and skills your project can access.
@@ -56,6 +57,7 @@ Replace them with libraries, rules, and skills your project can access.
 | `sources` | Map of stable source names to sources. Use an empty object for a repository that uses only its authored rules and skills. |
 | `sources.<name>.repository` | Required. Explicit HTTPS or SSH Git address, including scp-style SSH. See [Repository addresses](#repository-addresses). |
 | `sources.<name>.ref` | Required. The library release to take the source from, such as `release/4`, or `latest-release`, or a branch, tag, or commit. See [Refs](#refs). |
+| `sources.<name>.path` | Optional. One folder of the repository to take as the source, such as `pstack`. IDs in the source are relative to it. Missing means the whole repository. See [Take one folder of a repository](#take-one-folder-of-a-repository). |
 | `skills.installFor` | Optional. The agents to install skills for, such as `[claude-code, codex]`. Missing means `[]`. See [Install skills for agents](#install-skills-for-agents). |
 | `skills.include` | Optional [skill selectors](#skill-selectors): `<source>:recommended`, `<source>:*`, or skill IDs. |
 | `skills.exclude` | Optional list of skills to leave out, each with an `id` and a `reason`. See [Exclude a skill](#exclude-a-skill). |
@@ -353,6 +355,32 @@ Taking a library at a revision other than a library release, such as a tag or co
 
 Pins need a `ref` that names a library release, or `latest-release`. A branch, another tag, or a commit imports one revision, so `rules.pins` with one of those fails; set `ref` to a library release to pin individual rules.
 
+## Take one folder of a repository
+
+Some repositories keep several collections of skills side by side, such as a marketplace of plugins that keeps each plugin in its own folder. To take one of them, give the source a `path`:
+
+```yaml
+sources:
+  pstack:
+    repository: https://github.com/example/plugins.git
+    ref: main
+    path: pstack
+skills:
+  include: [pstack:skills/architect]
+```
+
+Trailguide then reads the folder as if it were the whole repository. Every ID in the source starts from it, so `pstack:skills/architect` names `pstack/skills/architect` in the repository, and `"pstack:*"` takes only the skills in `pstack/`. A manifest at `pstack/.trailguide/library.yaml` makes the folder a library, with its rules in `pstack/rules/`; without one, the folder is a [non-library source](/reference/imports/#non-library-sources).
+
+`path` is a folder relative to the repository root, written with `/`, such as `pstack` or `plugins/pstack`, at most 32 folders deep, without a leading or trailing `/`, `.` or `..` segments, `\`, `:`, or control characters. A folder the repository doesn't have at the revision fails sync and update with `path-not-found`, naming the path, and writes nothing.
+
+Library releases tag a whole repository, so a source with a `path` takes a branch, tag, or commit as its `ref`. A missing `ref`, `release/4`, or `latest-release` there fails validation. Rules from such a folder have no versions, as [Take one revision](#take-one-revision) describes, and sync and update warn about it for a folder that holds a library. For the same reason, [`trailguide project fork rule`](/reference/cli/#project-fork-rule) refuses a rule from a folder source; write your own rule with `trailguide project create rule` instead, starting from its text in `vendor/<source-name>/`.
+
+The folder is all Trailguide reads, so a link in one of its skills that climbs out of the folder, such as `../../shared/checklist.md`, fails sync like a link that leaves the repository. Link within the folder, or to a web address.
+
+One repository can supply several sources, one for each folder, and one for the whole repository too; declare each folder once. [`trailguide add skill`](/reference/cli/#add-skill-and-add-rule) with a repository address takes the whole repository; to take a folder, add its source with [`trailguide project add source --path`](/reference/cli/#project-add-source), then name the source. The [lockfile](/reference/provenance/#inspect-the-lockfile) records each source's `path`, so changing it makes the source out of date until `trailguide project sync` takes the new folder. Generated links to a rule's file name its path in the repository, such as `pstack/rules/techs/go/errors.md`.
+
+Trailguide 0.11 and earlier don't know `path`, and fail on it as an unknown field. When teammates may run an older release, set [`minTrailguideVersion`](#minimum-trailguide-version) to the first release with `path`, so they get an upgrade message instead.
+
 ## Pin a rule
 
 ```yaml
@@ -563,12 +591,12 @@ Nested GitLab namespaces, private hosts, and explicit ports are supported.
 The `.git` suffix is optional. Git uses the caller's credentials; do not embed HTTPS credentials or SSH passwords in configuration.
 SSH usernames are allowed.
 
-Repository addresses do not accept query strings, fragments, `git::` prefixes, getter options, or `//subdirectory` selection.
+Repository addresses do not accept query strings, fragments, `git::` prefixes, getter options, or `//subdirectory` selection. To take one folder of a repository, set the source's [`path`](#take-one-folder-of-a-repository).
 Local paths, `file:`, unauthenticated `git:`, plain HTTP, and remote-helper protocols are outside this format.
 The `owner/name` shorthand isn't accepted; use `https://github.com/owner/name.git` instead.
 
 Trailguide preserves the supplied address in `lock.json` and requires the snapshot to match it exactly.
-Two addresses name the same repository when they match after normalizing host spelling, standard GitHub.com and GitLab.com transport aliases, and optional `.git` suffixes. This decides duplicate sources, and which project source overrides a [curated source's](#curated-skills) ref.
+Two addresses name the same repository when they match after normalizing host spelling, standard GitHub.com and GitLab.com transport aliases, and optional `.git` suffixes. This decides duplicate sources, with each source's `path`, and which project source overrides a [curated source's](#curated-skills) ref, which only a source of the whole repository does.
 GitHub path matching ignores case; generic repository paths and GitLab paths retain case.
 Other hosts retain their transport, username, port, and path distinctions.
 For example, `git@host:rules.git` is home-relative, while `ssh://git@host/rules.git` is absolute. Trailguide does not equate them.
@@ -599,8 +627,8 @@ practices/testing/test-project-contracts
 skills/fix-bug
 ```
 
-- A rule ID is the rule's path in its repository's `rules/` folder, without `.md`.
-- A skill ID is `skills/<name>` for a skill a repository authors, in a library or a project, whatever [folder](/reference/skill-format/#skill-folders) holds it, and the folder's path from the repository root for a non-library source's skill, such as `skills/engineering/to-spec`.
+- A rule ID is the rule's path in its repository's `rules/` folder, without `.md`. For a source with a [`path`](#take-one-folder-of-a-repository), that's the `rules/` folder inside the path.
+- A skill ID is `skills/<name>` for a skill a repository authors, in a library or a project, whatever [folder](/reference/skill-format/#skill-folders) holds it, and the folder's path from the repository root, or from the source's `path`, for a non-library source's skill, such as `skills/engineering/to-spec`.
 - A curated skill's project ID adds the curated source's name after the library's, as the manifest lists it. It keeps that ID when the project declares the curated repository as its own source, which only decides the commit the skill comes from.
 - Authored rules and skills have no source name.
 
