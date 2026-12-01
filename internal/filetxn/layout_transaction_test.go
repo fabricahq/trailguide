@@ -111,3 +111,45 @@ func TestRecovery_RefusesTargetsAnOlderJournalCantName(t *testing.T) {
 		projectCode(t, WithWriter(context.Background(), root, func(*Writer) error { return nil }), "recovery-required")
 	}
 }
+
+// TestRecovery_RestoresAFormat11Move recovers the journal Trail Guide 0.8 to 0.10 left when interrupted moving the
+// managed trees from the top of the Trail Guide directory under _managed/, where format 11 names them: uncommitted,
+// recovery removes the copy under _managed/ and restores the tree at the top, and committed, it keeps the move and
+// discards the backup.
+func TestRecovery_RestoresAFormat11Move(t *testing.T) {
+	old := &Tree{Files: map[string][]byte{"team/rule.md": []byte("old rule")}, Directories: []string{"team"}, Executable: []string{}}
+	moved := &Tree{Files: map[string][]byte{"team/rule.md": []byte("new rule")}, Directories: []string{"team"}, Executable: []string{}}
+	for _, committed := range []bool{false, true} {
+		root := openProject(t)
+		writeFixture(t, root, "_managed/vendor/team/rule.md", "new rule")
+		writeFixture(t, root, transactionName+"/"+backupPrefix+entryName(Vendor)+"/team/rule.md", "old rule")
+		entries := []journalEntry{
+			{PreviousVendor, treeDigest(nil), treeDigest(moved), false},
+			{Vendor, treeDigest(old), treeDigest(nil), true},
+		}
+		if err := durableJSON(root, transactionName+"/journal.json", journalRecord{FormatVersion: 11, Entries: entries}); err != nil {
+			t.Fatal(err)
+		}
+		if committed {
+			writeFixture(t, root, transactionName+"/committed.json", "true\n")
+		}
+		if err := WithWriter(context.Background(), root, func(*Writer) error { return nil }); err != nil {
+			t.Fatalf("committed %v: %v", committed, err)
+		}
+		// An emptied _managed/ may stay, which no command counts as a layout.
+		live, absent := "vendor/team/rule.md", "_managed/vendor"
+		want := "old rule"
+		if committed {
+			live, absent, want = "_managed/vendor/team/rule.md", "vendor", "new rule"
+		}
+		if data, err := root.ReadFile(live); err != nil || string(data) != want {
+			t.Fatalf("committed %v: %s = %q, %v; want %q", committed, live, data, err, want)
+		}
+		if _, err := root.Stat(absent); !errors.Is(err, fs.ErrNotExist) {
+			t.Fatalf("committed %v: %s: %v, want it absent", committed, absent, err)
+		}
+		if err := RequireIdle(root); err != nil {
+			t.Fatal(err)
+		}
+	}
+}

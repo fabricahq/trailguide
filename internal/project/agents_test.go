@@ -82,6 +82,7 @@ func TestPlanAgentsSectionRefuses(t *testing.T) {
 	for name, test := range map[string]struct{ existing, code string }{
 		"edited":      {strings.Replace(current, "Briefly report", "Always report", 1), "agents-section-edited"},
 		"old pointer": {"## Engineering rules\n\n1. Read `.trailguide/_managed/generated/RULES.md`.\n", "agents-pointer-outdated"},
+		"0.7 pointer": {"## Engineering rules\n\n1. Read `.trailguide/generated/RULES.md`.\n", "agents-pointer-outdated"},
 		"begin only":  {"# Guide\n<!-- trailguide:begin 1.2.3 sha256:0123456789abcdef -->\n", "agents-section-invalid"},
 		"end first":   {"<!-- trailguide:end -->\n" + current, "agents-section-invalid"},
 		"two begins":  {"<!-- trailguide:begin 1.2.3 sha256:0123456789abcdef -->\n" + current, "agents-section-invalid"},

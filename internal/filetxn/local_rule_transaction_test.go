@@ -6,6 +6,7 @@ package filetxn
 import (
 	"context"
 	"errors"
+	"fmt"
 	"io/fs"
 	"maps"
 	"os"
@@ -419,5 +420,33 @@ func TestRecovery_RefusesALocalRuleEntryInAnOlderJournal(t *testing.T) {
 				t.Fatalf("recovery changed local files: %v", got)
 			}
 		})
+	}
+}
+
+// TestApply_CountsOnlyLocalTargetsAgainstTheLocalRuleLimit applies the most local rules and asset directories one
+// transaction may hold beside every fixed target, which must not count toward that limit, and refuses one more.
+func TestApply_CountsOnlyLocalTargetsAgainstTheLocalRuleLimit(t *testing.T) {
+	output := map[Target]map[string][]byte{
+		Vendor:     {"team/rule.md": []byte("rule")},
+		Generated:  {"rules/README.md": []byte("output")},
+		RulesIndex: {"RULES.md": []byte("index")},
+		Config:     {"config.yaml": []byte("schemaVersion: 2\n")},
+		Lock:       {"lock.json": []byte("{}\n")},
+		AgentsFile: {string(AgentsFile): []byte("# Agents\n")},
+	}
+	for i := range maxLocalRules {
+		file := fmt.Sprintf("techs/go/rule-%d.md", i)
+		output[LocalRule(file)] = map[string][]byte{"rules/" + file: []byte("rule")}
+		output[LocalRuleAssets(file)] = map[string][]byte{"notes.md": []byte("notes")}
+	}
+	root := openProject(t)
+	if err := WithWriter(context.Background(), root, func(w *Writer) error { return w.Apply(output, nil) }); err != nil {
+		t.Fatalf("at the limit: %v", err)
+	}
+	file := "techs/go/one-more.md"
+	output[LocalRule(file)] = map[string][]byte{"rules/" + file: []byte("rule")}
+	var failure *Error
+	if err := WithWriter(context.Background(), root, func(w *Writer) error { return w.Apply(output, nil) }); !errors.As(err, &failure) || failure.Code != "invalid-target" {
+		t.Fatalf("over the limit: %v, want invalid-target", err)
 	}
 }

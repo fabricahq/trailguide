@@ -45,8 +45,8 @@ type RuleOptions struct {
 // Initialize creates missing scaffolding and refreshes an unmodified managed guide; valid configuration and authored
 // files are preserved. A new configuration installs skills into both skill targets, claude and agents, and, from a
 // release build, records options.ToolVersion as its minTrailguideVersion. It fails, writing nothing, when the project
-// still has a local/ folder, keeps vendor/ and generated/ where Trail Guide 0.7 and earlier did, which only sync
-// moves, or when AGENTS.md has an edited section or broken markers.
+// still has a local/ folder, keeps vendor/ and generated/ under _managed/, where Trail Guide 0.8 to 0.10 did, which
+// sync and migrate move (layout-migration-needed), or when AGENTS.md has an edited section or broken markers.
 // Then it adds or refreshes the Trail Guide section of the repository's AGENTS.md, as build does, listing the file among
 // the changed files, or the added ones when it created it; a failure there comes after the other files were written,
 // and running init again finishes it.

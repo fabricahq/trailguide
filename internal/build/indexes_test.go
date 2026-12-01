@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"fmt"
 	"maps"
+	"slices"
 	"strings"
 	"testing"
 
@@ -392,4 +393,33 @@ func allIndexes(resolved resolution, maxLines, inlineMaxBytes int) (map[string]s
 	}
 	maps.Copy(pages, index)
 	return pages, nil
+}
+
+// TestRulesIndexPagesLinkFromTheirOwnFolder resolves every relative link on RULES.md's numbered pages, which sit in
+// generated/ while RULES.md sits beside the configuration, to the file it names from RULES.md.
+func TestRulesIndexPagesLinkFromTheirOwnFolder(t *testing.T) {
+	header := "# Rules\n\nSee [SKILLS.md](SKILLS.md) and [Trail Guide](https://trailguide.fabricahq.com)."
+	entries := []string{}
+	for _, name := range []string{"go", "go tips"} {
+		entries = append(entries, "### "+name+"\n\n"+strings.Repeat("cue\n", 30)+"\n**Open group:** [Go](generated/groups/techs/"+strings.ReplaceAll(name, " ", "%20")+".md#rules)")
+	}
+	pages, err := indexPages("RULES.md", indexPartPath("RULES.md"), header, entries, "Edit [config.yaml](config.yaml).", 60)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := map[string][]string{
+		"generated/RULES.part-1.md": {"](../SKILLS.md)", "](https://trailguide.fabricahq.com)", "](groups/techs/go.md#rules)", "](../config.yaml)", "](../RULES.md)", "](RULES.part-2.md)"},
+		"generated/RULES.part-2.md": {"](../SKILLS.md)", "](groups/techs/go%20tips.md#rules)", "](../config.yaml)", "](RULES.part-1.md)"},
+		"RULES.md":                  {"](SKILLS.md)", "](generated/RULES.part-1.md)", "](config.yaml)"},
+	}
+	for file, links := range want {
+		for _, link := range links {
+			if !strings.Contains(pages[file], link) {
+				t.Errorf("%s lacks %s:\n%s", file, link, pages[file])
+			}
+		}
+	}
+	if len(pages) != 3 {
+		t.Fatalf("pages = %v, want RULES.md and two numbered pages", slices.Sorted(maps.Keys(pages)))
+	}
 }

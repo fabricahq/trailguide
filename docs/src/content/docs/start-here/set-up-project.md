@@ -26,7 +26,7 @@ trailguide project init
 
 This creates the **Trail Guide directory**, `.trailguide/`, with your **project configuration** in `.trailguide/config.yaml` and a place for the rules and skills you write yourself in `rules/` and `skills/`. The configuration also sets `skillTargets: [claude, agents]`, so skills you install later are written where Claude Code and other agents look for them. It also adds a section to your project's `AGENTS.md`, creating the file if needed, which you'll look at in step 6. Initializing Trail Guide doesn't change your project's `README.md` or your own text in `AGENTS.md`.
 
-Later, when you add a library, Trail Guide saves a copy of its files, at the rule versions your configuration chooses, in `vendor/`. Trail Guide prepares your own rules and the ones you include from libraries in `generated/`, with a `RULES.md` index that helps agents find the rules to read.
+Later, when you add a library, Trail Guide saves a copy of its files, at the rule versions your configuration chooses, in `vendor/`. Trail Guide prepares your own rules and the ones you include from libraries in `generated/`, with a `RULES.md` index beside `config.yaml` that helps agents find the rules to read.
 
 Run the commands below from the project root. After initialization, you can also run project commands from its Git subdirectories. See [Project files](/reference/files/) for the layout.
 

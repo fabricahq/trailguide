@@ -153,8 +153,8 @@ type agentsPlan struct {
 // plans no change, without reading the file, when config turns off manageAgentsFile, and when
 // the section is current, or when the file has no section but already points to the project's RULES.md, as the block
 // Trail Guide once asked users to paste does: that file stays the project's until its pointer is removed. It fails
-// with agents-pointer-outdated when such a file points to _managed/generated/RULES.md, where Trail Guide 0.8 to 0.10
-// kept it, with agents-section-edited when the section's lines changed since Trail
+// with agents-pointer-outdated when such a file points to generated/RULES.md or _managed/generated/RULES.md, where
+// Trail Guide 0.10 and earlier kept it, with agents-section-edited when the section's lines changed since Trail
 // Guide wrote them, and with agents-section-invalid when its markers are broken.
 func planAgentsSection(ctx context.Context, root *os.Root, config rules.Configuration, toolVersion string) (plan agentsPlan, err error) {
 	if config.SkipAgentsFile {
@@ -188,8 +188,8 @@ func planAgentsSection(ctx context.Context, root *os.Root, config rules.Configur
 	want := renderAgentsSection(directory, version)
 	var content, action string
 	switch {
-	case !s.found() && strings.Contains(existing, directory+"/"+librarytree.PreviousGenerated+"/RULES.md"):
-		return plan, failure("agents-pointer-outdated", fmt.Sprintf("%s: points agents to %s/%s/RULES.md, where Trail Guide 0.10 and earlier kept the rules, which are now in %s/%s. Change the path, or delete the text that points there so Trail Guide keeps a section in the file instead, then run the command again", agentsFile, directory, librarytree.PreviousGenerated, directory, librarytree.RulesIndex), nil)
+	case !s.found() && outdatedPointer(existing, directory) != "":
+		return plan, failure("agents-pointer-outdated", fmt.Sprintf("%s: points agents to %s, where Trail Guide 0.10 and earlier kept the rules, which are now in %s/%s. Change the path, or delete the text that points there so Trail Guide keeps a section in the file instead, then run the command again", agentsFile, outdatedPointer(existing, directory), directory, librarytree.RulesIndex), nil)
 	case !s.found() && strings.Contains(existing, directory+"/"+librarytree.RulesIndex):
 		return plan, nil
 	case !s.found():
@@ -248,4 +248,16 @@ func (p agentsPlan) close() {
 	if p.repository != nil {
 		p.repository.Close()
 	}
+}
+
+// outdatedPointer returns the path in text that points agents to RULES.md where Trail Guide 0.10 and earlier wrote
+// it, under the Trail Guide directory named directory: generated/ through 0.7, and _managed/generated/ from 0.8 to
+// 0.10. It returns empty when text has neither.
+func outdatedPointer(text, directory string) string {
+	for _, folder := range []string{librarytree.PreviousGenerated, librarytree.Generated} {
+		if pointer := directory + "/" + folder + "/RULES.md"; strings.Contains(text, pointer) {
+			return pointer
+		}
+	}
+	return ""
 }

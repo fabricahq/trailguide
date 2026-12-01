@@ -51,7 +51,7 @@ Replace them with libraries, rules, and skills your project can access.
 | Field | Meaning |
 | --- | --- |
 | `schemaVersion` | Required. `2`. See [No backward compatibility](#no-backward-compatibility). |
-| `minTrailguideVersion` | Optional. The oldest Trail Guide release that may work on this repository, such as `0.9.0`. Init writes it and update raises it. See [Minimum Trail Guide version](#minimum-trail-guide-version). |
+| `minTrailguideVersion` | Optional. The oldest Trail Guide release that may work on this repository, such as `0.9.0`. Init writes it, and update raises it, as do migrate and a sync that moves the `_managed/` layout. See [Minimum Trail Guide version](#minimum-trail-guide-version). |
 | `skillTargets` | Optional. Where installed copies of skills go: an array of `claude` (`.claude/skills/`) and `agents` (`.agents/skills/`). Missing means `[]`. See [Skill targets](#skill-targets). |
 | `manageAgentsFile` | Optional. `true`, the default, has init, build, sync, and update keep a Trail Guide section in the repository's `AGENTS.md`, and check verify it. `false` leaves `AGENTS.md` alone. See [AGENTS.md section](#agentsmd-section). |
 | `sources` | Map of stable source names to sources. Use an empty object for a repository that uses only its authored rules and skills. |
@@ -410,7 +410,7 @@ minTrailguideVersion: 0.10.0
 sources: {}
 ```
 
-You don't need to maintain it. `trailguide project init` and `trailguide library init` write the version that created the configuration, and `trailguide project update` raises it to the version that ran the update, never lowering it, in the same step that writes the lock. Because a raise makes everyone else upgrade, the update's preview lists it, such as `Sets minTrailguideVersion to 0.10.0 in .trailguide/config.yaml`, and asks you to confirm it even when nothing else changes. Sync, build, and check never change it. A library's check workflow installs the release it names, so CI moves with it. Raise it by hand when you want everyone off an older release sooner, such as one with a bug that affects your repository.
+You don't need to maintain it. `trailguide project init` and `trailguide library init` write the version that created the configuration, and `trailguide project update` raises it to the version that ran the update, never lowering it, in the same step that writes the lock. Because a raise makes everyone else upgrade, the update's preview lists it, such as `Sets minTrailguideVersion to 0.10.0 in .trailguide/config.yaml`, and asks you to confirm it even when nothing else changes. `trailguide project migrate`, and a sync that moves a project out of the `_managed/` layout of Trail Guide 0.8 to 0.10, raise it the same way, because those releases would move the folders back; see [Migrate from Trail Guide 0.10](/reference/provenance/#migrate-from-trail-guide-010). Otherwise sync, build, and check never change it. A library's check workflow installs the release it names, so CI moves with it. Raise it by hand when you want everyone off an older release sooner, such as one with a bug that affects your repository.
 
 Every project and library command reads `minTrailguideVersion` before anything else in the configuration, and again after it recovers an interrupted command, so a configuration with settings or values an older release doesn't know still gets a clear answer. An older release fails with `upgrade-required` and writes nothing of its own, though recovering an interrupted command may already have restored or finished that command's files:
 

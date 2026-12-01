@@ -17,7 +17,7 @@ Trail Guide generates the rules, but your coding agent reads them only when its 
 
 If your agent reads another instruction file, such as Claude Code's `CLAUDE.md`, have that file import or link `AGENTS.md`. A `CLAUDE.md` containing the line `@AGENTS.md` imports it.
 
-If `AGENTS.md` already points to `.trailguide/RULES.md` outside the markers, Trail Guide leaves the file alone. To have Trail Guide maintain it instead, delete that section and run `trailguide project build`. A pointer to `.trailguide/_managed/generated/RULES.md`, where Trail Guide 0.8 to 0.10 kept the rules, makes commands fail until you change its path or delete that section.
+If `AGENTS.md` already points to `.trailguide/RULES.md` outside the markers, Trail Guide leaves the file alone. To have Trail Guide maintain it instead, delete that section and run `trailguide project build`. A pointer to `.trailguide/generated/RULES.md` or `.trailguide/_managed/generated/RULES.md`, where Trail Guide 0.10 and earlier kept the rules, makes commands fail until you change its path or delete that section.
 
 To manage `AGENTS.md` yourself, set `manageAgentsFile: false` in `.trailguide/config.yaml`; commands then neither write nor check it.
 
@@ -142,6 +142,6 @@ trailguide project build
 trailguide project check
 ```
 
-`trailguide project build` and `trailguide project sync` refresh this guide and the `AGENTS.md` section alongside generated guidance. `trailguide project init` also refreshes it when creating or checking project setup. These commands preserve valid configuration and authored rules. If this guide has manual edits or an unrecognized format, they stop and ask you to save those notes in a separate file and move this guide aside before rerunning.
+`trailguide project build` and `trailguide project sync` rewrite this guide with the rest of `generated/`, and refresh the landing `README.md` and the `AGENTS.md` section. Edits to this guide are lost on the next build; keep project-specific notes in a separate file. `trailguide project init` refreshes only the landing `README.md`, the section, and setup files. These commands preserve valid configuration and authored rules. If the landing `README.md` has manual edits or an unrecognized format, they stop and ask you to save those notes in a separate file and move it aside before rerunning.
 
-Include `trailguide project check` in CI after installing the pinned CLI version. It verifies generated guidance, this guide, and the section without writing files. It fails if generated output is stale, or this guide or the `AGENTS.md` section is missing or differs from what that version writes. Run `trailguide project build` to refresh generated output, this guide, and the section, or `trailguide project init` to refresh only this guide, the section, and setup files. Trail Guide's own tests execute the command examples above against the real CLI on every change.
+Include `trailguide project check` in CI after installing the pinned CLI version. It verifies generated guidance, this guide, the landing `README.md`, and the section without writing files. It fails if generated output is stale, or any of them is missing or differs from what that version writes. Run `trailguide project build` to refresh them. Trail Guide's own tests execute the command examples above against the real CLI on every change.

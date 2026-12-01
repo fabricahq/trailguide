@@ -26,4 +26,6 @@ trailguide project update    # move sources to their newest versions
 trailguide project check     # confirm generated files match their inputs
 ```
 
-Read [the full guide](generated/GUIDE.md) for every task, such as adding rules and skills, forking a source's skill, and connecting your coding agent.
+If your coding agent reads another file instead of `AGENTS.md`, such as `CLAUDE.md`, import or link `AGENTS.md` there.
+
+[The full guide](generated/GUIDE.md) covers every task, such as adding rules and skills, forking a source's skill, and connecting your coding agent. `trailguide project build` and `sync` write it with the rest of `generated/`, so it appears after the first build.

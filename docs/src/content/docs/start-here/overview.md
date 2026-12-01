@@ -80,7 +80,7 @@ An abbreviated `RULES.md` entry:
 
 **When to read this group:** When changing behavior or fixing bugs.
 
-**Open group:** [Testing](groups/practices/testing.md)
+**Open group:** [Testing](generated/groups/practices/testing.md)
 ```
 
 The linked rule group page contains the rules in full, or links to their full definitions. For example, it might tell an agent to add a regression test when fixing a bug. See [the generated file layout](/reference/files/) for details.

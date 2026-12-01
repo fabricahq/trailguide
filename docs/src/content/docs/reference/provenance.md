@@ -304,9 +304,11 @@ trailguide project migrate
 
 Migrate builds from the snapshots the project already has, so it needs no network and moves no source. It writes the new folders and files, refreshes `README.md`, the `AGENTS.md` section, and the installed skills, and removes `_managed/`, in one step. Add `--dry-run` to see the changes first. `trailguide project sync` moves the project too.
 
+Those releases would take the new folders for the layout of Trail Guide 0.7 and move them back under `_managed/`. So a release build of migrate or sync also sets [`minTrailguideVersion`](/reference/configuration/#minimum-trail-guide-version) to its own version, when the configuration names none or an older one: teammates on an older release are then told to upgrade.
+
 If both `_managed/` and either new folder are present, usually because a merge combined a migrated branch with one that wasn't, commands fail with `mixed-layout`. Take one branch's `_managed/`, `vendor/`, and `generated/` folders and `lock.json`, then migrate.
 
-Update any text of your own that points to the old paths. A pointer to `.trailguide/_managed/generated/RULES.md` in `AGENTS.md`, outside the Trail Guide section, fails with [`agents-pointer-outdated`](/reference/files/#where-agents-start).
+Update any text of your own that points to the old paths. A pointer to `.trailguide/_managed/generated/RULES.md` or `.trailguide/generated/RULES.md` in `AGENTS.md`, outside the Trail Guide section, fails with [`agents-pointer-outdated`](/reference/files/#where-agents-start).
 
 A project that Trail Guide 0.7 or earlier wrote already keeps `vendor/` and `generated/` at the top of the Trail Guide directory; its next sync moves `RULES.md` out of `generated/`.
 

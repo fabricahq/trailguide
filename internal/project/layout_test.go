@@ -234,3 +234,41 @@ func TestAddSkill_WritesTheFoldersGuideOnce(t *testing.T) {
 		}
 	}
 }
+
+// TestMigrate_RaisesTheMinimumVersion: from a release build, migrate sets minTrailguideVersion to its own version, so
+// the releases that wrote the previous layout refuse the project instead of moving it back, and the moved project is
+// current. A dry run reports the raise without writing it.
+func TestMigrate_RaisesTheMinimumVersion(t *testing.T) {
+	ctx := context.Background()
+	_, options, git := syncProject(t)
+	if _, err := Sync(ctx, options, git); err != nil {
+		t.Fatal(err)
+	}
+	root, err := openProject(ctx, options, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer root.Close()
+	toPreviousLayout(t, root)
+	options.ToolVersion = "0.11.0"
+	before := projectTree(t, options)
+	planned, err := Migrate(ctx, options, true)
+	if err != nil || planned.SetsMinimumVersion != "0.11.0" || !slices.Contains(planned.Changed, "config.yaml") {
+		t.Fatalf("dry run: %+v, %v; want a raise to 0.11.0 and config.yaml changed", planned, err)
+	}
+	if projectTree(t, options).Digest() != before.Digest() {
+		t.Fatal("a dry run changed the project")
+	}
+	result, err := Migrate(ctx, options, false)
+	if err != nil || result.SetsMinimumVersion != "0.11.0" {
+		t.Fatalf("got %+v, %v; want a raise to 0.11.0", result, err)
+	}
+	config, err := root.ReadFile("config.yaml")
+	if err != nil || !strings.Contains(string(config), "minTrailguideVersion: 0.11.0") {
+		t.Fatalf("config.yaml:\n%s\n%v", config, err)
+	}
+	if attributes, err := root.ReadFile("vendor/.gitattributes"); err != nil || string(attributes) != vendorAttributes {
+		t.Fatalf("vendor/.gitattributes = %q, %v; want %q", attributes, err, vendorAttributes)
+	}
+	requireCurrent(t, options)
+}

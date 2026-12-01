@@ -9,6 +9,7 @@ import (
 	"maps"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -57,13 +58,37 @@ func TestProjectInit_RefusesTheLegacyLayout(t *testing.T) {
 	if after := readFiles(t, directory); !maps.Equal(before, after) {
 		t.Fatal("a dry run changed the project")
 	}
-	if out, diagnostic, code := runCLI(t, binary, directory, "project", "migrate"); code != 0 {
+	var migrated struct {
+		OK    bool
+		Value struct {
+			Migrated, DryRun bool
+			Added, Changed   []string
+			Removed          []string
+		}
+	}
+	out, diagnostic, code = runCLI(t, binary, directory, "--json", "project", "migrate", "--dry-run")
+	if err := json.Unmarshal([]byte(out), &migrated); err != nil || code != 0 || diagnostic != "" || !migrated.OK || !migrated.Value.Migrated || !migrated.Value.DryRun || !slices.Contains(migrated.Value.Added, "RULES.md") || !slices.Contains(migrated.Value.Removed, "_managed/generated/RULES.md") {
+		t.Fatalf("migrate --dry-run --json: exit %d, %v:\n%s%s", code, err, out, diagnostic)
+	}
+	if after := readFiles(t, directory); !maps.Equal(before, after) {
+		t.Fatal("a JSON dry run changed the project")
+	}
+	out, diagnostic, code = runCLI(t, binary, directory, "project", "migrate")
+	if code != 0 || !strings.Contains(out, "Next: Review the diff and commit .trailguide/.") {
 		t.Fatalf("migrate: exit %d\n%s%s", code, out, diagnostic)
+	}
+	migrated.Value.Migrated = true
+	out, diagnostic, code = runCLI(t, binary, directory, "--json", "project", "migrate")
+	if err := json.Unmarshal([]byte(out), &migrated); err != nil || code != 0 || diagnostic != "" || !migrated.OK || migrated.Value.Migrated || len(migrated.Value.Added)+len(migrated.Value.Changed)+len(migrated.Value.Removed) != 0 {
+		t.Fatalf("second migrate --json: exit %d, %v:\n%s%s", code, err, out, diagnostic)
 	}
 	for _, name := range []string{"RULES.md", "generated/GUIDE.md"} {
 		if _, err := os.Stat(filepath.Join(trailguide, name)); err != nil {
 			t.Fatalf("migrate didn't write %s: %v", name, err)
 		}
+	}
+	if _, err := os.Stat(filepath.Join(trailguide, "vendor", ".gitattributes")); !errors.Is(err, fs.ErrNotExist) {
+		t.Fatalf("vendor/.gitattributes: %v, want none in a project without sources", err)
 	}
 	if _, err := os.Stat(filepath.Join(trailguide, "_managed")); !errors.Is(err, fs.ErrNotExist) {
 		t.Fatalf("_managed: %v, want it removed", err)

@@ -289,6 +289,7 @@ func (w *Writer) ApplyModes(output map[Target]map[string][]byte, executable map[
 	places := &roots{project: w.root}
 	defer places.close()
 	order := []Target{PreviousVendor, PreviousGenerated, Vendor, Generated, RulesIndex, SkillsIndex, GuideReadme, GuideStandalone, Config, Lock, AgentsFile}
+	fixed := len(order)
 	metadata, localRules, authoredSkills, skillFolders := 0, 0, 0, 0
 	for target, files := range output {
 		if _, legacy := authoredSkillTarget(target); !validTarget(target) || legacy {
@@ -349,7 +350,6 @@ func (w *Writer) ApplyModes(output map[Target]map[string][]byte, executable map[
 		}
 	}
 	// Local targets and skill folders follow the fixed targets in path order, so journals are deterministic.
-	fixed := 9
 	if metadata > maxLocalGroupMetadata || localRules > maxLocalRules || len(order)-fixed-metadata-localRules-authoredSkills-skillFolders > maxLocalRules || authoredSkills > maxAuthoredSkills || skillFolders > maxSkillFolders {
 		return failure("invalid-target", fmt.Sprintf("one transaction can hold at most %d local group metadata files, %d local rules with their asset directories, %d authored skills, and %d skill folders", maxLocalGroupMetadata, maxLocalRules, maxAuthoredSkills, maxSkillFolders), nil)
 	}

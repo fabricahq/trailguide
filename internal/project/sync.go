@@ -116,6 +116,8 @@ type installation struct {
 	// source's changes into, each with its merged files.
 	forks      []forkUpdate
 	skillForks []skillForkUpdate
+	// dryRun makes install plan and report the transaction without applying it.
+	dryRun bool
 }
 
 // install renders the project from the installation's imported sources and replaces vendor and generated output,
@@ -125,6 +127,8 @@ type installation struct {
 // under w; any change to it before replacement fails with concurrent-change. The report lists vendor and generated
 // paths, config.yaml when edited, authored group metadata it adds, and the authored files of each replaced fork. The
 // transaction also refreshes the Trail Guide section of the repository's AGENTS.md, which the report lists separately.
+// When before has the previous layout, the transaction moves it to the current one and, from a release build, raises
+// minTrailguideVersion to this build's version. With in.dryRun, install returns the report without writing.
 func install(ctx context.Context, root *os.Root, w *filetxn.Writer, before projectState, in installation) (FileChanges, error) {
 	snapshots := map[string]snapshot{}
 	libraries := map[string]build.Library{}
@@ -142,6 +146,18 @@ func install(ctx context.Context, root *os.Root, w *filetxn.Writer, before proje
 	kept, err := keptGroupMetadata(in.config, before, in.stored, in.imported)
 	if err != nil {
 		return FileChanges{}, err
+	}
+	if before.layout.previous {
+		// The releases that wrote the previous layout would move the trees back, so the move shuts them out.
+		if version, ok := minimumRaise(in.config, in.options.ToolVersion); ok {
+			current := before.configBytes
+			if in.edited != nil {
+				current = in.edited
+			}
+			if in.edited, in.config, err = setMinimumVersion(current, version); err != nil {
+				return FileChanges{}, err
+			}
+		}
 	}
 	state := before
 	state.config = in.config
@@ -268,6 +284,9 @@ func install(ctx context.Context, root *os.Root, w *filetxn.Writer, before proje
 	}
 	includeProjectGuide(targets, in.guide, &changes)
 	agents.include(targets, &changes)
+	if in.dryRun {
+		return changes, nil
+	}
 	err = w.ApplyModes(targets, executable, func() error {
 		if err := requireUnchanged(ctx, root, before); err != nil {
 			return err

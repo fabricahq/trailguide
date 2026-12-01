@@ -259,8 +259,9 @@ type projectState struct {
 	directory string
 }
 
-// records returns the project's records, as readRecords reads them for every command but sync, which alone moves a
-// project in the legacy layout: for one, every other command fails with layout-migration-needed.
+// records returns the project's records, as readRecords reads them for every command but sync and migrate, which
+// alone move a project in the previous layout, under _managed/: for one, every other command fails with
+// layout-migration-needed.
 func (s projectState) records() (sourceRecords, error) {
 	stored, err := readRecords(s.config, s.lock, treeFiles(s.vendor), s.layout, false, nil)
 	if err == nil && s.layout.previous {
@@ -334,24 +335,15 @@ func prepareProject(ctx context.Context, state projectState, options Options) (b
 	return prepareRecorded(ctx, state, stored, options)
 }
 
-// prepareRecorded renders the project from stored, its records, as prepareProject does, without requiring the
-// current layout, so migrate can render a project in the previous one.
+// prepareRecorded renders the project from stored, its records, and the vendor snapshots they verify.
 func prepareRecorded(ctx context.Context, state projectState, stored sourceRecords, options Options) (build.Output, error) {
-	snapshots, err := decodeSnapshots(state.config, stored, treeFiles(state.vendor))
+	imported, err := recordedLibraries(ctx, state, stored)
 	if err != nil {
 		return build.Output{}, err
 	}
-	if err := verifyExecutable(snapshots, state.vendor); err != nil {
-		return build.Output{}, err
-	}
 	libraries := map[string]build.Library{}
-	for _, source := range state.config.Sources {
-		snapshot := snapshots[source.Name]
-		catalog, err := loadSnapshot(ctx, source, snapshot)
-		if err != nil {
-			return build.Output{}, err
-		}
-		libraries[source.Name] = build.Library{Catalog: catalog, Snapshot: snapshot}
+	for name, item := range imported {
+		libraries[name] = build.Library{Catalog: item.Catalog, Snapshot: item.Snapshot}
 	}
 	return renderProject(ctx, state, libraries, options)
 }

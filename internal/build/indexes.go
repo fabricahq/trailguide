@@ -4,6 +4,9 @@ package build
 
 import (
 	"fmt"
+	"net/url"
+	"path"
+	"regexp"
 	"slices"
 	"strings"
 	"unicode/utf8"
@@ -72,7 +75,17 @@ func indexPages(file string, partPath func(page int) string, header string, entr
 		page := i + 1
 		partFile := partPath(page)
 		navigation := indexPageNavigation(file, partPath, page, len(parts))
-		output[partFile] = indexDocument(navigation+"\n\n"+header, entries, indexPageFooter(footer, navigation))
+		pageHeader, pageEntries, pageFooter := header, entries, footer
+		if path.Dir(partFile) != path.Dir(file) {
+			// Header, entries, and footer link relative to file, so a page in another folder links from its own.
+			relink := func(text string) string { return relinkFrom(text, file, partFile) }
+			pageHeader, pageFooter = relink(header), relink(footer)
+			pageEntries = make([]string, len(entries))
+			for i, entry := range entries {
+				pageEntries[i] = relink(entry)
+			}
+		}
+		output[partFile] = indexDocument(navigation+"\n\n"+pageHeader, pageEntries, indexPageFooter(pageFooter, navigation))
 		links = append(links, fmt.Sprintf("- [Page %d of %d](%s)", page, len(parts), rules.RelativeLink(file, partFile)))
 	}
 	directory := indexDocument(header, append([]string{"Read every numbered page to inspect this complete index. Rule bodies remain in their linked files."}, links...), footer)
@@ -93,6 +106,30 @@ func indexPartPath(file string) func(page int) string {
 	return func(page int) string {
 		return fmt.Sprintf("%s%s.part-%d.md", directory, strings.TrimSuffix(file, ".md"), page)
 	}
+}
+
+// markdownLink matches an inline Markdown link's destination, which the builder writes without spaces or parentheses.
+var markdownLink = regexp.MustCompile(`\]\(([^()\s]+)\)`)
+
+// relinkFrom rewrites each relative link in text, written for a page at from, to reach the same file from a page at to.
+// Links with a scheme, such as https:, and links to a fragment of the same page are left as they are.
+func relinkFrom(text, from, to string) string {
+	return markdownLink.ReplaceAllStringFunc(text, func(match string) string {
+		target := match[2 : len(match)-1]
+		if strings.HasPrefix(target, "#") || strings.Contains(strings.SplitN(target, "/", 2)[0], ":") {
+			return match
+		}
+		file, fragment, _ := strings.Cut(target, "#")
+		decoded, err := url.PathUnescape(file)
+		if err != nil {
+			return match
+		}
+		link := rules.RelativeLink(to, path.Join(path.Dir(from), decoded))
+		if fragment != "" {
+			link += "#" + fragment
+		}
+		return "](" + link + ")"
+	})
 }
 
 // indexPageNavigation identifies the page and links directly to its neighbors and directory.
