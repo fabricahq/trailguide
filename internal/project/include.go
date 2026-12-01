@@ -7,32 +7,60 @@ import (
 	"context"
 	"fmt"
 	"os"
-	"path"
+	"path/filepath"
 	"regexp"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/fabricahq/trailguide/internal/filetxn"
 	"github.com/fabricahq/trailguide/internal/imports"
 	"github.com/fabricahq/trailguide/internal/rules"
+	"github.com/fabricahq/trailguide/internal/skills"
 )
 
-// IncludeTarget is one selector that add skill or add rule takes, SOURCE:SELECTOR: Source is a source the project
-// has, a GitHub repository written owner/name, or a Git address, and Selector is a selector in that source, such as
-// skills/review, recommended, or practices/testing/*.
+// IncludeTarget is one selector that add skill or add rule takes, SOURCE:SELECTOR: SOURCE is a source the project
+// has, a GitHub repository written owner/name, or a Git address, and SELECTOR is a selector in that source, such as
+// skills/review, recommended, practices/testing/*, or a curated skill's curated:skills/x. Include splits it, because
+// where SOURCE ends depends on the project's sources.
 type IncludeTarget struct {
-	Source   string
-	Selector string
+	value string
 }
 
-// ParseIncludeTarget reads SOURCE:SELECTOR, splitting at the last colon, because a Git address can contain colons and
-// a selector can't.
+// ParseIncludeTarget checks that value has the shape SOURCE:SELECTOR, a colon with text on both sides; example is a
+// target for the message that refuses it.
 func ParseIncludeTarget(value, example string) (IncludeTarget, error) {
-	colon := strings.LastIndex(value, ":")
-	if colon <= 0 || colon == len(value)-1 {
-		return IncludeTarget{}, &ValidationError{Location: value, Problem: fmt.Sprintf("expected SOURCE:SELECTOR, a source and a selector in it, such as %s", example)}
+	if colon := strings.Index(value, ":"); colon <= 0 || strings.HasSuffix(value, ":") {
+		return IncludeTarget{}, &ValidationError{Location: "SOURCE:SELECTOR", Problem: fmt.Sprintf("expected SOURCE:SELECTOR, a source and a selector in it, such as %s", example)}
 	}
-	return IncludeTarget{Source: value[:colon], Selector: value[colon+1:]}, nil
+	return IncludeTarget{value: value}, nil
+}
+
+// splitTarget splits value into its source and selector. A source name of config, or a GitHub owner/name, ends at
+// the first colon, since a selector can hold one, as curated:skills/x does. Otherwise SOURCE is a Git address, which
+// ends at the colon after its host: the first one after https://host (a port's colon, followed by digits and a
+// slash, isn't), or the second in git@host:owner/name. A value that is neither ends at the first colon, so that
+// includedSource can say it names no source.
+func splitTarget(config rules.Configuration, value string) (string, string) {
+	colon := strings.Index(value, ":")
+	prefix := value[:colon]
+	known := slices.ContainsFunc(config.Sources, func(source rules.Source) bool { return source.Name == prefix })
+	if !known && !githubShorthand.MatchString(prefix) {
+		start := colon + 1
+		if scheme := strings.Index(value, "://"); scheme >= 0 && scheme == colon {
+			start = scheme + 3
+		}
+		for i := start; i < len(value); i++ {
+			if value[i] != ':' {
+				continue
+			}
+			if digits := strings.IndexFunc(value[i+1:], func(r rune) bool { return r < '0' || r > '9' }); start != colon+1 && digits > 0 && value[i+1+digits] == '/' {
+				continue
+			}
+			return value[:i], value[i+1:]
+		}
+	}
+	return prefix, value[colon+1:]
 }
 
 // IncludeResult reports what Include changed: the sources it added, each with the ref it recorded, the selectors it
@@ -53,47 +81,69 @@ var githubShorthand = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9._
 // repository without a configuration first, and adds a source, at ref latest-release, for each target whose source
 // names a repository the project doesn't have yet, named after the repository; a repository without library releases
 // fails with ref-required, asking for project add source with --ref. When the sync fails, it restores the
-// configuration it changed, so a failed add leaves the project as it was, apart from an initialization.
+// configuration it changed, so a failed add leaves the project as it was, apart from an initialization, which the
+// error then names.
 func Include(ctx context.Context, options Options, git imports.Options, kind string, targets []IncludeTarget) (IncludeResult, error) {
 	result := IncludeResult{AddedSources: map[string]string{}, Included: []string{}, AlreadyIncluded: []string{}}
-	if _, err := os.Stat(path.Join(options.Directory, ".trailguide", configurationFile)); os.IsNotExist(err) {
-		if _, err := Initialize(ctx, options); err != nil {
+	if !Initialized(options.Directory) {
+		// A source name can't resolve before the project has sources, so refuse it before initializing.
+		for _, target := range targets {
+			if source, _ := splitTarget(rules.Configuration{}, target.value); !strings.ContainsAny(source, "/:") {
+				return IncludeResult{}, noSourceError(rules.Configuration{}, source)
+			}
+		}
+		initialized, err := Initialize(ctx, options)
+		if err != nil {
 			return IncludeResult{}, err
 		}
 		result.Initialized = true
+		// Init reports absolute paths, and sync paths relative to the Trail Guide directory, as this result does.
+		relative := func(files []string) []string {
+			out := []string{}
+			for _, file := range files {
+				if rel, err := filepath.Rel(Directory(options.Directory), file); err == nil && filepath.IsAbs(file) {
+					file = filepath.ToSlash(rel)
+				}
+				out = append(out, file)
+			}
+			return out
+		}
+		result.Added = relative(initialized.Added)
+		result.Changed = relative(initialized.Changed)
 	}
 	var before, after []byte
 	_, err := editProject(ctx, options, func(_ *os.Root, original []byte, config rules.Configuration) ([]filetxn.File, error) {
 		before, after = original, original
 		names := map[string]string{}
 		for _, target := range targets {
-			name, ok := names[target.Source]
+			source, selector := splitTarget(config, target.value)
+			name, ok := names[source]
 			if !ok {
-				var source *rules.Source
+				var added *rules.Source
 				var err error
-				if name, source, err = includedSource(ctx, config, target.Source, git); err != nil {
+				if name, added, err = includedSource(ctx, config, source, git); err != nil {
 					return nil, err
 				}
-				if source != nil {
-					if after, err = rules.AppendConfigurationSource(after, name, *source); err != nil {
+				if added != nil {
+					if after, err = rules.AppendConfigurationSource(after, name, *added); err != nil {
 						return nil, err
 					}
 					if config, err = rules.ParseConfigurationYAML(after); err != nil {
 						return nil, err
 					}
-					result.AddedSources[name] = source.Ref.String()
+					result.AddedSources[name] = added.Ref.String()
 				}
-				names[target.Source] = name
+				names[source] = name
 			}
-			data, added, err := rules.AddConfigurationIncludes(after, name, kind, []string{target.Selector})
+			data, included, err := rules.AddConfigurationIncludes(after, name, kind, []string{selector})
 			if err != nil {
 				return nil, err
 			}
 			after = data
-			if len(added) == 0 {
-				result.AlreadyIncluded = append(result.AlreadyIncluded, rules.QualifiedID(name, target.Selector))
+			if len(included) == 0 {
+				result.AlreadyIncluded = append(result.AlreadyIncluded, rules.QualifiedID(name, selector))
 			}
-			result.Included = append(result.Included, added...)
+			result.Included = append(result.Included, included...)
 		}
 		if string(after) == string(original) {
 			return nil, nil
@@ -101,23 +151,48 @@ func Include(ctx context.Context, options Options, git imports.Options, kind str
 		return []filetxn.File{{Path: configurationFile, Content: after, Previous: original}}, nil
 	})
 	if err != nil {
-		return IncludeResult{}, err
+		return IncludeResult{}, initializedFirst(result, err)
 	}
 	changes, err := Sync(ctx, options, git)
 	if err != nil {
 		if string(after) != string(before) {
-			if _, restoreErr := restoreConfiguration(ctx, options, after, before); restoreErr != nil {
-				return IncludeResult{}, fmt.Errorf("%w; restoring .trailguide/config.yaml also failed: %v", err, restoreErr)
+			// Restore even when the sync stopped because the command was interrupted, which cancels ctx.
+			restoreCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 30*time.Second)
+			defer cancel()
+			if _, restoreErr := restoreConfiguration(restoreCtx, options, after, before); restoreErr != nil {
+				return IncludeResult{}, fmt.Errorf("%w; restoring .trailguide/config.yaml also failed, so it still includes what this command added: run trailguide project sync, or remove those entries: %v", err, restoreErr)
 			}
 		}
-		return IncludeResult{}, err
+		return IncludeResult{}, initializedFirst(result, err)
 	}
+	initAdded, initChanged := result.Added, result.Changed
 	result.FileChanges = changes
-	if string(after) != string(before) && !slices.Contains(result.Changed, configurationFile) {
-		result.Changed = append(result.Changed, configurationFile)
-		slices.Sort(result.Changed)
+	result.Added = append(append([]string{}, changes.Added...), initAdded...)
+	if string(after) != string(before) {
+		initChanged = append(initChanged, configurationFile)
 	}
+	for _, file := range initChanged {
+		if !slices.Contains(result.Added, file) && !slices.Contains(result.Changed, file) {
+			result.Changed = append(result.Changed, file)
+		}
+	}
+	// A file init added and the sync changed is added.
+	result.Changed = slices.DeleteFunc(result.Changed, func(file string) bool { return slices.Contains(result.Added, file) })
+	result.Added = slices.Compact(slices.Sorted(slices.Values(result.Added)))
+	if result.Added == nil {
+		result.Added = []string{}
+	}
+	slices.Sort(result.Changed)
 	return result, nil
+}
+
+// initializedFirst returns err, saying that the initialization result reports stays when it reports one, since a
+// failure after it would otherwise say no files were written.
+func initializedFirst(result IncludeResult, err error) error {
+	if !result.Initialized {
+		return err
+	}
+	return fmt.Errorf("trailguide project init ran first and its files stay: %s; then %w", strings.Join(append(append([]string{}, result.Added...), result.Changed...), ", "), err)
 }
 
 // restoreConfiguration writes previous back over the configuration when it still holds written, and changes
@@ -144,13 +219,9 @@ func includedSource(ctx context.Context, config rules.Configuration, value strin
 	if githubShorthand.MatchString(value) {
 		repository = "https://github.com/" + strings.TrimSuffix(value, ".git") + ".git"
 	} else if !strings.ContainsAny(value, "/:") {
-		names := []string{}
-		for _, source := range config.Sources {
-			names = append(names, source.Name)
-		}
-		return "", nil, &ValidationError{Location: value, Problem: fmt.Sprintf("%s names no source of the project (%s) and no repository; write a source's name, a GitHub repository such as fabricahq/public-library, or a Git address", value, strings.Join(names, ", "))}
+		return "", nil, noSourceError(config, value)
 	}
-	identity, err := repositoryIdentity(repository, value)
+	identity, err := repositoryIdentity(repository, "SOURCE:SELECTOR")
 	if err != nil {
 		return "", nil, err
 	}
@@ -161,7 +232,7 @@ func includedSource(ctx context.Context, config rules.Configuration, value strin
 	}
 	newest, err := imports.NewestRelease(ctx, repository, git)
 	if err != nil {
-		return "", nil, err
+		return "", nil, fmt.Errorf("list the library releases of %s: %w", repository, err)
 	}
 	if newest == 0 {
 		return "", nil, &filetxn.Error{Code: "ref-required", Problem: fmt.Sprintf("%s has no release/<number> tags, so it isn't a library or hasn't published its first library release; add it with trailguide project add source NAME --repository %s --ref REF, naming the branch, tag, or commit to take it from, then run this command again with NAME", repository, repository)}
@@ -171,6 +242,19 @@ func includedSource(ctx context.Context, config rules.Configuration, value strin
 		return "", nil, err
 	}
 	return sourceName(config, repository), &rules.Source{Repository: repository, Ref: ref}, nil
+}
+
+// noSourceError refuses value, which names no source of config and no repository.
+func noSourceError(config rules.Configuration, value string) error {
+	names := []string{}
+	for _, source := range config.Sources {
+		names = append(names, source.Name)
+	}
+	known := "the project has no sources yet"
+	if len(names) > 0 {
+		known = "the project's sources are " + strings.Join(names, ", ")
+	}
+	return &ValidationError{Location: "SOURCE:SELECTOR", Problem: fmt.Sprintf("%s names no source of the project and no repository (%s); write a source's name, a GitHub repository such as fabricahq/public-library, or a Git address", value, known)}
 }
 
 // sourceName names a new source for repository after its last path segment, without .git or a leading dot, such as
@@ -186,11 +270,11 @@ func sourceName(config rules.Configuration, repository string) string {
 	}
 	name = strings.ToLower(regexp.MustCompile(`[^A-Za-z0-9-]+`).ReplaceAllString(name, "-"))
 	name = strings.Trim(name, "-")
-	if name == "" {
-		name = "source"
+	if name == "" || name[0] < 'a' || name[0] > 'z' {
+		name = strings.TrimSuffix("source-"+name, "-")
 	}
 	taken := func(candidate string) bool {
-		return slices.ContainsFunc(config.Sources, func(source rules.Source) bool { return source.Name == candidate })
+		return candidate == "local" || !skills.ValidSourceName(candidate) || slices.ContainsFunc(config.Sources, func(source rules.Source) bool { return source.Name == candidate })
 	}
 	candidate := name
 	for i := 2; taken(candidate); i++ {

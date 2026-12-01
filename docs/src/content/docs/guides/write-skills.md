@@ -86,7 +86,7 @@ trailguide project fork skill fabrica:skills/fix-bug \
   --reason 'We fix bugs behind a feature flag first.'
 ```
 
-The fork copies the version the project installs into `.trailguide/skills/fix-bug/`, rewrites its citations to project IDs, and records it in `skills.forks`, so the fork installs in place of the source's skill. A required skill can't be forked. See [Fork a skill](/guides/fork-skills/) for editing a fork and merging the source's later changes into it. A skill your library source curates from another repository forks the same way, such as `--from fabrica:mattpocock:skills/to-spec`.
+The fork copies the version the project installs into `.trailguide/skills/fix-bug/`, rewrites its citations to project IDs, and records it in `skills.forks`, so the fork installs in place of the source's skill. A required skill can't be forked. See [Fork a skill](/guides/fork-skills/) for editing a fork and merging the source's later changes into it. A skill your library source curates from another repository forks the same way, such as `trailguide project fork skill fabrica:mattpocock:skills/to-spec`.
 
 In a library, fork a skill from one of the library's sources, such as a third party's skill you want to publish with your own changes:
 
@@ -95,7 +95,7 @@ trailguide library fork skill pstack:pstack/skills/show-me-your-work \
   --reason 'We ask for evidence before every claim.'
 ```
 
-The fork copies the skill at the revision the source's `ref` names into `skills/src/skills/show-me-your-work/`, builds it, and records the skill it forks and the commit it copied in `skills.forks` in `.trailguide/library.yaml`. When a level listed the curated skill, the fork takes its place there. When `skills.aliases` gave the skill an alias, the fork takes the alias as its name, and the alias goes; your skills that named the curated skill in `trailguide-skills-used` must name the fork instead. When you move the source's `ref`, `trailguide library check` lists what the source changed in the original since that commit. See [library add skill](/reference/cli/#library-fork-skill).
+The fork copies the skill at the revision the source's `ref` names into `skills/src/skills/show-me-your-work/`, builds it, and records the skill it forks and the commit it copied in `skills.forks` in `.trailguide/library.yaml`. When a level listed the curated skill, the fork takes its place there. When `skills.aliases` gave the skill an alias, the fork takes the alias as its name, and the alias goes; your skills that named the curated skill in `trailguide-skills-used` must name the fork instead. When you move the source's `ref`, `trailguide library check` lists what the source changed in the original since that commit. See [library fork skill](/reference/cli/#library-fork-skill).
 
 A source can exist only to track forks. Declaring a third party's repository to fork from it publishes nothing of it: projects get a source's skills only when a level lists one or one of your skills uses one. Keep the source declared for as long as you want check to compare your forks with it, and move its `ref` to compare with a newer revision. To stop tracking a fork, delete its `skills.forks` entry, and the source once nothing else uses it; the fork stays a skill of your own, with the same ID and folder, and the skills index names your library as its origin.
 

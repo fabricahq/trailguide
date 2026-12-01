@@ -276,7 +276,7 @@ Trail Guide doesn't rewrite the old name where skill text mentions it, such as i
 Warning: fabrica:skills/review-change is installed as fabrica-review. Mentions of review-change in skill text aren't rewritten; check the skills that call it by that name.
 ```
 
-The aliased skill's own text and other skills from its source may still say `review-change`, such as a step that says to use the `review-change` skill or runs `/review-change`. After a clash, that name usually belongs to the other skill, so an agent following the old mention can run the wrong one. Check those skills, and [fork](/reference/cli/#project-create-skill) any you need to change; a fork of an aliased skill takes its new name, and the fork's entry replaces the alias. Trail Guide doesn't rewrite mentions for you, because a bare word, `/review-change`, and ordinary prose look alike, and a wrong match would corrupt the skill.
+The aliased skill's own text and other skills from its source may still say `review-change`, such as a step that says to use the `review-change` skill or runs `/review-change`. After a clash, that name usually belongs to the other skill, so an agent following the old mention can run the wrong one. Check those skills, and [fork](/reference/cli/#project-fork-skill) any you need to change; a fork of an aliased skill takes its new name, and the fork's entry replaces the alias. Trail Guide doesn't rewrite mentions for you, because a bare word, `/review-change`, and ordinary prose look alike, and a wrong match would corrupt the skill.
 
 A required skill can have an alias too, because it stays installed, without an `include` entry.
 

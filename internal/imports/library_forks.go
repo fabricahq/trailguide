@@ -25,7 +25,7 @@ func ReadSourceSkill(ctx context.Context, name string, declared rules.CuratedSou
 			return err
 		}
 		if !found {
-			return &ValidationError{Location: "--from", Problem: fmt.Sprintf("source %s has no skill %s at %s; name a skill folder's path in its repository, such as skills/fix-bug", name, id, at)}
+			return &ValidationError{Location: "SOURCE:SKILL", Problem: fmt.Sprintf("source %s has no skill %s at %s; name a skill folder's path in its repository, such as skills/fix-bug", name, id, at)}
 		}
 		if !nonLibrary {
 			manifestName, manifest, err := repo.manifestAt(ctx, revision)
@@ -37,7 +37,7 @@ func ReadSourceSkill(ctx context.Context, name string, declared rules.CuratedSou
 				return err
 			}
 			if declaration != nil && slices.Contains(declaration.Skills.Required, id) {
-				return &ValidationError{Location: "--from", Problem: rules.RequiredSkillProblem(name, id, release)}
+				return &ValidationError{Location: "SOURCE:SKILL", Problem: rules.RequiredSkillProblem(name, id, release)}
 			}
 		}
 		files, executable, err := repo.readFiles(ctx, name, entries, 0)

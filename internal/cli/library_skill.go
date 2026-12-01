@@ -20,8 +20,12 @@ func librarySkillCommand(options Options, output *commandOutput) *cobra.Command 
 	cmd.Long = cmd.Short + ".\n\nWrites skills/src/skills/NAME/SKILL.md, or, with --stack,\nskills/src/stacks/STACK/skills/NAME/SKILL.md, with the name, the description,\nand the type in its frontmatter, and a body with the trailguide:draft marker,\nthen runs library build. Complete the steps, remove the marker, and run\ntrailguide library build; library check fails until you do. A new skill is\navailable: projects install it only when they name it. To require or recommend\nit, add it to skills.required or skills.recommended in .trailguide/library.yaml.\nIn a library of library schema version 2, the skill goes in\n.trailguide/skills/<library.name>/, and the levels are in the library section\nof config.yaml." + documentationHelp
 	f.addSkillFlags(cmd)
 	f.add(cmd, "stack", "The stack to add the skill to, in skills/src/stacks/STACK/skills/; leave it out for a standalone skill")
-	cmd.Flags().String("from", "", "")
-	_ = cmd.Flags().MarkHidden("from")
+	// --from and --reason are what library add skill took to fork a skill in earlier releases: hidden, so
+	// skillArguments can name library fork skill instead of failing with an unknown flag.
+	for _, name := range []string{"from", "reason"} {
+		cmd.Flags().String(name, "", "")
+		_ = cmd.Flags().MarkHidden(name)
+	}
 	cmd.RunE = func(cmd *cobra.Command, args []string) error {
 		return createLibrarySkill(cmd, f, args[0], output)
 	}

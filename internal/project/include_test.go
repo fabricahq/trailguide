@@ -16,6 +16,8 @@ func TestSourceName_NamesASourceAfterItsRepository(t *testing.T) {
 		"git@github.com:fabricahq/.trailguide.git":        "fabricahq",
 		"git@fixture.invalid:rules":                       "rules",
 		"https://example.com/Team_Skills/":                "team-skills",
+		"https://github.com/acme/2fa-rules.git":           "source-2fa-rules",
+		"https://example.com/local.git":                   "local-2",
 	} {
 		if got := sourceName(config, repository); got != want {
 			t.Errorf("%s: %q, want %q", repository, got, want)
@@ -23,11 +25,25 @@ func TestSourceName_NamesASourceAfterItsRepository(t *testing.T) {
 	}
 }
 
-func TestParseIncludeTarget_SplitsAtTheLastColon(t *testing.T) {
-	target, err := ParseIncludeTarget("git@github.com:fabricahq/public-library.git:practices/testing/*", "x")
-	if err != nil || target.Source != "git@github.com:fabricahq/public-library.git" || target.Selector != "practices/testing/*" {
-		t.Fatal(target, err)
+func TestSplitTarget_EndsTheSourceWhereTheProjectsSourcesSay(t *testing.T) {
+	config := rules.Configuration{Sources: []rules.Source{{Name: "team"}}}
+	for value, want := range map[string][2]string{
+		"team:skills/review":                                {"team", "skills/review"},
+		"team:curated:skills/x":                             {"team", "curated:skills/x"},
+		"fabricahq/public-library:curated:skills/x":         {"fabricahq/public-library", "curated:skills/x"},
+		"git@github.com:fabricahq/lib.git:curated:skills/x": {"git@github.com:fabricahq/lib.git", "curated:skills/x"},
+		"https://example.com/lib:practices/testing/*":       {"https://example.com/lib", "practices/testing/*"},
+		"https://example.com:8443/lib:curated:skills/x":     {"https://example.com:8443/lib", "curated:skills/x"},
+		"git@fixture.invalid:rules:techs/go/errors":         {"git@fixture.invalid:rules", "techs/go/errors"},
+		"other:skills/review":                               {"other", "skills/review"},
+	} {
+		if source, selector := splitTarget(config, value); source != want[0] || selector != want[1] {
+			t.Errorf("%s: %q, %q; want %q, %q", value, source, selector, want[0], want[1])
+		}
 	}
+}
+
+func TestParseIncludeTarget_RefusesWhatHasNoSourceOrSelector(t *testing.T) {
 	for _, value := range []string{"practices/testing", ":skills/review", "team:"} {
 		if _, err := ParseIncludeTarget(value, "x"); err == nil {
 			t.Errorf("%q: no error", value)

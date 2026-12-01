@@ -70,6 +70,12 @@ skills:
   include: [fabrica:recommended, fabrica:skills/deploy-preview]
 ```
 
+Or run `trailguide add skill`, which adds the selector to `skills.include` and syncs, so the skill is installed when it returns. Name a repository the project has no source for, such as `fabricahq/public-library:skills/fk-build-ui`, and it adds the source too. See [add skill and add rule](/reference/cli/#add-skill-and-add-rule).
+
+```sh
+trailguide add skill fabrica:skills/deploy-preview
+```
+
 Including a rule group's rules never installs a skill, and including a skill never includes a rule group's rules. See [Skill selectors](/reference/configuration/#skill-selectors).
 
 Sync takes the source's newest library release, records it in `.trailguide/lock.json`, and installs every skill from that one release. Later syncs keep that release, even for skills you include later: a skill that isn't in the recorded release makes sync fail and name `trailguide project update fabrica`, the command that moves the source. See [Update skills](/guides/update/#update-skills).
@@ -268,8 +274,7 @@ You can't pin a skill to a version either: all of a source's skills come from on
 To change what an included skill says, fork it into your project:
 
 ```sh
-trailguide project create skill \
-  --from fabrica:skills/fix-bug \
+trailguide project fork skill fabrica:skills/fix-bug \
   --reason 'We use our own bug workflow.' \
   --non-interactive
 ```

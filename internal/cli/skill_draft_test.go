@@ -71,7 +71,7 @@ func TestAddSkill_RefusesInvalidInputsBeforePrompting(t *testing.T) {
 			{[]string{"Fix_Bug"}, `skill name "Fix_Bug": a skill name uses 1 to 64 lowercase letters, digits, and hyphens`},
 			{[]string{"fix-bug", "--description", strings.Repeat("a", 1025)}, "--description: the description is 1025 characters; use at most 1024"},
 			{[]string{"fix-bug", "--type", "design"}, `--type: the type is "design"; use playbook or review, or leave it out`},
-			{[]string{"fix-bug", "--reason", "Ours."}, "unknown flag: --reason"},
+			{[]string{"fix-bug", "--reason", "Ours."}, "--reason"},
 			{nil, "missing skill name"},
 			{[]string{"fix-bug", "--non-interactive"}, "--description is required"},
 		} {

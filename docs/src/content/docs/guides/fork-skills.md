@@ -14,8 +14,7 @@ In this guide, you'll fork a skill, edit it, and bring in the source's later cha
 Fork `skills/fix-bug` from the `fabrica` source, and say why:
 
 ```sh
-trailguide project create skill \
-  --from fabrica:skills/fix-bug \
+trailguide project fork skill fabrica:skills/fix-bug \
   --reason 'We fix bugs behind a feature flag first.' \
   --non-interactive
 ```
@@ -128,5 +127,5 @@ A library can fork a skill from one of its own sources, such as a third party's 
 
 ## Next steps
 
-- If you want every option and refusal of the fork and merge commands, see [project create skill](/reference/cli/#project-fork-skill) and [Merge a source's changes into a forked skill](/reference/cli/#merge-a-sources-changes-into-a-forked-skill).
+- If you want every option and refusal of the fork and merge commands, see [project fork skill](/reference/cli/#project-fork-skill) and [Merge a source's changes into a forked skill](/reference/cli/#merge-a-sources-changes-into-a-forked-skill).
 - If you want the full `skills.forks` format, see [Configuration](/reference/configuration/#fork-a-skill).

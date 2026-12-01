@@ -22,6 +22,9 @@ var includeKinds = map[string]struct {
 	"rule":  {list: "rules", example: "fabrica:practices/testing/*", create: "trailguide project create rule RULE_PATH", fork: "trailguide project fork rule SOURCE:RULE"},
 }
 
+// retiredAddFlags are the options that created or forked a skill or rule with add in earlier releases.
+var retiredAddFlags = []string{"reason", "title", "when-to-read", "impact", "impact-description", "body-file", "description", "type"}
+
 // includeCommand registers add skill or add rule, as kind says: each argument, SOURCE:SELECTOR, joins the
 // configuration's include list, adding its source when the project has none for that repository, and the project
 // syncs.
@@ -42,12 +45,25 @@ func includeCommand(kind string, options Options, output *commandOutput) *cobra.
 					return fmt.Errorf("%s names no source: to install a source's %s, write SOURCE:SELECTOR, such as %s; to write a %s of your own, run %s", arg, kind, about.example, kind, strings.Replace(about.create, strings.Fields(about.create)[4], arg, 1))
 				}
 			}
+			for _, name := range retiredAddFlags {
+				if cmd.Flags().Changed(name) {
+					return fmt.Errorf("--%s doesn't apply to add %s, which installs a source's %ss; to write a %s of your own, run %s, and to fork one, run %s", name, kind, kind, kind, about.create, about.fork)
+				}
+			}
 			return nil
 		},
 	}
 	cmd.Long = fmt.Sprintf("%s.\n\nEach SOURCE:SELECTOR adds SOURCE:SELECTOR to %s.include in .trailguide/config.yaml,\nthen the project syncs, so what it names is installed when the command returns.\nSOURCE is a source of the project, a GitHub repository written owner/name, such\nas fabricahq/public-library, or a Git address. When the project has no source\nfor that repository, the command adds one at ref latest-release, named after the\nrepository, and says so. SELECTOR is a selector in the source, such as %s.\nIn a repository without .trailguide/, it runs trailguide project init first.\n\nTo write a %s of your own, run %s. To copy a source's\n%s to replace it with your own, run %s.", cmd.Short, about.list, strings.SplitN(about.example, ":", 2)[1], kind, about.create, kind, about.fork) + documentationHelp
+	// The options add skill and add rule took to create or fork in earlier releases are hidden, so Args can name the
+	// command that replaced them instead of failing with an unknown flag.
 	cmd.Flags().String("from", "", "")
 	_ = cmd.Flags().MarkHidden("from")
+	for _, name := range retiredAddFlags {
+		cmd.Flags().String(name, "", "")
+		_ = cmd.Flags().MarkHidden(name)
+	}
+	cmd.Flags().Bool("non-interactive", false, "")
+	_ = cmd.Flags().MarkHidden("non-interactive")
 	cmd.RunE = func(cmd *cobra.Command, args []string) error {
 		targets := []project.IncludeTarget{}
 		for _, arg := range args {
@@ -57,9 +73,15 @@ func includeCommand(kind string, options Options, output *commandOutput) *cobra.
 			}
 			targets = append(targets, target)
 		}
-		directory, err := commandDirectory(cmd.Context(), options.Directory, "project", true)
+		// Run from anywhere in an initialized project, as other project commands do; initializing needs the root.
+		directory, err := commandDirectory(cmd.Context(), options.Directory, "project", false)
 		if err != nil {
 			return err
+		}
+		if !project.Initialized(directory) {
+			if directory, err = commandDirectory(cmd.Context(), options.Directory, "project", true); err != nil {
+				return err
+			}
 		}
 		result, err := project.Include(cmd.Context(), project.Options{Directory: directory, ToolVersion: options.Version, Home: options.home()}, options.Git, about.list, targets)
 		if err != nil {

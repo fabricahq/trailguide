@@ -1,4 +1,5 @@
-// Share how library add skill and project create skill create a draft skill: their arguments, inputs, and report.
+// Share how library add skill and project create skill create a draft skill: their inputs and report, and the
+// arguments library add skill takes.
 
 package cli
 
@@ -11,13 +12,17 @@ import (
 	"github.com/spf13/cobra"
 )
 
-// skillArguments accepts the name of a skill to create, or none with --from, which forks a skill under its own name.
-// example is a skill name for the error that asks for one.
+// skillArguments accepts the name of a skill library add skill creates, and points --from, which forked a skill in
+// earlier releases, to library fork skill. example is a skill name for the error that asks for one.
 func skillArguments(example string) cobra.PositionalArgs {
 	return func(cmd *cobra.Command, args []string) error {
 		switch {
-		case cmd.Flags().Changed("from"):
-			return fmt.Errorf("library add skill --from is now trailguide library fork skill %s; run that instead", cmd.Flag("from").Value.String())
+		case cmd.Flags().Changed("from") || cmd.Flags().Changed("reason") && cmd.Flags().Lookup("from") != nil:
+			target := cmd.Flag("from").Value.String()
+			if target == "" {
+				target = "SOURCE:SKILL"
+			}
+			return fmt.Errorf("library add skill --from is now trailguide library fork skill %s, which takes --reason; run that instead", target)
 		case len(args) > 1:
 			return fmt.Errorf("expected one skill name; received %d arguments.\n\nUsage:\n  %s", len(args), cmd.UseLine())
 		case len(args) == 0:
@@ -34,23 +39,9 @@ func (f *authoringFlags) addSkillFlags(cmd *cobra.Command) {
 	f.prompts = map[string]string{"description": "Description (what the skill does, then when to use it)"}
 }
 
-// refuseOptions fails, before any prompt, when cmd was given an option that names doesn't apply to: what, a fork or
-// a new skill.
-func refuseOptions(cmd *cobra.Command, what string, names ...string) error {
-	for _, name := range names {
-		if cmd.Flags().Changed(name) {
-			return usage(fmt.Errorf("--%s doesn't apply to %s", name, what))
-		}
-	}
-	return nil
-}
-
 // collectSkill validates name and any --description and --type, so invalid input fails with exit code 2 before any
 // prompt, and returns the type.
 func (f *authoringFlags) collectSkill(cmd *cobra.Command, name string) (string, error) {
-	if err := refuseOptions(cmd, "a new skill; it applies only to a fork with --from", "reason"); err != nil {
-		return "", err
-	}
 	if !skills.ValidName(name) {
 		return "", usage(fmt.Errorf("skill name %q: a skill name uses 1 to 64 lowercase letters, digits, and hyphens, without a leading, trailing, or doubled hyphen", name))
 	}
