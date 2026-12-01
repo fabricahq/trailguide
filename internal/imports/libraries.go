@@ -283,7 +283,7 @@ func (r *repository) snapshotFiles(ctx context.Context, source rules.Source, pla
 	if err := r.requireLibraryLayout(source.Name, plan.release, plan.commit); err != nil {
 		return nil, err
 	}
-	terms, err := r.terms(ctx, source.Name, main)
+	terms, err := r.terms(ctx, source.Name, main, 0)
 	if err != nil {
 		return nil, err
 	}
