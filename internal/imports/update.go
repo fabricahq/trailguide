@@ -594,7 +594,7 @@ func planOverriddenCurating(ctx context.Context, configuration rules.Configurati
 		return named
 	}
 	if recorded == nil || recorded.NonLibrary || !slices.ContainsFunc(slices.Collect(maps.Values(recorded.Curated)), func(curated library.CuratedSource) bool {
-		return moves(overridingSource(configuration, source.Name, curated.Repository))
+		return moves(overridingSource(configuration, source.Name, rules.CuratedSource{Repository: curated.Repository, Path: curated.Path}))
 	}) {
 		return []CuratedUpdate{}, nil
 	}

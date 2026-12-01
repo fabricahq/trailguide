@@ -13,6 +13,7 @@ import (
 
 	"github.com/fabricahq/trailguide/internal/decode"
 	"github.com/fabricahq/trailguide/internal/errs"
+	"github.com/fabricahq/trailguide/internal/gitsource"
 	"github.com/fabricahq/trailguide/trailguide"
 )
 
@@ -614,12 +615,7 @@ func parseInstallFor(input json.RawMessage) ([]string, []string, error) {
 
 // PathRefProblem explains why a source with a path can't take ref, a library release, latest-release, or the zero
 // GitRef for no ref at all.
-func PathRefProblem(ref GitRef) string {
-	if ref.IsZero() {
-		return "a source with a path needs a ref: a branch, tag, or commit, such as main; library releases tag a whole repository, so a folder of one has none"
-	}
-	return "a source with a path takes a branch, tag, or commit as its ref, such as main; library releases tag a whole repository, so " + ref.String() + " can't select a folder of one"
-}
+func PathRefProblem(ref GitRef) string { return gitsource.PathRefProblem(ref) }
 
 // ParseSourcePath validates raw, a source's path at location: a folder of the repository, relative to its root and
 // written with forward slashes, such as pstack or plugins/pstack, without a leading or trailing slash, dot segments,
@@ -638,7 +634,7 @@ func ParseSourcePath(raw json.RawMessage, location string) (string, error) {
 // ValidateSourcePath checks folder, a source's path at location, as ParseSourcePath describes.
 func ValidateSourcePath(folder, location string) error {
 	if !trailguide.ValidSourcePath(folder) {
-		return invalid(location, fmt.Sprintf("expected a folder of the repository, relative to its root, such as pstack or plugins/pstack, at most %d folders deep, without a leading or trailing slash, . and .. segments, backslashes, colons, or control characters, got %s", trailguide.MaxSourcePathSegments, decode.Quote(folder)))
+		return invalid(location, trailguide.SourcePathProblem(folder))
 	}
 	return nil
 }

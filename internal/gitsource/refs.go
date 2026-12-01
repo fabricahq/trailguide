@@ -218,3 +218,12 @@ func ReleaseNumber(name string) (int, bool) {
 	number, _ := strconv.Atoi(parts[1])
 	return number, true
 }
+
+// PathRefProblem explains why a source with a path, which takes one folder of a repository, can't take ref: a
+// library release, latest-release, or the zero GitRef for no ref at all.
+func PathRefProblem(ref GitRef) string {
+	if ref.IsZero() {
+		return "a source with a path needs a ref: a branch, tag, or commit, such as main; library releases tag a whole repository, so a folder of one has none"
+	}
+	return "a source with a path takes a branch, tag, or commit as its ref, such as main; library releases tag a whole repository, so " + ref.String() + " can't select a folder of one"
+}

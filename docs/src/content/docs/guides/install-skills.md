@@ -236,7 +236,7 @@ sources:
     ref: v2.0.0
 ```
 
-The skills Fabrica curates from that repository now come from `v2.0.0`, still at the level Fabrica sets and with the same IDs, such as `fabrica:mattpocock:skills/engineering/to-spec`. Repository identity decides the match, not the source name, and only a source of the whole repository, without a `path`, matches. Remove the source to go back to the library's ref.
+The skills Fabrica curates from that repository now come from `v2.0.0`, still at the level Fabrica sets and with the same IDs, such as `fabrica:mattpocock:skills/engineering/to-spec`. Repository identity and `path` decide the match, not the source name: when the library curates from one folder of a repository, declare that repository with the same `path`. Remove the source to go back to the library's ref.
 
 ## Resolve a name clash
 

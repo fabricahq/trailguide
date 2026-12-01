@@ -105,6 +105,10 @@ type LibraryFork struct {
 type CuratedSource struct {
 	Repository string `json:"repository"`
 	Ref        string `json:"ref,omitempty"`
+	// Path is the folder of the repository the source takes, which the IDs of its skills start from, or empty for
+	// the whole repository. A source with a path has a branch, tag, or commit ref, since library releases tag a
+	// whole repository.
+	Path string `json:"path,omitempty"`
 }
 
 // LicenseDeclaration records authored terms and paths, without interpreting legal meaning.
@@ -323,8 +327,9 @@ func fieldLocations(err error, file string) error {
 }
 
 // librarySources validates sources, the sources of a library.yaml at location, and returns them by name: each a
-// valid source name with a valid repository and an optional valid ref, no two with one repository. With strict, a
-// source's unknown fields fail; otherwise they're ignored. A missing field declares none.
+// valid source name with a valid repository, an optional valid ref, and an optional path, a folder of the repository
+// that needs a branch, tag, or commit ref, no two with one repository and path. With strict, a source's unknown
+// fields fail; otherwise they're ignored. A missing field declares none.
 func librarySources(input json.RawMessage, location string, strict bool) (map[string]CuratedSource, error) {
 	result := map[string]CuratedSource{}
 	if input == nil {
@@ -345,7 +350,7 @@ func librarySources(input json.RawMessage, location string, strict bool) (map[st
 			return nil, err
 		}
 		if strict {
-			if err := decode.KnownFields(fields, []string{"ref", "repository"}, where); err != nil {
+			if err := decode.KnownFields(fields, []string{"path", "ref", "repository"}, where); err != nil {
 				return nil, err
 			}
 		}
@@ -357,17 +362,32 @@ func librarySources(input json.RawMessage, location string, strict bool) (map[st
 		if err != nil {
 			return nil, err
 		}
-		if other, taken := repositories[address.Identity]; taken {
+		source := CuratedSource{Repository: repository}
+		if raw, ok := fields["path"]; ok {
+			if source.Path, err = decode.Text(raw, where+".path"); err != nil {
+				return nil, err
+			}
+			if !ValidSourcePath(source.Path) {
+				return nil, invalid(where+".path", SourcePathProblem(source.Path))
+			}
+		}
+		key := address.Identity + "\x00" + source.Path
+		if other, taken := repositories[key]; taken {
+			if source.Path != "" {
+				return nil, invalid(where, "folder "+source.Path+" of repository "+repository+" is declared more than once: sources."+other+" names it too; declare each folder once")
+			}
 			return nil, invalid(where, "repository "+repository+" is declared more than once: sources."+other+" names it too; declare each repository once")
 		}
-		repositories[address.Identity] = name
-		source := CuratedSource{Repository: repository}
+		repositories[key] = name
+		var ref gitsource.GitRef
 		if raw, ok := fields["ref"]; ok {
-			ref, err := gitsource.ParseRefField(raw, where+".ref")
-			if err != nil {
+			if ref, err = gitsource.ParseRefField(raw, where+".ref"); err != nil {
 				return nil, err
 			}
 			source.Ref = ref.String()
+		}
+		if source.Path != "" && (ref.IsZero() || ref.FollowsReleases()) {
+			return nil, invalid(where+".ref", gitsource.PathRefProblem(ref))
 		}
 		result[name] = source
 	}

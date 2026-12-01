@@ -82,6 +82,18 @@ func TestForks_NamesWhereEachForkedSkillCameFrom(t *testing.T) {
 	}
 }
 
+func TestForks_NamesTheFolderAForkedSkillCameFrom(t *testing.T) {
+	manifest := "schemaVersion: 3\nname: acme\nsources:\n  pstack: {repository: https://github.com/cursor/plugins, ref: main, path: pstack}\nskills:\n  forks:\n    skills/our-build: {from: pstack:skills/build, reason: Ours.}\n"
+	forks, err := skillcatalog.Forks([]byte(manifest))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]skillcatalog.Fork{"our-build": {Source: "pstack", Repository: "https://github.com/cursor/plugins", Path: "pstack", ID: "skills/build", Reason: "Ours."}}
+	if !maps.Equal(forks, want) {
+		t.Errorf("got %+v, want %+v", forks, want)
+	}
+}
+
 func TestInstallCommands_QuoteWhatTheShellWouldSplit(t *testing.T) {
 	got := skillcatalog.InstallCommands("acme", "https://github.com/acme/skills", "skills/fix-bug")
 	want := []string{"trailguide project add source acme --repository https://github.com/acme/skills --ref latest-release --skills skills/fix-bug --non-interactive", "trailguide project sync"}

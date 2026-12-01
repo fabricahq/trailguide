@@ -60,8 +60,11 @@ type resolvedSkill struct {
 	// Repository, Ref, Commit, and Release identify the revision that supplied a source's skill; Release is 0 for a
 	// revision other than a library release, and NonLibrary marks a source whose repository isn't a library.
 	Repository, Ref, Commit string
-	Release                 int
-	NonLibrary              bool
+	// RepositoryPath is the folder of Repository that supplied a curated skill, which Folder starts from, or empty
+	// for the whole repository.
+	RepositoryPath string
+	Release        int
+	NonLibrary     bool
 	// Level is the skill's level in its library, or empty for an authored skill or one from another repository.
 	// LevelRelease is the library release whose manifest set it, or 0 when the library source's revision isn't one;
 	// it differs from Release for a curated skill.
@@ -217,7 +220,7 @@ func sourceSkill(source rules.Source, snapshot library.Snapshot, id string) reso
 	if name, folder, curated := library.SplitCurated(id); curated {
 		origin := snapshot.Curated[name]
 		skill.Folder, skill.Curated, skill.Override = folder, name, origin.Source
-		skill.Repository, skill.Ref, skill.Commit, skill.Release, skill.NonLibrary = origin.Repository, origin.Ref.String(), origin.Commit, origin.Release, origin.NonLibrary
+		skill.Repository, skill.RepositoryPath, skill.Ref, skill.Commit, skill.Release, skill.NonLibrary = origin.Repository, origin.Path, origin.Ref.String(), origin.Commit, origin.Release, origin.NonLibrary
 	}
 	return skill
 }
@@ -480,7 +483,11 @@ func skillsIndex(resolved []resolvedSkill, excluded []excludedSkill) string {
 		case skill.Source == "":
 			facts = append(facts, "- **Skill:** `"+skill.ID+"`, authored in this project")
 		case skill.Curated != "":
-			facts = append(facts, fmt.Sprintf("- **Skill:** `%s`, curated by `%s` from %s, commit `%s`", skill.ID, skill.Source, escapeText(skill.Repository), skill.Commit))
+			from := escapeText(skill.Repository)
+			if skill.RepositoryPath != "" {
+				from = "the `" + skill.RepositoryPath + "` folder of " + from
+			}
+			facts = append(facts, fmt.Sprintf("- **Skill:** `%s`, curated by `%s` from %s, commit `%s`", skill.ID, skill.Source, from, skill.Commit))
 		case skill.Release != 0:
 			facts = append(facts, fmt.Sprintf("- **Skill:** `%s`, from release/%d, commit `%s`", skill.ID, skill.Release, skill.Commit))
 		default:
