@@ -1,4 +1,4 @@
-/** @fileoverview Scene 8: a project pulls rules and skills from its organization's library and a public library, adds its own, and excludes what doesn't fit. */
+/** @fileoverview Scene 9: a project pulls rules and skills from its organization's library and a public library, adds its own, and excludes what doesn't fit. */
 import type { ReactNode } from 'react';
 import { ItemRow, LibraryCard, ProjectCard } from '../components/cards';
 import { Reveal } from '../components/reveal';

@@ -1,4 +1,4 @@
-/** @fileoverview Scene 11: the new rules can live in the project, the organization's library, or a public library. */
+/** @fileoverview Scene 12: the new rules can live in the project, the organization's library, or a public library. */
 import { LibraryCard, ProjectCard } from '../components/cards';
 import { Reveal } from '../components/reveal';
 import { SceneFrame } from '../components/scene-frame';

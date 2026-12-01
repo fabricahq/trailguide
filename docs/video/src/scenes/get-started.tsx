@@ -1,4 +1,4 @@
-/** @fileoverview Scene 13: tell your agent to install Trail Guide, and where the getting-started guide is. */
+/** @fileoverview Scene 14: tell your agent to install Trail Guide, and where the getting-started guide is. */
 import { AgentLine, AgentSession, UserMessage } from '../components/chat';
 import { Reveal } from '../components/reveal';
 import { SceneFrame } from '../components/scene-frame';
@@ -9,7 +9,7 @@ import { cue, type SceneProps } from './scene-props';
 const STEPS = [
   { text: 'Installed Trail Guide', detail: null },
   { text: 'Set up the project', detail: 'trailguide project init' },
-  { text: 'Added your first rules and skills', detail: 'from acme' },
+  { text: 'Installed your first skills', detail: 'trailguide add skill acme:recommended' },
 ] as const;
 
 /** Shows the agent installing Trail Guide, then the guide's address. */

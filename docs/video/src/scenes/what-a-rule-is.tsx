@@ -1,4 +1,4 @@
-/** @fileoverview Scene 7: a rule is one best practice in one versioned Markdown file, shown with a real rule from Fabrica's public library. */
+/** @fileoverview Scene 8: a rule is one best practice in one versioned Markdown file, shown with a real rule from Fabrica's public library. */
 import { Panel } from '../components/panel';
 import { Reveal } from '../components/reveal';
 import { SceneFrame } from '../components/scene-frame';

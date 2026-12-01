@@ -1,4 +1,4 @@
-/** @fileoverview Scene 12: a library skill declares the rules it uses, so the playbook and each rule improve separately. */
+/** @fileoverview Scene 13: a library skill declares the rules it uses, so the playbook and each rule improve separately. */
 import { interpolate, useCurrentFrame } from 'remotion';
 import { LibraryCard } from '../components/cards';
 import { Reveal } from '../components/reveal';
