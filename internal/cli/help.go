@@ -82,7 +82,7 @@ func writeCommandGroup(out *strings.Builder, cmd *cobra.Command, title, id strin
 func commandsInHelpOrder(cmd *cobra.Command) []*cobra.Command {
 	order := map[string][]string{
 		"trailguide": {"project", "library"},
-		"project":    {"init", "add", "sync", "update", "build", "check"},
+		"project":    {"init", "add", "sync", "update", "build", "check", "migrate"},
 		"library":    {"init", "add", "build", "check", "migrate"},
 		"add":        {"rule", "group", "source", "skill"},
 	}[cmd.Name()]

@@ -9,7 +9,6 @@ import (
 	"strings"
 
 	"github.com/fabricahq/trailguide/internal/library"
-	"github.com/fabricahq/trailguide/internal/librarytree"
 	"github.com/fabricahq/trailguide/internal/project"
 	"github.com/fabricahq/trailguide/internal/rules"
 )
@@ -224,29 +223,52 @@ func withExcludedLinkWarnings(changes project.FileChanges) project.FileChanges {
 // projectChangesReport lists the files sync, build, or update changed in the project at root, naming their directory
 // relative to workdir, as authoring reports name paths.
 func projectChangesReport(action string, result project.FileChanges, root, workdir string) commandReport {
+	return projectChangesReportFor(action, result, root, workdir, false)
+}
+
+// plannedAgentsActions describes each AGENTS.md change a dry run would make.
+var plannedAgentsActions = map[string]string{"created": "to add to a new file", "added": "to add", "updated": "to update"}
+
+// projectChangesReportFor is projectChangesReport, which with planned describes the changes as a dry run would make
+// them, after saying that only a recovery that came first wrote anything.
+func projectChangesReportFor(action string, result project.FileChanges, root, workdir string, planned bool) commandReport {
 	var out strings.Builder
 	trailguide := relativeDirectory(project.Directory(root), workdir)
 	// The counts below are the command's own, so a recovery that came first is said separately.
 	if result.Recovered {
 		out.WriteString("First recovered an interrupted earlier command, which restored or finished that command's files.\n")
 	}
+	if planned {
+		if result.Recovered {
+			out.WriteString("Dry run: nothing else was changed.\n")
+		} else {
+			out.WriteString("Dry run: nothing was changed.\n")
+		}
+	}
 	if result.Guide != nil {
 		status := "updated"
 		if result.Guide.Created {
 			status = "created"
 		}
+		if planned {
+			status = map[string]string{"updated": "to update", "created": "to create"}[status]
+		}
 		fmt.Fprintf(&out, "Trail Guide guide %s: %s\n", status, filepath.Join(trailguide, result.Guide.Path))
 	}
 	if result.Agents != nil {
-		fmt.Fprintf(&out, "Trail Guide section %s: %s\n", agentsActions[result.Agents.Action], filepath.Join(filepath.Dir(trailguide), result.Agents.Path))
-	}
-	fmt.Fprintf(&out, "%s complete: %d added, %d changed, %d removed.\n", strings.ToUpper(action[:1])+action[1:], len(result.Added), len(result.Changed), len(result.Removed))
-	if len(result.Added)+len(result.Changed)+len(result.Removed) > 0 {
-		if action == "build" {
-			fmt.Fprintf(&out, "Paths relative to %s:\n", filepath.Join(trailguide, filepath.FromSlash(librarytree.Generated)))
-		} else {
-			fmt.Fprintf(&out, "Paths relative to %s:\n", trailguide)
+		actions := agentsActions
+		if planned {
+			actions = plannedAgentsActions
 		}
+		fmt.Fprintf(&out, "Trail Guide section %s: %s\n", actions[result.Agents.Action], filepath.Join(filepath.Dir(trailguide), result.Agents.Path))
+	}
+	summary := "%s complete: %d added, %d changed, %d removed.\n"
+	if planned {
+		summary = "%s would make: %d added, %d changed, %d removed.\n"
+	}
+	fmt.Fprintf(&out, summary, strings.ToUpper(action[:1])+action[1:], len(result.Added), len(result.Changed), len(result.Removed))
+	if len(result.Added)+len(result.Changed)+len(result.Removed) > 0 {
+		fmt.Fprintf(&out, "Paths relative to %s:\n", trailguide)
 	}
 	for _, group := range []struct {
 		label string

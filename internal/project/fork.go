@@ -199,9 +199,8 @@ func (p *ForkPlan) groupFiles(ctx context.Context, root *os.Root, config rules.C
 	if p.groupMetadata == nil {
 		return nil, failure("missing-group", fmt.Sprintf("release/%d has no metadata for group %s; create the group with trailguide project add group %s, then retry the fork", p.release, group, group), nil)
 	}
-	guideName, _ := projectGuide()
 	files := []filetxn.File{}
-	for _, file := range groupFiles(directory, group, p.groupMetadata, guideName) {
+	for _, file := range groupFiles(directory, group, p.groupMetadata, manualPath) {
 		existing, err := filetxn.ReadOptional(ctx, root, file.Path)
 		if err != nil {
 			return nil, err

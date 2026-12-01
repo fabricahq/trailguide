@@ -1,4 +1,5 @@
-// Test moving a project's managed trees from where Trail Guide 0.7 kept them to _managed/, and the skills/ guide.
+// Test moving a project's managed trees out of _managed/, where Trail Guide 0.8 to 0.10 kept them, and the skills/
+// guide.
 
 package project
 
@@ -6,7 +7,9 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"fmt"
 	"io/fs"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -17,10 +20,56 @@ import (
 	"github.com/fabricahq/trailguide/internal/rules"
 )
 
-// TestSync_MovesTheManagedTreesUnderManaged: every other command refuses a project whose vendor/ and generated/
-// are where Trail Guide 0.7 kept them, writing nothing, and sync moves them under _managed/ in one transaction,
-// keeping the lockfile and every vendored file. The moved project is current offline.
-func TestSync_MovesTheManagedTreesUnderManaged(t *testing.T) {
+// toPreviousLayout moves the managed trees of the project at root under _managed/, where Trail Guide 0.8 to 0.10
+// kept them, with RULES.md and SKILLS.md in generated/, and drops the files those versions didn't write.
+func toPreviousLayout(t *testing.T, root *os.Root) {
+	t.Helper()
+	for _, name := range []string{"generated/GUIDE.md", "vendor/.gitattributes"} {
+		if err := root.Remove(name); err != nil && !errors.Is(err, fs.ErrNotExist) {
+			t.Fatal(err)
+		}
+	}
+	for _, name := range []string{"RULES.md", "SKILLS.md"} {
+		if err := root.Rename(name, "generated/"+name); err != nil && !errors.Is(err, fs.ErrNotExist) {
+			t.Fatal(err)
+		}
+	}
+	if err := root.Mkdir("_managed", 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"vendor", "generated"} {
+		if err := root.Rename(name, "_managed/"+name); err != nil {
+			t.Fatal(err)
+		}
+	}
+	// The AGENTS.md section Trail Guide 0.10 wrote points into _managed/.
+	agents := filepath.Join(filepath.Dir(root.Name()), agentsFile)
+	data, err := os.ReadFile(agents)
+	if errors.Is(err, fs.ErrNotExist) {
+		return
+	} else if err != nil {
+		t.Fatal(err)
+	}
+	section, err := inspectAgentsSection(string(data))
+	if err != nil || !section.found() {
+		t.Fatalf("AGENTS.md has no section to replace: %v", err)
+	}
+	inner, err := os.ReadFile(filepath.Join("testdata", "agents-section-0.10.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	old := fmt.Sprintf("<!-- trailguide:begin sha256:%s -->\n%s<!-- trailguide:end -->\n", agentsDigest(string(inner)), inner)
+	if err := os.WriteFile(agents, []byte(section.replace(old)), 0o644); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// TestMigrate_MovesTheManagedTreesOutOfManaged: every other command but sync refuses a project whose vendor/ and
+// generated/ are under _managed/, where Trail Guide 0.8 to 0.10 kept them, writing nothing; a dry run reports the
+// move without writing; and migrate moves them to the top of the Trail Guide directory, with RULES.md and SKILLS.md
+// beside the configuration, in one transaction, offline, keeping the lockfile and every vendored file. The moved
+// project is current offline, and a second migrate changes nothing.
+func TestMigrate_MovesTheManagedTreesOutOfManaged(t *testing.T) {
 	ctx := context.Background()
 	_, options, git := syncProject(t)
 	if _, err := Sync(ctx, options, git); err != nil {
@@ -31,7 +80,7 @@ func TestSync_MovesTheManagedTreesUnderManaged(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer root.Close()
-	toLegacyLayout(t, root)
+	toPreviousLayout(t, root)
 	before := projectTree(t, options)
 	_, buildErr := Build(ctx, options)
 	_, checkErr := Check(ctx, options)
@@ -39,42 +88,75 @@ func TestSync_MovesTheManagedTreesUnderManaged(t *testing.T) {
 	_, listErr := ListSkills(ctx, options)
 	for name, err := range map[string]error{"build": buildErr, "check": checkErr, "update": updateErr, "list skills": listErr} {
 		var failure *filetxn.Error
-		if !errors.As(err, &failure) || failure.Code != "layout-migration-needed" || !strings.Contains(err.Error(), "Run trailguide project sync once") {
+		if !errors.As(err, &failure) || failure.Code != "layout-migration-needed" || !strings.Contains(err.Error(), "Run trailguide project migrate once") {
 			t.Errorf("%s: %v", name, err)
 		}
 	}
 	if projectTree(t, options).Digest() != before.Digest() {
 		t.Fatal("a command that asked to migrate changed the project")
 	}
-	changes, err := Sync(ctx, options, git)
+	preview, err := Migrate(ctx, options, true)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !slices.Contains(changes.Removed, "generated/RULES.md") || !slices.Contains(changes.Added, "_managed/generated/RULES.md") || !slices.Contains(changes.Removed, "vendor/team/rules/techs/go/errors.md") || !slices.Contains(changes.Added, "_managed/vendor/team/rules/techs/go/errors.md") || slices.Contains(changes.Changed, lockFile) {
-		t.Errorf("changes = %+v; want vendor/ and generated/ moved and the lockfile unchanged", changes)
+	if !preview.Migrated || !preview.DryRun || !slices.Contains(preview.Added, "RULES.md") || projectTree(t, options).Digest() != before.Digest() {
+		t.Fatalf("dry run = %+v; want the move reported and nothing written", preview)
+	}
+	result, err := Migrate(ctx, options, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	changes := result.FileChanges
+	if !slices.Contains(changes.Removed, "_managed/generated/RULES.md") || !slices.Contains(changes.Added, "RULES.md") || !slices.Contains(changes.Added, "generated/GUIDE.md") || !slices.Contains(changes.Removed, "_managed/vendor/team/rules/techs/go/errors.md") || !slices.Contains(changes.Added, "vendor/team/rules/techs/go/errors.md") || slices.Contains(changes.Changed, lockFile) {
+		t.Errorf("changes = %+v; want vendor/ and generated/ moved, RULES.md beside the configuration, and the lockfile unchanged", changes)
 	}
 	after := projectTree(t, options)
 	for name, data := range before.Files {
-		if strings.HasPrefix(name, "vendor/") && !bytes.Equal(after.Files["_managed/"+name], data) {
+		if moved, ok := strings.CutPrefix(name, "_managed/"); ok && strings.HasPrefix(moved, "vendor/") && !bytes.Equal(after.Files[moved], data) {
 			t.Errorf("the move changed %s", name)
 		}
 	}
 	if !bytes.Equal(after.Files[lockFile], before.Files[lockFile]) {
 		t.Error("the move changed the lockfile")
 	}
-	for _, name := range []string{"vendor", "generated"} {
-		if _, err := root.Stat(name); !errors.Is(err, fs.ErrNotExist) {
-			t.Errorf("%s: %v, want it moved under _managed/", name, err)
-		}
+	if _, err := root.Stat("_managed"); !errors.Is(err, fs.ErrNotExist) {
+		t.Errorf("_managed: %v, want it removed", err)
 	}
-	if agents := readRepositoryFile(t, options, "AGENTS.md"); !strings.Contains(agents, "Read `.trailguide/_managed/generated/RULES.md`") {
+	if agents := readRepositoryFile(t, options, "AGENTS.md"); !strings.Contains(agents, "Read `.trailguide/RULES.md`") || strings.Contains(agents, "_managed") {
 		t.Errorf("AGENTS.md doesn't point to the moved rules:\n%s", agents)
+	}
+	requireCurrent(t, options)
+	again, err := Migrate(ctx, options, false)
+	if err != nil || again.Migrated || len(again.Added)+len(again.Changed)+len(again.Removed) > 0 {
+		t.Fatalf("second migrate = %+v, %v; want nothing to do", again, err)
+	}
+}
+
+// TestSync_MovesTheManagedTreesOutOfManaged: sync moves a project in the previous layout too, as it did before
+// migrate existed.
+func TestSync_MovesTheManagedTreesOutOfManaged(t *testing.T) {
+	ctx := context.Background()
+	_, options, git := syncProject(t)
+	if _, err := Sync(ctx, options, git); err != nil {
+		t.Fatal(err)
+	}
+	root, err := openProject(ctx, options, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer root.Close()
+	toPreviousLayout(t, root)
+	if _, err := Sync(ctx, options, git); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := root.Stat("_managed"); !errors.Is(err, fs.ErrNotExist) {
+		t.Errorf("_managed: %v, want it removed", err)
 	}
 	requireCurrent(t, options)
 }
 
-// TestProject_RefusesAMixedLayout fails, writing nothing, when a tree under _managed/ and a tree where Trail Guide 0.7 kept it
-// are both present, as a merge of a moved branch with one that wasn't leaves them.
+// TestProject_RefusesAMixedLayout fails, writing nothing, when a tree under _managed/ and a tree at the top of the
+// Trail Guide directory are both present, as a merge of a moved branch with one that wasn't leaves them.
 func TestProject_RefusesAMixedLayout(t *testing.T) {
 	ctx := context.Background()
 	_, options, git := syncProject(t)
@@ -86,13 +168,14 @@ func TestProject_RefusesAMixedLayout(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer root.Close()
-	writeFixture(t, root, "generated/RULES.md", "Older rules.\n")
+	writeFixture(t, root, "_managed/generated/RULES.md", "Older rules.\n")
 	before := projectTree(t, options)
 	_, buildErr := Build(ctx, options)
 	_, syncErr := Sync(ctx, options, git)
-	for name, err := range map[string]error{"build": buildErr, "sync": syncErr} {
+	_, migrateErr := Migrate(ctx, options, false)
+	for name, err := range map[string]error{"build": buildErr, "sync": syncErr, "migrate": migrateErr} {
 		var failure *filetxn.Error
-		if !errors.As(err, &failure) || failure.Code != "mixed-layout" || !strings.Contains(err.Error(), ".trailguide/generated/") {
+		if !errors.As(err, &failure) || failure.Code != "mixed-layout" || !strings.Contains(err.Error(), ".trailguide/_managed/generated/") {
 			t.Errorf("%s: %v", name, err)
 		}
 	}
@@ -101,9 +184,9 @@ func TestProject_RefusesAMixedLayout(t *testing.T) {
 	}
 }
 
-// TestSync_MovesTheManagedTreesPastAnEmptyManagedFolder: a move that rolled back leaves the _managed/ it created,
-// empty, beside the legacy trees, and the next sync still moves them.
-func TestSync_MovesTheManagedTreesPastAnEmptyManagedFolder(t *testing.T) {
+// TestMigrate_MovesTheManagedTreesPastAnEmptyFolder: a move that rolled back can leave an empty vendor/ or
+// generated/ beside the trees under _managed/, and the next migrate still moves them.
+func TestMigrate_MovesTheManagedTreesPastAnEmptyFolder(t *testing.T) {
 	ctx := context.Background()
 	_, options, git := syncProject(t)
 	if _, err := Sync(ctx, options, git); err != nil {
@@ -114,17 +197,15 @@ func TestSync_MovesTheManagedTreesPastAnEmptyManagedFolder(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer root.Close()
-	toLegacyLayout(t, root)
-	if err := root.Mkdir("_managed", 0o755); err != nil {
+	toPreviousLayout(t, root)
+	if err := root.Mkdir("generated", 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := Sync(ctx, options, git); err != nil {
+	if _, err := Migrate(ctx, options, false); err != nil {
 		t.Fatal(err)
 	}
-	for _, name := range []string{"vendor", "generated"} {
-		if _, err := root.Stat(name); !errors.Is(err, fs.ErrNotExist) {
-			t.Errorf("%s: %v, want it moved under _managed/", name, err)
-		}
+	if _, err := root.Stat("_managed"); !errors.Is(err, fs.ErrNotExist) {
+		t.Errorf("_managed: %v, want it removed", err)
 	}
 	requireCurrent(t, options)
 }
@@ -173,5 +254,195 @@ func TestAddSkill_WritesTheFoldersGuideOnce(t *testing.T) {
 		} else if string(data) != "# Our skills\n" {
 			t.Fatalf("add skill replaced an edited guide: %q", data)
 		}
+	}
+}
+
+// TestMigrate_RaisesTheMinimumVersion: from a release build, migrate sets minTrailguideVersion to its own version, so
+// the releases that wrote the previous layout refuse the project instead of moving it back, and the moved project is
+// current. A dry run reports the raise without writing it.
+func TestMigrate_RaisesTheMinimumVersion(t *testing.T) {
+	ctx := context.Background()
+	_, options, git := syncProject(t)
+	if _, err := Sync(ctx, options, git); err != nil {
+		t.Fatal(err)
+	}
+	root, err := openProject(ctx, options, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer root.Close()
+	toPreviousLayout(t, root)
+	options.ToolVersion = "0.11.0"
+	workflow := filepath.Join(filepath.Dir(root.Name()), ".github", "workflows", "trailguide.yml")
+	if err := os.MkdirAll(filepath.Dir(workflow), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(workflow, []byte("steps:\n  - run: |\n      version=0.10.0\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	pinned := ".github/workflows/trailguide.yml installs trailguide 0.10.0, which refuses this repository once minTrailguideVersion is 0.11.0"
+	before := projectTree(t, options)
+	planned, err := Migrate(ctx, options, true)
+	if err != nil || planned.SetsMinimumVersion != "0.11.0" || !slices.Contains(planned.Changed, "config.yaml") || !slices.ContainsFunc(planned.Warnings, func(w string) bool { return strings.HasPrefix(w, pinned) }) {
+		t.Fatalf("dry run: %+v, %v; want a raise to 0.11.0, config.yaml changed, and the pinned-workflow warning", planned, err)
+	}
+	if projectTree(t, options).Digest() != before.Digest() {
+		t.Fatal("a dry run changed the project")
+	}
+	result, err := Migrate(ctx, options, false)
+	if err != nil || result.SetsMinimumVersion != "0.11.0" {
+		t.Fatalf("got %+v, %v; want a raise to 0.11.0", result, err)
+	}
+	config, err := root.ReadFile("config.yaml")
+	if err != nil || !strings.Contains(string(config), "minTrailguideVersion: 0.11.0") {
+		t.Fatalf("config.yaml:\n%s\n%v", config, err)
+	}
+	if attributes, err := root.ReadFile("vendor/.gitattributes"); err != nil || string(attributes) != vendorAttributes {
+		t.Fatalf("vendor/.gitattributes = %q, %v; want %q", attributes, err, vendorAttributes)
+	}
+	requireCurrent(t, options)
+}
+
+// TestSync_RaisesTheMinimumVersionWhenItMovesTheLayout: a sync from a release build that moves the previous layout
+// sets minTrailguideVersion too, and says so in a warning.
+func TestSync_RaisesTheMinimumVersionWhenItMovesTheLayout(t *testing.T) {
+	ctx := context.Background()
+	_, options, git := syncProject(t)
+	if _, err := Sync(ctx, options, git); err != nil {
+		t.Fatal(err)
+	}
+	root, err := openProject(ctx, options, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer root.Close()
+	toPreviousLayout(t, root)
+	options.ToolVersion = "0.11.0"
+	changes, err := Sync(ctx, options, git)
+	if err != nil || !slices.Contains(changes.Changed, "config.yaml") || !slices.Contains(changes.Warnings, layoutRaiseWarning("0.11.0")) {
+		t.Fatalf("got %+v, %v; want config.yaml changed and the raise warning", changes, err)
+	}
+	if again, err := Sync(ctx, options, git); err != nil || slices.Contains(again.Warnings, layoutRaiseWarning("0.11.0")) {
+		t.Fatalf("second sync: %+v, %v; want no raise", again, err)
+	}
+	requireCurrent(t, options)
+}
+
+// TestMigrate_RefreshesAnOlderSkillsGuide replaces the skills/README.md that Trail Guide 0.9 wrote, which points to
+// _managed/, and keeps one someone edited.
+func TestMigrate_RefreshesAnOlderSkillsGuide(t *testing.T) {
+	older, err := os.ReadFile(filepath.Join("testdata", "skills-guide-0.9.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, edited := range []bool{false, true} {
+		t.Run(fmt.Sprintf("edited=%v", edited), func(t *testing.T) { migrateSkillsGuide(t, string(older), edited) })
+	}
+}
+
+// migrateSkillsGuide migrates a project in the previous layout whose skills/README.md is older, with a note of the
+// project's own when edited, and checks that migrate replaced it only when unedited.
+func migrateSkillsGuide(t *testing.T, older string, edited bool) {
+	ctx := context.Background()
+	_, options, git := syncProject(t)
+	if _, err := Sync(ctx, options, git); err != nil {
+		t.Fatal(err)
+	}
+	root, err := openProject(ctx, options, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer root.Close()
+	toPreviousLayout(t, root)
+	guide := older
+	if edited {
+		guide += "\nOur own note.\n"
+	}
+	writeFixture(t, root, "skills/README.md", guide)
+	planned, err := Migrate(ctx, options, true)
+	if err != nil || slices.Contains(planned.Changed, "skills/README.md") == edited {
+		t.Fatalf("edited %v: dry run %+v, %v", edited, planned.Changed, err)
+	}
+	result, err := Migrate(ctx, options, false)
+	if err != nil || slices.Contains(result.Changed, "skills/README.md") == edited {
+		t.Fatalf("edited %v: %+v, %v", edited, result.Changed, err)
+	}
+	want := skillsGuide
+	if edited {
+		want = guide
+	}
+	if data, err := root.ReadFile("skills/README.md"); err != nil || string(data) != want {
+		t.Fatalf("edited %v: skills/README.md:\n%s\n%v", edited, data, err)
+	}
+	requireCurrent(t, options)
+}
+
+// TestMigrate_WritesNothingWhenASnapshotChanged fails, writing nothing, when a vendored file under _managed/ no
+// longer matches the lock, and names the file where it is.
+func TestMigrate_WritesNothingWhenASnapshotChanged(t *testing.T) {
+	ctx := context.Background()
+	_, options, git := syncProject(t)
+	if _, err := Sync(ctx, options, git); err != nil {
+		t.Fatal(err)
+	}
+	root, err := openProject(ctx, options, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer root.Close()
+	toPreviousLayout(t, root)
+	vendor, err := filetxn.ReadTree(ctx, root, "_managed/vendor")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var edited string
+	for _, name := range slices.Sorted(maps.Keys(vendor.Files)) {
+		if strings.HasSuffix(name, ".md") && !strings.HasSuffix(name, "README.md") {
+			edited = name
+			break
+		}
+	}
+	writeFixture(t, root, "_managed/vendor/"+edited, "Changed by hand.\n")
+	before := projectTree(t, options)
+	_, err = Migrate(ctx, options, false)
+	var problem *ValidationError
+	if !errors.As(err, &problem) || !strings.HasPrefix(problem.Location, "_managed/vendor/") {
+		t.Fatalf("got %v; want a snapshot problem located under _managed/vendor/", err)
+	}
+	if projectTree(t, options).Digest() != before.Digest() {
+		t.Fatal("a failed migrate changed the project")
+	}
+}
+
+// TestVendorAttributes_AnEditIsNamedAndSyncRestoresIt: build names an edited vendor/.gitattributes rather than a
+// source, a missing one is no problem, and sync restores it.
+func TestVendorAttributes_AnEditIsNamedAndSyncRestoresIt(t *testing.T) {
+	ctx := context.Background()
+	_, options, git := syncProject(t)
+	if _, err := Sync(ctx, options, git); err != nil {
+		t.Fatal(err)
+	}
+	root, err := openProject(ctx, options, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer root.Close()
+	writeFixture(t, root, "vendor/.gitattributes", vendorAttributes+"*.md text\n")
+	_, err = Build(ctx, options)
+	var problem *ValidationError
+	if !errors.As(err, &problem) || problem.Location != "vendor/.gitattributes" || !strings.Contains(problem.Problem, "was edited") {
+		t.Fatalf("got %v; want the edited attributes file named", err)
+	}
+	if _, err := Sync(ctx, options, git); err != nil {
+		t.Fatal(err)
+	}
+	if data, err := root.ReadFile("vendor/.gitattributes"); err != nil || string(data) != vendorAttributes {
+		t.Fatalf("vendor/.gitattributes = %q, %v; want it restored", data, err)
+	}
+	if err := root.Remove("vendor/.gitattributes"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Build(ctx, options); err != nil {
+		t.Fatalf("build without the attributes file: %v", err)
 	}
 }

@@ -1,6 +1,6 @@
 # Install skills from a source
 
-A user sets up a project, adds a Git repository of skills or a library as a source, and syncs. Sync records the source's revision in `.trailguide/lock.json`, installs each included skill into `.claude/skills/` and `.agents/skills/`, and lists it in `.trailguide/_managed/generated/SKILLS.md`. `project list skills` shows what is installed and available, and `project check` confirms the generated files are current.
+A user sets up a project, adds a Git repository of skills or a library as a source, and syncs. Sync records the source's revision in `.trailguide/lock.json`, installs each included skill into `.claude/skills/` and `.agents/skills/`, and lists it in `.trailguide/SKILLS.md`. `project list skills` shows what is installed and available, and `project check` confirms the generated files are current.
 
 ## Sub-features
 

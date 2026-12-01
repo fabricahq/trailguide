@@ -12,7 +12,6 @@ import (
 	"io/fs"
 	"maps"
 	"os"
-	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
@@ -220,7 +219,7 @@ func toLegacy(t *testing.T, options Options) []byte {
 		if err != nil {
 			t.Fatal(err)
 		}
-		writeFixture(t, root, "_managed/vendor/"+name+"/"+legacyRecord, string(encoded)+"\n")
+		writeFixture(t, root, "vendor/"+name+"/"+legacyRecord, string(encoded)+"\n")
 	}
 	if err := root.Remove(lockFile); err != nil {
 		t.Fatal(err)
@@ -229,16 +228,17 @@ func toLegacy(t *testing.T, options Options) []byte {
 	return lock
 }
 
-// toLegacyLayout moves the managed trees of the project at root to where Trail Guide 0.7 and earlier kept them.
+// toLegacyLayout moves RULES.md of the project at root into generated/, where Trail Guide 0.7 and earlier kept it
+// beside the vendor/ folder that the current layout keeps there too, and drops the files those versions didn't write.
 func toLegacyLayout(t *testing.T, root *os.Root) {
 	t.Helper()
-	for from, to := range map[string]string{"_managed/vendor": "vendor", "_managed/generated": "generated"} {
-		if err := root.Rename(from, to); err != nil {
+	if err := root.Rename("RULES.md", "generated/RULES.md"); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"SKILLS.md", "vendor/.gitattributes"} {
+		if err := root.Remove(name); err != nil && !errors.Is(err, fs.ErrNotExist) {
 			t.Fatal(err)
 		}
-	}
-	if err := root.Remove("_managed"); err != nil {
-		t.Fatal(err)
 	}
 }
 
@@ -281,25 +281,20 @@ func TestSync_MigratesPerSourceRecordsWithoutMovingASource(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !slices.Contains(changes.Added, lockFile) || !slices.Contains(changes.Removed, "vendor/team/_source.json") || !slices.Contains(changes.Added, "_managed/generated/RULES.md") || !slices.Contains(changes.Removed, "generated/RULES.md") {
-		t.Errorf("changes = %+v; want the lockfile added, the record removed, and the managed trees moved", changes)
+	if !slices.Contains(changes.Added, lockFile) || !slices.Contains(changes.Removed, "vendor/team/_source.json") || !slices.Contains(changes.Added, "RULES.md") || !slices.Contains(changes.Removed, "generated/RULES.md") {
+		t.Errorf("changes = %+v; want the lockfile added, the record removed, and RULES.md moved", changes)
 	}
 	after := projectTree(t, options)
 	if !bytes.Equal(after.Files[lockFile], lock) {
 		t.Fatalf("migration wrote:\n%s\nwant what sync wrote at the same revision:\n%s", after.Files[lockFile], lock)
 	}
 	for name, data := range before.Files {
-		moved := "_managed/" + name
+		moved := name
 		if strings.HasPrefix(name, "vendor/") && !strings.HasSuffix(name, "/"+legacyRecord) && !bytes.Equal(after.Files[moved], data) {
 			t.Errorf("migration changed %s", name)
 		}
 		if strings.HasSuffix(name, "/"+legacyRecord) && after.Files[moved] != nil {
 			t.Errorf("migration kept %s", name)
-		}
-	}
-	for _, name := range []string{"vendor", "generated"} {
-		if _, err := os.Stat(filepath.Join(options.Directory, ".trailguide", name)); !errors.Is(err, fs.ErrNotExist) {
-			t.Errorf(".trailguide/%s: %v, want it moved under _managed/", name, err)
 		}
 	}
 	requireCurrent(t, options)
@@ -396,10 +391,10 @@ func TestProject_RefusesAMissingLockfile(t *testing.T) {
 	// discarding it.
 	config := readRepositoryFile(t, options, ".trailguide/config.yaml")
 	writeFixture(t, root, configurationFile, "schemaVersion: 2\nsources: {}\n")
-	if _, err := Sync(ctx, options, git); !strings.Contains(fmt.Sprint(err), "delete .trailguide/_managed/vendor/") {
+	if _, err := Sync(ctx, options, git); !strings.Contains(fmt.Sprint(err), "delete .trailguide/vendor/") {
 		t.Fatalf("sync with no source: %v", err)
 	}
-	if _, err := root.Stat("_managed/vendor/team"); err != nil {
+	if _, err := root.Stat("vendor/team"); err != nil {
 		t.Fatal(err)
 	}
 	writeFixture(t, root, configurationFile, config)

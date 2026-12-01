@@ -68,8 +68,19 @@ func Sync(ctx context.Context, options Options, git imports.Options, retake ...s
 		if err != nil {
 			return err
 		}
-		changes, err = install(ctx, root, w, before, installation{guide: guide, config: before.config, stored: stored, imported: imported, options: options})
-		return err
+		in := installation{guide: guide, config: before.config, stored: stored, imported: imported, options: options}
+		raised, raiseWarnings, err := raiseForLayoutMove(ctx, root, before, &in)
+		if err != nil {
+			return err
+		}
+		if changes, err = install(ctx, root, w, before, in); err != nil {
+			return err
+		}
+		if raised != "" {
+			changes.Warnings = append(changes.Warnings, layoutRaiseWarning(raised))
+		}
+		changes.Warnings = append(changes.Warnings, raiseWarnings...)
+		return nil
 	})
 	if err != nil {
 		return FileChanges{}, unchanged(err, recovered)
@@ -116,6 +127,8 @@ type installation struct {
 	// source's changes into, each with its merged files.
 	forks      []forkUpdate
 	skillForks []skillForkUpdate
+	// dryRun makes install plan and report the transaction without applying it.
+	dryRun bool
 }
 
 // install renders the project from the installation's imported sources and replaces vendor and generated output,
@@ -125,6 +138,8 @@ type installation struct {
 // under w; any change to it before replacement fails with concurrent-change. The report lists vendor and generated
 // paths, config.yaml when edited, authored group metadata it adds, and the authored files of each replaced fork. The
 // transaction also refreshes the Trail Guide section of the repository's AGENTS.md, which the report lists separately.
+// When before has the previous layout, the transaction moves it to the current one. With in.dryRun, install returns
+// the report without writing.
 func install(ctx context.Context, root *os.Root, w *filetxn.Writer, before projectState, in installation) (FileChanges, error) {
 	snapshots := map[string]snapshot{}
 	libraries := map[string]build.Library{}
@@ -177,12 +192,13 @@ func install(ctx context.Context, root *os.Root, w *filetxn.Writer, before proje
 		return FileChanges{}, err
 	}
 	defer agents.close()
-	changes := compareFiles(managedFiles(before.layout, before.lock, treeFiles(before.vendor), treeFiles(before.generated)), managedFiles(currentLayout, lock, vendor, output.Files))
+	changes := compareFiles(managedFiles(before.layout, before.lock, treeFiles(before.vendor), treeFiles(before.generated), before.indexes), managedFiles(currentLayout, lock, vendor, output.Files, output.Indexes))
 	// The report's paths are relative to the Trail Guide directory, one folder below the repository root.
 	mergeChanges(&changes, prefixChanges(installs.changes, "../"))
 	targets := map[filetxn.Target]map[string][]byte{filetxn.Vendor: vendor, filetxn.Generated: output.Files, filetxn.Lock: {lockFile: lock}}
-	if before.layout.legacy {
-		// Moving to the current layout removes the trees from their legacy places in the same transaction.
+	includeIndexes(targets, output)
+	if before.layout.previous {
+		// Moving to the current layout removes the trees from their previous places in the same transaction.
 		targets[before.layout.vendor], targets[before.layout.generated] = nil, nil
 	}
 	maps.Copy(targets, installs.targets)
@@ -267,6 +283,9 @@ func install(ctx context.Context, root *os.Root, w *filetxn.Writer, before proje
 	}
 	includeProjectGuide(targets, in.guide, &changes)
 	agents.include(targets, &changes)
+	if in.dryRun {
+		return changes, nil
+	}
 	err = w.ApplyModes(targets, executable, func() error {
 		if err := requireUnchanged(ctx, root, before); err != nil {
 			return err
@@ -430,16 +449,73 @@ func keptGroupMetadata(config rules.Configuration, before projectState, stored s
 
 // managedFiles prefixes source-relative and generated-relative paths with their trees' places in layout for an
 // unambiguous combined change report, with the lockfile, lock, when it isn't nil.
-func managedFiles(layout managedLayout, lock []byte, vendor, generated map[string][]byte) map[string][]byte {
-	result := make(map[string][]byte, len(vendor)+len(generated)+1)
+func managedFiles(layout managedLayout, lock []byte, vendor, generated, indexes map[string][]byte) map[string][]byte {
+	result := outputFiles(layout, generated, indexes)
 	if lock != nil {
 		result[lockFile] = lock
 	}
 	for name, data := range vendor {
 		result[string(layout.vendor)+"/"+name] = data
 	}
+	return result
+}
+
+// outputFiles returns the generated files and the index files, RULES.md and SKILLS.md, by path in the Trail Guide
+// directory, with generated in layout's generated folder.
+func outputFiles(layout managedLayout, generated, indexes map[string][]byte) map[string][]byte {
+	result := make(map[string][]byte, len(generated)+len(indexes))
+	maps.Copy(result, indexes)
 	for name, data := range generated {
 		result[string(layout.generated)+"/"+name] = data
 	}
 	return result
+}
+
+// includeIndexes adds RULES.md and SKILLS.md to a transaction's targets, removing SKILLS.md when output installs no
+// skill.
+func includeIndexes(targets map[filetxn.Target]map[string][]byte, output build.Output) {
+	for _, name := range []string{librarytree.RulesIndex, librarytree.SkillsIndex} {
+		var files map[string][]byte
+		if data, ok := output.Indexes[name]; ok {
+			files = map[string][]byte{name: data}
+		}
+		targets[filetxn.Target(name)] = files
+	}
+}
+
+// raiseForLayoutMove sets in's configuration's minTrailguideVersion to this build's version, from a release build,
+// when before has the previous layout, under _managed/, and the field names no release or an older one: the releases
+// that wrote that layout would take the moved trees for an older layout still and move them back, so the move shuts
+// them out. It returns the version it set, or empty, and the warning that the repository's library check workflow
+// installs an older release, which then refuses the repository, or none.
+func raiseForLayoutMove(ctx context.Context, root *os.Root, before projectState, in *installation) (string, []string, error) {
+	if !before.layout.previous {
+		return "", nil, nil
+	}
+	version, ok := minimumRaise(in.config, in.options.ToolVersion)
+	if !ok {
+		return "", nil, nil
+	}
+	current := before.configBytes
+	if in.edited != nil {
+		current = in.edited
+	}
+	var err error
+	if in.edited, in.config, err = setMinimumVersion(current, version); err != nil {
+		return "", nil, err
+	}
+	workflow, err := checkWorkflowRelease(ctx, root)
+	if err != nil {
+		return "", nil, err
+	}
+	warnings := []string{}
+	if workflow != nil && workflow.Compare(version) < 0 {
+		warnings = append(warnings, library.CheckWorkflowRaiseWarning(*workflow, version))
+	}
+	return version.String(), warnings, nil
+}
+
+// layoutRaiseWarning says that a move out of the previous layout set minTrailguideVersion to raised.
+func layoutRaiseWarning(raised string) string {
+	return fmt.Sprintf("Set minTrailguideVersion to %s, so the older releases that wrote the _managed/ layout refuse the project instead of moving it back. Teammates need trailguide %s or newer.", raised, raised)
 }

@@ -45,11 +45,11 @@ func TestGenerateInstallsAuthoredSkillsIntoEachTarget(t *testing.T) {
 	if got := build.InstalledFolders(output.Files[build.InstalledSkillsFile]); !slices.Equal(got, []string{".agents/skills/tidy", ".claude/skills/tidy"}) {
 		t.Errorf("installed folders = %v", got)
 	}
-	if index := string(output.Files["SKILLS.md"]); !strings.Contains(index, "### tidy\n\nTidy \\| code.") {
+	if index := string(output.Indexes["SKILLS.md"]); !strings.Contains(index, "### tidy\n\nTidy \\| code.") {
 		t.Errorf("SKILLS.md:\n%s", index)
 	}
-	if !strings.Contains(string(output.Files["RULES.md"]), "This project also installs agent skills.") {
-		t.Errorf("RULES.md doesn't point to SKILLS.md:\n%s", output.Files["RULES.md"])
+	if !strings.Contains(string(output.Indexes["RULES.md"]), "This project also installs agent skills.") {
+		t.Errorf("RULES.md doesn't point to SKILLS.md:\n%s", output.Indexes["RULES.md"])
 	}
 }
 
@@ -58,7 +58,7 @@ func TestGenerateWithoutSkillsAddsNoSkillFiles(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(output.Skills) != 0 || output.Files["SKILLS.md"] != nil || output.Files[build.InstalledSkillsFile] != nil || strings.Contains(string(output.Files["RULES.md"]), "SKILLS.md") {
+	if len(output.Skills) != 0 || output.Indexes["SKILLS.md"] != nil || output.Files[build.InstalledSkillsFile] != nil || strings.Contains(string(output.Indexes["RULES.md"]), "SKILLS.md") {
 		t.Fatalf("output without skills has skill files: %v", output.Skills)
 	}
 }
@@ -143,7 +143,7 @@ func TestGenerateInstallsAForkInPlaceOfTheSkillItForks(t *testing.T) {
 	if !slices.Equal(output.SkillIDs, []string{"skills/our-review"}) || output.Skills[".claude/skills/review"].Files != nil || output.Skills[".claude/skills/fix"].Files != nil {
 		t.Fatalf("installed %v", output.SkillIDs)
 	}
-	index := string(output.Files["SKILLS.md"])
+	index := string(output.Indexes["SKILLS.md"])
 	for _, want := range []string{
 		"- **Replaces:** `team:skills/review`, which the project forks, based on its copy at commit `" + strings.Repeat("b", 40) + "`\n- **Reason:** Ours.",
 		"## Excluded skills\n\nThe project's configuration excludes these skills, so they aren't installed.",
@@ -162,8 +162,8 @@ func TestGenerateKeepsAForkOfASkillItsSourceDeleted(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if output.Skills[".claude/skills/plan"].Files == nil || !strings.Contains(string(output.Files["SKILLS.md"]), "- **Replaces:** `team:skills/plan`, which the project forks") {
-		t.Fatalf("installed %v:\n%s", output.SkillIDs, output.Files["SKILLS.md"])
+	if output.Skills[".claude/skills/plan"].Files == nil || !strings.Contains(string(output.Indexes["SKILLS.md"]), "- **Replaces:** `team:skills/plan`, which the project forks") {
+		t.Fatalf("installed %v:\n%s", output.SkillIDs, output.Indexes["SKILLS.md"])
 	}
 }
 

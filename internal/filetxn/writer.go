@@ -31,8 +31,10 @@ const backupPrefix = "old-"
 // adds local rules and their asset directories, which it can remove, format 7 adds skill folders outside the
 // Trail Guide directory, which it can remove too, format 8 adds the repository's AGENTS.md, format 9 adds authored
 // skill folders, format 10 adds the lockfile, format 11 moves the two managed trees under _managed/ and adds
-// their legacy places, which it can remove, and format 12 moves authored skill folders into origin folders.
-var maxJournalEntries = map[int]int{1: 2, 2: 2, 3: 3, 4: 4, 5: 4 + maxLocalGroupMetadata, 6: 4 + maxLocalGroupMetadata + 2*maxLocalRules, 7: 4 + maxLocalGroupMetadata + 2*maxLocalRules + maxSkillFolders, 8: 5 + maxLocalGroupMetadata + 2*maxLocalRules + maxSkillFolders, 9: 5 + maxLocalGroupMetadata + 2*maxLocalRules + maxSkillFolders + maxAuthoredSkills, 10: 6 + maxLocalGroupMetadata + 2*maxLocalRules + maxSkillFolders + maxAuthoredSkills, 11: 8 + maxLocalGroupMetadata + 2*maxLocalRules + maxSkillFolders + maxAuthoredSkills, 12: 8 + maxLocalGroupMetadata + 2*maxLocalRules + maxSkillFolders + maxAuthoredSkills}
+// their legacy places, which it can remove, format 12 moves authored skill folders into origin folders, and format
+// 13 moves the managed trees back to the top of the Trail Guide directory, removing their places under _managed/,
+// and adds RULES.md and SKILLS.md beside them.
+var maxJournalEntries = map[int]int{1: 2, 2: 2, 3: 3, 4: 4, 5: 4 + maxLocalGroupMetadata, 6: 4 + maxLocalGroupMetadata + 2*maxLocalRules, 7: 4 + maxLocalGroupMetadata + 2*maxLocalRules + maxSkillFolders, 8: 5 + maxLocalGroupMetadata + 2*maxLocalRules + maxSkillFolders, 9: 5 + maxLocalGroupMetadata + 2*maxLocalRules + maxSkillFolders + maxAuthoredSkills, 10: 6 + maxLocalGroupMetadata + 2*maxLocalRules + maxSkillFolders + maxAuthoredSkills, 11: 8 + maxLocalGroupMetadata + 2*maxLocalRules + maxSkillFolders + maxAuthoredSkills, 12: 8 + maxLocalGroupMetadata + 2*maxLocalRules + maxSkillFolders + maxAuthoredSkills, 13: 10 + maxLocalGroupMetadata + 2*maxLocalRules + maxSkillFolders + maxAuthoredSkills}
 
 // legacySkillFormat reports whether target is an authored skill folder that a journal of format version can't
 // name: formats 9 to 11 name one as skills/<name>, and format 12 and later as skills/<origin>/<name>.
@@ -42,7 +44,7 @@ func legacySkillFormat(target Target, version int) bool {
 }
 
 // maxJournalFormat is the newest journal format; Apply writes the oldest one that can hold its targets.
-const maxJournalFormat = 12
+const maxJournalFormat = 13
 
 const lockName = ".trailguide-lock"
 const cleanupName = ".trailguide-cleanup"
@@ -83,15 +85,23 @@ func isLegacyRoot(root *os.Root) bool {
 // folder.
 type Target string
 
-// Vendor and Generated are the managed trees, under the Trail Guide directory's _managed/ folder.
-// LegacyVendor and LegacyGenerated are where Trail Guide 0.7 and earlier kept them: sync removes them, with a nil
-// file map, when it moves a project to the current layout, and recovery finishes or restores a transaction those
-// versions journaled for them.
+// Vendor and Generated are the managed trees, at the top of the Trail Guide directory. PreviousVendor and
+// PreviousGenerated are where Trail Guide 0.8 to 0.10 kept them, under _managed/: sync and migrate remove them, with
+// a nil file map, when they move a project to the current layout, and recovery finishes or restores a transaction
+// those versions journaled for them.
 const (
-	Vendor          Target = librarytree.Vendor
-	Generated       Target = librarytree.Generated
-	LegacyVendor    Target = librarytree.LegacyVendor
-	LegacyGenerated Target = librarytree.LegacyGenerated
+	Vendor            Target = librarytree.Vendor
+	Generated         Target = librarytree.Generated
+	PreviousVendor    Target = librarytree.PreviousVendor
+	PreviousGenerated Target = librarytree.PreviousGenerated
+)
+
+// RulesIndex and SkillsIndex are RULES.md and SKILLS.md, beside the configuration. Build, sync, and update replace
+// them together with generated output, and remove SKILLS.md, with a nil file map, when the project installs no
+// skills.
+const (
+	RulesIndex  Target = librarytree.RulesIndex
+	SkillsIndex Target = librarytree.SkillsIndex
 )
 
 // Writer holds exclusive project ownership only during WithWriter's callback.
@@ -278,14 +288,18 @@ func (w *Writer) ApplyModes(output map[Target]map[string][]byte, executable map[
 	}
 	places := &roots{project: w.root}
 	defer places.close()
-	order := []Target{LegacyVendor, LegacyGenerated, Vendor, Generated, GuideReadme, GuideStandalone, Config, Lock, AgentsFile}
+	order := []Target{PreviousVendor, PreviousGenerated, Vendor, Generated, RulesIndex, SkillsIndex, GuideReadme, GuideStandalone, Config, Lock, AgentsFile}
+	fixed := len(order)
 	metadata, localRules, authoredSkills, skillFolders := 0, 0, 0, 0
 	for target, files := range output {
 		if _, legacy := authoredSkillTarget(target); !validTarget(target) || legacy {
-			return failure("invalid-target", fmt.Sprintf("%q: only managed trees, project guides, the configuration, the lockfile, AGENTS.md, local group metadata, local rules and their asset directories, authored skills, and skill folders may be replaced", target), nil)
+			return failure("invalid-target", fmt.Sprintf("%q: only managed trees, RULES.md, SKILLS.md, project guides, the configuration, the lockfile, AGENTS.md, local group metadata, local rules and their asset directories, authored skills, and skill folders may be replaced", target), nil)
 		}
-		if files == nil && !removable(target) {
-			return failure("invalid-target", fmt.Sprintf("%q: only a local rule's asset directory, a skill folder, or a managed tree in the legacy layout may be removed", target), nil)
+		if files == nil && !removable(target, maxJournalFormat) {
+			return failure("invalid-target", fmt.Sprintf("%q: only a local rule's asset directory, a skill folder, SKILLS.md, or a managed tree in a previous layout may be removed", target), nil)
+		}
+		if previousManagedTarget(target) && files != nil {
+			return failure("invalid-target", fmt.Sprintf("%q: a previous layout's place can only be removed", target), nil)
 		}
 		_, skill := skillFolderTarget(target)
 		switch {
@@ -336,7 +350,6 @@ func (w *Writer) ApplyModes(output map[Target]map[string][]byte, executable map[
 		}
 	}
 	// Local targets and skill folders follow the fixed targets in path order, so journals are deterministic.
-	fixed := 9
 	if metadata > maxLocalGroupMetadata || localRules > maxLocalRules || len(order)-fixed-metadata-localRules-authoredSkills-skillFolders > maxLocalRules || authoredSkills > maxAuthoredSkills || skillFolders > maxSkillFolders {
 		return failure("invalid-target", fmt.Sprintf("one transaction can hold at most %d local group metadata files, %d local rules with their asset directories, %d authored skills, and %d skill folders", maxLocalGroupMetadata, maxLocalRules, maxAuthoredSkills, maxSkillFolders), nil)
 	}
@@ -461,10 +474,10 @@ func (w *Writer) ApplyModes(output map[Target]map[string][]byte, executable map[
 			formatVersion = max(formatVersion, 10)
 		}
 	}
-	// Earlier formats name the managed trees by their legacy places, so a journal naming either tree is format 11.
+	// Earlier formats name the managed trees differently and the index files not at all.
 	for _, entry := range entries {
-		if managedTarget(entry.Name) {
-			formatVersion = max(formatVersion, 11)
+		if managedTarget(entry.Name) || indexTarget(entry.Name) {
+			formatVersion = max(formatVersion, 13)
 		}
 	}
 	if err := durableJSON(w.root, path.Join(transactionName, "journal.json"), journalRecord{formatVersion, entries}); err != nil {
@@ -517,7 +530,8 @@ func (w *Writer) ApplyModes(output map[Target]map[string][]byte, executable map[
 	// A durable commit marker makes later cleanup failures cleanup-only, never rollback.
 	_ = finishCommitted(w.root)
 	for _, entry := range entries {
-		if _, skill := skillFolderTarget(entry.Name); skill && removes(entry) {
+		_, skill := skillFolderTarget(entry.Name)
+		if (skill || previousManagedTarget(entry.Name)) && removes(entry) {
 			p, err := places.place(entry.Name)
 			if err == nil {
 				// Removing a directory that still has entries fails, which leaves it as it is.
@@ -686,7 +700,7 @@ func recoverWithRename(root *os.Root, rename func(string, string) error) error {
 	for _, entry := range record.Entries {
 		localRule := localRuleTarget(entry.Name) || localRuleAssetsTarget(entry.Name)
 		_, skill := skillFolderTarget(entry.Name)
-		if (!validTarget(entry.Name) || (guideTarget(entry.Name) && record.FormatVersion < 3) || (entry.Name == Config && record.FormatVersion < 4) || (localGroupMetadataTarget(entry.Name) && record.FormatVersion < 5) || (localRule && record.FormatVersion < 6) || (skill && record.FormatVersion < 7) || (entry.Name == AgentsFile && record.FormatVersion < 8) || legacySkillFormat(entry.Name, record.FormatVersion) || (entry.Name == Lock && record.FormatVersion < 10) || (managedTarget(entry.Name) && !legacyManagedTarget(entry.Name) && record.FormatVersion < 11)) || seen[entry.Name] || !validDigest(entry.Before) || !validDigest(entry.After) || entry.Existed == (entry.Before == treeDigest(nil)) || (removes(entry) && (!removable(entry.Name) || !entry.Existed)) {
+		if (!validTarget(entry.Name) || (guideTarget(entry.Name) && record.FormatVersion < 3) || (entry.Name == Config && record.FormatVersion < 4) || (localGroupMetadataTarget(entry.Name) && record.FormatVersion < 5) || (localRule && record.FormatVersion < 6) || (skill && record.FormatVersion < 7) || (entry.Name == AgentsFile && record.FormatVersion < 8) || legacySkillFormat(entry.Name, record.FormatVersion) || (entry.Name == Lock && record.FormatVersion < 10) || (previousManagedTarget(entry.Name) && record.FormatVersion < 11) || (indexTarget(entry.Name) && record.FormatVersion < 13)) || seen[entry.Name] || !validDigest(entry.Before) || !validDigest(entry.After) || entry.Existed == (entry.Before == treeDigest(nil)) || (removes(entry) && (!removable(entry.Name, record.FormatVersion) || !entry.Existed)) || (previousManagedTarget(entry.Name) && record.FormatVersion >= 13 && !removes(entry)) {
 			return failure("recovery-required", "invalid transaction entry; preserve it for manual recovery", nil)
 		}
 		seen[entry.Name] = true

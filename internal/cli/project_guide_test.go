@@ -30,13 +30,20 @@ func TestInitCreatesAgentGuide(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, text := range []string{"Add a group", "Add a rule", "Add a source", "Install skills", "trailguide project check"} {
-		if !strings.Contains(string(guide), text) {
-			t.Fatalf("guide missing %q", text)
-		}
+	if !strings.Contains(string(guide), "trailguide project check") || !strings.Contains(string(guide), "generated/GUIDE.md") {
+		t.Fatalf("landing page lacks the check command or the link to the full guide:\n%s", guide)
 	}
 	if out, diagnostic, code := runCLI(t, binary, directory, "project", "build"); code != 0 {
 		t.Fatal(code, out, diagnostic)
+	}
+	manual, err := os.ReadFile(filepath.Join(directory, ".trailguide", "generated", "GUIDE.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, text := range []string{"Add a group", "Add a rule", "Add a source", "Install skills", "trailguide project check"} {
+		if !strings.Contains(string(manual), text) {
+			t.Fatalf("full guide missing %q", text)
+		}
 	}
 	out, diagnostic, code = runCLI(t, binary, directory, "project", "check")
 	if code != 0 || !strings.Contains(out, "up to date") {
@@ -59,7 +66,7 @@ func TestInitCreatesAgentGuide(t *testing.T) {
 	}
 }
 
-// TestProjectGuideExamples executes every shell example from the generated README against the real CLI and an isolated Git publisher.
+// TestProjectGuideExamples executes every shell example from the full guide, generated/GUIDE.md, against the real CLI and an isolated Git publisher.
 func TestProjectGuideExamples(t *testing.T) {
 	binary := buildCLI(t)
 	rule := "---\ntitle: Preserve errors\nimpact: HIGH\nimpactDescription: Keep failures visible.\nwhenToRead: When calling fallible functions.\n---\nReturn errors to the caller.\n"
@@ -96,7 +103,10 @@ func TestProjectGuideExamples(t *testing.T) {
 			if code != 0 {
 				t.Fatal(out, diagnostic)
 			}
-			guide, err := os.ReadFile(filepath.Join(directory, ".trailguide", "README.md"))
+			if out, diagnostic, code := runCLI(t, binary, directory, "project", "build"); code != 0 {
+				t.Fatal(out, diagnostic)
+			}
+			guide, err := os.ReadFile(filepath.Join(directory, ".trailguide", "generated", "GUIDE.md"))
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -130,16 +140,16 @@ func TestProjectGuideExamples(t *testing.T) {
 			}
 			for _, file := range []string{"rules/README.md", "rules/techs/go/README.md"} {
 				content, err := os.ReadFile(filepath.Join(directory, ".trailguide", file))
-				if err != nil || !strings.Contains(string(content), "/README.md)") {
+				if err != nil || !strings.Contains(string(content), "/generated/GUIDE.md)") {
 					t.Fatalf("%s does not link to the managed guide: %v", file, err)
 				}
 			}
-			for _, path := range []string{"rules/techs/go/return-errors.md", "_managed/vendor/team/rules/techs/go/shared.md", "_managed/generated/RULES.md", "_managed/generated/groups/techs/go.md", "_managed/generated/SKILLS.md", "../.claude/skills/build-feature/SKILL.md", "../.agents/skills/build-feature/SKILL.md"} {
+			for _, path := range []string{"rules/techs/go/return-errors.md", "vendor/team/rules/techs/go/shared.md", "RULES.md", "generated/groups/techs/go.md", "SKILLS.md", "../.claude/skills/build-feature/SKILL.md", "../.agents/skills/build-feature/SKILL.md"} {
 				if _, err := os.Stat(filepath.Join(directory, ".trailguide", path)); err != nil {
 					t.Fatalf("README did not produce %s: %v", path, err)
 				}
 			}
-			if shared, err := os.ReadFile(filepath.Join(directory, ".trailguide", "_managed/vendor/team/rules/techs/go/shared.md")); err != nil || !updated || !strings.Contains(string(shared), "Wrap them with context.") {
+			if shared, err := os.ReadFile(filepath.Join(directory, ".trailguide", "vendor/team/rules/techs/go/shared.md")); err != nil || !updated || !strings.Contains(string(shared), "Wrap them with context.") {
 				t.Fatalf("the update example didn't apply the newer version: %v", err)
 			}
 		})
@@ -175,7 +185,7 @@ func TestCheckVerifiesGuideAndGeneratedOutput(t *testing.T) {
 					}
 				}
 				if stale {
-					if err := os.WriteFile(filepath.Join(root, "_managed/generated", "RULES.md"), []byte("Stale output."), 0600); err != nil {
+					if err := os.WriteFile(filepath.Join(root, "RULES.md"), []byte("Stale output."), 0600); err != nil {
 						t.Fatal(err)
 					}
 				}

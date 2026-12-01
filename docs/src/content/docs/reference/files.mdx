@@ -27,8 +27,11 @@ The tree below shows the **repository root**, the top-level directory of your co
     - ...
   - release/ another tool's skill, which Trail Guide leaves alone
 - /.trailguide/
+  - README.md what each file and folder here is
   - config.yaml
-  - README.md
+  - lock.json
+  - RULES.md
+  - SKILLS.md
   - rules/
     - README.md
     - practices/testing/
@@ -44,48 +47,46 @@ The tree below shows the **repository root**, the top-level directory of your co
         - SKILL.md
   - assets/
     - retry-lifecycle.svg
-  - lock.json
-  - _managed/
-    - vendor/
-      - fabrica/
-        - config.yaml
-        - rules/
-          - practices/testing/
-            - ...
-        - assets/
-          - ...
-        - skills/
-          - fabrica/
-            - build-feature/
-              - ...
-        - curated/
-          - mattpocock/
-            - skills/engineering/to-spec/
-              - ...
-      - pstack/
-        - skills/architect/
-          - ...
-        - skills/build-feature/
-          - SKILL.md
-    - generated/
-      - .gitattributes
-      - RULES.md
-      - SKILLS.md
-      - groups/
-        - ...
+  - vendor/
+    - .gitattributes
+    - fabrica/
+      - config.yaml
       - rules/
-        - fabrica/
+        - practices/testing/
           - ...
-        - local/
-          - ...
-      - libraries/
+      - assets/
         - ...
-      - references/
-        - README.md
+      - skills/
         - fabrica/
-          - skills/fabrica/redesign/
-            - SKILL.md
-      - installed-skills.json
+          - build-feature/
+            - ...
+      - curated/
+        - mattpocock/
+          - skills/engineering/to-spec/
+            - ...
+    - pstack/
+      - skills/architect/
+        - ...
+      - skills/build-feature/
+        - SKILL.md
+  - generated/
+    - .gitattributes
+    - GUIDE.md
+    - groups/
+      - ...
+    - rules/
+      - fabrica/
+        - ...
+      - local/
+        - ...
+    - libraries/
+      - ...
+    - references/
+      - README.md
+      - fabrica/
+        - skills/fabrica/redesign/
+          - SKILL.md
+    - installed-skills.json
 
 </FileTree>
 
@@ -95,16 +96,16 @@ Initialize from the repository root. In Git repositories, other commands find th
 
 ## Authored, vendored, and generated content
 
-The Trail Guide directory holds three kinds of content. Everything Trail Guide writes for you sits under `_managed/`, so anything outside it, apart from `lock.json` and `README.md`, is yours to edit:
+The Trail Guide directory holds three kinds of content. Trail Guide writes `vendor/`, `generated/`, `RULES.md`, `SKILLS.md`, `lock.json`, and `README.md` for you; everything else is yours to edit:
 
 - **Authored content: `rules/`, `skills/`, and `assets/`.** The rules, rule group metadata, skills, and shared assets written in this project. Add your own rules and skills here, including replacements and forks of rules and skills you include from sources. Each skill sits in a folder for its origin: `skills/local/` for the project's own skills, and `skills/<source>/` for a fork of that source's skill; see [Skill folders](/reference/skill-format/#skill-folders). You maintain these files; sync preserves them. In a repository that's also a library, the library's own rules and skills, at the repository root, are the project's authored content too, and a library of library schema version 2 keeps them here, in `skills/<library.name>/` for its skills.
-- **Vendor snapshots: `_managed/vendor/<source-name>/`.** A copy of what the repository takes from each source, at the library release or commit that [`lock.json`](/reference/provenance/#inspect-the-lockfile) records for it, along with every rule's version and every file's digest. A library's snapshot mirrors the layout of a library of library schema version 2, whichever version the library uses, with `rules/` and `assets/` at the top of the snapshot and each skill the library builds directly in `skills/`, and a `config.yaml` that holds only the [published manifest](/reference/library-schema/#what-a-librarys-consumers-read), the `library` section and its curated sources' repositories and refs, so a rule's relative links to the library's shared assets work in the copy too; license and notice files from outside the library's `.trailguide/` keep their paths from its repository root. A non-library source's files keep their paths in its repository. A snapshot also holds every file an installed skill's links reach, such as a sibling skill or a shared checklist, so the links keep working offline; these files aren't skills. In a library's snapshot, a linked file from outside the library's `.trailguide/` is under `_repository/`, at its path from the repository root. Skills a library [curates](/reference/configuration/#curated-skills) are stored with the library that listed them, under `curated/<curated-source>/`. Snapshots are kept per source because two sources can both have the same rule group ID. Do not customize them; put your changes in authored content instead.
-- **Generated guidance: `_managed/generated/`.** The resolved rules your agents read. Trail Guide combines the included and authored rules according to `config.yaml`, applies exclusions and replacements, and writes the reading indexes, including `SKILLS.md`. `references/<source-name>/` holds a reading copy of each file an installed skill links to outside its own folder, at its path in the source's snapshot. Do not edit this directory; rebuild it after changing your inputs. Its `.gitattributes` marks every file in it as generated, so GitHub collapses them in pull request diffs. Vendor snapshots stay expanded, so reviewers see what changed in a source.
+- **Vendor snapshots: `vendor/<source-name>/`.** A copy of what the repository takes from each source, at the library release or commit that [`lock.json`](/reference/provenance/#inspect-the-lockfile) records for it, along with every rule's version and every file's digest. A library's snapshot mirrors the layout of a library of library schema version 2, whichever version the library uses, with `rules/` and `assets/` at the top of the snapshot and each skill the library builds directly in `skills/`, and a `config.yaml` that holds only the [published manifest](/reference/library-schema/#what-a-librarys-consumers-read), the `library` section and its curated sources' repositories and refs, so a rule's relative links to the library's shared assets work in the copy too; license and notice files from outside the library's `.trailguide/` keep their paths from its repository root. A non-library source's files keep their paths in its repository. A snapshot also holds every file an installed skill's links reach, such as a sibling skill or a shared checklist, so the links keep working offline; these files aren't skills. In a library's snapshot, a linked file from outside the library's `.trailguide/` is under `_repository/`, at its path from the repository root. Skills a library [curates](/reference/configuration/#curated-skills) are stored with the library that listed them, under `curated/<curated-source>/`. Snapshots are kept per source because two sources can both have the same rule group ID. Do not customize them; put your changes in authored content instead. The folder's `.gitattributes` marks the snapshots as vendored, so GitHub leaves them out of the repository's language statistics. Sync writes it; a project Trail Guide 0.10 or earlier synced has none until its next sync. Commands that read the snapshots refuse an edited copy until sync restores it, so keep attributes of your own in another `.gitattributes` file.
+- **Generated guidance: `RULES.md`, `SKILLS.md`, and `generated/`.** The resolved rules your agents read. Trail Guide combines the included and authored rules according to `config.yaml`, applies exclusions and replacements, and writes the reading indexes: `RULES.md`, which lists the rule groups, and `SKILLS.md`, which lists the installed skills, sit beside `config.yaml`, where the `AGENTS.md` section points agents, and the group pages and resolved rules are in `generated/`. `generated/GUIDE.md` is the full guide to managing the project. `references/<source-name>/` holds a reading copy of each file an installed skill links to outside its own folder, at its path in the source's snapshot. Do not edit these files; rebuild them after changing your inputs. Its `.gitattributes` marks every file in it as generated, so GitHub collapses them in pull request diffs. Vendor snapshots stay expanded, so reviewers see what changed in a source.
 
 Installed skills are output too: Trail Guide writes a copy of each installed skill into every target folder, such as `.claude/skills/build-feature/`, from its vendored or authored source. See [Installed skills](#installed-skills).
 
-Think of authored content and `_managed/vendor/` as inputs, and `_managed/generated/` and the installed skills as the output for your agents.
-For example, when you replace a library rule, its vendored copy stays in `_managed/vendor/`, your replacement lives in `rules/`, and `_managed/generated/` presents the replacement to your agent.
+Think of authored content and `vendor/` as inputs, and `generated/` and the installed skills as the output for your agents.
+For example, when you replace a library rule, its vendored copy stays in `vendor/`, your replacement lives in `rules/`, and `generated/` presents the replacement to your agent.
 
 A repository that's a library of [library schema version 3](/reference/library-schema/) keeps its own rules and skills at the repository root, in `rules/` and `skills/src/`, not in the Trail Guide directory. There, the project commands that write authored content, such as `trailguide project add rule` and `trailguide project add skill --from`, refuse with `library-content-at-root` and name the `trailguide library` command to use instead.
 
@@ -116,14 +117,15 @@ A repository that's a library of [library schema version 3](/reference/library-s
 | The Trail Guide section of `AGENTS.md` | `trailguide project init`, `trailguide project build`, `trailguide project sync`, and `trailguide project update` | Tell your agent to read the generated rules and skills. |
 | `.trailguide/config.yaml` | You | Choose sources, the rules and skills to include, versions, skill targets, exceptions, and, for a library, its manifest. |
 | `.trailguide/rules/`, `skills/`, and `assets/` | You | Add authored rules, rule group metadata, replacements, skills, and shared assets. |
-| `.trailguide/README.md` | `trailguide project init`, `trailguide project build`, and `trailguide project sync` | Explain the repository's rule setup and commands. |
+| `.trailguide/README.md` | `trailguide project init`, `trailguide project build`, and `trailguide project sync` | Say what each file and folder in the Trail Guide directory is, and point to the full guide in `generated/GUIDE.md`. |
+| `.trailguide/RULES.md` and `SKILLS.md` | `trailguide project sync`, `trailguide project update`, and `trailguide project build` | List the rule groups and the installed skills, where the `AGENTS.md` section points agents. |
 | `.trailguide/lock.json` | `trailguide project sync` and `trailguide project update` | Record each source's revision, each rule's version, each installed skill, and every vendored file's digest. |
-| `.trailguide/_managed/vendor/` | `trailguide project sync` and `trailguide project update` | Store vendor snapshots of the files `lock.json` records. |
-| `.trailguide/_managed/generated/` | `trailguide project sync`, `trailguide project update`, and `trailguide project build` | Provide resolved rules, indexes, and the record of installed skills. |
+| `.trailguide/vendor/` | `trailguide project sync` and `trailguide project update` | Store vendor snapshots of the files `lock.json` records. |
+| `.trailguide/generated/` | `trailguide project sync`, `trailguide project update`, and `trailguide project build` | Provide resolved rules, indexes, and the record of installed skills. |
 | Skill folders that Trail Guide installed in `.claude/skills/` and `.agents/skills/` | `trailguide project sync`, `trailguide project update`, and `trailguide project build` | Provide installed copies of skills where agents look for them. |
 | Other folders in `.claude/skills/` and `.agents/skills/` | You, or the tool that installed them | Trail Guide never changes or removes them. |
 
-Keep your changes in configuration and authored content. Edits in `_managed/vendor/`, `_managed/generated/`, or an installed skill folder will be replaced or removed. To change a skill you include from a source, [fork it](/reference/cli/#fork-a-skill) into `skills/<source>/`.
+Keep your changes in configuration and authored content. Edits in `vendor/`, `generated/`, or an installed skill folder will be replaced or removed. To change a skill you include from a source, [fork it](/reference/cli/#fork-a-skill) into `skills/<source>/`.
 Commit configuration, authored content, `lock.json`, both managed directories, and the installed skill folders, so your team, CI, and every fresh checkout use the same rules and skills offline.
 Commit the project instructions and README as well.
 If your `.gitignore` excludes a target folder, such as with `/.claude/`, change the line to `/.claude/*` and add the exception `!/.claude/skills/`, or `trailguide project check` reports the missing folders. Git can't re-include a folder inside an excluded folder, so `!/.claude/skills/` alone doesn't work after `/.claude/`.
@@ -132,13 +134,13 @@ Use `trailguide project build` to regenerate guidance from stored inputs, and `t
 Missing or mismatched vendor snapshots require `trailguide project sync`.
 For recovery and file ownership details, see [Sync and recovery](/reference/sync/).
 
-Generated Markdown and the managed Trail Guide guide include a "Generated by Trail Guide" notice and regeneration instructions. `_managed/generated/installed-skills.json` stores that notice in `generatedNotice`. Copied license and notice files retain their original bytes. An installed `SKILL.md` carries a [marker line](#installed-skills) instead, because its frontmatter must start at the first byte.
+Generated Markdown and the managed Trail Guide guide include a "Generated by Trail Guide" notice and regeneration instructions. `generated/installed-skills.json` stores that notice in `generatedNotice`. Copied license and notice files retain their original bytes. An installed `SKILL.md` carries a [marker line](#installed-skills) instead, because its frontmatter must start at the first byte.
 
 ## Project and rule group guides
 
-`trailguide project init` creates `.trailguide/README.md` with definitions and commands for managing rules. It preserves the repository's own `README.md` at the repository root.
+`trailguide project init` creates `.trailguide/README.md`, a short page that says what each file and folder in the Trail Guide directory is and who edits it, with the most common commands. Build writes the full guide, with definitions and commands for managing rules and skills, to `.trailguide/generated/GUIDE.md`. Init preserves the repository's own `README.md` at the repository root.
 
-After upgrading Trail Guide, run `trailguide project build` to refresh an older guide and regenerate guidance, or rerun `trailguide project init` to refresh only the guide and setup files. Build, sync, and init preserve valid configuration and authored content but refuse to overwrite a manually edited guide. Preserve those notes separately before refreshing it. `trailguide project check` reports a missing or outdated managed guide without changing it.
+After upgrading Trail Guide, run `trailguide project build` to regenerate guidance, including `generated/GUIDE.md`, and refresh the landing `README.md`, or rerun `trailguide project init` to refresh only the landing `README.md` and setup files. `generated/GUIDE.md` is generated output: build and sync rewrite it, so keep notes of your own elsewhere. Build, sync, and init preserve valid configuration and authored content but refuse to overwrite a manually edited landing `README.md`. Preserve those notes separately before refreshing it. `trailguide project check` reports a missing or outdated guide without changing it.
 
 Managed guide format changes are breaking changes under the [version policy](https://github.com/fabricahq/trailguide/blob/main/.release-planner/policy.md#choosing-a-version): a new minor version of Trail Guide before 1.0, and a new major version after 1.0. This guide is separate from your repository's own README.
 
@@ -146,30 +148,31 @@ Creating a rule group also writes a `README.md` beside `_group.yaml`. Rule group
 
 ## Where agents start
 
-The Trail Guide section of `AGENTS.md` points your agent to `.trailguide/_managed/generated/RULES.md`. It lists the rule groups and explains when to read each one.
+The Trail Guide section of `AGENTS.md` points your agent to `.trailguide/RULES.md`. It lists the rule groups and explains when to read each one.
 Agents then open relevant rule groups and read the applicable rules in full.
 When the repository installs skills, `RULES.md` also has one line pointing to `SKILLS.md`, so the same instructions reach agents whose tools don't load skills from the target folders.
 See [Plan, write, and review](/for-agents/) for the section's text and a workflow built on it.
 
 The commands that write the section create `AGENTS.md` when it's missing, and add the section after your text. Each refresh replaces only the lines between the markers. The begin marker records a digest of the section's lines, so build, sync, update, and init refuse to replace a section edited by hand: move your text outside the markers and delete the section, then rerun the command. A begin marker that Trail Guide 0.8 or earlier wrote also names its version, and those releases reject a marker without one. So later releases keep that version, and while the configuration has no [`minTrailguideVersion`](/reference/configuration/#minimum-trail-guide-version), which those releases refuse, a new section's marker names the running version. `trailguide project check` reports a missing or outdated section. To manage `AGENTS.md` yourself, set [`manageAgentsFile: false`](/reference/configuration/#agentsmd-section).
 
-When `AGENTS.md` already points to `.trailguide/_managed/generated/RULES.md` outside the markers, Trail Guide leaves the file alone and `trailguide project check` accepts it. To switch to the maintained section, delete your own pointer and run `trailguide project build`.
+When `AGENTS.md` already points to `.trailguide/RULES.md` outside the markers, Trail Guide leaves the file alone and `trailguide project check` accepts it. To switch to the maintained section, delete your own pointer and run `trailguide project build`.
 
-Earlier versions asked you to paste a pointer to `.trailguide/generated/RULES.md`, where Trail Guide 0.7 and earlier kept generated guidance. That file no longer exists, so while `AGENTS.md` has that pointer outside the markers, the commands that write or check the section fail with `agents-pointer-outdated`. Change the path to `.trailguide/_managed/generated/RULES.md`, or delete the pasted section and rerun the command so Trail Guide adds the maintained section in its place.
+Trail Guide 0.8 to 0.10 kept the rules in `.trailguide/_managed/generated/RULES.md`, and earlier versions kept them in `.trailguide/generated/RULES.md` and asked you to paste a pointer to them. Neither file exists now, so while `AGENTS.md` has such a pointer outside the markers, the commands that write or check the section fail with `agents-pointer-outdated`. Change the path to `.trailguide/RULES.md`, or delete the pasted section and rerun the command so Trail Guide adds the maintained section in its place.
 
-| Generated path | Contents |
+| Path in `.trailguide/` | Contents |
 | --- | --- |
 | `RULES.md` | The entry point for discovering relevant rule groups. |
 | `SKILLS.md` | One entry per installed skill. Present only when the repository includes skills. |
-| `groups/` | Rule group pages containing full rules or summaries with links to full definitions. |
-| `rules/` | Individual resolved rules, available even when a rule group also includes them inline, and the reference-only rules that installed skills cite. |
-| `libraries/` | Each source's declared license terms and retained license and notice files. |
-| `installed-skills.json` | The skill folders Trail Guide installed in the target folders. Present only when the repository includes skills. |
+| `generated/GUIDE.md` | The full guide to managing the project's rules and skills. |
+| `generated/groups/` | Rule group pages containing full rules or summaries with links to full definitions. |
+| `generated/rules/` | Individual resolved rules, available even when a rule group also includes them inline, and the reference-only rules that installed skills cite. |
+| `generated/libraries/` | Each source's declared license terms and retained license and notice files. |
+| `generated/installed-skills.json` | The skill folders Trail Guide installed in the target folders. Present only when the repository includes skills. |
 
 Large indexes can span multiple pages. Follow the page directory and navigation links before selecting rules, and complete any truncated reads.
 Full rule definitions are never shortened to fit an index.
 
-A rule's source name appears in its generated path. For example, `fabrica:practices/testing/test-failure-paths` lives at `rules/fabrica/practices/testing/test-failure-paths.md` under `_managed/generated/`.
+A rule's source name appears in its generated path. For example, `fabrica:practices/testing/test-failure-paths` lives at `rules/fabrica/practices/testing/test-failure-paths.md` under `generated/`.
 Authored rules and replacements have no source name, so they sit under `local/` beside the sources: `practices/testing/test-failure-paths` lives at `rules/local/practices/testing/test-failure-paths.md`. Excluded rules and replaced rule bodies have no generated rule file.
 A rule that only an installed skill cites has a generated rule file at the same kind of path, but no rule group page or `RULES.md` entry lists it.
 
@@ -177,7 +180,7 @@ For rule versions, replacement history, and retained license records, see [Prove
 
 ## Installed skills
 
-For each installed skill, Trail Guide writes the folder `<target>/<install-name>/` in every [skill target](/reference/configuration/#skill-targets), such as `.claude/skills/build-feature/`. The folder holds every file of the skill as its source has it, with each file's executable bit, except that Markdown links that leave the skill's folder are changed to reach the same file from the installed copy: the installed copy of a linked skill, the project's fork of it, or a reading copy in `_managed/generated/references/`. Every target gets the same links. `SKILL.md` has two changes, and a third when the repository [renames](/reference/configuration/#rename-a-skill) the skill: its `name` field becomes the install name.
+For each installed skill, Trail Guide writes the folder `<target>/<install-name>/` in every [skill target](/reference/configuration/#skill-targets), such as `.claude/skills/build-feature/`. The folder holds every file of the skill as its source has it, with each file's executable bit, except that Markdown links that leave the skill's folder are changed to reach the same file from the installed copy: the installed copy of a linked skill, the project's fork of it, or a reading copy in `generated/references/`. Every target gets the same links. `SKILL.md` has two changes, and a third when the repository [renames](/reference/configuration/#rename-a-skill) the skill: its `name` field becomes the install name.
 
 First, a marker comment is the first line after the frontmatter:
 
@@ -207,8 +210,8 @@ Second, a generated section is appended to the end of `SKILL.md`. When the skill
 
 Read each rule in full before the step that applies it.
 
-- `fabrica:practices/testing/test-behavior-not-implementation` 2.0.0: [.trailguide/_managed/generated/rules/fabrica/practices/testing/test-behavior-not-implementation.md](../../../.trailguide/_managed/generated/rules/fabrica/practices/testing/test-behavior-not-implementation.md)
-- `practices/verification/verify-in-staging`, which replaces `fabrica:practices/verification/verify-on-the-surface-users-touch`: [.trailguide/_managed/generated/rules/practices/verification/verify-in-staging.md](../../../.trailguide/_managed/generated/rules/practices/verification/verify-in-staging.md)
+- `fabrica:practices/testing/test-behavior-not-implementation` 2.0.0: [.trailguide/generated/rules/fabrica/practices/testing/test-behavior-not-implementation.md](../../../.trailguide/generated/rules/fabrica/practices/testing/test-behavior-not-implementation.md)
+- `practices/verification/verify-in-staging`, which replaces `fabrica:practices/verification/verify-on-the-surface-users-touch`: [.trailguide/generated/rules/practices/verification/verify-in-staging.md](../../../.trailguide/generated/rules/practices/verification/verify-in-staging.md)
 
 Skills this skill uses: `tdd`
 ```
@@ -221,7 +224,7 @@ Links are relative to the installed `SKILL.md`, so they work from either target.
 
 The copy in `.agents/skills/`, which Codex reads, can also get a generated `agents/openai.yaml` with the text Codex shows for the skill, from the [interface metadata](/reference/skill-format/#text-agents-show) in its `SKILL.md`. A skill that declares none of it gets no file, and a skill that ships its own `agents/openai.yaml` keeps it unchanged, in every target.
 
-Trail Guide records what it installed in `_managed/generated/installed-skills.json`:
+Trail Guide records what it installed in `generated/installed-skills.json`:
 
 ```json
 {
@@ -257,7 +260,7 @@ This record is how Trail Guide knows which folders it owns: it replaces and remo
 
 ### SKILLS.md: find a skill
 
-`_managed/generated/SKILLS.md` has one entry per installed skill, so people, and agents whose tools don't load skills from the target folders, can see what's installed, where it came from, and why:
+`SKILLS.md` has one entry per installed skill, so people, and agents whose tools don't load skills from the target folders, can see what's installed, where it came from, and why:
 
 ```md
 ### build-feature
@@ -273,7 +276,7 @@ Build a feature from an agreed spec, one slice at a time. Use when starting impl
 - **Installed because:** included
 ```
 
-**Level** names the skill's [level](/reference/configuration/#skill-levels) and the library and library release that set it, such as `required by fabrica, release 7`. It's absent for an authored skill, and for one the repository named directly from a non-library source. A skill installed only because another one calls it says so, such as `**Installed because:** used by build-feature`. **Type** is absent for a skill without one, and **Uses** for a skill that calls none. A renamed skill's heading is its install name, and its entry adds `**Renamed from:** review-change`. A skill from a non-library source shows its commit in place of a version. With no skill targets, **Installed at** gives the skill's source folder in `_managed/vendor/` or `skills/` instead, and **Applies** lists the generated file of each rule it cites, because no installed copy carries that list.
+**Level** names the skill's [level](/reference/configuration/#skill-levels) and the library and library release that set it, such as `required by fabrica, release 7`. It's absent for an authored skill, and for one the repository named directly from a non-library source. A skill installed only because another one calls it says so, such as `**Installed because:** used by build-feature`. **Type** is absent for a skill without one, and **Uses** for a skill that calls none. A renamed skill's heading is its install name, and its entry adds `**Renamed from:** review-change`. A skill from a non-library source shows its commit in place of a version. With no skill targets, **Installed at** gives the skill's source folder in `vendor/` or `skills/` instead, and **Applies** lists the generated file of each rule it cites, because no installed copy carries that list.
 
 `SKILLS.md` lists skills; it doesn't tell agents to prefer them over skills a person installed. See [Personal skills with the same name](/reference/sync/#personal-skills-with-the-same-name).
 
@@ -289,19 +292,19 @@ These abbreviated excerpts show how an agent finds an authored rule. The full ge
 
 ### RULES.md: choose a rule group
 
-`.trailguide/_managed/generated/RULES.md` is the starting point. Each entry tells the agent when to open a rule group:
+`.trailguide/RULES.md` is the starting point. Each entry tells the agent when to open a rule group:
 
 ```md
 ### Testing
 
 **When to read this group:** When adding or changing behavior, fixing bugs, or reviewing tests.
 
-**Open group:** [Testing](groups/practices/testing.md)
+**Open group:** [Testing](generated/groups/practices/testing.md)
 ```
 
 ### Rule group page: find the rules
 
-`.trailguide/_managed/generated/groups/practices/testing.md` contains the rule group's rules. Small rule groups include full rule text; larger ones use summaries like this, linking to each full definition:
+`.trailguide/generated/groups/practices/testing.md` contains the rule group's rules. Small rule groups include full rule text; larger ones use summaries like this, linking to each full definition:
 
 ```md
 ### Test changed behavior
@@ -325,7 +328,7 @@ Authored rules have no version.
 
 ### Rule file: read the guidance
 
-`.trailguide/_managed/generated/rules/practices/testing/test-changed-behavior.md` contains the rule the agent follows:
+`.trailguide/generated/rules/practices/testing/test-changed-behavior.md` contains the rule the agent follows:
 
 ```md
 # Test changed behavior

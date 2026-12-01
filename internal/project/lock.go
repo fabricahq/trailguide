@@ -78,7 +78,7 @@ func readRecords(config rules.Configuration, data []byte, vendor map[string][]by
 	}
 	if len(legacy) > 0 {
 		if !migrate {
-			return sourceRecords{}, failure("lock-migration-needed", "the project was last synced by Trail Guide 0.5, which kept a record in each source's vendor folder instead of .trailguide/"+lockFile+". Run trailguide project sync once to migrate it, which moves no source, and commit the result. Sync also moves .trailguide/"+librarytree.LegacyVendor+"/ and .trailguide/"+librarytree.LegacyGenerated+"/ under .trailguide/"+librarytree.Managed+"/", nil)
+			return sourceRecords{}, failure("lock-migration-needed", "the project was last synced by Trail Guide 0.5, which kept a record in each source's vendor folder instead of .trailguide/"+lockFile+". Run trailguide project sync once to migrate it, which moves no source, and commit the result.", nil)
 		}
 		return legacyRecords(config, vendor, retake)
 	}
@@ -114,7 +114,7 @@ func readStored(ctx context.Context, root *os.Root, config rules.Configuration) 
 		return sourceRecords{}, nil, nil, err
 	}
 	stored, err := readRecords(config, lock, treeFiles(vendor), layout, false, nil)
-	if err == nil && layout.legacy {
+	if err == nil && layout.previous {
 		return sourceRecords{}, nil, nil, layoutMigrationNeeded()
 	}
 	return stored, vendor, lock, err
@@ -200,8 +200,11 @@ func legacyRecords(config rules.Configuration, vendor map[string][]byte, retake 
 	}
 	folders := map[string]bool{}
 	for file := range vendor {
-		folder, _, _ := strings.Cut(file, "/")
-		folders[folder] = true
+		folder, _, nested := strings.Cut(file, "/")
+		// The vendor folder's own attributes file belongs to no source.
+		if nested || file != vendorAttributesFile {
+			folders[folder] = true
+		}
 	}
 	for _, folder := range slices.Sorted(maps.Keys(folders)) {
 		if !configured[folder] {

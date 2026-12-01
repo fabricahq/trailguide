@@ -140,7 +140,7 @@ func TestBuild_ChecksTheConfigurationThatRecoveryRestores(t *testing.T) {
 	}
 	_, err = Build(ctx, options)
 	projectCode(t, err, "upgrade-required")
-	if exists(t, options, ".trailguide/_managed/generated/RULES.md") {
+	if exists(t, options, ".trailguide/RULES.md") {
 		t.Fatal("a refused build generated output")
 	}
 }

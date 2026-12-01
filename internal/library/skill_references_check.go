@@ -112,7 +112,7 @@ func (v *workingTreeView) Stat(file string) skillrefs.Kind {
 		}
 	}
 	// A file a library release doesn't publish isn't there for a project.
-	if file == librarytree.Directory || strings.HasPrefix(file, librarytree.Directory+"/"+librarytree.Managed+"/") {
+	if file == librarytree.Directory || librarytree.Written(file) {
 		return skillrefs.Absent
 	}
 	if v.git != nil {

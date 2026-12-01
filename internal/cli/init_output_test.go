@@ -34,7 +34,7 @@ func TestProjectInitGuidance(t *testing.T) {
 		if !strings.Contains(out, "AGENTS.md tells your coding agent to read the rules. If your agent reads another file, such as CLAUDE.md, import or link AGENTS.md there") {
 			t.Fatal("missing agent connection step", out)
 		}
-		if agents, err := os.ReadFile(filepath.Join(directory, "AGENTS.md")); err != nil || !strings.HasPrefix(string(agents), "<!-- trailguide:begin ") || !strings.Contains(string(agents), "Read `.trailguide/_managed/generated/RULES.md`") {
+		if agents, err := os.ReadFile(filepath.Join(directory, "AGENTS.md")); err != nil || !strings.HasPrefix(string(agents), "<!-- trailguide:begin ") || !strings.Contains(string(agents), "Read `.trailguide/RULES.md`") {
 			t.Fatal("init didn't add the AGENTS.md section", string(agents), err)
 		}
 		// Execute the displayed project-only examples, supplying metadata to avoid terminal prompts.
