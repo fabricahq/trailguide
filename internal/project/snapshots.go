@@ -298,9 +298,9 @@ var firstOneWordRelease = func() rules.ToolVersion {
 	return version
 }()
 
-// vendorAttributesFor returns the attributes file contents for a project whose minTrailguideVersion is minimum, nil
-// for none: vendorAttributes when minimum shuts out every release that rejects them, and previousVendorAttributes
-// otherwise.
+// vendorAttributesFor returns the attributes file contents for a project whose minTrailguideVersion is minimum, or
+// nil when it sets none: vendorAttributes when minimum shuts out every release that rejects them, and
+// previousVendorAttributes otherwise. Check accepts either, whatever the minimum.
 func vendorAttributesFor(minimum *rules.ToolVersion) string {
 	if minimum != nil && minimum.Compare(firstOneWordRelease) >= 0 {
 		return vendorAttributes
