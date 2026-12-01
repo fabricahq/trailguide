@@ -39,7 +39,7 @@ library:
 		SchemaVersion: 2,
 		Name:          "library",
 		License:       &trailguide.LicenseDeclaration{SPDXExpression: &expression, Files: []string{"LICENSE.md"}, AttributionFiles: []string{"assets/NOTICE.md"}},
-		Skills:        trailguide.SkillLevels{Required: []string{"anthropic:skills/skill-creator", "skills/ship"}, Recommended: []string{}, Offered: []string{"skills/build-feature"}, Dependencies: []string{"skills/shared-setup"}},
+		Skills:        trailguide.SkillLevels{Required: []string{"anthropic:skills/skill-creator", "skills/ship"}, Recommended: []string{}, Available: []string{"skills/build-feature"}, Dependencies: []string{"skills/shared-setup"}},
 		Curated:       map[string]trailguide.CuratedSource{"anthropic": {Repository: "https://github.com/anthropics/skills.git"}},
 	}
 	if !reflect.DeepEqual(library, want) {
@@ -111,19 +111,89 @@ library:
 	}
 }
 
-// TestParseLibraryManifest_ReadsAliasesOfCuratedSkills lists an aliased curated skill at its level, by its ID, with
-// its alias in Aliases, and reads its source as curated.
-func TestParseLibraryManifest_ReadsAliasesOfCuratedSkills(t *testing.T) {
-	config := "sources:\n  pstack: {repository: https://github.com/acme/pstack.git}\nlibrary:\n  schemaVersion: 3\n  name: fab\n  skills:\n    recommended:\n      - id: pstack:skills/build\n        alias: fab-build\n      - pstack:skills/tdd\n"
-	library, err := trailguide.ParseLibraryManifest([]byte(config), "config.yaml")
+// TestCheckLibraryFile_ReadsAliasesSourcesAndForks reads a library.yaml: its level lists by ID, the aliases of
+// curated skills in skills.aliases, whether or not a level lists them, its declared sources as curated, and its forks.
+func TestCheckLibraryFile_ReadsAliasesSourcesAndForks(t *testing.T) {
+	file := `schemaVersion: 3
+minTrailguideVersion: 0.10.0
+name: fab
+sources:
+  pstack: {repository: https://github.com/acme/pstack.git, ref: main}
+  dzhng: {repository: https://github.com/dzhng/skills.git}
+skills:
+  recommended: [pstack:skills/build, pstack:skills/tdd, skills/review]
+  aliases:
+    pstack:skills/build: fab-build
+    pstack:skills/grill: fab-grill
+  forks:
+    skills/ratchet: {from: dzhng:skills/ratchet-files, basedOn: "8105a34c1f2e3d4b5a69788796a5b4c3d2e1f0a9", reason: We publish our own version.}
+`
+	library, err := trailguide.CheckLibraryFile([]byte(file), "library.yaml")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !reflect.DeepEqual(library.Skills.Recommended, []string{"pstack:skills/build", "pstack:skills/tdd"}) || !reflect.DeepEqual(library.Skills.Aliases, map[string]string{"pstack:skills/build": "fab-build"}) {
+	if !reflect.DeepEqual(library.Skills.Recommended, []string{"pstack:skills/build", "pstack:skills/tdd", "skills/review"}) || !reflect.DeepEqual(library.Skills.Aliases, map[string]string{"pstack:skills/build": "fab-build", "pstack:skills/grill": "fab-grill"}) {
 		t.Fatalf("got %+v", library.Skills)
 	}
-	if _, ok := library.Curated["pstack"]; !ok {
+	if len(library.Skills.Available) != 0 || len(library.Skills.Dependencies) != 0 {
+		t.Fatalf("library.yaml lists no available skills or dependencies; got %+v", library.Skills)
+	}
+	if !reflect.DeepEqual(library.Curated, map[string]trailguide.CuratedSource{"pstack": {Repository: "https://github.com/acme/pstack.git", Ref: "main"}, "dzhng": {Repository: "https://github.com/dzhng/skills.git"}}) {
 		t.Fatalf("curated = %+v", library.Curated)
+	}
+	want := map[string]trailguide.LibraryFork{"skills/ratchet": {From: "dzhng:skills/ratchet-files", BasedOn: "8105a34c1f2e3d4b5a69788796a5b4c3d2e1f0a9", Reason: "We publish our own version."}}
+	if !reflect.DeepEqual(library.Forks, want) {
+		t.Fatalf("forks = %+v", library.Forks)
+	}
+	used := []string{"pstack:skills/grill", "pstack:skills/build", "skills/review", "dzhng:skills/ratchet-files", "other:skills/x"}
+	if got := library.ProjectLevels(used).Dependencies; !reflect.DeepEqual(got, []string{"pstack:skills/grill"}) {
+		t.Fatalf("ProjectLevels added %q; want only the unlisted curated skill from a declared source that no skill forks", got)
+	}
+	if library.Skills.Level("skills/other") != "available" {
+		t.Fatalf("an own skill no level lists is %s; want available", library.Skills.Level("skills/other"))
+	}
+}
+
+// TestCheckLibraryFile_RefusesAnInvalidFile reports a *ValidationError at the file, then the field, such as
+// library.yaml: skills.aliases, and returns no library.
+func TestCheckLibraryFile_RefusesAnInvalidFile(t *testing.T) {
+	const at = "acme/.trailguide/library.yaml"
+	const head = "schemaVersion: 3\nname: library\n"
+	const pstack = "sources:\n  p: {repository: https://github.com/acme/p.git}\n"
+	for name, test := range map[string]struct{ file, location string }{
+		"not a mapping":                   {"[]", at},
+		"schema version 2":                {"schemaVersion: 2\nname: library\n", at + ": schemaVersion"},
+		"no name":                         {"schemaVersion: 3\n", at + ": name"},
+		"an unknown field":                {head + "description: Shared.\n", at},
+		"an offered list":                 {head + "skills: {offered: [skills/a]}\n", at + ": skills.offered"},
+		"a dependencies list":             {head + pstack + "skills: {dependencies: [p:skills/a]}\n", at + ": skills.dependencies"},
+		"an entry with an alias":          {head + pstack + "skills: {recommended: [{id: p:skills/a, alias: fab-a}]}\n", at + ": skills.recommended[0]"},
+		"an alias on an own skill":        {head + "skills: {aliases: {skills/a: fab-a}}\n", at + ": skills.aliases.skills/a"},
+		"an invalid alias":                {head + pstack + "skills: {aliases: {p:skills/a: Fab_A}}\n", at + ": skills.aliases.p:skills/a"},
+		"an alias of an unknown source":   {head + "skills: {aliases: {q:skills/a: fab-a}}\n", at + ": skills.aliases.q:skills/a"},
+		"an alias an own skill has":       {head + pstack + "skills: {recommended: [skills/fab-a], aliases: {p:skills/a: fab-a}}\n", at + ": skills"},
+		"aliases that aren't a map":       {head + pstack + "skills: {aliases: [p:skills/a]}\n", at + ": skills.aliases"},
+		"a source named local":            {head + "sources:\n  local: {repository: https://github.com/acme/p.git}\n", at + ": sources.local"},
+		"a source with an unknown field":  {head + "sources:\n  p: {repository: https://github.com/acme/p.git, skills: {}}\n", at + ": sources.p"},
+		"two sources with one repository": {head + "sources:\n  p: {repository: https://github.com/acme/p.git}\n  q: {repository: https://github.com/acme/p}\n", at + ": sources.q"},
+		"a fork of an unknown source":     {head + "skills: {forks: {skills/a: {from: q:skills/a, reason: Ours.}}}\n", at + ": skills.forks.skills/a.from"},
+		"a fork without a reason":         {head + pstack + "skills: {forks: {skills/a: {from: p:skills/a}}}\n", at + ": skills.forks.skills/a.reason"},
+		"a fork of a listed skill":        {head + pstack + "skills: {recommended: [p:skills/a], forks: {skills/a: {from: p:skills/a, reason: Ours.}}}\n", at + ": skills.forks.skills/a.from"},
+		"a fork with a short basedOn":     {head + pstack + "skills: {forks: {skills/a: {from: p:skills/a, basedOn: '8105a34', reason: Ours.}}}\n", at + ": skills.forks.skills/a.basedOn"},
+		"a fork that isn't an own skill":  {head + pstack + "skills: {forks: {p:skills/a: {from: p:skills/a, reason: Ours.}}}\n", at + ": skills.forks.p:skills/a"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			library, err := trailguide.CheckLibraryFile([]byte(test.file), at)
+			var validation *trailguide.ValidationError
+			if !errors.As(err, &validation) || validation.Location != test.location || library != nil {
+				t.Fatalf("got %+v, %v; want a validation error at %s", library, err, test.location)
+			}
+		})
+	}
+	// Consumers read what a later Trail Guide may add, and lists a newer author's tools reject.
+	library, err := trailguide.ParseLibraryFile([]byte("schemaVersion: 3\nname: library\ndescription: Shared.\nskills: {required: [skills/a], featured: [skills/a]}\n"), at)
+	if err != nil || !reflect.DeepEqual(library.Skills.Required, []string{"skills/a"}) {
+		t.Fatalf("ParseLibraryFile got %+v, %v; want unknown fields ignored", library, err)
 	}
 }
 
@@ -244,9 +314,7 @@ func TestParseLibraryManifest_RefusesAnInvalidManifest(t *testing.T) {
 		"the name local":                          {"schemaVersion: 2\nsources: {}\nlibrary: {schemaVersion: 2, name: local}\n", at + ": library.name"},
 		"the name of a curated source":            {"sources:\n  anthropic: {repository: https://github.com/anthropics/skills.git}\nlibrary:\n  schemaVersion: 2\n  name: anthropic\n  skills: {required: [anthropic:skills/skill-creator]}\n", at + ": library.name"},
 		"an alias in schema version 2":            {"sources:\n  p: {repository: https://github.com/acme/p.git}\nlibrary:\n  schemaVersion: 2\n  name: library\n  skills: {offered: [{id: p:skills/build, alias: fab-build}]}\n", at + ": library.skills.offered[0]"},
-		"an alias on an own skill":                {"sources: {}\nlibrary:\n  schemaVersion: 3\n  name: library\n  skills: {offered: [{id: skills/build, alias: fab-build}]}\n", at + ": library.skills.offered[0].alias"},
-		"an invalid alias":                        {"sources:\n  p: {repository: https://github.com/acme/p.git}\nlibrary:\n  schemaVersion: 3\n  name: library\n  skills: {offered: [{id: p:skills/build, alias: Fab_Build}]}\n", at + ": library.skills.offered[0].alias"},
-		"an alias an own skill has":               {"sources:\n  p: {repository: https://github.com/acme/p.git}\nlibrary:\n  schemaVersion: 3\n  name: library\n  skills: {offered: [skills/fab-build, {id: p:skills/build, alias: fab-build}]}\n", at + ": library.skills"},
+		"schema version 3":                        {"sources: {}\nlibrary: {schemaVersion: 3, name: library}\n", at + ": library.schemaVersion"},
 		"two curated sources with one repository": {"sources:\n  a: {repository: https://github.com/acme/skills.git}\n  b: {repository: https://github.com/acme/skills}\nlibrary:\n  schemaVersion: 2\n  name: library\n  skills: {required: [a:skills/x, b:skills/y]}\n", at + ": sources.b"},
 	} {
 		t.Run(name, func(t *testing.T) {

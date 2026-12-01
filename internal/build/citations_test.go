@@ -111,7 +111,7 @@ func TestGenerateKeepsCitedRulesOutOfTheRuleIndexes(t *testing.T) {
 
 func TestGenerateLinksALibrarySkillToTheRulesItCitesInItsLibrary(t *testing.T) {
 	output, err := generateCiting(t, `[]`, nil, nil, func(snapshot *library.Snapshot) {
-		snapshot.Skills = map[string]library.ImportedSkill{"skills/review": {Level: "offered"}}
+		snapshot.Skills = map[string]library.ImportedSkill{"skills/review": {Level: "available"}}
 		snapshot.Files = map[string][]byte{"skills/review/SKILL.md": []byte("---\nname: review\ndescription: Review.\nmetadata:\n  trailguide-skill-type: audit\n  trailguide-rules-used: |\n    techs/go/errors\n    techs/go/old\n---\n# Review\n")}
 		snapshot.RetiredRules = []string{"techs/go/old"}
 	})

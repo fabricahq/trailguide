@@ -265,15 +265,16 @@ func (r *repository) terms(ctx context.Context, source string, tree map[string]t
 		}
 		return library.LegacyTerms(data), nil
 	}
-	entry, ok := tree[librarytree.Manifest]
+	name := librarytree.ManifestIn(func(file string) bool { _, ok := tree[file]; return ok })
+	entry, ok := tree[name]
 	if !ok {
 		return nil, nil
 	}
-	data, err := newGitFiles(ctx, r, map[string]treeEntry{librarytree.Manifest: entry}).ReadFile(librarytree.Manifest)
+	data, err := newGitFiles(ctx, r, map[string]treeEntry{name: entry}).ReadFile(name)
 	if err != nil {
 		return nil, err
 	}
-	declaration, err := rules.ParsePublishedManifest(data, source+"/"+librarytree.RepositoryPath(librarytree.Manifest))
+	declaration, err := rules.ParsePublishedManifest(name, data, source+"/"+librarytree.RepositoryPath(name))
 	if err != nil || declaration == nil {
 		return nil, err
 	}

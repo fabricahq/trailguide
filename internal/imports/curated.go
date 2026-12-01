@@ -48,10 +48,7 @@ type curatedSkill struct {
 // skills.exclude or skills.forks names a required one, since a project that uses the library can't diverge from it, and when an installed skill
 // of the library uses a curated skill the library doesn't list.
 func curatedSkills(manifest *rules.Library, source rules.Source, release int, used map[string][]string) (map[string][]curatedSkill, error) {
-	listed := trailguide.SkillLevels{}
-	if manifest != nil {
-		listed = manifest.Skills
-	}
+	listed := offeredLevels(manifest, used)
 	curated := listed.Curated()
 	for _, field := range []struct {
 		name string
@@ -101,7 +98,8 @@ func curateSkills(ctx context.Context, configuration rules.Configuration, source
 	if imported.Snapshot.NonLibrary {
 		return nil
 	}
-	manifest, err := rules.ParsePublishedManifest(imported.Snapshot.Files[librarytree.Manifest], source.Name+"/"+librarytree.RepositoryPath(librarytree.Manifest))
+	name, data := librarytree.ManifestOf(imported.Snapshot.Files)
+	manifest, err := rules.ParsePublishedManifest(name, data, source.Name+"/"+librarytree.RepositoryPath(name))
 	if err != nil {
 		return err
 	}
@@ -113,9 +111,11 @@ func curateSkills(ctx context.Context, configuration rules.Configuration, source
 	if err != nil {
 		return err
 	}
-	// The skills the library lists are what it offers of each curated repository, whether the project takes them or not.
-	for _, id := range manifest.Skills.Curated() {
-		imported.Snapshot.AvailableSkills[id] = library.ImportedSkill{Level: manifest.Skills.Level(id)}
+	// The skills the library offers of each curated repository, whether the project takes them or not: the ones it
+	// lists, and those the library's skills the project installs use.
+	levels := offeredLevels(manifest, used)
+	for _, id := range levels.Curated() {
+		imported.Snapshot.AvailableSkills[id] = library.ImportedSkill{Level: levels.Level(id)}
 	}
 	for _, name := range slices.Sorted(maps.Keys(selected)) {
 		origin := curatedSource{library: source.Name, name: name, declared: manifest.Curated[name], exclude: curatedExclusions(source, name), forks: curatedForks(source, name), aliases: manifest.Skills.Aliases}
@@ -131,6 +131,15 @@ func curateSkills(ctx context.Context, configuration rules.Configuration, source
 	}
 	slices.Sort(imported.Snapshot.Executable)
 	return nil
+}
+
+// offeredLevels returns the levels of manifest, a library's, or none for nil, as rules.Library.ProjectLevels gives
+// them for used, the skills the library's skills use, as curatedUses gives them.
+func offeredLevels(manifest *rules.Library, used map[string][]string) trailguide.SkillLevels {
+	if manifest == nil {
+		return trailguide.SkillLevels{}
+	}
+	return manifest.ProjectLevels(slices.Sorted(maps.Keys(used)))
 }
 
 // overridingSource returns the project's source, other than the library source named library, that declares
@@ -294,7 +303,7 @@ func (l curatedSource) read(ctx context.Context, repo *repository, revision libr
 	for _, id := range slices.Sorted(maps.Keys(installed)) {
 		level, ok := levels[id]
 		if !ok {
-			level = skills.LevelOffered
+			level = skills.LevelAvailable
 		}
 		// A skill the library's own skills use, which the project's selection doesn't take, is installed for them.
 		result.skills[id] = library.ImportedSkill{Level: level, Included: installed[id].Included && !usedOnly[id], UsedBy: installed[id].UsedBy}
@@ -354,18 +363,23 @@ func (l curatedSource) declares(revision library.CuratedSource) bool {
 	return revision.Commit != "" && revision.Repository == l.declared.Repository && revision.Ref.Equal(l.declared.Ref)
 }
 
-// resolve resolves the ref the library declares for the curated source, or, for latest-release, and for no ref in a library
-// release published before refs were required, the repository's newest library release, and fetches the revision. A
-// maintainer's own library without a ref fails with ref-required. It reports what a ref named: a commit, a tag, or a
-// branch, or "" for the newest library release.
+// resolve resolves the ref the library declares for the curated source, or, for latest-release, and for no ref, which
+// library.yaml allows for a repository that publishes library releases, as a library release published before refs
+// were required does, the repository's newest library release, and fetches the revision. It fails with ref-required
+// when that repository has no library releases, and for no ref in a maintainer's library section of config.yaml,
+// whose sources all need one. It reports what a ref named: a commit, a tag, or a branch, or "" for
+// the newest library release.
 func (l curatedSource) resolve(ctx context.Context, repo *repository) (_ library.CuratedSource, resolved rules.GitRefKind, _ error) {
 	p := &planner{ctx: ctx, repo: repo, source: rules.Source{Name: l.name, Repository: l.declared.Repository, Ref: l.declared.Ref}}
 	revision := library.CuratedSource{Repository: l.declared.Repository, Ref: l.declared.Ref}
-	if l.declared.Ref.IsZero() && l.maintained {
-		return library.CuratedSource{}, "", fail("ref-required", fmt.Sprintf("The library curates skills from its source %s, which has no ref. Set sources.%s.ref in .trailguide/config.yaml to a library release, such as release/4, or latest-release, or to a branch, tag, or full commit SHA.", l.name, l.name), nil)
+	// A library section of config.yaml, the manifest of library schema version 2, needs a ref for each source, as
+	// every source of a configuration does.
+	if l.declared.Ref.IsZero() && l.maintained && l.manifest() == librarytree.RepositoryPath(librarytree.Manifest) {
+		return library.CuratedSource{}, "", fail("ref-required", fmt.Sprintf("The library curates skills from its source %s, which has no ref. Set sources.%s.ref in %s to a library release, such as release/4, or latest-release, or to a branch, tag, or full commit SHA.", l.name, l.name, l.manifest()), nil)
 	}
-	// A library release published before Trail Guide required a ref can leave it out, which follows the newest
-	// library release, as latest-release does.
+	// library.yaml can leave the ref out for a repository that publishes library releases, and so can a library
+	// release published before Trail Guide required a ref, which follows the newest library release, as
+	// latest-release does.
 	if l.declared.Ref.IsZero() || l.declared.Ref.LatestRelease() {
 		history, err := p.releases()
 		if err != nil {
@@ -373,7 +387,7 @@ func (l curatedSource) resolve(ctx context.Context, repo *repository) (_ library
 		}
 		newest := history.newest()
 		if newest == nil {
-			return library.CuratedSource{}, "", fail("ref-required", fmt.Sprintf("%s curates skills from its source %s, whose repository has no release/<number> tags, so the library must name a ref for it. %s", l.subject(), l.name, l.fixRef("set")), nil)
+			return library.CuratedSource{}, "", fail("ref-required", fmt.Sprintf("%s curates skills from its source %s, whose repository has no release/<number> tags, so the library must name a ref for it: a branch, tag, or full commit SHA. %s", l.subject(), l.name, l.fixRef("set")), nil)
 		}
 		revision.Release, revision.Commit = newest.number, newest.commit
 	} else {
@@ -410,12 +424,21 @@ func (l curatedSource) subject() string {
 }
 
 // fixRef advises how to fix the ref the library declares for the curated source, with verb, such as set or fix:
-// the maintainer edits the library's configuration, and a project asks them to or overrides the ref.
+// the maintainer edits the library's manifest, and a project asks them to or overrides the ref.
 func (l curatedSource) fixRef(verb string) string {
+	manifest := l.manifest()
 	if l.maintained {
-		return fmt.Sprintf("%s sources.%s.ref in .trailguide/config.yaml.", strings.ToUpper(verb[:1])+verb[1:], l.name)
+		return fmt.Sprintf("%s sources.%s.ref in %s.", strings.ToUpper(verb[:1])+verb[1:], l.name, manifest)
 	}
-	return fmt.Sprintf("Ask the library's maintainer to %s sources.%s.ref in its .trailguide/config.yaml, or declare the repository as a source of your own with a ref, which overrides the library's.", verb, l.name)
+	return fmt.Sprintf("Ask the library's maintainer to %s sources.%s.ref in its %s, or declare the repository as a source of your own with a ref, which overrides the library's.", verb, l.name, manifest)
+}
+
+// manifest returns the repository path of the library's manifest that declares the curated source.
+func (l curatedSource) manifest() string {
+	if l.declared.Manifest == "" {
+		return librarytree.RepositoryPath(librarytree.Manifest)
+	}
+	return l.declared.Manifest
 }
 
 // missing explains a curated skill, id, that the curated source's revision doesn't have: a revision a record or an
@@ -433,7 +456,7 @@ func (l curatedSource) missing(id string, revision library.CuratedSource, kept b
 }
 
 // planCurated plans the revision of each source a library curates skills from, given manifest, the library's
-// .trailguide/config.yaml at a revision the update can take source's skills from, used, the curated skills the
+// manifest, its .trailguide/library.yaml or .trailguide/config.yaml, at a revision the update can take source's skills from, used, the curated skills the
 // library's skills that the source installs there use, as curatedUses gives them, and recorded, the source's snapshot,
 // or nil. It resolves the ref the library names again, as an update of the whole source does, unless keep is set,
 // which keeps the recorded revision while the library still names its repository and ref, as sync does. A curated repository that
@@ -443,7 +466,8 @@ func (l curatedSource) missing(id string, revision library.CuratedSource, kept b
 // resolved, by curated source name, leaving out overridden ones, and a preview row for each curated source whose
 // commit or skills differ from those recorded, including one the project no longer takes any skills from.
 func planCurated(ctx context.Context, configuration rules.Configuration, source rules.Source, manifest []byte, used map[string][]string, recorded *library.Snapshot, keep bool, overridden map[string]library.Snapshot, only func(name string, override *rules.Source) bool, options Options) (map[string]library.CuratedSource, []CuratedUpdate, error) {
-	parsed, err := rules.ParsePublishedManifest(manifest, source.Name+"/"+librarytree.RepositoryPath(librarytree.Manifest))
+	name := librarytree.ManifestName(manifest)
+	parsed, err := rules.ParsePublishedManifest(name, manifest, source.Name+"/"+librarytree.RepositoryPath(name))
 	if err != nil {
 		return nil, nil, err
 	}
@@ -675,12 +699,13 @@ func curatedMove(name string, from, to library.CuratedSource, changes []SkillUpd
 	return row
 }
 
-// manifestAt returns the .trailguide/config.yaml of a fetched commit, or nil when it has none.
-func (r *repository) manifestAt(ctx context.Context, commit string) ([]byte, error) {
+// manifestAt returns the library path and contents of the manifest of a fetched commit, its .trailguide/library.yaml
+// or else its .trailguide/config.yaml, whose contents are nil when it has neither.
+func (r *repository) manifestAt(ctx context.Context, commit string) (string, []byte, error) {
 	tree, err := r.repositoryTree(ctx, commit)
 	if err != nil {
-		return nil, err
+		return "", nil, err
 	}
-	data, _, err := r.manifest(ctx, tree)
-	return data, err
+	name, data, _, err := r.manifest(ctx, tree)
+	return name, data, err
 }

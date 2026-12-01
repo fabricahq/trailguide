@@ -56,11 +56,11 @@ What a library's skills install depends on the **level** the library sets for ea
 
 - **Required** skills always install. Even a source with no `include` at all installs them, now and after every update that adds one.
 - **Recommended** skills install because you included `recommended`.
-- **Offered** skills install only when you name them, or include `"*"` for everything the library offers.
+- **Available** skills install only when you name them, or include `"*"` for everything the library publishes.
 
-A library can also list a skill as a **dependency**: it installs with the library's skills that call it, and you can't include it on its own. `trailguide project list skills` shows it with the level `dependency`.
+A skill the library curates only because its own skills call it is a **dependency**: it installs with the library's skills that call it, and you can't include it on its own. `trailguide project list skills` shows it with the level `dependency`.
 
-To add an offered skill, name its ID beside `recommended`:
+To add an available skill, name its ID beside `recommended`:
 
 ```yaml
 skills:
@@ -82,17 +82,17 @@ trailguide project list skills
 ```text
 SKILL                                            LEVEL        SET BY              STATUS
 fabrica:mattpocock:skills/engineering/to-spec    recommended  fabrica, release 7  installed
-fabrica:mattpocock:skills/productivity/grilling  offered      fabrica, release 7  available
+fabrica:mattpocock:skills/productivity/grilling  available    fabrica, release 7  not installed
 fabrica:skills/build-feature                     recommended  fabrica, release 7  installed
-fabrica:skills/deploy-preview                    offered      fabrica, release 7  installed
-fabrica:skills/review-change                     offered      fabrica, release 7  available
+fabrica:skills/deploy-preview                    available    fabrica, release 7  installed
+fabrica:skills/review-change                     available    fabrica, release 7  not installed
 fabrica:skills/ship-service                      required     fabrica, release 7  installed
-fabrica:skills/tdd                               offered      fabrica, release 7  installed
+fabrica:skills/tdd                               available    fabrica, release 7  installed
 ```
 
-Each row shows a skill's ID, its level and the library release that set it, and whether the project installs it. `installed` covers skills you included, required skills, and skills another installed skill uses; `available` means a source offers it and the project doesn't install it. The list comes from the library release your project recorded, so it doesn't show skills a newer release adds until you run `trailguide project update fabrica`.
+Each row shows a skill's ID, its level and the library release that set it, and whether the project installs it. `installed` covers skills you included, required skills, and skills another installed skill uses; `not installed` means a source publishes it and the project doesn't install it. The list comes from the library release your project recorded, so it doesn't show skills a newer release adds until you run `trailguide project update fabrica`.
 
-The `mattpocock:` skills are **curated**: Fabrica's library lists them at a level, but their files come from the original repository, at a commit your project resolves when it updates. See [Curated skills](/reference/configuration/#curated-skills).
+The `mattpocock:` skills are **curated**: Fabrica's library publishes them, but their files come from the original repository, at a commit your project resolves when it updates. See [Curated skills](/reference/configuration/#curated-skills).
 
 Add `--json` to get the list for scripts. See [project list skills](/reference/cli/#project-list-skills) for every column and status.
 
@@ -192,7 +192,7 @@ sources:
 
 Then run `trailguide project sync`. You don't declare what kind of source it is: Trail Guide finds that the repository has no library manifest, so it's a **non-library source**.
 
-- **Every skill is offered.** Nothing installs until you name it, or include `"*"` for every skill in the repository.
+- **Every skill is available.** Nothing installs until you name it, or include `"*"` for every skill in the repository.
 - **A ref is required.** A non-library source has no library releases, so `ref` must name a branch, tag, or commit. With a branch, sync installs the newest commit on it the first time and records it; later syncs keep that commit, and `trailguide project update` moves to the branch's newest commit and shows which skill folders and files changed.
 - **IDs are paths.** Each folder with a `SKILL.md` is a skill, and its ID is the folder's path in the repository, such as `skills/architect`.
 - **Expect warnings, not failures.** Trail Guide checks these skills leniently: where one doesn't follow the Agent Skills format, sync warns and installs it as it is. A non-library source has no rules or versions, so `rules` is rejected on it.

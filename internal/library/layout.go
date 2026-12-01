@@ -207,7 +207,11 @@ type repositoryFiles struct {
 // newRepositoryFiles returns the repositoryFiles of input, a library repository by repository path, in the layout its
 // manifest declares, or the nested layout when it has no manifest it can read, which the catalog reader reports.
 func newRepositoryFiles(input FileSource) repositoryFiles {
-	manifest, _ := input.ReadFile(manifestPath)
+	name := manifestPath
+	if _, err := input.Lstat(libraryFilePath); err == nil {
+		name = libraryFilePath
+	}
+	manifest, _ := input.ReadFile(name)
 	return repositoryFiles{input: input, layout: librarytree.ManifestLayout(manifest)}
 }
 
@@ -251,7 +255,7 @@ func (r repositoryFiles) ReadDir(name string) ([]fs.DirEntry, error) {
 // readLayout returns the layout that the manifest of the library repository at root declares, or the nested layout
 // when it has none, such as before library init.
 func readLayout(ctx context.Context, root *os.Root) (librarytree.Layout, error) {
-	data, err := readOptionalBelow(ctx, root, manifestPath)
+	_, data, err := readManifest(ctx, root)
 	return librarytree.ManifestLayout(data), err
 }
 

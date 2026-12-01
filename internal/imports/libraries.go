@@ -189,8 +189,9 @@ func (r *repository) importPlan(ctx context.Context, source rules.Source, plan s
 	for file, data := range catalog.Files() {
 		snapshot.Files[file] = bytes.Clone(data)
 	}
-	// A library publishes only its manifest's library section, never the sources it uses as a project.
-	if snapshot.Files[librarytree.Manifest], err = rules.PublishedManifest(snapshot.Files[librarytree.Manifest], source.Name+"/"+librarytree.RepositoryPath(librarytree.Manifest)); err != nil {
+	// A library publishes only its manifest, never the sources it uses as a project.
+	manifestName, manifest := librarytree.ManifestOf(snapshot.Files)
+	if snapshot.Files[manifestName], err = rules.PublishedManifest(manifestName, manifest, source.Name+"/"+librarytree.RepositoryPath(manifestName)); err != nil {
 		return Library{}, err
 	}
 	metadata, err := requestedGroupMetadata(input, catalog, groups)
@@ -296,7 +297,7 @@ func (r *repository) snapshotFiles(ctx context.Context, source rules.Source, pla
 		}
 		files[file] = entry
 		group, metadata := strings.CutSuffix(file, "/_group.yaml")
-		if file == librarytree.Manifest || slices.Contains(terms, file) || metadata && (imported[file] || source.Groups.Includes(group)) {
+		if file == librarytree.Manifest || file == librarytree.LibraryFile || slices.Contains(terms, file) || metadata && (imported[file] || source.Groups.Includes(group)) {
 			prefetch = append(prefetch, entry)
 		}
 	}

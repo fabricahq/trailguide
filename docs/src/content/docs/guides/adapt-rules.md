@@ -28,26 +28,23 @@ adapted-rules/
   LICENSE.md
   NOTICE.md
   .trailguide/
-    config.yaml
-    rules/
-      techs/javascript/
-        _group.yaml
-        prefer-for-of.md
+    library.yaml
+  rules/
+    techs/javascript/
+      _group.yaml
+      prefer-for-of.md
 ```
 
-Declare one license covering the whole library in the manifest, the `library` section of `.trailguide/config.yaml`:
+Declare one license covering the whole library in the manifest, `.trailguide/library.yaml`:
 
 ```yaml
-schemaVersion: 2
-sources: {}
-library:
-  schemaVersion: 2
-  name: fabrica
-  license:
-    spdxExpression: MIT
-    file: LICENSE.md
-    notices:
-      - NOTICE.md
+schemaVersion: 3
+name: fabrica
+license:
+  spdxExpression: MIT
+  file: LICENSE.md
+  notices:
+    - NOTICE.md
 ```
 
 Keep the complete license text and required notices at those paths.

@@ -11,7 +11,7 @@ You can publish your team's rules and skills in a library, or take them from lib
 
 A library lives in a Git repository. It contains:
 
-- **The manifest**, the `library` section of `.trailguide/config.yaml`, which makes the repository a library, declares its license, and sets the [level](#skill-levels) of each skill it offers.
+- **The manifest**, `.trailguide/library.yaml`, which makes the repository a library, declares its license, sets the [level](#skill-levels) of each skill it publishes, and names the repositories it takes curated and forked skills from.
 - **Rule groups** under `rules/techs/` and `rules/practices/` at the repository root, each with rule group metadata and Markdown rule files.
 - **Skills**, optional. You write them in `skills/src/`, alone or in stacks of related skills, and `trailguide library build` builds the copies projects install into `skills/dist/`, one folder per skill.
 
@@ -35,18 +35,18 @@ engineering-rules/
       build-feature/
         SKILL.md
   .trailguide/
-    config.yaml
+    library.yaml
 ```
 
 Rules and skills sit at the root, where anyone who opens the repository sees them first, and each skill's `README.md` is its page for people browsing the library. See [Library layout](/reference/library-schema/#library-layout).
 
-The repository name is your choice. Rules can also include [supporting assets](/reference/rule-format/#supporting-assets). A library can also be a project: the same configuration can take rules and skills from other sources for the library's own work.
+The repository name is your choice. Rules can also include [supporting assets](/reference/rule-format/#supporting-assets). A library can also be a project: its `.trailguide/config.yaml` can take rules and skills from other sources for the library's own work, and projects that use the library never read it.
 
 ## Skill levels
 
-A library sets a **level** for each skill it offers: **required** skills install in every project that uses the library, **recommended** skills install in projects that include the library's recommendations, and **offered** skills install only when a project names them. An organization can publish an **org library**, such as `<organization>/.trailguide`, whose required and recommended skills become the shared default for its projects.
+A library sets a **level** for each skill it publishes: **required** skills install in every project that uses the library, **recommended** skills install in projects that include the library's recommendations, and **available** skills install only when a project names them. An organization can publish an **org library**, such as `<organization>/.trailguide`, whose required and recommended skills become the shared default for its projects.
 
-A library can also list skills from another repository at a level, **curating** them, such as a third party's skill its teams should use. See [Skill levels](/concepts/skill/#skill-levels).
+A library can also publish skills from another repository, **curating** them, such as a third party's skill its teams should use. See [Skill levels](/concepts/skill/#skill-levels).
 
 ## How projects use a library
 

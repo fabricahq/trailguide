@@ -16,8 +16,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           # Install the oldest release the library allows, or the latest release when it names none. yq, which GitHub's
-          # Ubuntu runners include, reads the field however the YAML spells it.
-          version=$(yq -r '.minTrailguideVersion // ""' .trailguide/config.yaml)
+          # Ubuntu runners include, reads the field however the YAML spells it. The manifest is library.yaml from
+          # library schema version 3 on, and config.yaml before it.
+          manifest=.trailguide/library.yaml
+          [[ -f "$manifest" ]] || manifest=.trailguide/config.yaml
+          version=$(yq -r '.minTrailguideVersion // ""' "$manifest")
           if [[ -z "$version" ]]; then
             version=$(gh release view --repo fabricahq/trailguide --json tagName --jq '.tagName | ltrimstr("v")')
           fi
