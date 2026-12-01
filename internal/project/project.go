@@ -338,7 +338,7 @@ func readProject(ctx context.Context, root *os.Root) (projectState, error) {
 	}
 	// A skill in the wrong folder fails every later step, so an update reports it before asking any question.
 	if _, err := authoredSkills(config, state.skills); err != nil {
-		return projectState{}, err
+		return projectState{}, atStoredPaths(err, state.skillMoves)
 	}
 	return state, nil
 }

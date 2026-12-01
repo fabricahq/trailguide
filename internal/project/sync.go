@@ -40,12 +40,14 @@ func Sync(ctx context.Context, options Options, git imports.Options, retake ...s
 	}
 	defer root.Close()
 	var changes FileChanges
-	err = withWriter(ctx, root, options.ToolVersion, func(w *filetxn.Writer) error {
+	err = withWriter(ctx, root, options.ToolVersion, func(w *filetxn.Writer) (err error) {
 		recovered = w.Recovered()
 		before, err := readProject(ctx, root)
 		if err != nil {
 			return err
 		}
+		// The project is checked as the skill moves leave it, so a problem in a skill not yet moved names where it sits.
+		defer func() { err = atStoredPaths(err, before.skillMoves) }()
 		guide, err := planProjectGuide(ctx, root)
 		if err != nil {
 			return err

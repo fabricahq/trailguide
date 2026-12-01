@@ -117,6 +117,9 @@ func readStored(ctx context.Context, root *os.Root, config rules.Configuration) 
 	if err == nil && layout.previous {
 		return sourceRecords{}, nil, nil, layoutMigrationNeeded()
 	}
+	if err == nil {
+		err = requireSkillsMoved(ctx, root, config)
+	}
 	return stored, vendor, lock, err
 }
 

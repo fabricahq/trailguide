@@ -251,8 +251,8 @@ func (p agentsPlan) close() {
 }
 
 // outdatedPointer returns the path in text that points agents to RULES.md where Trail Guide 0.9 and earlier wrote
-// it, under the Trail Guide directory named directory: generated/ through 0.7, and _managed/generated/ from 0.8 to
-// 0.10. It returns empty when text has neither.
+// it, under the Trail Guide directory named directory: generated/ through 0.7, and _managed/generated/ in 0.8 and
+// 0.9. It returns empty when text has neither.
 func outdatedPointer(text, directory string) string {
 	for _, folder := range []string{librarytree.PreviousGenerated, librarytree.Generated} {
 		if pointer := directory + "/" + folder + "/RULES.md"; strings.Contains(text, pointer) {

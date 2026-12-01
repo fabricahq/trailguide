@@ -86,6 +86,11 @@ func InitializeWithSkillTargets(ctx context.Context, options Options, skillTarge
 			if err != nil {
 				return nil, err
 			}
+		}
+		if err := requireSkillsMoved(ctx, root, config); err != nil {
+			return nil, err
+		}
+		if old != nil {
 			if skillTargets != nil && !slices.Equal(config.SkillTargets, skillTargets) {
 				data, err := rules.SetConfigurationSkillTargets(old, skillTargets)
 				if err != nil {

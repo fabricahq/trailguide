@@ -13,6 +13,7 @@ import (
 	"testing"
 
 	"github.com/fabricahq/trailguide/internal/filetxn"
+	"github.com/fabricahq/trailguide/internal/rules"
 )
 
 // toOriginFolders moves each of skills, a map from a skill folder directly in the project's skills/ to its origin,
@@ -29,7 +30,7 @@ func toOriginFolders(t *testing.T, root *os.Root, skills map[string]string) {
 	}
 }
 
-// TestMigrate_MovesSkillsOutOfTheirOriginFolders: every command but sync and migrate refuses a project whose skills
+// TestMigrate_MovesSkillsOutOfTheirOriginFolders: every command but sync and migrate, init included, refuses a project whose skills
 // sit in origin folders, as Trail Guide 0.9 kept them, and so does adding a skill, writing nothing; a dry
 // run reports the moves without writing; and migrate moves each skill to skills/<name>/ in one transaction, keeping
 // its executable bits and rewriting its links for the move, then removes the emptied origin folders. The moved
@@ -73,7 +74,8 @@ func TestMigrate_MovesSkillsOutOfTheirOriginFolders(t *testing.T) {
 		t.Fatal(err)
 	}
 	_, forkErr := PlanSkillFork(ctx, review, options)
-	for name, err := range map[string]error{"build": buildErr, "check": checkErr, "update": updateErr, "add skill": addErr, "fork": forkErr} {
+	_, initErr := Initialize(ctx, options)
+	for name, err := range map[string]error{"build": buildErr, "check": checkErr, "update": updateErr, "add skill": addErr, "fork": forkErr, "init": initErr} {
 		var failure *filetxn.Error
 		if !errors.As(err, &failure) || failure.Code != "layout-migration-needed" || !strings.Contains(err.Error(), "trailguide project migrate") {
 			t.Errorf("%s: %v", name, err)
@@ -181,4 +183,86 @@ func TestMigrate_MovesASkillNamedForItsOriginFolder(t *testing.T) {
 		t.Error("the origin folder's skills are still there")
 	}
 	requireCurrent(t, options)
+}
+
+// TestMigrate_NamesWhereAnUnmovedSkillSits fails, writing nothing, for a draft marker in a skill still in its origin
+// folder, and names the skill's SKILL.md where it sits, not where migrate would move it.
+func TestMigrate_NamesWhereAnUnmovedSkillSits(t *testing.T) {
+	ctx := context.Background()
+	f, _ := skillLibrary(t)
+	options, git := skillProject(t, f, skillConfig(""))
+	if _, err := Sync(ctx, options, git); err != nil {
+		t.Fatal(err)
+	}
+	root, err := openProject(ctx, options, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer root.Close()
+	writeFixture(t, root, "skills/local/tidy/SKILL.md", "---\nname: tidy\ndescription: Tidy.\n---\n\n"+rules.DraftMarker+"\nSteps.\n")
+	before := projectTree(t, options)
+	_, err = Migrate(ctx, options, false)
+	var validation *ValidationError
+	if !errors.As(err, &validation) || validation.Location != "skills/local/tidy/SKILL.md" {
+		t.Fatalf("got %v; want the error at skills/local/tidy/SKILL.md", err)
+	}
+	if projectTree(t, options).Digest() != before.Digest() {
+		t.Fatal("a refused migrate changed the project")
+	}
+}
+
+// TestSync_MovesSkillsOutOfTheirOriginFolders: sync, like migrate, moves a skill out of its origin folder, and an
+// empty origin folder left behind, as an interrupted move can leave one, blocks nothing.
+func TestSync_MovesSkillsOutOfTheirOriginFolders(t *testing.T) {
+	ctx := context.Background()
+	f, _ := skillLibrary(t)
+	options, git := skillProject(t, f, skillConfig(""))
+	if _, err := Sync(ctx, options, git); err != nil {
+		t.Fatal(err)
+	}
+	root, err := openProject(ctx, options, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer root.Close()
+	writeFixture(t, root, "skills/local/tidy/SKILL.md", "---\nname: tidy\ndescription: Tidy.\n---\nSee [review](../../team/review/SKILL.md).\n")
+	changes, err := Sync(ctx, options, git)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Contains(changes.Added, "skills/tidy/SKILL.md") || !slices.Contains(changes.Removed, "skills/local/tidy/SKILL.md") {
+		t.Fatalf("changes = %+v; want the move", changes)
+	}
+	if got := readRepositoryFile(t, options, ".trailguide/skills/tidy/SKILL.md"); !strings.Contains(got, "See [review](../review/SKILL.md).") {
+		t.Errorf("skills/tidy/SKILL.md:\n%s", got)
+	}
+	if err := root.MkdirAll("skills/local", 0o755); err != nil {
+		t.Fatal(err)
+	}
+	requireCurrent(t, options)
+}
+
+// TestProjectInputRecheckRejectsAMovedSkill fails with concurrent-change when a skill moves out of its origin folder
+// by hand after the project was read, though both layouts flatten to the same skills.
+func TestProjectInputRecheckRejectsAMovedSkill(t *testing.T) {
+	ctx := context.Background()
+	f, _ := skillLibrary(t)
+	options, git := skillProject(t, f, skillConfig(""))
+	if _, err := Sync(ctx, options, git); err != nil {
+		t.Fatal(err)
+	}
+	root, err := openProject(ctx, options, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer root.Close()
+	writeFixture(t, root, "skills/local/tidy/SKILL.md", "---\nname: tidy\ndescription: Tidy.\n---\n")
+	state, err := readProject(ctx, root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := root.Rename("skills/local/tidy", "skills/tidy"); err != nil {
+		t.Fatal(err)
+	}
+	projectCode(t, requireUnchanged(ctx, root, state), "concurrent-change")
 }

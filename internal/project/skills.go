@@ -96,9 +96,9 @@ func requireNoSkillNamed(ctx context.Context, root *os.Root, origin, name string
 	if other, taken := layout[name]; taken {
 		return failure("already-exists", skillFolderPath(other, name)+": already a skill named "+name+", and a skill's name is its ID; choose a different name", nil)
 	}
-	if origin == "" && slices.ContainsFunc(slices.Collect(maps.Values(layout)), func(folder string) bool { return folder != "" }) {
+	if origin == "" {
 		// A new skill beside skills in origin folders would leave the project half moved.
-		return skillsMigrationNeeded()
+		return requireNoOriginFolders(layout)
 	}
 	return nil
 }

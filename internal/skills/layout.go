@@ -171,9 +171,11 @@ func (o Origins) ForkOf(source string) string {
 // directory, such as skills/pstack/show-me-your-work.
 type LayoutProblem struct {
 	Location, Problem string
-	// MoveTo is set only for a skill folder directly in skills/, as Trail Guide 0.8 and earlier kept them: the path,
-	// relative to the Trail Guide directory, of the origin folder's skill folder that the skill belongs in, so a
-	// caller can list every such move at once.
+	// MoveTo is set only for a skill in the wrong place that a move fixes, so a caller can list every such move at
+	// once: the path, relative to the Trail Guide directory, that the skill belongs in. With origin folders, that's
+	// a skill folder directly in skills/, as Trail Guide 0.8 and earlier kept them, moving into its origin folder; in
+	// a project's flat layout, it's a skill in an origin folder, as Trail Guide 0.9 kept them, moving directly into
+	// skills/.
 	MoveTo string
 }
 
@@ -278,9 +280,11 @@ func LayoutProblems(files, directories []string, origins Origins) []LayoutProble
 // flatLayoutProblems returns every problem in a skills/ folder without origin folders, whose file and directory
 // paths, relative to skills/, are files and directories, sorted by location: a file directly in skills/ other than
 // its guide, a folder whose name breaks the skill name grammar or that has no SKILL.md, a SKILL.md inside another
-// skill's folder, and two skills with one name.
+// skill's folder, and two skills with one name. A folder without files is no problem, since Git doesn't keep it.
 // A skill in an origin folder, as Trail Guide 0.9 kept them, is a problem with MoveTo set to the folder
-// directly in skills/ that it moves to, unless another skill already has its name.
+// directly in skills/ that it moves to, unless another skill already has its name. Anything else in an origin folder,
+// a file or a folder without SKILL.md directly in it or a SKILL.md inside one of its skills, is a problem at its
+// stored path without MoveTo, so the move never leaves it behind.
 func flatLayoutProblems(files, directories []string) []LayoutProblem {
 	problems := []LayoutProblem{}
 	add := func(location, problem, moveTo string) {
@@ -311,6 +315,22 @@ func flatLayoutProblems(files, directories []string) []LayoutProblem {
 			}
 		}
 	}
+	// sub maps each top folder to the folders directly in it that hold a file, and hasFiles to whether any file is
+	// under it. A folder without files holds nothing to install, and Git doesn't keep it.
+	sub, hasFiles := map[string]map[string]bool{}, map[string]bool{}
+	for _, file := range files {
+		first, rest, nested := strings.Cut(file, "/")
+		if !nested {
+			continue
+		}
+		hasFiles[first] = true
+		if inner, _, deeper := strings.Cut(rest, "/"); deeper {
+			if sub[first] == nil {
+				sub[first] = map[string]bool{}
+			}
+			sub[first][inner] = true
+		}
+	}
 	for _, directory := range directories {
 		first, _, _ := strings.Cut(directory, "/")
 		top[first] = true
@@ -335,13 +355,29 @@ func flatLayoutProblems(files, directories []string) []LayoutProblem {
 			}
 		}
 		if len(inner) == 0 {
-			add(folder, "missing SKILL.md; each folder in skills/ is a skill, so add its SKILL.md or move the folder out of skills/", "")
+			if hasFiles[folder] {
+				add(folder, "missing SKILL.md; each folder in skills/ is a skill, so add its SKILL.md or move the folder out of skills/", "")
+			}
+			// An empty folder, such as an origin folder a move emptied, holds nothing to install, and Git doesn't
+			// keep it.
 			continue
 		}
 		for _, file := range slices.Sorted(slices.Values(inOrigin[folder])) {
 			add(folder+"/"+file, "Trail Guide 0.9 kept skills in a folder for their origin, which holds only skill folders; move this file into a skill's folder", "")
 		}
 		slices.Sort(inner)
+		for _, name := range slices.Sorted(maps.Keys(sub[folder])) {
+			if !slices.Contains(inner, name) {
+				add(folder+"/"+name, "Trail Guide 0.9 kept skills in a folder for their origin, which holds only skill folders, and this folder has no "+File+"; add its "+File+", or move it into a skill's folder or out of skills/", "")
+			}
+		}
+		for skill := range withSkillFile {
+			if rest, ok := strings.CutPrefix(skill, folder+"/"); ok {
+				if name, nestedSkill, deeper := strings.Cut(rest, "/"); deeper {
+					add(folder+"/"+name+"/"+nestedSkill, "a skill folder can't hold another skill's "+File+", which would install as part of "+name+"; move this folder out of the skill, or rename its "+File, "")
+				}
+			}
+		}
 		for _, name := range inner {
 			if !ValidName(name) {
 				add(folder+"/"+name, "a skill's folder name is its name, which uses 1 to 64 lowercase letters, digits, and hyphens, without a leading, trailing, or doubled hyphen; rename the folder", "")

@@ -3,17 +3,63 @@
 package project
 
 import (
+	"context"
+	"errors"
 	"maps"
+	"os"
 	"path"
 	"slices"
 	"strings"
 
+	"github.com/fabricahq/trailguide/internal/errs"
 	"github.com/fabricahq/trailguide/internal/filetxn"
 	"github.com/fabricahq/trailguide/internal/librarytree"
 	"github.com/fabricahq/trailguide/internal/rules"
 	"github.com/fabricahq/trailguide/internal/skillrefs"
 	"github.com/fabricahq/trailguide/internal/skills"
 )
+
+// requireSkillsMoved fails with layout-migration-needed when a project, as config describes it, keeps a skill in an
+// origin folder, as Trail Guide 0.9 did. Only sync and migrate move it, so every other command asks to migrate
+// before it reads or writes anything else. A library keeps its own layout, so it passes.
+func requireSkillsMoved(ctx context.Context, root *os.Root, config rules.Configuration) error {
+	if !config.SkillOrigins().Flat {
+		return nil
+	}
+	tree, err := filetxn.ReadTree(ctx, root, skills.Directory)
+	if err != nil || tree == nil {
+		return err
+	}
+	return requireNoOriginFolders(skills.DiscoverLayout(slices.Collect(maps.Keys(tree.Files))))
+}
+
+// requireNoOriginFolders fails with layout-migration-needed when layout, a project's discovered skill layout, has a
+// skill in an origin folder.
+func requireNoOriginFolders(layout map[string]string) error {
+	if slices.ContainsFunc(slices.Collect(maps.Values(layout)), func(folder string) bool { return folder != "" }) {
+		return skillsMigrationNeeded()
+	}
+	return nil
+}
+
+// atStoredPaths returns err with the location of a validation error inside a skill that moves, as moves lists them,
+// changed back to the skill's folder on disk: the project is checked as the moves leave it, but until they're written
+// the person edits the skill where it sits.
+func atStoredPaths(err error, moves []skillMove) error {
+	var validation errs.ValidationError
+	if len(moves) == 0 || !errors.As(err, &validation) {
+		return err
+	}
+	for _, prefix := range []string{librarytree.Directory + "/", ""} {
+		for _, move := range moves {
+			moved := prefix + skills.Directory + "/" + move.name
+			if rest, inside := strings.CutPrefix(validation.ValidationLocation(), moved); inside && (rest == "" || strings.HasPrefix(rest, "/")) {
+				return &ValidationError{Location: prefix + skills.Directory + "/" + skills.Folder(move.origin, move.name) + rest, Problem: validation.ValidationProblem()}
+			}
+		}
+	}
+	return err
+}
 
 // skillMove is an authored skill that moves from its origin folder, skills/<origin>/<name>, to skills/<name>.
 type skillMove struct{ origin, name string }

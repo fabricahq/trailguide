@@ -116,7 +116,14 @@ func TestLayoutProblemsInAProjectsFlatSkillsFolder(t *testing.T) {
 		"a skill inside another skill's folder": {[]string{"fix/SKILL.md", "fix/references/steps.md", "fix/child/SKILL.md"}, nil, []skills.LayoutProblem{
 			{"skills/fix/child", "a skill folder can't hold another skill's SKILL.md, which would install as part of fix; move this folder out of the skill, or rename its SKILL.md", ""},
 		}},
-		"a file directly in skills/ and a folder without SKILL.md": {[]string{"notes.md"}, []string{"empty"}, []skills.LayoutProblem{
+		"an empty folder, which Git doesn't keep": {nil, []string{"empty", "local"}, []skills.LayoutProblem{}},
+		"a non-skill folder in an origin folder, and a skill inside a moved skill": {[]string{"local/fix/SKILL.md", "local/fix/child/SKILL.md", "local/notes/todo.md", "local/assets/logo.png"}, []string{"local/empty"}, []skills.LayoutProblem{
+			{"skills/local/assets", "Trail Guide 0.9 kept skills in a folder for their origin, which holds only skill folders, and this folder has no SKILL.md; add its SKILL.md, or move it into a skill's folder or out of skills/", ""},
+			{"skills/local/fix", "Trail Guide 0.9 kept skills in a folder for their origin; this one moves to skills/fix/", "skills/fix"},
+			{"skills/local/fix/child", "a skill folder can't hold another skill's SKILL.md, which would install as part of fix; move this folder out of the skill, or rename its SKILL.md", ""},
+			{"skills/local/notes", "Trail Guide 0.9 kept skills in a folder for their origin, which holds only skill folders, and this folder has no SKILL.md; add its SKILL.md, or move it into a skill's folder or out of skills/", ""},
+		}},
+		"a file directly in skills/ and a folder without SKILL.md": {[]string{"notes.md", "empty/notes.md"}, nil, []skills.LayoutProblem{
 			{"skills/empty", "missing SKILL.md; each folder in skills/ is a skill, so add its SKILL.md or move the folder out of skills/", ""},
 			{"skills/notes.md", "skills/ holds a folder for each skill, and its README.md; move this file into a skill's folder", ""},
 		}},

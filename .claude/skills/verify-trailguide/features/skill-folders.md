@@ -7,7 +7,7 @@ A project keeps each skill it authors or forks in its own folder, `.trailguide/s
 - `fold-local` writes a project's own skill in `.trailguide/skills/<name>/`.
 - `fold-fork` forks into `.trailguide/skills/<name>/`, beside the project's own skills.
 - `fold-fork-merge` merges a source's change into a fork, including for a source named with a doubled hyphen, such as `team--tools`.
-- `fold-mig-refuse` fails build and `project add skill` in a project that Trail Guide 0.9 wrote, with `layout-migration-needed`, and writes nothing.
+- `fold-mig-refuse` fails build, init, and `project add skill` in a project that Trail Guide 0.9 wrote, with `layout-migration-needed`, and writes nothing.
 - `fold-mig-run` moves each skill out of its origin folder, keeping executable bits and rewriting links for the move, removes the origin folders, and check passes.
 - `fold-mig-dup` refuses to migrate two origin folders that hold a skill of one name, naming both, and writes nothing.
 - `origin-library-add` writes a schema 2 library's new skill in `.trailguide/skills/<library.name>/`.
