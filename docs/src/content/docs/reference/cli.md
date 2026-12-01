@@ -554,7 +554,7 @@ After the first library release, the next steps include adding the new skill's c
 trailguide library fork skill SOURCE:SKILL [options]
 ```
 
-Copy a skill from a source the library declares into `skills/src/skills/`, then build the library's skills, so the library publishes its own version of it. In a library of library schema version 2, the fork goes in `.trailguide/skills/<source>/`, the folder for forks of that source's skills. `SOURCE:SKILL` names a source in the manifest's `sources`, or in the library's configuration in library schema version 2, and the skill's ID in its repository, such as `pstack:pstack/skills/show-me-your-work`: a skill in the source's repository at the revision its `ref` names now, or its newest library release when its `ref` is `latest-release`. The fork keeps the skill's name.
+Copy a skill from a source the library declares into `skills/src/skills/`, then build the library's skills, so the library publishes its own version of it. In a library of library schema version 2, the fork goes in `.trailguide/skills/<source>/`, the folder for forks of that source's skills. `SOURCE:SKILL` names a source in the manifest's `sources`, or in the library's configuration in library schema version 2, and the skill's ID in the source, such as `pstack:pstack/skills/show-me-your-work`, or `pstack:skills/show-me-your-work` when the source's [`path`](/reference/library-schema/#sources) is `pstack`: a skill in the source's repository at the revision its `ref` names now, or its newest library release when its `ref` is `latest-release`. The fork keeps the skill's name.
 
 | Option | Meaning |
 | --- | --- |

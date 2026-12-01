@@ -115,6 +115,7 @@ sources:
   pstack:
     repository: https://github.com/cursor/plugins.git
     ref: 699e1e7488c53c05ca13409f40da83cd37682091
+    path: pstack
 skills:
   required: [skills/ship-service]
   recommended:
@@ -124,7 +125,7 @@ skills:
     mattpocock:skills/engineering/to-spec: eng-to-spec
   forks:
     skills/show-me-your-work:
-      from: pstack:pstack/skills/show-me-your-work
+      from: pstack:skills/show-me-your-work
       basedOn: "699e1e7488c53c05ca13409f40da83cd37682091"
       reason: We log decisions in our own format.
 ```
@@ -152,12 +153,17 @@ The name is a label only. Projects still name the library by the source name the
 
 ### Sources
 
-`sources` declares, by name, each repository the library takes skills from: a skill it curates, one its own skills use, or one it forks. Each source has a `repository` and an optional `ref`:
+`sources` declares, by name, each repository the library takes skills from: a skill it curates, one its own skills use, or one it forks. Each source has a `repository`, an optional `ref`, and an optional `path`:
 
-- `repository` follows the [repository address](/reference/configuration/#repository-addresses) rules. Two sources can't name the same repository.
+- `repository` follows the [repository address](/reference/configuration/#repository-addresses) rules.
 - `ref` is the branch, tag, or full commit the library tracks, such as `main`. Leave it out only for a repository that publishes library releases: the library then follows its newest library release.
+- `path` takes one folder of the repository as the source, as [in a project's configuration](/reference/configuration/#take-one-folder-of-a-repository). Skill IDs in the source then start from that folder. Library releases tag a whole repository, so a source with a `path` needs a branch, tag, or commit as its `ref`.
 
-A source's name follows the [source name](/reference/configuration/#source-names-and-ids) grammar and can't be `local`. The library names a skill from a source as `<source>:<skill-id>`, such as `mattpocock:skills/engineering/to-spec`.
+A source's name follows the [source name](/reference/configuration/#source-names-and-ids) grammar and can't be `local`. The library names a skill from a source as `<source>:<skill-id>`, such as `mattpocock:skills/engineering/to-spec`. In the example above, `pstack:skills/show-me-your-work` is `pstack/skills/show-me-your-work` in the cursor/plugins repository.
+
+Two sources can't take the same folder of one repository, or both take the whole repository. One repository can supply several sources, one for each folder, and one for the whole repository too.
+
+Projects need a Trailguide release that reads `path` before they update to a library release that uses it. An older release ignores the field and reads the whole repository, so it may fail to find the skills, refuse a library that declares one repository more than once, or install a skill with the same ID from the repository root instead.
 
 These sources are for the library's skills only. Rules aren't curated, and what the repository takes from a repository for its own use goes in its `config.yaml`, even when `library.yaml` declares the same repository.
 
@@ -246,7 +252,7 @@ A skill from one of the library's [sources](#sources) reaches projects in one of
 
 A source's other skills don't reach projects. There's no list of dependencies: they follow from what the skills use, so a dependency no skill uses anymore stops installing with the next library release.
 
-Projects fetch a curated skill's files from the original repository, not from the library, and record which library required, recommended, or used it. A library release doesn't lock a source's ref: each project resolves it when it runs `trailguide project update`, so moving a curated skill forward needs no new library release, and two projects on the same library release can hold different commits of it. A project overrides the ref by declaring the same repository as its own source. See [Curated skills](/reference/configuration/#curated-skills).
+Projects fetch a curated skill's files from the original repository, not from the library, and record which library required, recommended, or used it. A library release doesn't lock a source's ref: each project resolves it when it runs `trailguide project update`, so moving a curated skill forward needs no new library release, and two projects on the same library release can hold different commits of it. A project overrides the ref by declaring the same repository, and the same `path`, as its own source. See [Curated skills](/reference/configuration/#curated-skills).
 
 `trailguide library check` reads each source at its `ref`, and fails when it lacks a skill that a level lists or one of the library's skills uses, naming the skill that uses it.
 
@@ -274,7 +280,7 @@ A **fork** is the library's own skill that started as a copy of another reposito
 skills:
   forks:
     skills/show-me-your-work:
-      from: pstack:pstack/skills/show-me-your-work
+      from: pstack:skills/show-me-your-work
       basedOn: "699e1e7488c53c05ca13409f40da83cd37682091"
       reason: We log decisions in our own format.
 ```
@@ -339,7 +345,7 @@ Move it to version `3` with `trailguide library migrate`, which moves:
 | Schema version 2 | Schema version 3 |
 | --- | --- |
 | The `library` section of `.trailguide/config.yaml` | `.trailguide/library.yaml` |
-| The `repository` and `ref` of each source the library curates or forks from | `sources` in `library.yaml` |
+| The `repository` and `ref` of each source the library curates or forks from | `sources` in `library.yaml`, which can also take a `path` |
 | `skills.forks` of a source, with `as` | `skills.forks` in `library.yaml`, under the fork's ID, with `from` |
 | `library.skills.offered`, `library.skills.dependencies` | Nothing: own skills no level lists are available, and dependencies follow from `trailguide-skills-used` |
 | `.trailguide/rules/techs/`, `.trailguide/rules/practices/` | `rules/techs/`, `rules/practices/` |
