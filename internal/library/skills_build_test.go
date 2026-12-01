@@ -1,0 +1,174 @@
+// Check that library build writes skills/dist/ and skills/README.md, and what library check requires of them.
+
+package library
+
+import (
+	"context"
+	"errors"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/fabricahq/trailguide/internal/filetxn"
+)
+
+// writeFiles writes files, each a repository path and its text, under directory.
+func writeFiles(t *testing.T, directory string, files map[string]string) {
+	t.Helper()
+	for name, text := range files {
+		full := filepath.Join(directory, filepath.FromSlash(name))
+		if err := os.MkdirAll(filepath.Dir(full), 0700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(full, []byte(text), 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+// failureCode returns the code of err, a *filetxn.Error, or empty.
+func failureCode(err error) string {
+	var failure *filetxn.Error
+	if errors.As(err, &failure) {
+		return failure.Code
+	}
+	return ""
+}
+
+func TestBuild_WritesTheBuiltSkillsAndIndexThatCheckRequires(t *testing.T) {
+	ctx := context.Background()
+	options := Options{Directory: t.TempDir(), ToolVersion: "1.2.3"}
+	if _, err := Initialize(ctx, options, "acme", nil); err != nil {
+		t.Fatal(err)
+	}
+	plan, err := PlanSkill(ctx, "fk-build-ui", "fk-stack", options)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if plan.Folder() != "skills/src/stacks/fk-stack/skills/fk-build-ui" {
+		t.Fatalf("folder = %s", plan.Folder())
+	}
+	result, err := plan.Commit(ctx, "Builds pages from the FK components. Use when building a page.", "playbook")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !slices.ContainsFunc(result.Changed, func(file string) bool { return strings.HasSuffix(file, "skills/dist") }) {
+		t.Fatalf("adding a skill didn't build it: %+v", result)
+	}
+	// The draft fails check at its source, where the author edits it.
+	if _, err := Check(ctx, options); err == nil || !strings.Contains(err.Error(), "skills/src/stacks/fk-stack/skills/fk-build-ui/SKILL.md: complete the draft") {
+		t.Fatalf("check accepted the draft, or named it elsewhere: %v", err)
+	}
+	writeFiles(t, options.Directory, map[string]string{
+		"skills/src/stacks/fk-stack/README.md":                               "# FK stack\n\nSkills that build with the FK components.\n",
+		"skills/src/stacks/fk-stack/skills/fk-build-ui/SKILL.md":             "---\nname: fk-build-ui\ndescription: Builds pages from the FK components. Use when building a page.\n---\n\nUse the [components](../../shared/components/).\n",
+		"skills/src/stacks/fk-stack/skills/fk-build-ui/README.md":            "# FK build UI\n\n![A dashboard it built](images/dashboard.png)\n",
+		"skills/src/stacks/fk-stack/skills/fk-build-ui/images/dashboard.png": "png",
+		"skills/src/stacks/fk-stack/shared/components/Button.tsx":            "export const Button = 1\n",
+	})
+	if _, err := Check(ctx, options); failureCode(err) != "stale-build" || !strings.Contains(err.Error(), "skills/dist/fk-build-ui/ isn't what skills/src/stacks/fk-stack/skills/fk-build-ui/ builds") {
+		t.Fatalf("check accepted a stale build: %v", err)
+	}
+	built, err := Build(ctx, options)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Equal(built.Skills, []string{"skills/fk-build-ui"}) || !slices.Equal(built.Changed, []string{"skills/fk-build-ui"}) || len(built.Written) != 2 {
+		t.Fatalf("build = %+v", built)
+	}
+	skill, err := os.ReadFile(filepath.Join(options.Directory, "skills/dist/fk-build-ui/SKILL.md"))
+	if err != nil || !strings.Contains(string(skill), "[components](components/)") {
+		t.Fatalf("built SKILL.md = %q, %v", skill, err)
+	}
+	for _, absent := range []string{"skills/dist/fk-build-ui/README.md", "skills/dist/fk-build-ui/images"} {
+		if _, err := os.Stat(filepath.Join(options.Directory, absent)); !os.IsNotExist(err) {
+			t.Errorf("%s shipped: %v", absent, err)
+		}
+	}
+	index, err := os.ReadFile(filepath.Join(options.Directory, "skills/README.md"))
+	if err != nil || !strings.Contains(string(index), "## [FK stack](src/stacks/fk-stack/)") || !strings.Contains(string(index), "| [fk-build-ui](src/stacks/fk-stack/skills/fk-build-ui/) | offered | acme |") {
+		t.Fatalf("index = %s, %v", index, err)
+	}
+	if _, err := Check(ctx, options); err != nil {
+		t.Fatal(err)
+	}
+	again, err := Build(ctx, options)
+	if err != nil || len(again.Written) != 0 || len(again.Changed) != 0 {
+		t.Fatalf("a second build wrote %+v, %v", again, err)
+	}
+
+	// A hand edit to the built folder fails check, which names the source to edit instead.
+	writeFiles(t, options.Directory, map[string]string{"skills/dist/fk-build-ui/notes.md": "hand-written\n"})
+	if _, err := Check(ctx, options); failureCode(err) != "stale-build" || !strings.Contains(err.Error(), "Edit the source, not the built folder") {
+		t.Fatalf("check accepted a hand edit: %v", err)
+	}
+	// Deleting the source leaves an orphaned built folder, which build removes.
+	if err := os.RemoveAll(filepath.Join(options.Directory, "skills/src/stacks/fk-stack/skills/fk-build-ui")); err != nil {
+		t.Fatal(err)
+	}
+	writeFiles(t, options.Directory, map[string]string{"skills/src/skills/other/SKILL.md": "---\nname: other\ndescription: Does other things. Use when needed.\n---\n\nOther.\n"})
+	if _, err := Check(ctx, options); err == nil || !strings.Contains(err.Error(), "skills/dist/fk-build-ui/ has no source in skills/src/") {
+		t.Fatalf("check accepted an orphaned built folder: %v", err)
+	}
+	if built, err = Build(ctx, options); err != nil || !slices.Equal(built.Removed, []string{"skills/fk-build-ui"}) {
+		t.Fatalf("build = %+v, %v", built, err)
+	}
+	if _, err := Check(ctx, options); err != nil {
+		t.Fatal(err)
+	}
+	// A README image without alt text fails check, though the README never ships.
+	writeFiles(t, options.Directory, map[string]string{"skills/src/skills/other/README.md": "# Other\n\n![](shot.png)\n", "skills/src/skills/other/shot.png": "png"})
+	if _, err := Check(ctx, options); failureCode(err) != "invalid-skill" || !strings.Contains(err.Error(), "skills/src/skills/other/README.md: the image shot.png has no alt text") {
+		t.Fatalf("check accepted an image without alt text: %v", err)
+	}
+}
+
+func TestBuild_RefusesALibraryOfSchemaVersionTwo(t *testing.T) {
+	directory := t.TempDir()
+	writeFiles(t, directory, map[string]string{".trailguide/config.yaml": "schemaVersion: 2\nsources: {}\nlibrary:\n  schemaVersion: 2\n  name: acme\n"})
+	_, err := Build(context.Background(), Options{Directory: directory, ToolVersion: "1.2.3"})
+	if failureCode(err) != "needs-schema-3" || !strings.Contains(err.Error(), "run trailguide library migrate first") {
+		t.Fatalf("got %v", err)
+	}
+}
+
+func TestCheck_RejectsContentLeftWhereSchemaVersionTwoKeptIt(t *testing.T) {
+	ctx := context.Background()
+	options := Options{Directory: t.TempDir(), ToolVersion: "1.2.3"}
+	if _, err := Initialize(ctx, options, "acme", nil); err != nil {
+		t.Fatal(err)
+	}
+	writeFiles(t, options.Directory, map[string]string{".trailguide/skills/acme/old/SKILL.md": "---\nname: old\ndescription: Old.\n---\n"})
+	if _, err := Check(ctx, options); failureCode(err) != "nested-content" || !strings.Contains(err.Error(), ".trailguide/skills/ isn't empty") || !strings.Contains(err.Error(), "skills/src/") || !strings.Contains(err.Error(), "remove .trailguide/skills/") {
+		t.Fatalf("got %v", err)
+	}
+}
+
+func TestBuild_SkipsFilesGitIgnoresAsCheckDoes(t *testing.T) {
+	ctx := context.Background()
+	options := Options{Directory: t.TempDir(), ToolVersion: "1.2.3"}
+	if out, err := exec.Command("git", "init", "--quiet", options.Directory).CombinedOutput(); err != nil {
+		t.Fatalf("%v: %s", err, out)
+	}
+	if _, err := Initialize(ctx, options, "acme", nil); err != nil {
+		t.Fatal(err)
+	}
+	writeFiles(t, options.Directory, map[string]string{
+		".gitignore":                         ".DS_Store\n",
+		"skills/src/.DS_Store":               "finder\n",
+		"skills/src/skills/review/.DS_Store": "finder\n",
+		"skills/src/skills/review/SKILL.md":  "---\nname: review\ndescription: Review a change. Use when a change is ready.\n---\n\nRead the diff.\n",
+	})
+	if _, err := Build(ctx, options); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(options.Directory, "skills/dist/review/.DS_Store")); !os.IsNotExist(err) {
+		t.Errorf("the build copied an ignored file: %v", err)
+	}
+	if _, err := Check(ctx, options); err != nil {
+		t.Fatal(err)
+	}
+}

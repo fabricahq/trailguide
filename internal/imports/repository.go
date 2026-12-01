@@ -43,12 +43,14 @@ type repository struct {
 	// present lists the commits already fetched, so later fetches request only missing ones.
 	present map[string]bool
 	// trees caches each fetched commit's parsed file tree by library path, and owned indexes it by the rule each
-	// file belongs to. legacy lists the commits that keep the library in the layout before version 2. raw caches
-	// each fetched commit's parsed file tree by repository path.
-	trees  map[string]map[string]treeEntry
-	raw    map[string]map[string]treeEntry
-	owned  map[string]map[string]map[string]treeEntry
-	legacy map[string]bool
+	// file belongs to. legacy lists the commits that keep the library in the layout before version 2, and layouts
+	// the layout each commit's manifest declares, which places its library files. raw caches each fetched commit's
+	// parsed file tree by repository path.
+	trees   map[string]map[string]treeEntry
+	raw     map[string]map[string]treeEntry
+	owned   map[string]map[string]map[string]treeEntry
+	legacy  map[string]bool
+	layouts map[string]librarytree.Layout
 }
 
 // fetchRemote is the name of the library's remote; Git records a partial clone's promisor by remote name.
@@ -72,7 +74,7 @@ func openRepository(ctx context.Context, source rules.Source, options Options) (
 	if err != nil {
 		return nil, fail("temporary-storage", "Cannot create temporary Git storage.", err)
 	}
-	repo := &repository{source: source.Name, directory: dir, runner: runner, present: map[string]bool{}, trees: map[string]map[string]treeEntry{}, raw: map[string]map[string]treeEntry{}, owned: map[string]map[string]map[string]treeEntry{}, legacy: map[string]bool{}}
+	repo := &repository{source: source.Name, directory: dir, runner: runner, present: map[string]bool{}, trees: map[string]map[string]treeEntry{}, raw: map[string]map[string]treeEntry{}, owned: map[string]map[string]map[string]treeEntry{}, legacy: map[string]bool{}, layouts: map[string]librarytree.Layout{}}
 	defer func() {
 		if err != nil {
 			err = errors.Join(err, repo.Close())
@@ -257,8 +259,8 @@ func (r *repository) commit(ctx context.Context, revision string) (string, error
 	return commit, nil
 }
 
-// tree returns the parsed file tree of a fetched commit by library path, as libraryTree places it, listing it once.
-// Listing needs no blobs.
+// tree returns the parsed file tree of a fetched commit by library path, as libraryTree places it in the layout the
+// commit's manifest declares, listing it once. Listing needs no blobs; reading the manifest fetches its one.
 func (r *repository) tree(ctx context.Context, commit string) (map[string]treeEntry, error) {
 	if entries, ok := r.trees[commit]; ok {
 		return entries, nil
@@ -267,8 +269,13 @@ func (r *repository) tree(ctx context.Context, commit string) (map[string]treeEn
 	if err != nil {
 		return nil, err
 	}
-	entries, legacy := libraryTree(parsed)
-	r.trees[commit], r.legacy[commit] = entries, legacy
+	manifest, _, err := r.manifest(ctx, parsed)
+	if err != nil {
+		return nil, err
+	}
+	layout := librarytree.ManifestLayout(manifest)
+	entries, legacy := libraryTree(parsed, layout)
+	r.trees[commit], r.legacy[commit], r.layouts[commit] = entries, legacy, layout
 	return entries, nil
 }
 

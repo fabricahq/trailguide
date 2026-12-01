@@ -24,20 +24,27 @@ func TestLibraryAddSkill_CreatesADraftThatCheckRefusesUntilComplete(t *testing.T
 		t.Fatalf("exit %d:\n%s%s", code, out, diagnostic)
 	}
 	out, diagnostic, code := runCLI(t, binary, directory, "library", "add", "skill", "fix-bug", "--description", "Fix a reported bug: prove it with a regression test.", "--type", "playbook")
-	if code != 0 || !strings.Contains(out, "Skill draft created.") || !strings.Contains(out, "add skills/fix-bug to library.skills") {
+	if code != 0 || !strings.Contains(out, "Skill draft created.") || !strings.Contains(out, "add skills/fix-bug to library.skills") || !strings.Contains(out, "run:\n  trailguide library build\n  trailguide library check\n") {
 		t.Fatalf("exit %d:\n%s%s", code, out, diagnostic)
 	}
-	file := filepath.Join(directory, ".trailguide", "skills", "library", "fix-bug", "SKILL.md")
+	file := filepath.Join(directory, "skills", "src", "skills", "fix-bug", "SKILL.md")
 	data, err := os.ReadFile(file)
 	if err != nil || !strings.HasPrefix(string(data), draftSkill) {
 		t.Fatalf("SKILL.md %v:\n%s", err, data)
 	}
 	out, diagnostic, code = runCLI(t, binary, directory, "library", "check")
-	if code != 1 || !strings.Contains(diagnostic, "skills/library/fix-bug/SKILL.md: complete the draft and remove its trailguide:draft marker") {
+	if code != 1 || !strings.Contains(diagnostic, "skills/src/skills/fix-bug/SKILL.md: complete the draft and remove its trailguide:draft marker") {
 		t.Fatalf("exit %d:\n%s%s", code, out, diagnostic)
 	}
 	if err := os.WriteFile(file, []byte(strings.Replace(string(data), "<!-- trailguide:draft -->\n", "", 1)), 0600); err != nil {
 		t.Fatal(err)
+	}
+	out, diagnostic, code = runCLI(t, binary, directory, "library", "check")
+	if code != 1 || !strings.Contains(diagnostic, "skills/dist/fix-bug/ isn't what skills/src/skills/fix-bug/ builds") {
+		t.Fatalf("exit %d with a stale build:\n%s%s", code, out, diagnostic)
+	}
+	if out, diagnostic, code = runCLI(t, binary, directory, "library", "build"); code != 0 || !strings.Contains(out, "Built 1 skill") {
+		t.Fatalf("exit %d building:\n%s%s", code, out, diagnostic)
 	}
 	if out, diagnostic, code = runCLI(t, binary, directory, "library", "check"); code != 0 {
 		t.Fatalf("exit %d after completing the draft:\n%s%s", code, out, diagnostic)

@@ -139,16 +139,28 @@ The order in which skill decisions layer: library, then org library, then projec
 _Avoid_: Inheritance, extends, cascade
 
 **Install name**:
-The name an installed skill goes by in an agent's skill folder, which is the skill's own declared name unless the project renames it.
-_Avoid_: Skill ID, alias
+The name an installed skill goes by in an agent's skill folder: the skill's own declared name, unless the library offers it under an alias or the project renames it.
+_Avoid_: Skill ID
 
 **Name clash**:
 Two included skills with the same install name, which the project resolves by renaming one or excluding one.
 _Avoid_: Collision, conflict, duplicate
 
+**Alias**:
+A library's choice of the install name for a curated skill, written as `alias` on its `library.skills` entry. A project's rename wins over it.
+_Avoid_: As, nickname
+
 **Rename**:
 A project's choice of a different install name for one skill. The skill ID stays the same, and mentions of the old name in skill text are not rewritten.
-_Avoid_: Alias, remap
+_Avoid_: Remap
+
+**Stack**:
+A folder of a library's skill sources, `skills/src/stacks/<stack>/`, that groups skills meant to be used together, with a README and shared files only its skills can link. Not a technology stack.
+_Avoid_: Skill group, bundle
+
+**Built skill**:
+The self-contained copy of a skill that `trailguide library build` writes to `skills/dist/<name>/` from its source, with the shared files its links reach. Projects install built skills.
+_Avoid_: Compiled skill, dst
 
 **Shadowed skill**:
 A repo skill that shares its install name with one of the user's personal skills; each agent resolves the pair its own way, and Trail Guide only warns.

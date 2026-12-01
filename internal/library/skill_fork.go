@@ -15,6 +15,7 @@ import (
 
 	"github.com/fabricahq/trailguide/internal/errs"
 	"github.com/fabricahq/trailguide/internal/filetxn"
+	"github.com/fabricahq/trailguide/internal/librarytree"
 	"github.com/fabricahq/trailguide/internal/rules"
 	"github.com/fabricahq/trailguide/internal/skills"
 )
@@ -78,8 +79,9 @@ type SkillForkPlan struct {
 	// listed reports that library.skills lists the skill as one the library curates from the source; Commit lists
 	// the fork in its place, at the same level.
 	listed bool
-	// files holds the fork's files, by path in the repository.
-	files []filetxn.File
+	// folder is the repository path of the fork's folder, and files holds the fork's files, by path in the repository.
+	folder string
+	files  []filetxn.File
 	// fixes says what the author must change in the fork's SKILL.md that Trail Guide couldn't, in which case the
 	// fork copies the source's SKILL.md with the draft marker, so library check fails until the author fixes it.
 	fixes []string
@@ -101,7 +103,7 @@ type SkillForkPlan struct {
 // the skill uses one of the source's skills that the library neither forked nor lists.
 func PlanSkillFork(ctx context.Context, source, id string, options Options) (*SkillForkPlan, error) {
 	plan := &SkillForkPlan{source: source, id: id}
-	options, err := planAuthoring(ctx, options, func(root *os.Root, options Options) error {
+	options, err := planAuthoring(ctx, options, func(root *os.Root, layout librarytree.Layout, options Options) error {
 		original, config, err := readLibraryConfiguration(ctx, root)
 		if err != nil {
 			return err
@@ -134,10 +136,11 @@ func PlanSkillFork(ctx context.Context, source, id string, options Options) (*Sk
 		} else if plan.name, err = skills.InstallName(id, metadata, location); err != nil {
 			return err
 		}
-		folder, err := requireForkTarget(ctx, root, config, source, plan.name)
+		folder, err := requireForkTarget(ctx, root, layout, config, source, plan.name)
 		if err != nil {
 			return err
 		}
+		plan.folder = folder
 		plan.listed = slices.Contains(config.Library.Skills.Listed(), source+":"+id)
 		for _, name := range slices.Sorted(maps.Keys(plan.skill.Files)) {
 			content := plan.skill.Files[name]
@@ -225,7 +228,7 @@ func forkSource(config rules.Configuration, name, id string) (rules.Source, erro
 // requireForkTarget returns the path in the library of the folder of the fork name of a skill from source, in
 // source's origin folder, such as .trailguide/skills/pstack/show-me-your-work. It fails when the library already
 // has a skill named name in any origin folder, or another fork already installs that skill.
-func requireForkTarget(ctx context.Context, root *os.Root, config rules.Configuration, source, name string) (string, error) {
+func requireForkTarget(ctx context.Context, root *os.Root, layout librarytree.Layout, config rules.Configuration, source, name string) (string, error) {
 	id := skills.AuthoredID(name)
 	for _, declared := range config.Sources {
 		for _, forked := range slices.Sorted(maps.Keys(declared.SkillForks)) {
@@ -234,7 +237,10 @@ func requireForkTarget(ctx context.Context, root *os.Root, config rules.Configur
 			}
 		}
 	}
-	return requireNoSkillNamed(ctx, root, source, name)
+	if layout.AtRoot() {
+		return requireNoSkillNamed(ctx, root, layout, "", name)
+	}
+	return requireNoSkillNamed(ctx, root, layout, source, name)
 }
 
 // forkedLibrarySkill returns data, the SKILL.md of skill, by its ID in source, whose metadata is metadata, read at
@@ -305,6 +311,9 @@ func forkCitations(ids []string, source rules.Source, curated []string, location
 // Name returns the fork's name, which is the skill's install name, so its ID is skills/<name>.
 func (p *SkillForkPlan) Name() string { return p.name }
 
+// Folder returns the repository path of the fork's folder, such as skills/src/skills/show-me-your-work.
+func (p *SkillForkPlan) Folder() string { return p.folder }
+
 // Skill returns the source's copy of the skill that the fork copies.
 func (p *SkillForkPlan) Skill() SourceSkill { return p.skill }
 
@@ -343,6 +352,7 @@ func (p *SkillForkPlan) Commit(ctx context.Context, reason string) (AuthoringRes
 		return AuthoringResult{}, err
 	}
 	defer dir.Close()
+	var layout librarytree.Layout
 	changes, err := editIn(ctx, dir, root, p.options.ToolVersion, func() ([]filetxn.File, error) {
 		original, config, err := readLibraryConfiguration(ctx, root)
 		if err != nil {
@@ -351,7 +361,8 @@ func (p *SkillForkPlan) Commit(ctx context.Context, reason string) (AuthoringRes
 		if !bytes.Equal(original, p.configBytes) {
 			return nil, failure("concurrent-change", "the library's configuration changed after the fork was planned; run the command again", nil)
 		}
-		if _, err := requireForkTarget(ctx, root, config, p.source, p.name); err != nil {
+		layout = librarytree.ManifestLayout(original)
+		if _, err := requireForkTarget(ctx, root, layout, config, p.source, p.name); err != nil {
 			return nil, err
 		}
 		// The library repository is a project too, and the fork records where the skill came from, as a project's
@@ -369,9 +380,13 @@ func (p *SkillForkPlan) Commit(ctx context.Context, reason string) (AuthoringRes
 				return nil, err
 			}
 		}
-		return withSkillsGuide(ctx, root, append(slices.Clone(p.files), filetxn.File{Path: manifestPath, Content: edited, Previous: original}))
+		return withSkillsGuide(ctx, root, layout, append(slices.Clone(p.files), filetxn.File{Path: manifestPath, Content: edited, Previous: original}))
 	})
-	return authoringResult(changes, err)
+	result, err := authoringResult(changes, err)
+	if err != nil || !layout.AtRoot() {
+		return result, err
+	}
+	return buildAfterEdit(ctx, p.options, result), nil
 }
 
 // forkedSkills compares the skills the library forked with the sources it forked them from, as manifest, its

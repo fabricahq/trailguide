@@ -28,8 +28,13 @@ type ruleOrigin struct {
 	// Version is nil, and Release is 0, for a local rule or an imported rule that isn't a published version.
 	Version *trailguide.RuleVersion `json:"version,omitempty"`
 	Release int                     `json:"release,omitempty"`
-	// legacyLayout reports that Commit keeps File at the repository root, in the layout before version 2.
-	legacyLayout bool
+	// legacyLayout reports that Commit keeps File at the repository root, in the layout before version 2, and
+	// rootLayout that it keeps the library's content at the repository root, in library schema version 3, so a link
+	// to File at Commit names its path there.
+	legacyLayout, rootLayout bool
+	// layout is where the rule's links resolve: the layout of the project's authored files for a local rule, and the
+	// layout its source's snapshot declares for an imported one.
+	layout librarytree.Layout
 }
 
 // resolvedRule owns one parsed effective document. Upstream is non-nil only for replacements.
@@ -117,11 +122,12 @@ func resolve(config rules.Configuration, libraries map[string]Library, localFile
 			return resolution{}, invalid(name, "library is not declared in configuration")
 		}
 	}
-	localRules, err := parseLocal(localFiles, groups)
+	local := localLayout(config)
+	localRules, err := parseLocal(localFiles, groups, local)
 	if err != nil {
 		return resolution{}, err
 	}
-	if err := validateLocalLinks(localFiles, localRules); err != nil {
+	if err := validateLocalLinks(localFiles, localRules, local); err != nil {
 		return resolution{}, err
 	}
 	for file, data := range localFiles {
@@ -144,6 +150,7 @@ func resolve(config rules.Configuration, libraries map[string]Library, localFile
 			}
 		}
 		snapshot := supplied.Snapshot
+		sourceLayout := librarytree.ManifestLayout(snapshot.Files[librarytree.Manifest])
 		ref, err := rules.ParseGitRef(snapshot.Commit, source.Name+".resolvedCommit")
 		if err != nil || ref.Kind() != rules.GitRefCommit {
 			return resolution{}, invalid(source.Name, "resolvedCommit must be a full commit SHA")
@@ -203,7 +210,7 @@ func resolve(config rules.Configuration, libraries map[string]Library, localFile
 			if !recorded || !validCommit(version.Commit) {
 				return resolution{}, invalid(parsed.ID, "the source snapshot records no version or commit for this rule; run trailguide project sync")
 			}
-			origin := ruleOrigin{Source: source.Name, File: parsed.Path, Repository: source.Repository, Ref: requestedRef(source, snapshot), Commit: version.Commit, Version: version.Version, Release: version.Release, legacyLayout: version.LegacyLayout}
+			origin := ruleOrigin{Source: source.Name, File: parsed.Path, Repository: source.Repository, Ref: requestedRef(source, snapshot), Commit: version.Commit, Version: version.Version, Release: version.Release, legacyLayout: version.LegacyLayout, rootLayout: version.RootLayout, layout: sourceLayout}
 			active := resolvedRule{Rule: parsed, Origin: origin, License: supplied.Catalog.License}
 			if excluded {
 				file := exclusion.ReplacedBy + ".md"
@@ -219,7 +226,7 @@ func resolve(config rules.Configuration, libraries map[string]Library, localFile
 				}
 				retained[parsed.Path] = []byte(parsed.Document)
 				used[file] = true
-				active = resolvedRule{Rule: replacementRule, Origin: ruleOrigin{Source: "local", File: file}, Upstream: &origin, UpstreamID: parsed.ID, Reason: exclusion.Reason, BasedOn: exclusion.BasedOn, License: nil}
+				active = resolvedRule{Rule: replacementRule, Origin: ruleOrigin{Source: "local", File: file, layout: local}, Upstream: &origin, UpstreamID: parsed.ID, Reason: exclusion.Reason, BasedOn: exclusion.BasedOn, License: nil}
 			}
 			group := ensureGroup(groups, parsed.Group)
 			group.Rules = append(group.Rules, active)
@@ -233,9 +240,9 @@ func resolve(config rules.Configuration, libraries map[string]Library, localFile
 		parsed := localRules[file]
 		group, ok := groups[parsed.Group]
 		if !ok || len(group.Guidance) == 0 {
-			return resolution{}, invalid(authoredLocation(file), "the rule's group has no metadata; add rules/"+parsed.Group+"/_group.yaml or include the group from a source")
+			return resolution{}, invalid(authoredLocation(file, local), "the rule's group has no metadata; add "+authoredLocation(parsed.Group+"/_group.yaml", local)+" or include the group from a source")
 		}
-		group.Rules = append(group.Rules, resolvedRule{Rule: parsed, Origin: ruleOrigin{Source: "local", File: file}, License: nil})
+		group.Rules = append(group.Rules, resolvedRule{Rule: parsed, Origin: ruleOrigin{Source: "local", File: file, layout: local}, License: nil})
 	}
 	for _, id := range slices.Sorted(maps.Keys(groups)) {
 		group := groups[id]
@@ -264,11 +271,11 @@ func ensureGroup(groups map[string]*resolvedGroup, id string) *resolvedGroup {
 }
 
 // parseLocal validates every local definition before any replacement or exclusion can hide errors.
-func parseLocal(files map[string][]byte, groups map[string]*resolvedGroup) (map[string]trailguide.Rule, error) {
+func parseLocal(files map[string][]byte, groups map[string]*resolvedGroup, layout librarytree.Layout) (map[string]trailguide.Rule, error) {
 	result := map[string]trailguide.Rule{}
 	for _, file := range slices.Sorted(maps.Keys(files)) {
 		if !fs.ValidPath(file) || file == "." || strings.ContainsAny(file, "\\:") || strings.ContainsFunc(file, func(r rune) bool { return r < 32 || r == 127 }) {
-			return nil, invalid(authoredLocation(file), "expected a contained portable path")
+			return nil, invalid(authoredLocation(file, layout), "expected a contained portable path")
 		}
 		if file == "README.md" || librarytree.IsGroupReadme(file) {
 			continue
@@ -278,10 +285,10 @@ func parseLocal(files map[string][]byte, groups map[string]*resolvedGroup) (map[
 		}
 		if path.Base(file) == "_group.yaml" {
 			id := path.Dir(file)
-			if err := librarytree.ValidateGroupID(id, authoredLocation(file)); err != nil {
+			if err := librarytree.ValidateGroupID(id, authoredLocation(file, layout)); err != nil {
 				return nil, err
 			}
-			metadata, err := trailguide.ParseGroupMetadata(json.RawMessage(files[file]), authoredLocation(file))
+			metadata, err := trailguide.ParseGroupMetadata(json.RawMessage(files[file]), authoredLocation(file, layout))
 			if err != nil {
 				return nil, err
 			}
@@ -292,7 +299,7 @@ func parseLocal(files map[string][]byte, groups map[string]*resolvedGroup) (map[
 			continue
 		}
 		if rules.HasDraftMarker(files[file]) {
-			return nil, invalid(authoredLocation(file), "complete the draft and remove its trailguide:draft marker")
+			return nil, invalid(authoredLocation(file, layout), "complete the draft and remove its trailguide:draft marker")
 		}
 		parsed, err := trailguide.ParseRule(string(files[file]), file, "local")
 		if err != nil {
@@ -326,21 +333,24 @@ func AuthoredRules(files []string) []string {
 // validateLocalLinks checks local rules and Markdown attachments against the shared destination policy, resolving
 // each link from where its file sits in the Trail Guide directory. It checks retained attachments even if no active
 // rule links to them; target existence belongs to rendering.
-func validateLocalLinks(files map[string][]byte, localRules map[string]trailguide.Rule) error {
+func validateLocalLinks(files map[string][]byte, localRules map[string]trailguide.Rule, layout librarytree.Layout) error {
 	for _, file := range slices.Sorted(maps.Keys(files)) {
 		_, rule := localRules[file]
 		if !rule && (rules.AssetDirectory(file) == "" || !strings.HasSuffix(file, ".md")) {
 			continue
 		}
-		location := authoredLocation(file)
-		targets, err := rules.MarkdownTargets(string(files[file]), location)
+		location := authoredLocation(file, layout)
+		destinations, err := rules.Destinations(string(files[file]))
 		if err != nil {
 			return fmt.Errorf("%s: %w", location, err)
 		}
-		for _, target := range targets {
-			key, err := authoredKey(target, location)
+		for _, destination := range destinations {
+			key, _, local, err := authoredTarget(destination, file, layout)
 			if err != nil {
-				return err
+				return fmt.Errorf("%s: %w", location, err)
+			}
+			if !local {
+				continue
 			}
 			if err := rules.RequireAllowedTarget(file, key, nil); err != nil {
 				return fmt.Errorf("%s: %w", location, err)

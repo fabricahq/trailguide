@@ -125,7 +125,7 @@ Rules can be [forked](/guides/select-rules/#replace-a-rule) too, but their updat
 
 ## Fork a skill in a library
 
-A library can fork a skill from one of its own sources, such as a third party's skill it publishes with changes, with `trailguide library add skill --from`. When you move that source's `ref`, `trailguide library check` lists what the source changed since `basedOn`. A library merges those changes by hand, then sets `basedOn`. See [Write a skill](/guides/write-skills/#in-a-library).
+A library can fork a skill from one of its own sources, such as a third party's skill it publishes with changes, with `trailguide library add skill --from`. The fork goes in `skills/src/skills/<name>/`, beside the library's own skills, and the library's skills index names the source it came from. When you move that source's `ref`, `trailguide library check` lists what the source changed since `basedOn`. A library merges those changes by hand, runs `trailguide library build`, then sets `basedOn`; `trailguide project update --merge-fork` doesn't merge into a library's fork. See [Write a skill](/guides/write-skills/#in-a-library).
 
 ## Next steps
 

@@ -6,10 +6,13 @@ import (
 	"bytes"
 	"maps"
 	"slices"
+	"strconv"
+	"strings"
 
 	"go.yaml.in/yaml/v4"
 
 	"github.com/fabricahq/trailguide/internal/decode"
+	"github.com/fabricahq/trailguide/internal/librarytree"
 	"github.com/fabricahq/trailguide/internal/skills"
 	"github.com/fabricahq/trailguide/trailguide"
 )
@@ -530,14 +533,58 @@ func ReplaceLibrarySkill(input []byte, from, to string) ([]byte, error) {
 		if list == nil || list.Kind != yaml.SequenceNode {
 			continue
 		}
-		for _, entry := range list.Content {
-			if entry.Kind == yaml.ScalarNode && entry.Value == from {
+		for i, entry := range list.Content {
+			switch {
+			case entry.Kind == yaml.ScalarNode && entry.Value == from:
 				entry.Value, entry.Style, replaced = to, 0, true
+			case entry.Kind == yaml.MappingNode && mappingValue(entry, "id") != nil && mappingValue(entry, "id").Value == from:
+				// The replacement is the library's own skill, which has its own name, so the entry's alias goes.
+				list.Content[i], replaced = &yaml.Node{Kind: yaml.ScalarNode, Tag: "!!str", Value: to, HeadComment: entry.HeadComment, LineComment: entry.LineComment}, true
 			}
 		}
 	}
 	if !replaced {
 		return nil, invalid("library.skills", "no level lists "+from)
+	}
+	output, err := encodeConfiguration(document)
+	if err != nil {
+		return nil, err
+	}
+	if _, err := ParseConfigurationYAML(output); err != nil {
+		return nil, err
+	}
+	return output, nil
+}
+
+// MoveLibraryToRootLayout returns input, the configuration of a library of library schema version 2, with its
+// library.schemaVersion set to 3, the first that keeps a library's content at the repository root, and each license
+// or notice path in .trailguide/assets/ moved to rules/assets/, where version 3 keeps shared assets, keeping comments
+// and formatting elsewhere. It fails when the configuration declares another schema version. The complete resulting
+// configuration is validated before any bytes are returned.
+func MoveLibraryToRootLayout(input []byte) ([]byte, error) {
+	document, data, err := decode.YAML(input, "configuration")
+	if err != nil {
+		return nil, err
+	}
+	if _, err := ParseConfiguration(data); err != nil {
+		return nil, err
+	}
+	section := mappingValue(document.Content[0], "library")
+	version := mappingValue(section, "schemaVersion")
+	if version == nil || version.Value != "2" {
+		return nil, invalid("library.schemaVersion", "expected library schema version 2, the version this moves from")
+	}
+	version.Value = strconv.Itoa(librarytree.RootLayoutSchema)
+	nested, root := librarytree.NestedLayout.AssetsFolder()+"/", librarytree.RootLayout.AssetsFolder()+"/"
+	license := mappingValue(section, "license")
+	paths := []*yaml.Node{mappingValue(license, "file")}
+	if notices := mappingValue(license, "notices"); notices != nil {
+		paths = append(paths, notices.Content...)
+	}
+	for _, node := range paths {
+		if node != nil && node.Kind == yaml.ScalarNode && strings.HasPrefix(node.Value, nested) {
+			node.Value = root + strings.TrimPrefix(node.Value, nested)
+		}
 	}
 	output, err := encodeConfiguration(document)
 	if err != nil {

@@ -83,7 +83,7 @@ func commandsInHelpOrder(cmd *cobra.Command) []*cobra.Command {
 	order := map[string][]string{
 		"trailguide": {"project", "library"},
 		"project":    {"init", "add", "sync", "update", "build", "check"},
-		"library":    {"init", "add", "check"},
+		"library":    {"init", "add", "build", "check", "migrate"},
 		"add":        {"rule", "group", "source", "skill"},
 	}[cmd.Name()]
 	commands := cmd.Commands()

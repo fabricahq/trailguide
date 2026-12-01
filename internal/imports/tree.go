@@ -139,16 +139,16 @@ func parseTree(data []byte) (map[string]treeEntry, error) {
 	return entries, nil
 }
 
-// libraryTree places a commit's files, given by repository path, at their library paths, as librarytree.LibraryPath
+// libraryTree places a commit's files, given by repository path, at their library paths, as layout's LibraryPath
 // does, leaving out the files outside the library, such as the repository's _managed/ folder. It also
 // reports whether the commit keeps its library in the layout before version 2, with rule-library.yaml at the
 // repository root: such a commit's files keep their paths, including rule-library.yaml, which is read only for the
 // license and notice files it declares, except its .trailguide/, which held only a project's files.
-func libraryTree(files map[string]treeEntry) (map[string]treeEntry, bool) {
+func libraryTree(files map[string]treeEntry, layout librarytree.Layout) (map[string]treeEntry, bool) {
 	_, legacy := files[librarytree.LegacyManifest]
 	result := map[string]treeEntry{}
 	for name, entry := range files {
-		library, ok := librarytree.LibraryPath(name)
+		library, ok := layout.LibraryPath(name)
 		if legacy {
 			library = name
 			ok = name != librarytree.Manifest && !strings.HasPrefix(name, librarytree.Directory+"/")
@@ -214,7 +214,7 @@ func (r *repository) requireLegacyRuleLinks(ctx context.Context, source, id stri
 		if err != nil {
 			return err
 		}
-		now, err := rules.LibraryTargets(string(data), file)
+		now, err := rules.LibraryTargets(string(data), file, librarytree.NestedLayout)
 		if err == nil && slices.Equal(before, now) {
 			continue
 		}

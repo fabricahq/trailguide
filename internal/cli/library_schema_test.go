@@ -95,7 +95,7 @@ func TestSync_ReportsAnInvalidOrUnsupportedLibrarySchema(t *testing.T) {
 	}{
 		{"no schema version", "library: {}\n", "validation", "", manifest + "library.schemaVersion"},
 		{"a malformed schema version", "library: {schemaVersion: latest}\n", "validation", "", manifest + "library.schemaVersion"},
-		{"another schema version", "library: {schemaVersion: 3, skills: {required: skills/everything}}\n", "operation", "unsupported-library-schema", ""},
+		{"another schema version", "library: {schemaVersion: 4, skills: {required: skills/everything}}\n", "operation", "unsupported-library-schema", ""},
 		{"invalid skill levels", "library: {schemaVersion: 2, name: library, skills: {required: skills/everything}}\n", "validation", "", manifest + "library.skills.required"},
 		{"an invalid curated ref", "sources:\n  helper: {repository: https://example.invalid/helper.git, ref: 'refs/remotes/origin/main'}\nlibrary: {schemaVersion: 2, name: library, skills: {offered: [helper:skills/help]}}\n", "validation", "", manifest + "sources.helper.ref"},
 	} {
@@ -109,7 +109,7 @@ func TestSync_ReportsAnInvalidOrUnsupportedLibrarySchema(t *testing.T) {
 			if code != 1 || result.Error == nil || result.Error.Kind != test.kind || result.Error.Code != test.code || result.Error.Location != test.location {
 				t.Fatalf("exit %d, response %s", code, out)
 			}
-			if test.code != "" && (!strings.Contains(result.Error.Message, "library schema version 2") || !strings.Contains(result.Error.Message, "upgrade Trail Guide")) {
+			if test.code != "" && (!strings.Contains(result.Error.Message, "library schema versions 2 to 3") || !strings.Contains(result.Error.Message, "upgrade Trail Guide")) {
 				t.Fatalf("message %q doesn't name the schema versions and the upgrade", result.Error.Message)
 			}
 		})

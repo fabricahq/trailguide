@@ -3,12 +3,9 @@
 package rules
 
 import (
-	"encoding/json"
-	"maps"
 	"slices"
 	"strings"
 
-	"github.com/fabricahq/trailguide/internal/skills"
 	"github.com/fabricahq/trailguide/trailguide"
 )
 
@@ -33,29 +30,4 @@ func curatedSources(levels trailguide.SkillLevels, sources []Source) map[string]
 		result[name] = CuratedSource{Repository: sources[index].Repository, Ref: sources[index].Ref}
 	}
 	return result
-}
-
-// curatedNames returns, sorted, the names of the sources the raw library section's skills curate from, without
-// validating anything else, so the published manifest can carry those sources. It reads only the lists the library
-// format defines, which are all that consumers read.
-func curatedNames(section json.RawMessage) []string {
-	var library struct {
-		Skills map[string]json.RawMessage `json:"skills"`
-	}
-	if json.Unmarshal(section, &library) != nil {
-		return []string{}
-	}
-	names := map[string]bool{}
-	for _, list := range skills.Lists {
-		var ids []string
-		if json.Unmarshal(library.Skills[list], &ids) != nil {
-			continue
-		}
-		for _, id := range ids {
-			if name, _, curated := strings.Cut(id, ":"); curated {
-				names[name] = true
-			}
-		}
-	}
-	return slices.Sorted(maps.Keys(names))
 }

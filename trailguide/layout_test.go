@@ -57,3 +57,18 @@ func TestValidateRuleID(t *testing.T) {
 		t.Fatalf("got %v; want a validation error at id", err)
 	}
 }
+
+// TestLibrary_RepositoryPath places library files in the layout of the library's schema version.
+func TestLibrary_RepositoryPath(t *testing.T) {
+	for version, want := range map[int][]string{2: {".trailguide/rules/techs/go/errors.md", ".trailguide/assets/logo.svg", ".trailguide/config.yaml"}, 3: {"rules/techs/go/errors.md", "rules/assets/logo.svg", ".trailguide/config.yaml"}} {
+		library := &trailguide.Library{SchemaVersion: version}
+		for index, file := range []string{"techs/go/errors.md", "assets/logo.svg", "config.yaml"} {
+			if got := library.RepositoryPath(file); got != want[index] {
+				t.Errorf("version %d: RepositoryPath(%s) = %s, want %s", version, file, got, want[index])
+			}
+			if back, ok := library.LibraryPath(want[index]); !ok || back != file {
+				t.Errorf("version %d: LibraryPath(%s) = %s, %v", version, want[index], back, ok)
+			}
+		}
+	}
+}

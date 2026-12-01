@@ -136,6 +136,9 @@ type ImportedSkill struct {
 	// UsedBy lists, sorted, the IDs of the source's installed skills that use this one, through their trailguide-skills-used
 	// or the source's skills.uses; it is empty, never nil, when none does, which happens only when Included is set.
 	UsedBy []string `json:"usedBy"`
+	// Alias is the name the library offers a curated skill under, which projects install it under unless their own
+	// skills.rename names it, or empty when the library gives it none.
+	Alias string `json:"alias,omitempty"`
 }
 
 // SelectedSkills returns, sorted, the IDs of the available skills that a source with skills.include selectors
@@ -226,6 +229,9 @@ type ImportedRule struct {
 	// LegacyLayout reports that Commit keeps the library in the layout before version 2, with the rule's files at
 	// their library paths from the repository root rather than in .trailguide/rules/.
 	LegacyLayout bool `json:"legacyLayout,omitempty"`
+	// RootLayout reports that Commit keeps the library's content at the repository root, with the rule's files in
+	// rules/, as a library of library schema version 3 does.
+	RootLayout bool `json:"rootLayout,omitempty"`
 }
 
 // Source returns the snapshot's files for the catalog loader to read.

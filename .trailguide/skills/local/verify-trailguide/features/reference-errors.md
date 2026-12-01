@@ -32,7 +32,7 @@ Preconditions:
 - **Folder.** Change the link in `checklist.md` to `[folder](../../../docs/)`, the repository root's `docs/` folder, with a `docs/readme.md` present, commit, and run `TG_LAB=<lab> tg-lab run err-folder -- trailguide project sync --json`. `error.code` is `reference-unsupported`.
 - **Escapes.** Change the link in `checklist.md` to `[out](../../../../outside.md)`, which leaves the repository, and commit, then run `TG_LAB=<lab> tg-lab run err-escapes -- trailguide project sync --json`. `error.code` is `reference-escapes`.
 - **Update.** Fix the link and sync successfully, commit the project, then break the link again in a new remote commit and run `TG_LAB=<lab> tg-lab run err-update -- trailguide project update broken --yes`. Exit 1, and `git status --short` shows `lock.json` unchanged.
-- **Library check.** In a library remote (see [Links to an excluded skill](./excluded-skill-links.md) for setup), link a skill to a missing file and run `TG_LAB=<lab> tg-lab run err-library-check -- trailguide library check --json`. Exit 1 with `reference-missing` and the location of the file with the link.
+- **Library check.** In a library remote (see [Links to an excluded skill](./excluded-skill-links.md) for setup), link a skill to a missing file and run `TG_LAB=<lab> tg-lab run err-library-check -- trailguide library check --json`. Exit 1 with `reference-missing` and the location of the file with the link. That setup makes a library of library schema version 2; in a library of version 3, the same link fails earlier, with `invalid-skill` and `skills/src/ doesn't build:`, as [Library layout](./library-layout.md) covers.
 
 ## Gotchas
 

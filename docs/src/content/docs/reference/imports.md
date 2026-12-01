@@ -32,7 +32,7 @@ Installed skills live outside it, in the target folders at the repository root. 
 
 Sources have no declared type. Trail Guide decides each time it fetches one:
 
-- A repository with a [library manifest](/reference/library-schema/#the-manifest) in `.trailguide/config.yaml` is a **library**. It publishes rules, rule groups, and skills from its Trail Guide directory, sets skill levels, and, once it has `release/<number>` tags, versioned rules and skills.
+- A repository with a [library manifest](/reference/library-schema/#the-manifest) in `.trailguide/config.yaml` is a **library**. It publishes rules, rule groups, and skills, from `rules/` and `skills/dist/` at the repository root in [library schema version 3](/reference/library-schema/) or from its Trail Guide directory in version 2, sets skill levels, and, once it has `release/<number>` tags, versioned rules and skills.
 - A repository without one is a **non-library source**: any repository of skills that hasn't adopted Trail Guide. It supplies skills only, and every skill in it is offered. See [Non-library sources](#non-library-sources).
 
 Every source has a `ref`, so Trail Guide never takes a repository from an unknown revision, and `config.yaml` says which library release each library source is at. `trailguide project add source` adds either kind; see [project add source](/reference/cli/#project-add-source).
@@ -47,7 +47,7 @@ From a library, the snapshot includes:
 - Supporting files, such as images and examples, from the library's shared `assets/` directory, when an included rule links to them.
 - Rule group metadata, which describes each rule group and when to read it.
 - The library's [published manifest](/reference/library-schema/#what-a-librarys-consumers-read), as `config.yaml`, and its declared license and notice files. The manifest keeps only the `library` section and its curated sources' repositories and refs, never the library's own project settings.
-- Each installed skill's whole folder, at its path in the library, `skills/<origin>/<name>/`, including skills your project excludes or replaces, and the skills that installed skills call.
+- Each installed skill's whole folder, as `skills/<name>/` from a library of library schema version 3, which copies its built folder in `skills/dist/<name>/`, or at its path in a library of version 2, `skills/<origin>/<name>/`, including skills your project excludes or replaces, and the skills that installed skills call.
 - The rules that installed skills cite, with their asset directories and rule group metadata.
 - The folders of [curated skills](/reference/configuration/#curated-skills) the project installs, under `curated/<curated-source>/`, from the commit the project resolved for that curated source.
 
@@ -178,7 +178,7 @@ Trail Guide reads original Git file contents without checking out the source. It
 Trail Guide copies supporting material from [two asset locations](/reference/rule-format/#supporting-assets):
 
 - **A rule's own assets:** the adjacent `assets/<rule-name>/` directory. Trail Guide copies this directory in full when it copies the rule.
-- **Shared assets:** files in the library's `.trailguide/assets/` directory. Trail Guide copies the files a selected rule or its Markdown assets link to, including files they link to in turn, from the library release that supplies the source's library-wide files.
+- **Shared assets:** files in the library's `rules/assets/` directory, or `.trailguide/assets/` in a library of library schema version 2. Trail Guide copies the files a selected rule or its Markdown assets link to, including files they link to in turn, from the library release that supplies the source's library-wide files.
 
 Markdown links, images, and reference links must point to files within the allowed locations. Missing files and links into another rule's private assets cause an error. Trail Guide preserves external URLs as links without downloading their contents.
 

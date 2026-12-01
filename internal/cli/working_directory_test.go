@@ -117,7 +117,11 @@ func TestCommandsDiscoverRepositoryRoot(t *testing.T) {
 				run("sync")
 			}
 			run("check")
-			data, err := os.ReadFile(filepath.Join(root, ".trailguide", "rules", "techs/go/errors.md"))
+			rules := filepath.Join(root, ".trailguide", "rules")
+			if scope == "library" {
+				rules = filepath.Join(root, "rules")
+			}
+			data, err := os.ReadFile(filepath.Join(rules, "techs/go/errors.md"))
 			if err != nil || !strings.Contains(string(data), "Return errors to callers.") {
 				t.Fatal(string(data), err)
 			}

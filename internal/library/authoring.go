@@ -37,6 +37,11 @@ type AuthoringResult struct {
 	LicenseDeclared bool     `json:"-"`
 	HasGroups       bool     `json:"-"`
 	Warnings        []string `json:"warnings"`
+	// Moved lists the folders library init moved from where a project keeps its own rules and skills to where a
+	// library keeps them, when it made an existing project a library; it is empty otherwise. Problems lists the
+	// moved skills' links the build can't keep, as MigrateResult does.
+	Moved    []Move   `json:"moved,omitempty"`
+	Problems []string `json:"problems,omitempty"`
 }
 
 // Written returns every path the operation wrote: its created files, then its changed ones.
@@ -281,6 +286,8 @@ func Initialize(ctx context.Context, options Options, name string, terms *Terms)
 	}
 	defer dir.Close()
 	var license *trailguide.LicenseDeclaration
+	// created reports that the configuration had no library section, so the repository becomes a library now.
+	created := false
 	changes, err := editIn(ctx, dir, root, options.ToolVersion, func() ([]filetxn.File, error) {
 		var files []filetxn.File
 		existing, err := filetxn.ReadOptional(ctx, root, manifestPath)
@@ -298,6 +305,14 @@ func Initialize(ctx context.Context, options Options, name string, terms *Terms)
 			return nil, failure("already-initialized", manifestPath+" already has a library section; edit its license declaration there", nil)
 		}
 		planned := map[string][]byte{}
+		created = declared == nil
+		if created && requireNoNestedContent(root) != nil {
+			// Planning the move of the project's own content first keeps a move that can't happen from writing a
+			// library section that would leave that content behind.
+			if _, err := planMigration(ctx, root); err != nil {
+				return nil, err
+			}
+		}
 		if declared == nil {
 			// A struct keeps schemaVersion first in the section, where a map would sort it after license.
 			if name == "" {
@@ -360,19 +375,58 @@ func Initialize(ctx context.Context, options Options, name string, terms *Terms)
 		if existingWorkflow == nil {
 			files = append(files, filetxn.File{Path: checkWorkflowPath, Content: checkWorkflow})
 		}
-		return withSkillsGuide(ctx, root, files)
+		return files, nil
 	})
 	if err != nil {
 		return AuthoringResult{}, err
 	}
 	result, err := authoringResult(changes, err)
 	result.LicenseDeclared = license != nil
+	if created {
+		// A project's own rules and skills become the new library's, where schema 3 keeps them.
+		if moveErr := filetxn.WithWriter(ctx, dir, func(_ *filetxn.Writer) error {
+			if requireNoNestedContent(root) == nil {
+				return nil
+			}
+			plan, err := planMigration(ctx, root)
+			if err != nil {
+				return err
+			}
+			moved := plan.result(false)
+			if err := plan.write(ctx, root); err != nil {
+				return err
+			}
+			result.Moved, result.Problems = moved.Moves, moved.Problems
+			if len(moved.Problems) == 0 {
+				_, err = buildIn(ctx, root, options.Git)
+			}
+			return err
+		}); moveErr != nil {
+			return AuthoringResult{}, unfinishedMove(moveErr)
+		}
+	}
+	layout, layoutErr := readLayout(ctx, root)
+	if layoutErr != nil {
+		return AuthoringResult{}, layoutErr
+	}
 	for _, group := range []string{"practices", "techs"} {
-		if entries, readErr := fs.ReadDir(root.FS(), librarytree.RepositoryPath(group)); readErr == nil && len(entries) > 0 {
+		if entries, readErr := fs.ReadDir(root.FS(), layout.RepositoryPath(group)); readErr == nil && len(entries) > 0 {
 			result.HasGroups = true
 		}
 	}
 	return result, err
+}
+
+// unfinishedMove returns err, which stopped library init moving a project's own rules and skills after it wrote the
+// library section, saying what init left and how to finish, with err's code.
+func unfinishedMove(err error) error {
+	const left = "library init wrote the library section, then couldn't move the project's own rules and skills: "
+	const finish = ". Finish the move by hand, as trailguide library check explains"
+	var coded *filetxn.Error
+	if errors.As(err, &coded) {
+		return failure(coded.Code, left+coded.Problem+finish, coded.Cause)
+	}
+	return fmt.Errorf("%s%w%s", left, err, finish)
 }
 
 // requireCompleteVersion fails with invalid-version unless version, the running build's, is a complete semantic
@@ -396,8 +450,8 @@ func readOptionalBelow(ctx context.Context, root *os.Root, name string) ([]byte,
 }
 
 // editLibrary revalidates manifest and the target category under the writer of the Trail Guide directory before
-// publication; prepare returns files by repository path.
-func editLibrary(ctx context.Context, options Options, group string, prepare func(*os.Root) ([]filetxn.File, error)) (AuthoringResult, error) {
+// publication; prepare returns files by repository path, which layout, the manifest's, places.
+func editLibrary(ctx context.Context, options Options, group string, prepare func(*os.Root, librarytree.Layout) ([]filetxn.File, error)) (AuthoringResult, error) {
 	root, err := openLibrary(ctx, options, false)
 	if err != nil {
 		return AuthoringResult{}, err
@@ -409,13 +463,15 @@ func editLibrary(ctx context.Context, options Options, group string, prepare fun
 	}
 	defer dir.Close()
 	changes, err := editIn(ctx, dir, root, options.ToolVersion, func() ([]filetxn.File, error) {
-		if _, _, err := libraryManifest(ctx, root); err != nil {
+		manifest, _, err := libraryManifest(ctx, root)
+		if err != nil {
 			return nil, err
 		}
-		if _, err := filetxn.ReadTree(ctx, root, librarytree.RepositoryPath(strings.Split(group, "/")[0])); err != nil {
+		layout := librarytree.ManifestLayout(manifest[librarytree.Manifest])
+		if _, err := filetxn.ReadTree(ctx, root, layout.RepositoryPath(strings.Split(group, "/")[0])); err != nil {
 			return nil, err
 		}
-		return prepare(root)
+		return prepare(root, layout)
 	})
 	return authoringResult(changes, err)
 }
@@ -429,17 +485,17 @@ func AddGroup(ctx context.Context, id string, metadata trailguide.GroupMetadata,
 	if err != nil {
 		return AuthoringResult{}, err
 	}
-	return editLibrary(ctx, options, id, func(root *os.Root) ([]filetxn.File, error) {
-		if err := checkNewGroup(ctx, root, id); err != nil {
+	return editLibrary(ctx, options, id, func(root *os.Root, layout librarytree.Layout) ([]filetxn.File, error) {
+		if err := checkNewGroup(ctx, root, layout, id); err != nil {
 			return nil, err
 		}
-		return groupFiles(librarytree.RepositoryPath(id), id, data), nil
+		return groupFiles(layout, id, data), nil
 	})
 }
 
 // hasGroupMetadata validates an existing group definition without creating it.
-func hasGroupMetadata(ctx context.Context, root *os.Root, id string) (bool, error) {
-	file := librarytree.RepositoryPath(id + "/_group.yaml")
+func hasGroupMetadata(ctx context.Context, root *os.Root, layout librarytree.Layout, id string) (bool, error) {
+	file := layout.RepositoryPath(id + "/_group.yaml")
 	if err := checkParents(root, file); err != nil {
 		if os.IsNotExist(err) {
 			return false, nil
@@ -464,11 +520,11 @@ func AddRule(ctx context.Context, id string, metadata rules.RuleMetadata, option
 	if err != nil {
 		return AuthoringResult{}, err
 	}
-	return editLibrary(ctx, options.Options, group, func(root *os.Root) ([]filetxn.File, error) {
-		if err := checkNewRule(ctx, root, id, options.Options); err != nil {
+	return editLibrary(ctx, options.Options, group, func(root *os.Root, layout librarytree.Layout) ([]filetxn.File, error) {
+		if err := checkNewRule(ctx, root, layout, id, options.Options); err != nil {
 			return nil, err
 		}
-		return []filetxn.File{{Path: librarytree.RepositoryPath(id + ".md"), Content: data}}, nil
+		return []filetxn.File{{Path: layout.RepositoryPath(id + ".md"), Content: data}}, nil
 	})
 }
 
@@ -490,11 +546,16 @@ func yamlText(value any) ([]byte, error) {
 	return out.Bytes(), e.Close()
 }
 
+// depthWords names the number of directories between a group's folder and the repository root, by count.
+var depthWords = map[int]string{2: "two", 3: "three", 4: "four", 5: "five", 6: "six"}
+
 func failure(code, problem string, cause error) error {
 	return &filetxn.Error{Code: code, Problem: problem, Cause: cause}
 }
 
-func groupFiles(directory, id string, metadata []byte) []filetxn.File {
-	instructions := fmt.Sprintf("## Add or edit rules\n\nRun commands from the repository root, four directories above this folder.\nUse `trailguide library add rule %s/<rule-name>` to add a rule; run `trailguide library add rule --help` for metadata and body options.\nEdit existing rule files directly, then run `trailguide library check`. Resolve errors before committing or publishing the library.\n\nA consuming project selects this group in its configuration and runs sync. Its .trailguide/_managed/generated/RULES.md identifies the adopted rules after exclusions and replacements.\n", id)
+// groupFiles returns the files of the new group id, in the folder layout places it in: its metadata and its guide.
+func groupFiles(layout librarytree.Layout, id string, metadata []byte) []filetxn.File {
+	directory := layout.RepositoryPath(id)
+	instructions := fmt.Sprintf("## Add or edit rules\n\nRun commands from the repository root, %s directories above this folder.\nUse `trailguide library add rule %s/<rule-name>` to add a rule; run `trailguide library add rule --help` for metadata and body options.\nEdit existing rule files directly, then run `trailguide library check`. Resolve errors before committing or publishing the library.\n\nA consuming project selects this group in its configuration and runs sync. Its .trailguide/_managed/generated/RULES.md identifies the adopted rules after exclusions and replacements.\n", depthWords[strings.Count(directory, "/")+1], id)
 	return []filetxn.File{{Path: path.Join(directory, "_group.yaml"), Content: metadata}, {Path: path.Join(directory, "README.md"), Content: rules.GroupGuide(id, instructions)}}
 }

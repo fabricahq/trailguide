@@ -43,14 +43,19 @@ type resolvedSkill struct {
 	// ID is the project ID: source:folder for a source's skill, or skills/<name> for an authored one.
 	ID string
 	// Source is the source's name, or empty for an authored skill; Folder is the skill's ID in its source or, for an
-	// authored skill, its folder in the Trail Guide directory, skills/<origin>/<name>.
-	Source, Folder string
+	// authored skill, its folder in the Trail Guide directory, skills/<origin>/<name>, or skills/<name> for the
+	// built skill of a library of library schema version 3. Path is an authored skill's folder from the repository
+	// root: .trailguide/skills/<origin>/<name>, or skills/dist/<name> for a built skill, which BuiltFrom marks; it is
+	// empty for a source's skill.
+	Source, Folder, Path string
+	BuiltFrom            bool
 	// Name is the install name; Description, Type, and Interface are as SKILL.md declares them.
 	Name, Description, Type string
 	Interface               skills.Interface
-	// RenamedFrom is the name SKILL.md declares when the project's skills.rename installs the skill under Name
-	// instead, or empty.
+	// RenamedFrom is the name SKILL.md declares when the project's skills.rename, or the alias the skill's library
+	// gives a curated skill, installs the skill under Name instead, or empty; Aliased reports that the alias did.
 	RenamedFrom string
+	Aliased     bool
 	Files       SkillFiles
 	// Repository, Ref, Commit, and Release identify the revision that supplied a source's skill; Release is 0 for a
 	// revision other than a library release, and NonLibrary marks a source whose repository isn't a library.
@@ -111,6 +116,8 @@ func resolveSkills(config rules.Configuration, libraries map[string]Library, loc
 	if err != nil {
 		return skillResolution{}, err
 	}
+	// A library of library schema version 3 installs its own skills as it builds them, from skills/dist/.
+	built := config.Library != nil && librarytree.LayoutFor(config.Library.SchemaVersion).AtRoot()
 	result := []resolvedSkill{}
 	for _, source := range config.Sources {
 		snapshot := libraries[source.Name].Snapshot
@@ -123,9 +130,15 @@ func resolveSkills(config rules.Configuration, libraries map[string]Library, loc
 			}
 			skill := sourceSkill(source, snapshot, id)
 			skill.Files = SkillFiles{snapshot.SkillFiles(id), snapshot.SkillExecutable(id)}
-			if err := describeSkill(&skill, source.SkillRename[id], librarytree.Vendor+"/"+source.Name+"/"+skill.Vendored+"/"+skills.File); err != nil {
+			// The project's own rename wins over the name its library offers a curated skill under.
+			rename, aliased := source.SkillRename[id], false
+			if alias := snapshot.Skills[id].Alias; rename == "" && alias != "" {
+				rename, aliased = alias, true
+			}
+			if err := describeSkill(&skill, rename, librarytree.Vendor+"/"+source.Name+"/"+skill.Vendored+"/"+skills.File); err != nil {
 				return skillResolution{}, err
 			}
+			skill.Aliased = aliased && skill.RenamedFrom != ""
 			result = append(result, skill)
 		}
 		for _, id := range slices.Sorted(maps.Keys(source.SkillRename)) {
@@ -136,7 +149,10 @@ func resolveSkills(config rules.Configuration, libraries map[string]Library, loc
 	}
 	result, aliases := withoutCuratedCopies(result)
 	for _, id := range slices.Sorted(maps.Keys(local)) {
-		skill := resolvedSkill{ID: id, Folder: skills.Directory + "/" + local[id].Folder(), Files: SkillFiles{Files: local[id].Files, Executable: local[id].Executable}, Included: true}
+		skill := resolvedSkill{ID: id, Folder: skills.Directory + "/" + local[id].Folder(), Path: librarytree.Directory + "/" + skills.Directory + "/" + local[id].Folder(), Files: SkillFiles{Files: local[id].Files, Executable: local[id].Executable}, Included: true}
+		if built {
+			skill.Path, skill.BuiltFrom = librarytree.RootLayout.SkillsFolder()+"/"+local[id].Folder(), true
+		}
 		if replacement, replaces := replacements[id]; replaces {
 			skill.Replaces = &replacement
 		}
@@ -270,7 +286,10 @@ func describeSkill(skill *resolvedSkill, rename, location string) error {
 // skill, and, for an authored skill, where to edit it.
 func (skill resolvedSkill) marker() string {
 	if skill.Source == "" {
-		return fmt.Sprintf("<!-- trailguide:installed %s. Do not edit; edit .trailguide/%s/ instead. -->", skill.ID, skill.Folder)
+		if skill.BuiltFrom {
+			return fmt.Sprintf("<!-- trailguide:installed %s. Do not edit; edit its source in skills/src/, then run trailguide library build. -->", skill.ID)
+		}
+		return fmt.Sprintf("<!-- trailguide:installed %s. Do not edit; edit %s/ instead. -->", skill.ID, skill.Path)
 	}
 	return fmt.Sprintf("<!-- trailguide:installed %s %s. Do not edit; trailguide project sync replaces this copy. -->", skill.ID, skill.Commit)
 }
@@ -467,7 +486,10 @@ func skillsIndex(resolved []resolvedSkill, excluded []excludedSkill) string {
 		default:
 			facts = append(facts, fmt.Sprintf("- **Skill:** `%s`, commit `%s`", skill.ID, skill.Commit))
 		}
-		if skill.RenamedFrom != "" {
+		switch {
+		case skill.Aliased:
+			facts = append(facts, "- **Offered as:** `"+skill.Name+"` by `"+skill.Source+"`, whose curated skill is named `"+skill.RenamedFrom+"`. Its own text and other skills from "+escapeText(skill.Repository)+" may still call it `"+skill.RenamedFrom+"`; they mean this skill.")
+		case skill.RenamedFrom != "":
 			facts = append(facts, "- **Renamed from:** `"+skill.RenamedFrom+"`, by the project's configuration. Its own text and other skills from `"+skill.Source+"` may still call it `"+skill.RenamedFrom+"`; they mean this skill.")
 		}
 		facts = append(facts, replacementFacts(skill.Replaces)...)
@@ -496,7 +518,7 @@ func skillsIndex(resolved []resolvedSkill, excluded []excludedSkill) string {
 		}
 		facts = append(facts, useFacts(skill, resolved)...)
 		if len(skill.Targets) == 0 {
-			source := ".trailguide/" + skill.Folder + "/" + skills.File
+			source := skill.Path + "/" + skills.File
 			if skill.Source != "" {
 				source = librarytree.Directory + "/" + librarytree.Vendor + "/" + skill.Source + "/" + skill.Vendored + "/" + skills.File
 			}

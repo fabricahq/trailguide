@@ -4,6 +4,7 @@ package rules_test
 
 import (
 	"reflect"
+	"slices"
 	"testing"
 
 	"github.com/fabricahq/trailguide/internal/rules"
@@ -78,5 +79,13 @@ func TestRelativeLink_EscapesSegments(t *testing.T) {
 func TestEscapeDestination_KeepsOneDestination(t *testing.T) {
 	if got := rules.EscapeDestination(`a b(c)<d>&e\f`); got != "a%20b%28c%29%3Cd%3E&amp;e%5Cf" {
 		t.Fatalf("got %q", got)
+	}
+}
+
+func TestMarkdownImages_ReadsDestinationsAndAltText(t *testing.T) {
+	got := rules.MarkdownImages("# Title\n\n![A *bold* dashboard](images/a.png)\n\n![](b.png \"title\")\n\n[a link](c.md)\n\n![ref][d]\n\n[d]: images/d.gif\n")
+	want := []rules.MarkdownImage{{"images/a.png", "A bold dashboard"}, {"b.png", ""}, {"images/d.gif", "ref"}}
+	if !slices.Equal(got, want) {
+		t.Fatalf("images = %+v, want %+v", got, want)
 	}
 }

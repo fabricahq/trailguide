@@ -457,6 +457,11 @@ func (p *UpdatePlan) decide(decisions []UpdateDecision) ([]imports.SourceUpdate,
 		edits[decision.Source] = edit
 		skillForks = append(skillForks, skillForkUpdate{source: decision.Source, id: decision.Rule, name: path.Base(row.LocalSkill)})
 	}
+	if len(forks)+len(skillForks) > 0 {
+		if err := requireNestedContent(p.planned.config, "replacing or merging a fork with project update", "a schema 3 library keeps its forks in skills/src/, so merge the source's changes there by hand, update the fork's basedOn in skills.forks, and run trailguide library build"); err != nil {
+			return nil, nil, nil, nil, err
+		}
+	}
 	return sources, edits, forks, skillForks, nil
 }
 

@@ -68,7 +68,10 @@ type ForkPlan struct {
 func PlanFork(ctx context.Context, id string, from ForkSource, options Options, git imports.Options) (*ForkPlan, error) {
 	plan := &ForkPlan{id: id, version: from.Version}
 	var library rules.Source
-	options, err := planProjectAuthoring(ctx, options, func(root *os.Root, _ rules.Configuration) error {
+	options, err := planProjectAuthoring(ctx, options, func(root *os.Root, config rules.Configuration) error {
+		if err := requireNestedContent(config, "project fork", "add the rule to the library with trailguide library add rule, crediting its source"); err != nil {
+			return err
+		}
 		original, config, err := configuration(ctx, root)
 		if err != nil {
 			return err
@@ -309,7 +312,7 @@ func forkAttribution(repository, id string, version trailguide.RuleVersion, publ
 	if err != nil {
 		return nil, err
 	}
-	file := librarytree.RepositoryPath(id + ".md")
+	file := published.Layout().RepositoryPath(id + ".md")
 	if published.LegacyLayout {
 		file = id + ".md"
 	}
@@ -356,7 +359,7 @@ func forkFiles(id, rulePath string, published imports.PublishedRule, attribution
 	for file, target := range moved {
 		data := published.Files[file]
 		if strings.HasSuffix(file, ".md") {
-			text, err := relocateLinks(string(data), file, target, moved)
+			text, err := relocateLinks(string(data), file, target, moved, published.Layout())
 			if err != nil {
 				return nil, fmt.Errorf("%s: %w", file, err)
 			}
@@ -378,11 +381,11 @@ func forkFiles(id, rulePath string, published imports.PublishedRule, attribution
 	return result, requireSelfContained(result)
 }
 
-// relocateLinks returns the Markdown text of the file moving from from, a library path, to to, with each local link,
-// which resolves as rules.LibraryTarget resolves it, rewritten as a
+// relocateLinks returns the Markdown text of the file moving from from, a library path in layout, the layout of the
+// commit that published it, to to, with each local link, which resolves as rules.LibraryTarget resolves it, rewritten as a
 // relative link when its destination moves or the file itself moves, including links that name the file itself.
 // Pathless links, such as #top, external links, and other links keep their original text.
-func relocateLinks(text, from, to string, moved map[string]string) (string, error) {
+func relocateLinks(text, from, to string, moved map[string]string, layout librarytree.Layout) (string, error) {
 	start := rules.MarkdownBodyStart(text)
 	destinations, err := rules.MarkdownDestinations(text[start:])
 	if err != nil {
@@ -390,7 +393,7 @@ func relocateLinks(text, from, to string, moved map[string]string) (string, erro
 	}
 	result := text
 	for _, destination := range slices.Backward(destinations) {
-		target, suffix, local, err := rules.LibraryTarget(destination.Value, from)
+		target, suffix, local, err := rules.LibraryTarget(destination.Value, from, layout)
 		if err != nil {
 			return "", err
 		}
@@ -428,7 +431,7 @@ func requireSelfContained(files map[string][]byte) error {
 			}
 		}
 		// A fork's files sit in .trailguide/rules/ as the library's rule files do, so its links resolve as theirs do.
-		targets, err := rules.LibraryTargets(string(files[file]), file)
+		targets, err := rules.LibraryTargets(string(files[file]), file, librarytree.NestedLayout)
 		if err != nil {
 			return fmt.Errorf("%s: %w", file, err)
 		}

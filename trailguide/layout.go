@@ -4,8 +4,8 @@ package trailguide
 
 import "github.com/fabricahq/trailguide/internal/librarytree"
 
-// Directory is the Trail Guide directory at the repository root. It holds a library's manifest, rules, shared
-// assets, and change notes, beside the project files of the same repository.
+// Directory is the Trail Guide directory at the repository root. It holds a library's manifest and change notes,
+// beside the project files of the same repository, and in library schema version 2 its rules and shared assets too.
 const Directory = librarytree.Directory
 
 // LegacyDirectory is the Trail Guide directory's name from before Code Rules was renamed Trail Guide. Every library
@@ -20,16 +20,32 @@ const Manifest = librarytree.Manifest
 // kept its groups, shared assets, and change notes at the repository root. This package doesn't parse it.
 const LegacyManifest = librarytree.LegacyManifest
 
-// RepositoryPath returns where the library file at library path file lives in its repository. Library paths are
-// the paths that rule IDs and release records use. The manifest is .trailguide/config.yaml; groups, at techs/ and
-// practices/, live in .trailguide/rules/; shared assets, at assets/, and change notes, at changes/, live in
-// .trailguide/. Any other path is a license or notice file, at the same path relative to the repository root.
+// RepositoryPath returns where the library file at library path file lives in a repository of library schema
+// version 2, or a project. Library paths are the paths that rule IDs and release records use. The manifest is
+// .trailguide/config.yaml; groups, at techs/ and practices/, live in .trailguide/rules/; shared assets, at assets/,
+// and change notes, at changes/, live in .trailguide/. Any other path is a license or notice file, at the same path
+// relative to the repository root. Library.RepositoryPath places the files of a library of any schema version.
 func RepositoryPath(file string) string { return librarytree.RepositoryPath(file) }
+
+// RepositoryPath returns where the library file at library path file lives in the library's repository, in the
+// layout its schema version declares. In library schema version 3, groups live in rules/ and shared assets in
+// rules/assets/ at the repository root; the manifest and change notes stay in .trailguide/. In version 2, it places
+// files as the package's RepositoryPath does.
+func (l *Library) RepositoryPath(file string) string {
+	return librarytree.LayoutFor(l.SchemaVersion).RepositoryPath(file)
+}
+
+// LibraryPath returns the library path of the file or directory at repository path file in the library's layout,
+// the inverse of Library.RepositoryPath. It reports false for a path that holds no library file.
+func (l *Library) LibraryPath(file string) (string, bool) {
+	return librarytree.LayoutFor(l.SchemaVersion).LibraryPath(file)
+}
 
 // LibraryPath returns the library path of the file or directory at repository path file, the inverse of
 // RepositoryPath. It reports false for a path that holds no library file: anything else in .trailguide/, such as
 // vendor/, generated/, or rules/README.md, and a path outside .trailguide/ whose library path would be one of a
-// file inside it, such as assets/logo.svg or config.yaml at the repository root.
+// file inside it, such as assets/logo.svg or config.yaml at the repository root. Library.LibraryPath reads the
+// paths of a library of any schema version.
 func LibraryPath(file string) (string, bool) { return librarytree.LibraryPath(file) }
 
 // GroupFromPath returns the ID of the group that holds the rule file at library path path, such as techs/go for

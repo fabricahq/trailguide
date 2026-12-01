@@ -40,7 +40,7 @@ Ask what the skill's main job is: a playbook changes the work, and a review judg
 
 ## Create the skill
 
-Skills you author live in `.trailguide/skills/`, in a library and in a project alike, inside a folder for each skill's origin: `skills/<library.name>/` for a library's own skills, `skills/local/` for a project's, and `skills/<source>/` for forks of a source's skills. The commands below choose the folder for you; see [Skill folders](/reference/skill-format/#skill-folders).
+A library keeps the skills you write in `skills/src/` at the repository root, and `trailguide library build` builds the copies projects install into `skills/dist/`. A project keeps its own skills in `.trailguide/skills/`, inside a folder for each skill's origin: `skills/local/` for its own skills, and `skills/<source>/` for forks of a source's skills. The commands below choose the folder for you; see [Skill folders](/reference/skill-format/#skill-folders).
 
 ### In a library
 
@@ -52,7 +52,16 @@ trailguide library add skill fix-bug \
   --type playbook
 ```
 
-This writes `.trailguide/skills/<library.name>/fix-bug/SKILL.md`, such as `.trailguide/skills/fabrica/fix-bug/SKILL.md`, with your name, description, and type in its frontmatter, and a body with the `trailguide:draft` marker. `trailguide library check` fails until you replace the body and remove the marker.
+This writes `skills/src/skills/fix-bug/SKILL.md` with your name, description, and type in its frontmatter, and a body with the `trailguide:draft` marker, then runs `trailguide library build`. `trailguide library check` fails until you replace the body, remove the marker, and build again.
+
+When skills work together, such as skills that build with one component library, put them in a **stack** with `--stack`:
+
+```sh
+trailguide library add skill fk-build-ui --stack fk-stack \
+  --description 'Build pages from the FK components. Use when building or changing a page.'
+```
+
+This writes `skills/src/stacks/fk-stack/skills/fk-build-ui/SKILL.md`. Describe the stack in `skills/src/stacks/fk-stack/README.md`, and put what its skills share, such as component examples, in `skills/src/stacks/fk-stack/shared/`. See [Share files between skills](#share-files-between-skills).
 
 The folder's path becomes the skill's ID, `skills/fix-bug`, and its name becomes the folder name of every installed copy, unless a project renames it. Use 1 to 64 lowercase letters, digits, and hyphens, and keep the name stable once projects install the skill; see [Skill IDs](/reference/skill-format/#skill-ids).
 
@@ -86,9 +95,9 @@ trailguide library add skill --from pstack:pstack/skills/show-me-your-work \
   --reason 'We ask for evidence before every claim.'
 ```
 
-The fork copies the skill at the revision the source's `ref` names into `.trailguide/skills/pstack/show-me-your-work/`, and records the source, the skill, and the commit it copied in `config.yaml`. When you move the source's `ref`, `trailguide library check` lists what the source changed in the original since that commit. See [library add skill](/reference/cli/#fork-a-skill-into-the-library).
+The fork copies the skill at the revision the source's `ref` names into `skills/src/skills/show-me-your-work/`, builds it, and records the source, the skill, and the commit it copied in `config.yaml`. When you move the source's `ref`, `trailguide library check` lists what the source changed in the original since that commit. See [library add skill](/reference/cli/#fork-a-skill-into-the-library).
 
-A source can exist only to track forks. Projects that use your library never read its `sources`, so declaring a third party's repository to fork from it doesn't offer that repository to them; they get only the forks, through `library.skills`. Keep the source declared for as long as you want check to compare your forks with it, and move its `ref` to compare with a newer revision. To stop tracking a fork, delete its `skills.forks` entry, and the source once nothing else uses it, and move the skill's folder into the folder for your own skills, such as with `git mv .trailguide/skills/pstack/show-me-your-work .trailguide/skills/fabrica/`; the fork stays a skill of your own, with the same ID.
+A source can exist only to track forks. Projects that use your library never read its `sources`, so declaring a third party's repository to fork from it doesn't offer that repository to them; they get only the forks, through `library.skills`. Keep the source declared for as long as you want check to compare your forks with it, and move its `ref` to compare with a newer revision. To stop tracking a fork, delete its `skills.forks` entry, and the source once nothing else uses it; the fork stays a skill of your own, with the same ID and folder, and the skills index names your library as its origin.
 
 ## Write the steps
 
@@ -138,7 +147,7 @@ All three are optional. When a project installs the skill, Trail Guide writes th
 
 ## Example: a playbook
 
-This original example is a complete playbook in a library named `fabrica`, `.trailguide/skills/fabrica/fix-bug/SKILL.md`:
+This original example is a complete playbook in a library named `fabrica`, `skills/src/skills/fix-bug/SKILL.md`:
 
 ```markdown
 ---
@@ -190,7 +199,7 @@ Each step has one outcome, names the rules it applies, and says what to do when 
 
 ## Example: a review
 
-A review skill states what it examines, the criteria, and what it reports, and leaves the work unchanged. This is `.trailguide/skills/fabrica/review-tests/SKILL.md` in the same library:
+A review skill states what it examines, the criteria, and what it reports, and leaves the work unchanged. This is `skills/src/skills/review-tests/SKILL.md` in the same library:
 
 ```markdown
 ---
@@ -212,20 +221,37 @@ metadata:
 4. Don't change the code. Offer fixes only when asked.
 ```
 
-## Check the skill
+## Share files between skills
 
-In a library, check every skill, along with the rest of the library:
+A skill's own folder holds what only it needs, such as `scripts/` and `references/`. When several skills need the same material, keep one copy in a `shared/` folder and link to it: `skills/src/shared/` for anything in the library, or a stack's `shared/` for its skills only. Link to a file or a whole folder:
+
+```markdown
+Use the [components](../../shared/components/) and the [brand tokens](../../../../shared/brand/tokens.css).
+```
+
+`trailguide library build` copies each shared file or folder a skill links to into the top of its built folder, under its own name, and points the link at the copy, so the installed skill reads `components/` and `tokens.css` beside its `SKILL.md`. Link to another of the library's skills by its source folder, such as `../fix-bug/SKILL.md`; the build points the link at that skill's built folder. A link to anything else outside the skill's folder, such as a rule or another stack's `shared/`, fails, because projects install the skill on its own: cite rules with `trailguide-rules-used` instead.
+
+## Write the skill's page
+
+In a library, a skill's `README.md` is its page for people: GitHub shows it when someone opens the skill's folder in `skills/src/`, and catalogs such as Skillmart show it as the skill's page. Say what the skill is for and show what it produces, such as a screenshot. It never ships in the built skill, so agents don't read it, and neither do the files only it links to, such as `images/`. Write images in Markdown, give every image alt text, keep local images in the skill's folder, and keep each one at 2 MB or less; `trailguide library check` fails otherwise, and on an HTML `<img>` tag, which it can't verify.
+
+## Build and check the skill
+
+In a library, build the skills, then check them, along with the rest of the library:
 
 ```sh
+trailguide library build
 trailguide library check
 ```
+
+Build writes `skills/dist/` and the skills index, `skills/README.md`. Commit both with the sources: check fails when they aren't what `skills/src/` builds, and names the source to edit, never `skills/dist/`.
 
 Check validates the folder, the frontmatter, the `trailguide-` keys, the rules and skills they name, and every link, and lists each problem it finds:
 
 ```text
 Error: skills don't pass library check:
-  - skills/fabrica/fix-bug/SKILL.md: trailguide-rules-used names practices/testing/reproduce-bug-with-a-failing-test, which isn't a rule in this library
-  - skills/fabrica/fix-bug/SKILL.md: trailguide-skill-type is workflow; use playbook or review, or leave it out
+  - skills/src/skills/fix-bug/SKILL.md: trailguide-rules-used names practices/testing/reproduce-bug-with-a-failing-test, which isn't a rule in this library
+  - skills/src/skills/fix-bug/SKILL.md: trailguide-skill-type is workflow; use playbook or review, or leave it out
 ```
 
 [Validation](/reference/skill-format/#validation) lists every check and its message.
@@ -240,7 +266,7 @@ In a library, decide how strongly projects should take the skill, and list it in
 
 ```yaml
 library:
-  schemaVersion: 2
+  schemaVersion: 3
   name: fabrica
   skills:
     required: [skills/ship-service]
@@ -278,13 +304,13 @@ trailguide library change skills/fix-bug \
 - **Minor:** the skill adds steps or guidance without breaking that.
 - **Patch:** the skill only clarifies its wording.
 
-When unsure, choose the larger level. Any change in the folder counts, including scripts, references, and a script's executable bit. [Version your rules](/guides/version-rules/#skill-versions) covers the levels and publishing in full.
+When unsure, choose the larger level. Any change in the built folder counts, including scripts, references, a script's executable bit, and a shared file the build copies in, so a change to a shared file changes every skill that links to it. A change to a skill's `README.md` alone needs no note, since it doesn't ship. [Version your rules](/guides/version-rules/#skill-versions) covers the levels and publishing in full.
 
 Skills in a repository that isn't a library have no versions and need no notes.
 
 ## Retire or replace a skill
 
-To stop publishing a library skill, delete its folder, remove it from `library.skills` in the manifest, and record the retirement. Name the skill that replaces it, when there is one:
+To stop publishing a library skill, delete its source folder, run `trailguide library build`, which removes its built folder, remove it from `library.skills` in the manifest, and record the retirement. Name the skill that replaces it, when there is one:
 
 ```sh
 trailguide library change skills/triage-bug \

@@ -43,12 +43,17 @@ func checkCuratingLibraryWith(t *testing.T, config string, skills map[string]str
 		t.Fatal(err)
 	}
 	directory := t.TempDir()
+	// A library of schema version 3 keeps its own skills' sources in skills/src/skills/, and builds them first.
+	own := ".trailguide/skills/library/"
+	if strings.Contains(config, "schemaVersion: 3") {
+		own = "skills/src/skills/"
+	}
 	files := map[string]string{
-		".trailguide/config.yaml":                    config,
-		".trailguide/skills/library/review/SKILL.md": "---\nname: review\ndescription: Review a pull request.\n---\n# Review\n",
+		".trailguide/config.yaml": config,
+		own + "review/SKILL.md":   "---\nname: review\ndescription: Review a pull request.\n---\n# Review\n",
 	}
 	for name, text := range skills {
-		files[".trailguide/skills/library/"+name] = text
+		files[own+name] = text
 	}
 	for name, text := range files {
 		file := filepath.Join(directory, name)
@@ -59,7 +64,25 @@ func checkCuratingLibraryWith(t *testing.T, config string, skills map[string]str
 			t.Fatal(err)
 		}
 	}
-	return runCLIWithEnvironment(t, buildCLI(t), directory, environment, append([]string{"library", "check"}, args...)...)
+	binary := buildCLI(t)
+	if own == "skills/src/skills/" {
+		if out, diagnostic, code := runCLIWithEnvironment(t, binary, directory, environment, "library", "build"); code != 0 {
+			t.Fatalf("library build: exit %d:\n%s%s", code, out, diagnostic)
+		}
+	}
+	return runCLIWithEnvironment(t, binary, directory, environment, append([]string{"library", "check"}, args...)...)
+}
+
+func TestLibraryCheck_AcceptsAnAliasThatAvoidsAClashAndRejectsOneThatMakesOne(t *testing.T) {
+	config := "schemaVersion: 2\nsources:\n  pocock:\n    repository: git@fixture.invalid:pocock\n    ref: stable\nlibrary:\n  schemaVersion: 3\n  name: library\n  skills:\n    recommended: [{id: pocock:skills/team/review, alias: team-review}]\n"
+	if out, diagnostic, code := checkCuratingLibrary(t, config); code != 0 || !strings.Contains(out, "Library is valid") {
+		t.Fatalf("exit %d:\n%s%s", code, out, diagnostic)
+	}
+	config = strings.Replace(config, "alias: team-review}]", "alias: grill}, pocock:skills/grill]", 1)
+	out, diagnostic, code := checkCuratingLibrary(t, config)
+	if want := "which both install as grill"; code == 0 || !strings.Contains(out+diagnostic, want) {
+		t.Fatalf("exit %d, want %q:\n%s%s", code, want, out, diagnostic)
+	}
 }
 
 func TestLibraryCheck_AcceptsCuratedSkillsTheirSourceHas(t *testing.T) {

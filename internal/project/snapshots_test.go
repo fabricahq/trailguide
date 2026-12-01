@@ -772,7 +772,7 @@ func TestSnapshotManifestIsReadAsTheLibrarysConsumer(t *testing.T) {
 		"an unknown manifest field":  {manifest: `{"library":{"schemaVersion":2,"name":"library","description":"Shared rules."},"sources":{}}`},
 		"no schema version":          {manifest: `{"library":{},"sources":{}}`, location: "team/.trailguide/config.yaml: library.schemaVersion"},
 		"a malformed schema version": {manifest: `{"library":{"schemaVersion":"1"},"sources":{}}`, location: "team/.trailguide/config.yaml: library.schemaVersion"},
-		"another schema version":     {manifest: `{"library":{"schemaVersion":3},"sources":{}}`, unsupported: true},
+		"another schema version":     {manifest: `{"library":{"schemaVersion":4},"sources":{}}`, unsupported: true},
 	} {
 		t.Run(name, func(t *testing.T) {
 			config, input := snapshotFixture(t)
@@ -791,7 +791,7 @@ func TestSnapshotManifestIsReadAsTheLibrarysConsumer(t *testing.T) {
 			var unsupported *trailguide.UnsupportedLibrarySchemaError
 			switch {
 			case test.unsupported:
-				if !errors.As(err, &unsupported) || unsupported.SchemaVersion != 3 {
+				if !errors.As(err, &unsupported) || unsupported.SchemaVersion != 4 {
 					t.Fatalf("got %v; want an unsupported library schema version", err)
 				}
 			case test.location != "":

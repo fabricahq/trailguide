@@ -38,7 +38,12 @@ type SourcePlan struct {
 
 // PlanLocalGroup checks the target before input collection and anchors the project directory.
 func PlanLocalGroup(ctx context.Context, id string, options Options) (*LocalGroupPlan, error) {
-	options, err := planProjectAuthoring(ctx, options, func(root *os.Root, _ rules.Configuration) error { return checkLocalGroup(ctx, root, id) })
+	options, err := planProjectAuthoring(ctx, options, func(root *os.Root, config rules.Configuration) error {
+		if err := requireNestedContent(config, "project add group", "run trailguide library add group "+id+" instead"); err != nil {
+			return err
+		}
+		return checkLocalGroup(ctx, root, id)
+	})
 	if err != nil {
 		return nil, err
 	}
@@ -55,7 +60,12 @@ func (p *LocalGroupPlan) Commit(ctx context.Context, metadata trailguide.GroupMe
 
 // PlanLocalRule checks path, group availability, and target absence before collecting metadata.
 func PlanLocalRule(ctx context.Context, id string, options Options) (*LocalRulePlan, error) {
-	options, err := planProjectAuthoring(ctx, options, func(root *os.Root, config rules.Configuration) error { return checkLocalRule(ctx, root, config, id) })
+	options, err := planProjectAuthoring(ctx, options, func(root *os.Root, config rules.Configuration) error {
+		if err := requireNestedContent(config, "project add rule", "run trailguide library add rule "+id+" instead"); err != nil {
+			return err
+		}
+		return checkLocalRule(ctx, root, config, id)
+	})
 	if err != nil {
 		return nil, err
 	}
@@ -152,6 +162,9 @@ type LocalSkillPlan struct {
 func PlanLocalSkill(ctx context.Context, name string, options Options) (*LocalSkillPlan, error) {
 	folder := ""
 	options, err := planProjectAuthoring(ctx, options, func(root *os.Root, config rules.Configuration) error {
+		if err := requireNestedContent(config, "project add skill", "run trailguide library add skill "+name+" instead"); err != nil {
+			return err
+		}
 		origin := config.SkillOrigins().Own
 		folder = path.Join(librarytree.Directory, skillFolderPath(origin, name))
 		return checkLocalSkill(ctx, root, origin, name)
@@ -185,6 +198,9 @@ func (p *LocalSkillPlan) Commit(ctx context.Context, description, kind string) (
 	}
 	var clash string
 	result, err := editProject(ctx, p.options, func(root *os.Root, _ []byte, config rules.Configuration) ([]filetxn.File, error) {
+		if err := requireNestedContent(config, "project add skill", "run trailguide library add skill "+p.name+" instead"); err != nil {
+			return nil, err
+		}
 		origin := config.SkillOrigins().Own
 		if err := checkLocalSkill(ctx, root, origin, p.name); err != nil {
 			return nil, err

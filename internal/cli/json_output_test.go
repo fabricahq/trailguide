@@ -57,6 +57,8 @@ func TestJSONOutput_ListsAreAlwaysPresent(t *testing.T) {
 		{project, []string{"project", "list", "rules"}, []string{"rules"}},
 		{library, []string{"library", "init"}, []string{"added", "changed", "warnings", "nextSteps"}},
 		{library, []string{"library", "add", "group", "techs/go", "--name", "Go", "--description", "Go guidance.", "--when-to-read", "When editing Go."}, []string{"added", "changed", "warnings", "nextSteps"}},
+		{library, []string{"library", "build"}, []string{"skills", "changed", "removed", "written"}},
+		{library, []string{"library", "migrate", "--dry-run"}, []string{"moves", "rewritten", "removed", "problems"}},
 		{library, []string{"library", "check"}, []string{"warnings"}},
 	} {
 		out, diagnostic, code := invokeReport(t, context.Background(), test.directory, append(test.args, "--json")...)

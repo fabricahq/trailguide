@@ -86,7 +86,10 @@ type SkillForkPlan struct {
 // name, the fork's SKILL.md carries the draft marker, and Fixes says what the author must change.
 func PlanSkillFork(ctx context.Context, from SkillForkSource, options Options) (*SkillForkPlan, error) {
 	plan := &SkillForkPlan{from: from}
-	options, err := planProjectAuthoring(ctx, options, func(root *os.Root, _ rules.Configuration) error {
+	options, err := planProjectAuthoring(ctx, options, func(root *os.Root, config rules.Configuration) error {
+		if err := requireNestedContent(config, "project add skill --from", "fork it into the library with trailguide library add skill --from "+from.String()+" instead"); err != nil {
+			return err
+		}
 		original, config, err := configuration(ctx, root)
 		if err != nil {
 			return err

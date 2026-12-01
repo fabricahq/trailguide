@@ -89,7 +89,8 @@ func TestInventoryStopsAtOversizedAsset(t *testing.T) {
 	if err == nil || !strings.Contains(err.Error(), "limits") || inventory.Files != nil {
 		t.Fatal(inventory, err)
 	}
-	if len(source.reads) != 2 || source.reads[1] != librarytree.RepositoryPath("assets/large.bin") {
+	// The manifest is read once for the layout it declares, and once as the inventory's first file.
+	if len(source.reads) != 3 || source.reads[2] != librarytree.RepositoryPath("assets/large.bin") {
 		t.Fatal("capture continued past limit", source.reads)
 	}
 }

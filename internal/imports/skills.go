@@ -20,21 +20,19 @@ import (
 	"github.com/fabricahq/trailguide/trailguide"
 )
 
-// librarySkillsFolder is where a library keeps the skills it publishes, relative to its repository root.
-const librarySkillsFolder = librarytree.Directory + "/" + skills.Directory + "/"
-
 // skillFolders returns the skills in files, a commit's tree by repository path, keyed by skill ID, each with its
 // files keyed by their path in the vendor snapshot, without checking a library's layout, for a commit an import
 // compares with rather than installs from, such as a fork's basedOn. A library's skills are as DiscoverLayout finds
-// them in its .trailguide/skills/: the folders in its origin folders that hold a SKILL.md, or, at a commit of an
-// earlier library schema version, the folders directly in .trailguide/skills/ that do, with IDs skills/<name> and
-// snapshot paths at their paths in .trailguide/, such as skills/acme/<name>/. Any other repository's are the folders
+// them in the folder of published skills its layout, layout, places: in .trailguide/skills/, the folders in its
+// origin folders that hold a SKILL.md, or, at a commit of library schema version 1, the folders directly in
+// .trailguide/skills/ that do, and in skills/dist/, of version 3, the folders directly in it, with IDs skills/<name>
+// and snapshot paths under skills/, such as skills/acme/<name>/ or skills/<name>/. Any other repository's are the folders
 // that hold a SKILL.md, other than the repository root and a folder inside another skill's folder, which belongs to
 // that skill; their IDs and snapshot paths are their repository paths. An import reads the skills it installs with
 // installableSkillFolders instead.
-func skillFolders(files map[string]treeEntry, isLibrary bool) map[string]map[string]treeEntry {
+func skillFolders(files map[string]treeEntry, isLibrary bool, layout librarytree.Layout) map[string]map[string]treeEntry {
 	if isLibrary {
-		inSkills := librarySkillsTree(files)
+		inSkills := librarySkillsTree(files, layout)
 		return librarySkillFolders(skills.DiscoverLayout(slices.Collect(maps.Keys(inSkills))), inSkills)
 	}
 	ids := []string{}
@@ -79,45 +77,62 @@ func skillFolders(files map[string]treeEntry, isLibrary bool) map[string]map[str
 // such as sources.team, when it doesn't.
 func (r *repository) installableSkillFolders(ctx context.Context, tree map[string]treeEntry, isLibrary bool, location, revision string) (map[string]map[string]treeEntry, error) {
 	if !isLibrary {
-		return skillFolders(tree, false), nil
-	}
-	inSkills := librarySkillsTree(tree)
-	if len(inSkills) == 0 {
-		return map[string]map[string]treeEntry{}, nil
+		return skillFolders(tree, false, librarytree.NestedLayout), nil
 	}
 	manifest, _, err := r.manifest(ctx, tree)
 	if err != nil {
 		return nil, err
 	}
+	layout := librarytree.ManifestLayout(manifest)
+	inSkills := librarySkillsTree(tree, layout)
+	if len(inSkills) == 0 {
+		return map[string]map[string]treeEntry{}, nil
+	}
 	config, err := rules.ParseConfigurationYAML(manifest)
 	if err != nil {
 		return nil, err
 	}
-	found, problems := skills.Read(inSkills, nil, nil, config.SkillOrigins())
+	var found map[string]skills.Skill[treeEntry]
+	var problems []skills.LayoutProblem
+	if layout.AtRoot() {
+		found, problems = skills.ReadBuilt(inSkills, nil, nil, layout.SkillsFolder())
+	} else {
+		found, problems = skills.Read(inSkills, nil, nil, config.SkillOrigins())
+		for i := range problems {
+			problems[i].Location = librarytree.Directory + "/" + problems[i].Location
+		}
+	}
 	if len(problems) > 0 {
 		listed := []string{}
 		for _, problem := range problems {
-			listed = append(listed, librarytree.Directory+"/"+problem.Location+": "+problem.Problem)
+			listed = append(listed, problem.Location+": "+problem.Problem)
 		}
 		return nil, fail("unsupported-content", fmt.Sprintf("%s: the library's skills at %s don't have the layout library check requires, so Trail Guide can't tell which skills it offers:\n  - %s\nAsk the library's maintainer to fix them; trailguide library check reports them.", location, revision, strings.Join(listed, "\n  - ")), nil)
 	}
-	layout := skills.Layout{}
+	placed := skills.Layout{}
 	for _, skill := range found {
-		layout[skill.Name] = skill.Origin
+		placed[skill.Name] = skill.Origin
 	}
-	return librarySkillFolders(layout, inSkills), nil
+	return librarySkillFolders(placed, inSkills), nil
 }
 
-// librarySkillsTree returns the entries of files, a library commit's tree by repository path, in its
-// .trailguide/skills/, by path relative to it.
-func librarySkillsTree(files map[string]treeEntry) map[string]treeEntry {
+// librarySkillsTree returns the entries of files, a library commit's tree by repository path, in its folder of
+// published skills, which layout places, by path relative to it, without skills/dist/.gitattributes.
+func librarySkillsTree(files map[string]treeEntry, layout librarytree.Layout) map[string]treeEntry {
 	inSkills := map[string]treeEntry{}
 	for name, entry := range files {
-		if inside, found := strings.CutPrefix(name, librarySkillsFolder); found {
+		if inside, found := strings.CutPrefix(name, layout.SkillsFolder()+"/"); found && (inside != skills.BuiltAttributes || !layout.AtRoot()) {
 			inSkills[inside] = entry
 		}
 	}
 	return inSkills
+}
+
+// treeLayout returns the layout the manifest in tree, a commit's tree by repository path, declares: the nested one
+// when it has none.
+func (r *repository) treeLayout(ctx context.Context, tree map[string]treeEntry) (librarytree.Layout, error) {
+	manifest, _, err := r.manifest(ctx, tree)
+	return librarytree.ManifestLayout(manifest), err
 }
 
 // librarySkillFolders returns skillFolders' result for inSkills, the entries of a library's .trailguide/skills/ by
@@ -509,7 +524,11 @@ func (r *repository) readSkills(ctx context.Context, source rules.Source, plan s
 	for _, data := range result.files {
 		retained += len(data)
 	}
-	references, err := r.retainReferences(ctx, referenceInput{tree: tree, origin: skillrefs.Origin{Library: isLibrary}, folders: taken, delivered: deliveredSkills(slices.Collect(maps.Keys(taken)), source.SkillExclude, source.SkillForks), excluded: excludedSkills(slices.Collect(maps.Keys(taken)), source.SkillExclude), files: result.files, retained: retained, source: "sources." + source.Name, revision: plan.commit})
+	layout, err := r.treeLayout(ctx, tree)
+	if err != nil {
+		return importedSkills{}, err
+	}
+	references, err := r.retainReferences(ctx, referenceInput{tree: tree, origin: skillrefs.Origin{Library: isLibrary, Layout: layout}, folders: taken, delivered: deliveredSkills(slices.Collect(maps.Keys(taken)), source.SkillExclude, source.SkillForks), excluded: excludedSkills(slices.Collect(maps.Keys(taken)), source.SkillExclude), files: result.files, retained: retained, source: "sources." + source.Name, revision: plan.commit})
 	if err != nil {
 		return importedSkills{}, err
 	}
@@ -553,7 +572,7 @@ func importedSkill(id string, levels *trailguide.SkillLevels) library.ImportedSk
 	if levels == nil {
 		return library.ImportedSkill{}
 	}
-	return library.ImportedSkill{Level: levels.Level(id)}
+	return library.ImportedSkill{Level: levels.Level(id), Alias: levels.Aliases[id]}
 }
 
 // skillLevelChanges returns, sorted by ID, the update preview's rows for the skills whose level changes between the
@@ -572,8 +591,12 @@ func (r *repository) skillLevelChanges(ctx context.Context, recorded *library.Sn
 	if err != nil {
 		return nil, err
 	}
+	layout, err := r.treeLayout(ctx, tree)
+	if err != nil {
+		return nil, err
+	}
 	after := map[string]string{}
-	for id := range skillFolders(tree, true) {
+	for id := range skillFolders(tree, true, layout) {
 		after[id] = levels.Level(id)
 	}
 	// A curated skill is in the library's lists, not its skills/ folder.

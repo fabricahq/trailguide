@@ -157,7 +157,11 @@ func (r *repository) skillAt(ctx context.Context, id, commit string) (map[string
 	if err != nil {
 		return nil, false, err
 	}
-	folder, found := skillFolders(tree, isLibrary)[id]
+	layout, err := r.treeLayout(ctx, tree)
+	if err != nil {
+		return nil, false, err
+	}
+	folder, found := skillFolders(tree, isLibrary, layout)[id]
 	if !found {
 		return nil, false, nil
 	}

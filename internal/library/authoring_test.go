@@ -67,12 +67,12 @@ func TestLibraryLifecycle(t *testing.T) {
 	notice := "Notice\r\n"
 	terms := &Terms{SPDXExpression: "MIT", License: "Original terms\r\n", Notice: &notice}
 	result, err := Initialize(ctx, withToolVersion(options, "1.2.3"), "", terms)
-	if err != nil || len(result.Written()) != 6 {
+	if err != nil || len(result.Written()) != 5 {
 		t.Fatal(result, err)
 	}
-	guide, err := os.ReadFile(filepath.Join(options.Directory, ".trailguide", "skills", "README.md"))
-	if err != nil || !strings.Contains(string(guide), "skill this library publishes") {
-		t.Fatalf("skills/README.md: %q, %v", guide, err)
+	// Library schema version 3 keeps skills in skills/, whose index library build generates once there are some.
+	if _, err := os.Stat(filepath.Join(options.Directory, ".trailguide", "skills")); !os.IsNotExist(err) {
+		t.Fatalf("init wrote .trailguide/skills/: %v", err)
 	}
 	data, _ := os.ReadFile(filepath.Join(options.Directory, "LICENSE.md"))
 	if string(data) != terms.License {
@@ -116,7 +116,7 @@ func TestLibraryLifecycle(t *testing.T) {
 	if _, err = AddRule(ctx, "techs/go/draft", rule, RuleOptions{Options: options}); err != nil {
 		t.Fatal(err)
 	}
-	draft, err := os.ReadFile(filepath.Join(options.Directory, librarytree.RepositoryPath("techs/go/draft.md")))
+	draft, err := os.ReadFile(filepath.Join(options.Directory, librarytree.RootLayout.RepositoryPath("techs/go/draft.md")))
 	if err != nil || bytes.Count(draft, []byte(rules.DraftMarker)) != 1 {
 		t.Fatal("expected exactly one draft marker", err)
 	}
@@ -137,7 +137,7 @@ func TestLibraryCheckUnusedContent(t *testing.T) {
 			// write writes the file at library path name where the repository keeps it.
 			write := func(name, content string) {
 				t.Helper()
-				name = librarytree.RepositoryPath(name)
+				name = librarytree.RootLayout.RepositoryPath(name)
 				if err := os.MkdirAll(filepath.Dir(filepath.Join(options.Directory, name)), 0700); err != nil {
 					t.Fatal(err)
 				}
@@ -164,7 +164,10 @@ func TestLibraryCheckUnusedContent(t *testing.T) {
 				write("techs/go/_group.yaml", `{"name":"Go","description":"Go.","whenToRead":"Go."}`)
 				write("techs/go/errors.md", "Missing frontmatter")
 			case "symlink":
-				if err := os.Symlink(t.TempDir(), filepath.Join(options.Directory, librarytree.RepositoryPath("assets"))); err != nil {
+				if err := os.MkdirAll(filepath.Join(options.Directory, "rules"), 0700); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.Symlink(t.TempDir(), filepath.Join(options.Directory, librarytree.RootLayout.RepositoryPath("assets"))); err != nil {
 					t.Fatal(err)
 				}
 			case "binary":
@@ -191,7 +194,7 @@ func TestLibraryInitializationPreservesConflicts(t *testing.T) {
 	if err == nil {
 		t.Fatal("accepted terms collision")
 	}
-	if _, err = os.Stat(filepath.Join(directory, librarytree.RepositoryPath(librarytree.Manifest))); !os.IsNotExist(err) {
+	if _, err = os.Stat(filepath.Join(directory, librarytree.RootLayout.RepositoryPath(librarytree.Manifest))); !os.IsNotExist(err) {
 		t.Fatal("partial manifest", err)
 	}
 	data, _ := os.ReadFile(filepath.Join(directory, "LICENSE.md"))
@@ -210,10 +213,10 @@ func TestLibraryCheckRejectsConcurrentEdits(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if err := os.Mkdir(filepath.Join(directory, librarytree.RepositoryPath("assets")), 0700); err != nil {
+			if err := os.MkdirAll(filepath.Join(directory, librarytree.RootLayout.RepositoryPath("assets")), 0700); err != nil {
 				t.Fatal(err)
 			}
-			if err := os.WriteFile(filepath.Join(directory, librarytree.RepositoryPath("assets/guide.md")), []byte("Original guidance"), 0600); err != nil {
+			if err := os.WriteFile(filepath.Join(directory, librarytree.RootLayout.RepositoryPath("assets/guide.md")), []byte("Original guidance"), 0600); err != nil {
 				t.Fatal(err)
 			}
 			root, err := os.OpenRoot(directory)
@@ -225,7 +228,7 @@ func TestLibraryCheckRejectsConcurrentEdits(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if err := os.WriteFile(filepath.Join(directory, librarytree.RepositoryPath(name)), []byte("[changed](missing.md)"), 0600); err != nil {
+			if err := os.WriteFile(filepath.Join(directory, librarytree.RootLayout.RepositoryPath(name)), []byte("[changed](missing.md)"), 0600); err != nil {
 				t.Fatal(err)
 			}
 			if err := requireLibraryUnchanged(ctx, root, before); err == nil || !strings.Contains(err.Error(), "changed during validation") {
@@ -251,10 +254,10 @@ func TestCapturedLibraryIgnoresLaterEdits(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := os.MkdirAll(filepath.Join(options.Directory, librarytree.RepositoryPath("techs/go")), 0700); err != nil {
+	if err := os.MkdirAll(filepath.Join(options.Directory, librarytree.RootLayout.RepositoryPath("techs/go")), 0700); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(options.Directory, librarytree.RepositoryPath("techs/go/_group.yaml")), []byte(`{"name":"Go","description":"Go guidance","whenToRead":"When editing Go"}`), 0600); err != nil {
+	if err := os.WriteFile(filepath.Join(options.Directory, librarytree.RootLayout.RepositoryPath("techs/go/_group.yaml")), []byte(`{"name":"Go","description":"Go guidance","whenToRead":"When editing Go"}`), 0600); err != nil {
 		t.Fatal(err)
 	}
 	catalog, err := LoadSource(ctx, capturedLibrary{snapshot.tree}, "library", rules.GroupSelection{Pattern: "*"}, nil)
@@ -264,7 +267,7 @@ func TestCapturedLibraryIgnoresLaterEdits(t *testing.T) {
 	if err := requireLibraryUnchanged(ctx, root, snapshot); err == nil {
 		t.Fatal("missed new group")
 	}
-	if err := os.Remove(filepath.Join(options.Directory, librarytree.RepositoryPath("techs/go/_group.yaml"))); err != nil {
+	if err := os.Remove(filepath.Join(options.Directory, librarytree.RootLayout.RepositoryPath("techs/go/_group.yaml"))); err != nil {
 		t.Fatal(err)
 	}
 	empty, err := libraryCheckInput(ctx, root)
@@ -282,10 +285,10 @@ func TestLibraryCheckBoundsUnusedAssets(t *testing.T) {
 	if _, err := Initialize(context.Background(), withToolVersion(options, "1.2.3"), "", nil); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.Mkdir(filepath.Join(options.Directory, librarytree.RepositoryPath("assets")), 0700); err != nil {
+	if err := os.MkdirAll(filepath.Join(options.Directory, librarytree.RootLayout.RepositoryPath("assets")), 0700); err != nil {
 		t.Fatal(err)
 	}
-	name := filepath.Join(options.Directory, librarytree.RepositoryPath("assets/archive.bin"))
+	name := filepath.Join(options.Directory, librarytree.RootLayout.RepositoryPath("assets/archive.bin"))
 	data := make([]byte, 9*1024*1024)
 	if err := os.WriteFile(name, data, 0600); err != nil {
 		t.Fatal(err)
@@ -310,7 +313,7 @@ func TestLibraryRulePreservesGroup(t *testing.T) {
 	if _, err := AddGroup(ctx, "techs/go", existing, options); err != nil {
 		t.Fatal(err)
 	}
-	path := filepath.Join(options.Directory, librarytree.RepositoryPath("techs/go/_group.yaml"))
+	path := filepath.Join(options.Directory, librarytree.RootLayout.RepositoryPath("techs/go/_group.yaml"))
 	before, err := os.ReadFile(path)
 	if err != nil {
 		t.Fatal(err)

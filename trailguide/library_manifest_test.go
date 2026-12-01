@@ -36,10 +36,11 @@ library:
 	}
 	expression := "MIT OR Apache-2.0"
 	want := &trailguide.Library{
-		Name:    "library",
-		License: &trailguide.LicenseDeclaration{SPDXExpression: &expression, Files: []string{"LICENSE.md"}, AttributionFiles: []string{"assets/NOTICE.md"}},
-		Skills:  trailguide.SkillLevels{Required: []string{"anthropic:skills/skill-creator", "skills/ship"}, Recommended: []string{}, Offered: []string{"skills/build-feature"}, Dependencies: []string{"skills/shared-setup"}},
-		Curated: map[string]trailguide.CuratedSource{"anthropic": {Repository: "https://github.com/anthropics/skills.git"}},
+		SchemaVersion: 2,
+		Name:          "library",
+		License:       &trailguide.LicenseDeclaration{SPDXExpression: &expression, Files: []string{"LICENSE.md"}, AttributionFiles: []string{"assets/NOTICE.md"}},
+		Skills:        trailguide.SkillLevels{Required: []string{"anthropic:skills/skill-creator", "skills/ship"}, Recommended: []string{}, Offered: []string{"skills/build-feature"}, Dependencies: []string{"skills/shared-setup"}},
+		Curated:       map[string]trailguide.CuratedSource{"anthropic": {Repository: "https://github.com/anthropics/skills.git"}},
 	}
 	if !reflect.DeepEqual(library, want) {
 		t.Fatalf("got %+v; want %+v", library, want)
@@ -110,6 +111,22 @@ library:
 	}
 }
 
+// TestParseLibraryManifest_ReadsAliasesOfCuratedSkills lists an aliased curated skill at its level, by its ID, with
+// its alias in Aliases, and reads its source as curated.
+func TestParseLibraryManifest_ReadsAliasesOfCuratedSkills(t *testing.T) {
+	config := "sources:\n  pstack: {repository: https://github.com/acme/pstack.git}\nlibrary:\n  schemaVersion: 3\n  name: fab\n  skills:\n    recommended:\n      - id: pstack:skills/build\n        alias: fab-build\n      - pstack:skills/tdd\n"
+	library, err := trailguide.ParseLibraryManifest([]byte(config), "config.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(library.Skills.Recommended, []string{"pstack:skills/build", "pstack:skills/tdd"}) || !reflect.DeepEqual(library.Skills.Aliases, map[string]string{"pstack:skills/build": "fab-build"}) {
+		t.Fatalf("got %+v", library.Skills)
+	}
+	if _, ok := library.Curated["pstack"]; !ok {
+		t.Fatalf("curated = %+v", library.Curated)
+	}
+}
+
 // TestParseLibraryManifest_IgnoresUnknownFieldsInTheLibrarySection accepts fields a later Trail Guide may add to the
 // manifest without a new schema version, at every level of the library section, and still validates the fields it knows.
 func TestParseLibraryManifest_IgnoresUnknownFieldsInTheLibrarySection(t *testing.T) {
@@ -164,16 +181,16 @@ func TestParseLibraryManifest_ReturnsNilWithoutALibrarySection(t *testing.T) {
 // section, which a later schema version may give another meaning.
 func TestParseLibraryManifest_ReportsAnUnsupportedSchema(t *testing.T) {
 	const at = "acme/rules/.trailguide/config.yaml"
-	library, err := trailguide.ParseLibraryManifest([]byte("sources: {}\nlibrary:\n  schemaVersion: 3\n  skills: {required: skills/ship}\n"), at)
+	library, err := trailguide.ParseLibraryManifest([]byte("sources: {}\nlibrary:\n  schemaVersion: 4\n  skills: {required: skills/ship}\n"), at)
 	var unsupported *trailguide.UnsupportedLibrarySchemaError
 	if !errors.As(err, &unsupported) || library != nil {
 		t.Fatalf("got %+v, %v; want an unsupported schema version", library, err)
 	}
-	want := trailguide.UnsupportedLibrarySchemaError{Location: at + ": library.schemaVersion", SchemaVersion: 3, Supported: trailguide.LibrarySchemaVersion}
+	want := trailguide.UnsupportedLibrarySchemaError{Location: at + ": library.schemaVersion", SchemaVersion: 4, Supported: trailguide.LibrarySchemaVersion}
 	if *unsupported != want {
 		t.Fatalf("got %+v; want %+v", *unsupported, want)
 	}
-	if text := err.Error(); !strings.Contains(text, "library schema version 3") || !strings.Contains(text, "reads only library schema version 2") || !strings.Contains(text, "upgrade Trail Guide") {
+	if text := err.Error(); !strings.Contains(text, "library schema version 4") || !strings.Contains(text, "reads library schema versions 2 to 3") || !strings.Contains(text, "upgrade Trail Guide") {
 		t.Fatalf("got %q; want both schema versions and what to upgrade", text)
 	}
 	var validation *trailguide.ValidationError
@@ -182,10 +199,10 @@ func TestParseLibraryManifest_ReportsAnUnsupportedSchema(t *testing.T) {
 	}
 	// A library of schema version 1 keeps its skills directly in skills/, without origin folders, so it must move.
 	_, err = trailguide.ParseLibraryManifest([]byte("sources: {}\nlibrary: {schemaVersion: 1}\n"), at)
-	if !errors.As(err, &unsupported) || unsupported.SchemaVersion != 1 || !strings.Contains(err.Error(), "the library must move to library schema version 2") {
+	if !errors.As(err, &unsupported) || unsupported.SchemaVersion != 1 || !strings.Contains(err.Error(), "the library must move to library schema version 3") {
 		t.Fatalf("got %v; want schema version 1 refused with what the library must do", err)
 	}
-	_, err = trailguide.ParseLibrarySection([]byte(`{"schemaVersion":3}`), nil, "library")
+	_, err = trailguide.ParseLibrarySection([]byte(`{"schemaVersion":4}`), nil, "library")
 	if !errors.As(err, &unsupported) || unsupported.Location != "library.schemaVersion" {
 		t.Fatalf("ParseLibrarySection got %v; want an unsupported schema version", err)
 	}
@@ -226,6 +243,10 @@ func TestParseLibraryManifest_RefusesAnInvalidManifest(t *testing.T) {
 		"a name that isn't a source name":         {"schemaVersion: 2\nsources: {}\nlibrary: {schemaVersion: 2, name: Acme}\n", at + ": library.name"},
 		"the name local":                          {"schemaVersion: 2\nsources: {}\nlibrary: {schemaVersion: 2, name: local}\n", at + ": library.name"},
 		"the name of a curated source":            {"sources:\n  anthropic: {repository: https://github.com/anthropics/skills.git}\nlibrary:\n  schemaVersion: 2\n  name: anthropic\n  skills: {required: [anthropic:skills/skill-creator]}\n", at + ": library.name"},
+		"an alias in schema version 2":            {"sources:\n  p: {repository: https://github.com/acme/p.git}\nlibrary:\n  schemaVersion: 2\n  name: library\n  skills: {offered: [{id: p:skills/build, alias: fab-build}]}\n", at + ": library.skills.offered[0]"},
+		"an alias on an own skill":                {"sources: {}\nlibrary:\n  schemaVersion: 3\n  name: library\n  skills: {offered: [{id: skills/build, alias: fab-build}]}\n", at + ": library.skills.offered[0].alias"},
+		"an invalid alias":                        {"sources:\n  p: {repository: https://github.com/acme/p.git}\nlibrary:\n  schemaVersion: 3\n  name: library\n  skills: {offered: [{id: p:skills/build, alias: Fab_Build}]}\n", at + ": library.skills.offered[0].alias"},
+		"an alias an own skill has":               {"sources:\n  p: {repository: https://github.com/acme/p.git}\nlibrary:\n  schemaVersion: 3\n  name: library\n  skills: {offered: [skills/fab-build, {id: p:skills/build, alias: fab-build}]}\n", at + ": library.skills"},
 		"two curated sources with one repository": {"sources:\n  a: {repository: https://github.com/acme/skills.git}\n  b: {repository: https://github.com/acme/skills}\nlibrary:\n  schemaVersion: 2\n  name: library\n  skills: {required: [a:skills/x, b:skills/y]}\n", at + ": sources.b"},
 	} {
 		t.Run(name, func(t *testing.T) {

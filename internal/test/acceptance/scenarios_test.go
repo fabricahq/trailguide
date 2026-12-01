@@ -151,7 +151,7 @@ func Run(ctx context.Context, binary, scenario string) (report Report, err error
 		}
 	}
 	asset := []byte{0, 255, 13, 10, 42}
-	assetPath := filepath.Join(libraryDir, ".trailguide/rules/techs/go/assets/errors")
+	assetPath := filepath.Join(libraryDir, "rules/techs/go/assets/errors")
 	if err := os.MkdirAll(assetPath, 0700); err != nil {
 		return report, err
 	}
@@ -299,13 +299,13 @@ func Run(ctx context.Context, binary, scenario string) (report Report, err error
 			return report, err
 		}
 	case "versions", "failed-sync":
-		document := libraryTree.Files[".trailguide/rules/techs/go/errors.md"]
+		document := libraryTree.Files["rules/techs/go/errors.md"]
 		if scenario == "versions" {
 			document = bytes.ReplaceAll(document, []byte("Return every failure."), []byte("Return updated failures."))
 		} else {
 			document = []byte("Invalid rule without metadata")
 		}
-		if _, err := fixture.Commit(ctx, fixture.Worktree(), "Change the errors rule", gitfixture.Library(map[string][]byte{"techs/go/errors.md": document})); err != nil {
+		if _, err := fixture.Commit(ctx, fixture.Worktree(), "Change the errors rule", gitfixture.RootLibrary(map[string][]byte{"techs/go/errors.md": document})); err != nil {
 			return report, err
 		}
 		secondRelease := "schemaVersion: 1\nrelease: 2\nrules:\n  techs/go/errors: 1.1.0\n  techs/go/naming: 1.0.0\nchanges:\n  techs/go/errors: {change: minor, from: 1.0.0, summaries: [Add updated wording.]}\n"
@@ -373,7 +373,7 @@ func Run(ctx context.Context, binary, scenario string) (report Report, err error
 		if err != nil {
 			return report, err
 		}
-		if !bytes.Equal(after.Files[".trailguide/_managed/vendor/team/rules/techs/go/errors.md"], libraryTree.Files[".trailguide/rules/techs/go/errors.md"]) || !bytes.Equal(after.Files[".trailguide/_managed/vendor/team/rules/techs/go/naming.md"], libraryTree.Files[".trailguide/rules/techs/go/naming.md"]) {
+		if !bytes.Equal(after.Files[".trailguide/_managed/vendor/team/rules/techs/go/errors.md"], libraryTree.Files["rules/techs/go/errors.md"]) || !bytes.Equal(after.Files[".trailguide/_managed/vendor/team/rules/techs/go/naming.md"], libraryTree.Files["rules/techs/go/naming.md"]) {
 			return report, fmt.Errorf("update did not keep the pinned rule at 1.0.0 beside the release's other rule")
 		}
 		if !strings.Contains(string(after.Files[".trailguide/_managed/generated/rules/team/techs/go/errors.md"]), "Version: 1.0.0") || !strings.Contains(string(after.Files[".trailguide/lock.json"]), `"release": 2,`) {
@@ -393,7 +393,7 @@ func Run(ctx context.Context, binary, scenario string) (report Report, err error
 		if err != nil {
 			return report, err
 		}
-		if !bytes.Equal(after.Files[".trailguide/_managed/vendor/team/rules/techs/go/errors.md"], libraryTree.Files[".trailguide/rules/techs/go/errors.md"]) {
+		if !bytes.Equal(after.Files[".trailguide/_managed/vendor/team/rules/techs/go/errors.md"], libraryTree.Files["rules/techs/go/errors.md"]) {
 			return report, fmt.Errorf("sync moved a rule the record locks")
 		}
 		if err := invoke("Update moves the formerly pinned rule", consumer, online, 0, "project", "update", "--yes"); err != nil {
@@ -407,7 +407,7 @@ func Run(ctx context.Context, binary, scenario string) (report Report, err error
 			return report, fmt.Errorf("update did not move the formerly pinned rule to 1.1.0")
 		}
 		report.Verified = append(report.Verified, "Removing a pin leaves the rule at its recorded version, and update moves it to the version its release publishes")
-		unreleased, err := fixture.Commit(ctx, fixture.Worktree(), "Unreleased change", gitfixture.Library(map[string][]byte{"techs/go/naming.md": bytes.ReplaceAll(libraryTree.Files[".trailguide/rules/techs/go/naming.md"], []byte("failed operation"), []byte("failed operation and its input"))}))
+		unreleased, err := fixture.Commit(ctx, fixture.Worktree(), "Unreleased change", gitfixture.RootLibrary(map[string][]byte{"techs/go/naming.md": bytes.ReplaceAll(libraryTree.Files["rules/techs/go/naming.md"], []byte("failed operation"), []byte("failed operation and its input"))}))
 		if err != nil {
 			return report, err
 		}

@@ -32,11 +32,13 @@ For the fields and a complete example, see the [rubric and template](/reference/
 ## Where a rule lives
 
 Each rule has one home in a [rule group](/concepts/groups/).
-For example, a library can store the retry rule at:
+For example, a library stores the retry rule at the repository root, in:
 
 ```text
-.trailguide/rules/practices/testing/verify-retry-limits.md
+rules/practices/testing/verify-retry-limits.md
 ```
+
+A project keeps its own rules in `.trailguide/rules/` instead.
 
 Keep a rule in one project, or publish it in a library that other projects take rules from.
 A project can add its own rules or explicitly exclude and replace rules from its sources.

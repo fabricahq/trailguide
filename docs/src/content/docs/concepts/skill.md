@@ -103,9 +103,9 @@ Skills don't belong to [rule groups](/concepts/groups/), and including a rule gr
 
 A repository gets skills from three places:
 
-- **Libraries.** A [library](/concepts/libraries/) publishes the skills in its `.trailguide/skills/` folder, and can list skills it **curates** from other repositories. It sets a level for each one; see [Skill levels](#skill-levels).
+- **Libraries.** A [library](/concepts/libraries/) publishes the skills it builds into its `skills/dist/` folder from their sources in `skills/src/`, and can list skills it **curates** from other repositories. It sets a level for each one; see [Skill levels](#skill-levels).
 - **Non-library sources.** Any Git repository of skills that hasn't adopted Trail Guide, so it has skill folders but no library manifest, such as a third party's skill collection. Every skill in it is offered. Because it has no library releases, its `ref` names a branch, tag, or commit, and Trail Guide records the exact commit.
-- **Your repository.** Skills you author live in `.trailguide/skills/`, in a folder for each skill's origin: `local/` for your project's own skills, the library's name for a library's, and a source's name for forks of its skills. See [Skill folders](/reference/skill-format/#skill-folders).
+- **Your repository.** A project's own skills live in `.trailguide/skills/`, in a folder for each skill's origin: `local/` for the project's own skills, and a source's name for forks of its skills. A library writes its skills in `skills/src/`, standalone or in stacks of related skills. See [Skill folders](/reference/skill-format/#skill-folders).
 
 When a skill calls others in the same repository, Trail Guide installs them alongside it from that repository and revision.
 

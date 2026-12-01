@@ -1,4 +1,4 @@
-// Open a library repository in the version 2 layout, refuse the earlier layout, and lend its files to the catalog
+// Open a library repository in the layout its library schema version gives it, refuse the earlier layout, and lend its files to the catalog
 // reader by library path.
 
 package library
@@ -8,13 +8,16 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
 	"strings"
+	"syscall"
 
 	"github.com/fabricahq/trailguide/internal/filetxn"
 	"github.com/fabricahq/trailguide/internal/librarytree"
+	"github.com/fabricahq/trailguide/internal/skillbuild"
 )
 
 // legacyLayoutMoves is how many of a library's files the refusal of the layout before version 2 lists before it
@@ -193,31 +196,41 @@ const legacyDirectoryProblem = `Code Rules is now Trail Guide, and library comma
 Library releases published from .code-rules/ stay readable, so projects keep their versions. Projects that import this library need no changes. Update the line in AGENTS.md or CLAUDE.md that points agents to .code-rules/generated/RULES.md.`
 
 // repositoryFiles lends a library repository's files, read through input by their repository paths, to the
-// catalog reader by their library paths, as librarytree.RepositoryPath places them. The library root, ".", lists
-// the library's top-level entries: its manifest and its assets, changes, practices, and techs folders, each spelled
-// as the repository spells it.
-type repositoryFiles struct{ input FileSource }
+// catalog reader by their library paths, as layout places them. The library root, ".", lists the library's top-level
+// entries: its manifest and its assets, changes, practices, and techs folders, each spelled as the repository spells
+// it.
+type repositoryFiles struct {
+	input  FileSource
+	layout librarytree.Layout
+}
+
+// newRepositoryFiles returns the repositoryFiles of input, a library repository by repository path, in the layout its
+// manifest declares, or the nested layout when it has no manifest it can read, which the catalog reader reports.
+func newRepositoryFiles(input FileSource) repositoryFiles {
+	manifest, _ := input.ReadFile(manifestPath)
+	return repositoryFiles{input: input, layout: librarytree.ManifestLayout(manifest)}
+}
 
 // Lstat inspects the file at library path name without following its final symbolic link.
 func (r repositoryFiles) Lstat(name string) (fs.FileInfo, error) {
 	if name == "." {
 		return r.input.Lstat(name)
 	}
-	return r.input.Lstat(librarytree.RepositoryPath(name))
+	return r.input.Lstat(r.layout.RepositoryPath(name))
 }
 
 // ReadFile reads the file at library path name.
 func (r repositoryFiles) ReadFile(name string) ([]byte, error) {
-	return r.input.ReadFile(librarytree.RepositoryPath(name))
+	return r.input.ReadFile(r.layout.RepositoryPath(name))
 }
 
 // ReadDir lists the directory at library path name, which keeps its entries' names.
 func (r repositoryFiles) ReadDir(name string) ([]fs.DirEntry, error) {
 	if name != "." {
-		return r.input.ReadDir(librarytree.RepositoryPath(name))
+		return r.input.ReadDir(r.layout.RepositoryPath(name))
 	}
 	entries := []fs.DirEntry{}
-	for _, directory := range []string{librarytree.Directory, librarytree.Directory + "/rules"} {
+	for _, directory := range []string{librarytree.Directory, r.layout.RulesFolder()} {
 		listed, err := r.input.ReadDir(directory)
 		if errors.Is(err, fs.ErrNotExist) {
 			continue
@@ -226,13 +239,20 @@ func (r repositoryFiles) ReadDir(name string) ([]fs.DirEntry, error) {
 			return nil, err
 		}
 		for _, entry := range listed {
-			if library, ok := librarytree.LibraryPath(directory + "/" + entry.Name()); ok && !strings.Contains(library, "/") {
+			if library, ok := r.layout.LibraryPath(directory + "/" + entry.Name()); ok && !strings.Contains(library, "/") {
 				entries = append(entries, entry)
 			}
 		}
 	}
 	slices.SortFunc(entries, func(a, b fs.DirEntry) int { return strings.Compare(a.Name(), b.Name()) })
 	return entries, nil
+}
+
+// readLayout returns the layout that the manifest of the library repository at root declares, or the nested layout
+// when it has none, such as before library init.
+func readLayout(ctx context.Context, root *os.Root) (librarytree.Layout, error) {
+	data, err := readOptionalBelow(ctx, root, manifestPath)
+	return librarytree.ManifestLayout(data), err
 }
 
 // requireIdle fails with busy while a writer holds, or a pending recovery waits in, the Trail Guide directory of the
@@ -244,4 +264,30 @@ func requireIdle(ctx context.Context, root *os.Root) error {
 	}
 	defer dir.Close()
 	return filetxn.RequireIdle(dir)
+}
+
+// requireNoNestedContent fails with nested-content when the library at root, of the root layout, still has an entry
+// where the nested layout keeps rules, shared assets, or skills, in .trailguide/: the root layout reads none of them,
+// so they'd silently stop publishing.
+func requireNoNestedContent(root *os.Root) error {
+	moves := map[string]string{
+		librarytree.NestedLayout.RulesFolder():  librarytree.RootLayout.RulesFolder() + "/",
+		librarytree.NestedLayout.AssetsFolder(): librarytree.RootLayout.AssetsFolder() + "/",
+		librarytree.NestedLayout.SkillsFolder(): skillbuild.SourceFolder + "/",
+	}
+	for _, folder := range slices.Sorted(maps.Keys(moves)) {
+		entries, err := fs.ReadDir(root.FS(), folder)
+		if errors.Is(err, fs.ErrNotExist) || errors.Is(err, syscall.ENOTDIR) {
+			continue
+		}
+		if err != nil {
+			return err
+		}
+		// A folder's README.md guides people; it isn't content.
+		entries = slices.DeleteFunc(entries, func(entry fs.DirEntry) bool { return entry.Name() == "README.md" })
+		if len(entries) > 0 {
+			return failure("nested-content", folder+"/ isn't empty, but a library of library schema version 3 keeps that content in "+moves[folder]+" and reads nothing from "+folder+"/. Move there what isn't there yet, fix the relative links that leave it, remove "+folder+"/, and run trailguide library build; trailguide library migrate only moves a library of library schema version 2.", nil)
+		}
+	}
+	return nil
 }

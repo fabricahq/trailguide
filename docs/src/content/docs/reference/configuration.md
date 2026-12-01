@@ -223,11 +223,11 @@ sources:
 | Field | Meaning |
 | --- | --- |
 | *(key)* | The ID of the source's skill, such as `skills/engineering/fix-bug`, or of a skill the source's library [curates](#curated-skills), such as `mattpocock:skills/to-spec`. |
-| `as` | Required. The ID of your authored skill, `skills/<name>`, installed in place of the source's skill under its own name. Its folder is `.trailguide/skills/<source>/<name>/`, in the folder named for the source it forks. |
+| `as` | Required. The ID of your authored skill, `skills/<name>`, installed in place of the source's skill under its own name. In a project, its folder is `.trailguide/skills/<source>/<name>/`, in the folder named for the source it forks; in a library of [library schema version 3](/reference/library-schema/#skills), its source is `skills/src/skills/<name>/`. |
 | `reason` | Required non-blank text explaining why the repository uses its own skill. |
 | `basedOn` | Optional. The full 40-character commit SHA, in quotes, of the source's copy your skill was made from. For a curated skill, it's a commit of the repository the library curates it from. Leave it out for a skill you wrote from scratch. |
 
-[Forking a skill](/reference/cli/#fork-a-skill) copies it into `.trailguide/skills/<source>/<name>/` and writes the entry for you, with the commit it copied as `basedOn`. To fork one by hand, copy its folder there, correct its frontmatter, and add the entry. A fork sits in its source's folder so anyone browsing `.trailguide/skills/` can see where it came from; see [Skill folders](/reference/skill-format/#skill-folders).
+[Forking a skill](/reference/cli/#fork-a-skill) copies it into `.trailguide/skills/<source>/<name>/`, or `skills/src/skills/<name>/` in a library of library schema version 3, and writes the entry for you, with the commit it copied as `basedOn`. To fork one by hand, copy its folder there, correct its frontmatter, and add the entry. In a project, a fork sits in its source's folder so anyone browsing `.trailguide/skills/` can see where it came from; a library's [skills index](/reference/library-schema/#the-skills-index) names each fork's source instead. See [Skill folders](/reference/skill-format/#skill-folders).
 
 A fork needs no `skills.include` entry. The source supplies each skill it forks from its recorded revision, whatever `include` selects, so updates can compare it with your fork, and never installs it, nor the skills only the source's copy uses: your fork's own `trailguide-skills-used` decides what it needs. A source can exist only for its forks. If the source deletes the skill, your fork stays installed, even when `include` still names the skill, and the next update says the source no longer has it.
 
@@ -267,6 +267,8 @@ Warning: fabrica:skills/review-change is installed as fabrica-review. Mentions o
 The renamed skill's own text and other skills from its source may still say `review-change`, such as a step that says to use the `review-change` skill or runs `/review-change`. After a clash, that name usually belongs to the other skill, so an agent following the old mention can run the wrong one. Check those skills, and [fork](/reference/cli/#project-add-skill) any you need to change; a fork of a renamed skill takes its new name, and the fork's entry replaces the rename. Trail Guide doesn't rewrite mentions for you, because a bare word, `/review-change`, and ordinary prose look alike, and a wrong match would corrupt the skill.
 
 A required skill can be renamed too, because it stays installed, and a source can rename one without `include`.
+
+A library can give a curated skill an [alias](/reference/library-schema/#aliases), the name projects install it under. A rename in your configuration wins over it. An alias prints no warning, since the library chose the name; `SKILLS.md` says which library offers the skill under it.
 
 When two installed skills still have the same install name, from any sources or your authored skills, sync fails with `skill-name-clash`, naming both, and writes nothing. Rename or exclude one of them. See [Who owns the target folders](/reference/sync/#who-owns-the-target-folders).
 
@@ -432,7 +434,7 @@ sources:
     repository: https://github.com/mattpocock/skills.git
     ref: main
 library:
-  schemaVersion: 2
+  schemaVersion: 3
   name: fabrica
   license:
     spdxExpression: MIT
@@ -444,22 +446,23 @@ library:
       - skills/build-feature
       - mattpocock:skills/engineering/to-spec
     offered:
-      - mattpocock:skills/productivity/grilling
+      - id: mattpocock:skills/productivity/grilling
+        alias: fabrica-grilling
 ```
 
 | Field | Meaning |
 | --- | --- |
-| `library.schemaVersion` | Required. `2`, the [library schema version](/reference/library-schema/#schema-version) the library publishes. Unrelated to the top-level `schemaVersion`. |
-| `library.name` | Required. The library's [name](/reference/library-schema/#library-name), a source name such as `fabrica`, which names the folder of its own skills, `.trailguide/skills/<name>/`. It can't be `local` or the name of one of the library's sources. |
+| `library.schemaVersion` | Required. `3`, or `2` for a library that hasn't moved yet: the [library schema version](/reference/library-schema/#schema-version) the library publishes, which decides where it keeps its rules and skills. Unrelated to the top-level `schemaVersion`. |
+| `library.name` | Required. The library's [name](/reference/library-schema/#library-name), a source name such as `fabrica`, which the skills index names as the origin of its own skills. It can't be `local` or the name of one of the library's sources. |
 | `library.license` | Optional. The terms that cover everything the library publishes. See [License metadata](/reference/library-schema/#license-metadata). |
 | `library.skills.required` | Skills every project that uses the library installs. |
 | `library.skills.recommended` | Skills a project installs when it includes `recommended`. |
 | `library.skills.offered` | Skills a project installs when it names them or includes `"*"`. |
 | `library.skills.dependencies` | Skills a project installs only with the library's skills that call them; see [Dependencies](#dependencies). |
 
-A `library` section with only `schemaVersion: 2` and `name` makes a repository a library with no levels and no declared license. Each level, and `dependencies`, is an optional list. Each entry is either an authored skill's ID, such as `skills/ship-service`, or a curated skill, `<source>:<skill-id>`, where `<source>` names an entry in this repository's own `sources`. A skill can appear in one list only. An authored skill that no list names is offered.
+A `library` section with only `schemaVersion: 3` and `name` makes a repository a library with no levels and no declared license. Each level, and `dependencies`, is an optional list. Each entry is either an authored skill's ID, such as `skills/ship-service`, or a curated skill, `<source>:<skill-id>`, where `<source>` names an entry in this repository's own `sources`. A curated skill's entry can instead be a mapping of its `id` and the `alias` projects install it under, such as `{id: mattpocock:skills/productivity/grilling, alias: fabrica-grilling}`; see [Aliases](/reference/library-schema/#aliases). A skill can appear in one list only. An authored skill that no list names is offered.
 
-`trailguide library check` validates the manifest, and fails when two listed skills, authored or curated, have the same install name, so projects never inherit a clash from one library. See [Library schema](/reference/library-schema/).
+`trailguide library check` validates the manifest, and fails when two listed skills, authored or curated, have the same install name, counting aliases, so projects never inherit a clash from one library. See [Library schema](/reference/library-schema/).
 
 The manifest replaces the separate `rule-library.yaml` that earlier versions used. A repository with a `rule-library.yaml` fails to load; see [No backward compatibility](#no-backward-compatibility).
 
@@ -489,7 +492,7 @@ sources:
     skills:
       include: [skills/skill-creator] # installs it in this repository
 library:
-  schemaVersion: 2
+  schemaVersion: 3
   name: fabrica
   skills:
     recommended: [skills/add-skill]
@@ -499,7 +502,7 @@ library:
 `add-skill` names the curated skill by the ID `library.skills` lists it under:
 
 ```markdown
-<!-- fabricahq/.trailguide: .trailguide/skills/fabrica/add-skill/SKILL.md -->
+<!-- fabricahq/.trailguide: skills/src/skills/add-skill/SKILL.md -->
 ---
 name: add-skill
 description: Add a skill to this library.

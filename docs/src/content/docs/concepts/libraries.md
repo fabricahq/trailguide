@@ -9,27 +9,36 @@ You can publish your team's rules and skills in a library, or take them from lib
 
 ## What a library contains
 
-A library lives in a Git repository, in the same Trail Guide directory, `.trailguide/`, that every repository uses. It contains:
+A library lives in a Git repository. It contains:
 
 - **The manifest**, the `library` section of `.trailguide/config.yaml`, which makes the repository a library, declares its license, and sets the [level](#skill-levels) of each skill it offers.
-- **Rule groups** under `rules/techs/` and `rules/practices/`, each with rule group metadata and Markdown rule files.
-- **Skills** under `skills/`, one folder per skill, each with a `SKILL.md`. Optional.
+- **Rule groups** under `rules/techs/` and `rules/practices/` at the repository root, each with rule group metadata and Markdown rule files.
+- **Skills**, optional. You write them in `skills/src/`, alone or in stacks of related skills, and `trailguide library build` builds the copies projects install into `skills/dist/`, one folder per skill.
 
 For example, a repository named "engineering-rules" might contain:
 
 ```text
 engineering-rules/
   LICENSE.md
-  .trailguide/
-    config.yaml
-    rules/
-      practices/testing/
-        _group.yaml
-        test-changed-behavior.md
-    skills/
+  rules/
+    practices/testing/
+      _group.yaml
+      test-changed-behavior.md
+  skills/
+    README.md
+    src/
+      skills/
+        build-feature/
+          SKILL.md
+          README.md
+    dist/
       build-feature/
         SKILL.md
+  .trailguide/
+    config.yaml
 ```
+
+Rules and skills sit at the root, where anyone who opens the repository sees them first, and each skill's `README.md` is its page for people browsing the library. See [Library layout](/reference/library-schema/#library-layout).
 
 The repository name is your choice. Rules can also include [supporting assets](/reference/rule-format/#supporting-assets). A library can also be a project: the same configuration can take rules and skills from other sources for the library's own work.
 

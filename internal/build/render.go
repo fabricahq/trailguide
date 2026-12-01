@@ -126,10 +126,11 @@ func escapeText(value string) string {
 
 // workspaceLink links from generated output back to authored input, or to an imported source's file at library path
 // file, where the source's snapshot in vendor/ stores it.
-func workspaceLink(outputPath, source, file string) string {
-	if source == "local" {
-		return rules.RelativeLink(librarytree.Generated+"/"+outputPath, authoredLocation(file))
+func workspaceLink(outputPath string, origin ruleOrigin, file string) string {
+	if origin.Source == "local" {
+		return rules.RelativeLink(librarytree.Directory+"/"+librarytree.Generated+"/"+outputPath, origin.layout.RepositoryPath(file))
 	}
+	source := origin.Source
 	return rules.RelativeLink(librarytree.Generated+"/"+outputPath, librarytree.Vendor+"/"+source+"/"+librarytree.SnapshotPath(file))
 }
 
@@ -141,15 +142,18 @@ func sourceLink(origin ruleOrigin, outputPath string) (string, error) {
 		if err != nil {
 			return "", err
 		}
-		file := librarytree.RepositoryPath(origin.File)
-		if origin.legacyLayout {
+		file := librarytree.NestedLayout.RepositoryPath(origin.File)
+		switch {
+		case origin.legacyLayout:
 			file = origin.File
+		case origin.rootLayout:
+			file = librarytree.RootLayout.RepositoryPath(origin.File)
 		}
 		if link, ok := repository.FileURL(origin.Commit, file, false); ok {
 			return link, nil
 		}
 	}
-	return workspaceLink(outputPath, origin.Source, origin.File), nil
+	return workspaceLink(outputPath, origin, origin.File), nil
 }
 
 // relocatedURL validates ownership and links local destinations to terms or retained files.
@@ -164,7 +168,7 @@ func relocatedURL(destination string, active resolvedRule, paths []string, outpu
 	if active.Origin.Source == "local" {
 		resolveTarget = authoredTarget
 	}
-	target, suffix, local, err := resolveTarget(destination, active.Origin.File)
+	target, suffix, local, err := resolveTarget(destination, active.Origin.File, active.Origin.layout)
 	if err != nil {
 		return "", err
 	}
@@ -182,7 +186,7 @@ func relocatedURL(destination string, active resolvedRule, paths []string, outpu
 		}
 	}
 	if slices.Contains(paths, target) {
-		return workspaceLink(outputPath, active.Origin.Source, target) + suffix, nil
+		return workspaceLink(outputPath, active.Origin, target) + suffix, nil
 	}
 	if rules.AssetDirectory(target) != "" {
 		return "", invalid(active.Rule.ID, "missing asset link destination: "+destination)

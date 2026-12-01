@@ -11,6 +11,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/fabricahq/trailguide/internal/librarytree"
 	"github.com/fabricahq/trailguide/internal/rules"
 	"github.com/fabricahq/trailguide/trailguide"
 )
@@ -62,7 +63,7 @@ func TestSkillFoldersFindsEachSkillAndItsFiles(t *testing.T) {
 	}
 	for name, test := range tests {
 		t.Run(name, func(t *testing.T) {
-			folders := skillFolders(test.tree, test.isLibrary)
+			folders := skillFolders(test.tree, test.isLibrary, librarytree.NestedLayout)
 			got := map[string][]string{}
 			for id, files := range folders {
 				got[id] = slices.Sorted(maps.Keys(files))
@@ -136,7 +137,7 @@ func TestSkillFoldersKeepsFileModes(t *testing.T) {
 	tree := entries("tools/run/SKILL.md")
 	tree["tools/run/run.sh"] = treeEntry{name: "tools/run/run.sh", mode: 0o755, object: "1"}
 	tree["tools/run/link"] = treeEntry{name: "tools/run/link", mode: fs.ModeSymlink, object: "2"}
-	files := skillFolders(tree, false)["tools/run"]
+	files := skillFolders(tree, false, librarytree.NestedLayout)["tools/run"]
 	if files["tools/run/run.sh"].mode.Perm()&0o100 == 0 || files["tools/run/link"].mode.IsRegular() {
 		t.Fatalf("modes = %v", files)
 	}

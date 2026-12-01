@@ -298,3 +298,67 @@ func (tree *Tree) Digest() string { return treeDigest(tree) }
 
 // digest hashes exact bytes for the persisted recovery journal.
 func digest(data []byte) string { sum := sha256.Sum256(data); return hex.EncodeToString(sum[:]) }
+
+// ReplaceTree replaces the folder at name in root with one that holds exactly files, by path in it, making those
+// executable lists executable. It writes the new folder beside the old one, then swaps the two with renames, so a
+// reader sees either one or, after an interruption between the renames, neither. It's for a folder Trail Guide
+// regenerates from other files, such as a library's built skills, which running the same command again restores; it
+// first deletes what an interrupted run left. The caller holds writer ownership.
+func ReplaceTree(ctx context.Context, root *os.Root, name string, files map[string][]byte, executable []string) error {
+	parent, base := path.Dir(name), path.Base(name)
+	staged, old := path.Join(parent, "."+base+"-new"), path.Join(parent, "."+base+"-old")
+	if err := root.MkdirAll(parent, 0755); err != nil {
+		return err
+	}
+	if err := rejectAlias(root, name); err != nil {
+		return err
+	}
+	if err := errors.Join(root.RemoveAll(staged), root.RemoveAll(old)); err != nil {
+		return err
+	}
+	if err := writeTree(ctx, root, staged, files, executable); err != nil {
+		return errors.Join(err, root.RemoveAll(staged))
+	}
+	// writeTree keeps staged folders private; a regenerated folder is committed content anyone may read.
+	folders := map[string]bool{staged: true}
+	for file := range files {
+		for folder := path.Dir(file); folder != "."; folder = path.Dir(folder) {
+			folders[path.Join(staged, folder)] = true
+		}
+	}
+	for folder := range folders {
+		if err := root.Chmod(folder, 0755); err != nil {
+			return errors.Join(err, root.RemoveAll(staged))
+		}
+	}
+	if err := root.Rename(name, old); err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return errors.Join(err, root.RemoveAll(staged))
+	}
+	if err := root.Rename(staged, name); err != nil {
+		return err
+	}
+	return root.RemoveAll(old)
+}
+
+// ReplaceFile replaces the file at name in root with data, writing it beside the old one and renaming it into
+// place, so a reader sees either the old bytes or the new ones. Like ReplaceTree, it's for a file Trail Guide
+// regenerates. The caller holds writer ownership.
+func ReplaceFile(ctx context.Context, root *os.Root, name string, data []byte) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	staged := path.Join(path.Dir(name), "."+path.Base(name)+"-new")
+	if err := root.MkdirAll(path.Dir(name), 0755); err != nil {
+		return err
+	}
+	if err := rejectAlias(root, name); err != nil {
+		return err
+	}
+	if err := root.RemoveAll(staged); err != nil {
+		return err
+	}
+	if err := root.WriteFile(staged, data, 0644); err != nil {
+		return errors.Join(err, root.Remove(staged))
+	}
+	return root.Rename(staged, name)
+}

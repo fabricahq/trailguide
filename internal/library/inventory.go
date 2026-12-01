@@ -58,7 +58,7 @@ func readLocalInventory(ctx context.Context, root *os.Root) (inventorySnapshot, 
 // readInventory shares capture logic with bounded sources so tests can verify early read termination. input reads
 // the library's repository by repository path; the snapshot holds files by library path.
 func readInventory(ctx context.Context, input FileSource) (inventorySnapshot, error) {
-	r := reader{ctx: ctx, input: portableInventorySource{repositoryFiles{input}}, files: map[string][]byte{}}
+	r := reader{ctx: ctx, input: portableInventorySource{newRepositoryFiles(input)}, files: map[string][]byte{}}
 	if _, err := r.read(librarytree.Manifest); err != nil {
 		return inventorySnapshot{}, err
 	}

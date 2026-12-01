@@ -11,7 +11,7 @@ Rule groups hold rules only. [Skills](/concepts/skill/) don't belong to rule gro
 
 ## Rule group types
 
-There are two kinds of rule groups: **technology groups** under `techs/` and **practice groups** under `practices/`. Every rule group is one or the other. Both live in the `rules/` folder of the Trail Guide directory, `.trailguide/rules/`.
+There are two kinds of rule groups: **technology groups** under `techs/` and **practice groups** under `practices/`. Every rule group is one or the other. A project keeps its rule groups in `.trailguide/rules/`, and a library keeps the ones it publishes in `rules/` at the repository root.
 
 ### Technologies
 
@@ -50,7 +50,7 @@ A rule group is a folder containing:
 - **Metadata** in `_group.yaml`: its name, description, and when agents should read it.
 - **Rules**: one Markdown file per rule.
 
-For example, relative to the repository root:
+For example, a project's testing group, relative to the repository root:
 
 ```text
 /.trailguide/rules/practices/testing/
@@ -59,7 +59,7 @@ For example, relative to the repository root:
   test-changed-behavior.md
 ```
 
-The layout is the same whether the rule group belongs to a library or only to a project.
+A library's group has the same files, in `/rules/practices/testing/`.
 
 You maintain the metadata and rules you author. The CLI supplies rule group READMEs; you don't need to keep them in sync. Building or syncing creates the guidance agents read.
 

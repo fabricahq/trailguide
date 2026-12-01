@@ -13,6 +13,7 @@ import (
 
 	"github.com/fabricahq/trailguide/internal/gitexec"
 	"github.com/fabricahq/trailguide/internal/library"
+	"github.com/fabricahq/trailguide/internal/librarytree"
 	"github.com/fabricahq/trailguide/internal/rules"
 	"github.com/fabricahq/trailguide/trailguide"
 )
@@ -25,6 +26,9 @@ type PublishedRule struct {
 	// LegacyLayout reports that Commit keeps the library in the layout before version 2, with the rule's files at
 	// their library paths from the repository root rather than in .trailguide/rules/.
 	LegacyLayout bool
+	// RootLayout reports that Commit keeps the library's content at the repository root, with the rule's files in
+	// rules/, as library schema version 3 does.
+	RootLayout bool
 	// Files holds original bytes by library path: the rule's Markdown file, its asset directory's files, and each
 	// file in the shared assets/ directory that those files link to, directly or through other shared assets.
 	// Declared license and notice files are left out, even when they link to them.
@@ -95,10 +99,10 @@ func readPublishedRule(ctx context.Context, source rules.Source, id string, vers
 	if err != nil {
 		return PublishedRule{}, err
 	}
-	if err := readLinkedSharedAssets(ctx, repo, reader, tree, terms, files); err != nil {
+	if err := readLinkedSharedAssets(ctx, repo, reader, tree, terms, files, repo.layouts[release.commit]); err != nil {
 		return PublishedRule{}, err
 	}
-	result := PublishedRule{Release: release.number, Commit: release.commit, LegacyLayout: repo.legacy[release.commit], Files: files}
+	result := PublishedRule{Release: release.number, Commit: release.commit, LegacyLayout: repo.legacy[release.commit], RootLayout: repo.layouts[release.commit].AtRoot(), Files: files}
 	if entry, ok := tree[ruleGroup(id)+"/_group.yaml"]; ok {
 		metadata, err := readEntries(ctx, repo, reader, map[string]treeEntry{entry.name: entry})
 		if err != nil {
@@ -110,6 +114,14 @@ func readPublishedRule(ctx context.Context, source rules.Source, id string, vers
 		return PublishedRule{}, gitexec.ContextFailure(err)
 	}
 	return result, nil
+}
+
+// Layout returns the layout of the commit that published the rule, which places its files and resolves its links.
+func (p PublishedRule) Layout() librarytree.Layout {
+	if p.RootLayout {
+		return librarytree.RootLayout
+	}
+	return librarytree.NestedLayout
 }
 
 // publishingRelease returns the library release that published version of rule id. Its errors name the versions
@@ -145,9 +157,9 @@ func readEntries(ctx context.Context, repo *repository, reader *gitFiles, entrie
 }
 
 // readLinkedSharedAssets adds to files each file in tree's shared assets/ directory that a Markdown file in files
-// links to, repeating for the Markdown files it adds. Links to anything else, including missing shared assets and
-// declared terms, are left for the caller to judge.
-func readLinkedSharedAssets(ctx context.Context, repo *repository, reader *gitFiles, tree map[string]treeEntry, terms []string, files map[string][]byte) error {
+// links to, as layout, the commit's, resolves the link, repeating for the Markdown files it adds. Links to anything
+// else, including missing shared assets and declared terms, are left for the caller to judge.
+func readLinkedSharedAssets(ctx context.Context, repo *repository, reader *gitFiles, tree map[string]treeEntry, terms []string, files map[string][]byte, layout librarytree.Layout) error {
 	checked := map[string]bool{}
 	for {
 		wanted := map[string]treeEntry{}
@@ -159,7 +171,7 @@ func readLinkedSharedAssets(ctx context.Context, repo *repository, reader *gitFi
 			if !utf8.Valid(files[file]) {
 				return fail("unsupported-content", file+": expected UTF-8 Markdown.", nil)
 			}
-			targets, err := rules.LibraryTargets(string(files[file]), file)
+			targets, err := rules.LibraryTargets(string(files[file]), file, layout)
 			if err != nil {
 				return err
 			}

@@ -105,3 +105,63 @@ func TestSnapshotPath_MirrorsTheTrailGuideDirectory(t *testing.T) {
 		}
 	}
 }
+
+// TestRootLayout_PlacesLibraryContentAtTheRepositoryRoot covers a library of library schema version 3: rules and shared
+// rule assets in rules/, the manifest and change notes still in .trailguide/, and license files at the root.
+func TestRootLayout_PlacesLibraryContentAtTheRepositoryRoot(t *testing.T) {
+	layout := librarytree.LayoutFor(3)
+	if !layout.AtRoot() || librarytree.LayoutFor(2).AtRoot() || librarytree.LayoutFor(0).AtRoot() {
+		t.Fatalf("LayoutFor(3) should keep content at the root, and versions 2 and 0 in .trailguide/")
+	}
+	for file, want := range map[string]string{
+		"config.yaml":                           ".trailguide/config.yaml",
+		"techs/go/errors.md":                    "rules/techs/go/errors.md",
+		"practices/testing":                     "rules/practices/testing",
+		"assets/retry-lifecycle.svg":            "rules/assets/retry-lifecycle.svg",
+		"assets":                                "rules/assets",
+		"changes/2026-10-01-errors-7f3a9c.yaml": ".trailguide/changes/2026-10-01-errors-7f3a9c.yaml",
+		"LICENSE.md":                            "LICENSE.md",
+		"docs/NOTICE.md":                        "docs/NOTICE.md",
+	} {
+		if got := layout.RepositoryPath(file); got != want {
+			t.Errorf("RepositoryPath(%q) = %q; want %q", file, got, want)
+		}
+		if back, ok := layout.LibraryPath(want); !ok || back != file {
+			t.Errorf("LibraryPath(%q) = %q, %v; want %q", want, back, ok, file)
+		}
+	}
+	for _, file := range []string{
+		"rules", "rules/README.md", "rules/other/file.md", "skills", "skills/README.md", "skills/dist/review/SKILL.md",
+		"skills/src/skills/review/SKILL.md", ".trailguide/rules/techs/go/errors.md", ".trailguide/assets/diagram.svg",
+		".trailguide/skills/acme/review/SKILL.md", ".trailguide/README.md", "assets/logo.svg", "techs/go/errors.md", "config.yaml",
+	} {
+		if got, ok := layout.LibraryPath(file); ok {
+			t.Errorf("LibraryPath(%q) = %q; want no library path", file, got)
+		}
+	}
+	if got := layout.SkillsFolder(); got != "skills/dist" {
+		t.Errorf("SkillsFolder() = %q; want skills/dist", got)
+	}
+	if got := librarytree.NestedLayout.SkillsFolder(); got != ".trailguide/skills" {
+		t.Errorf("NestedLayout.SkillsFolder() = %q; want .trailguide/skills", got)
+	}
+}
+
+// TestManifestLayout_ReadsTheDeclaredSchemaVersion reads library.schemaVersion, or formatVersion from before v0.8.0,
+// and falls back to the nested layout for a project or a manifest that doesn't parse.
+func TestManifestLayout_ReadsTheDeclaredSchemaVersion(t *testing.T) {
+	for manifest, want := range map[string]int{
+		"schemaVersion: 2\nlibrary:\n  schemaVersion: 3\n": 3,
+		"schemaVersion: 2\nlibrary:\n  schemaVersion: 2\n": 2,
+		"schemaVersion: 2\nlibrary:\n  formatVersion: 1\n": 1,
+		"schemaVersion: 2\nsources: {}\n":                  0,
+		"library: [":                                       0,
+	} {
+		if got := librarytree.DeclaredSchemaVersion([]byte(manifest)); got != want {
+			t.Errorf("DeclaredSchemaVersion(%q) = %d; want %d", manifest, got, want)
+		}
+		if got := librarytree.ManifestLayout([]byte(manifest)).AtRoot(); got != (want >= 3) {
+			t.Errorf("ManifestLayout(%q).AtRoot() = %v; want %v", manifest, got, want >= 3)
+		}
+	}
+}

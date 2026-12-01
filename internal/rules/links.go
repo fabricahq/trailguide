@@ -32,6 +32,11 @@ func markdownLinks(document string) ([]string, error) {
 	return slices.Compact(links), nil
 }
 
+// Destinations returns the distinct link destinations of a Markdown document, as written, sorted: its link, image,
+// and reference destinations and its raw HTML's href and src attributes, excluding code and complete frontmatter
+// envelopes.
+func Destinations(document string) ([]string, error) { return markdownLinks(document) }
+
 // RawHTMLLinks returns the href and src attribute values of the raw HTML in a Markdown document, excluding code
 // and complete frontmatter envelopes, sorted and without duplicates. Generation rejects the relative ones.
 func RawHTMLLinks(document string) ([]string, error) {
@@ -138,38 +143,39 @@ func RelativeTarget(destination, file string) (target, suffix string, local bool
 }
 
 // LibraryTarget resolves a decoded Markdown destination in the library file at library path file, as
-// RelativeTarget does, from where the file lives in its repository, and returns the target's library path. A
-// destination starting with / is relative to the Trail Guide directory, .trailguide/, as in a project's authored
-// files, so /assets/diagram.svg names a shared asset. A local destination that holds no library file, such as one in
-// .trailguide/_managed/vendor/, fails.
-func LibraryTarget(destination, file string) (target, suffix string, local bool, err error) {
-	location := librarytree.RepositoryPath(file)
+// RelativeTarget does, from where layout places the file in its repository, and returns the target's library path. A
+// destination starting with / is relative to the root of the repository's library content, as GitHub renders it: the
+// repository root in the root layout, and the Trail Guide directory, .trailguide/, in the nested layout, as in a
+// project's authored files, so /assets/diagram.svg names a shared asset there. A local destination that holds no
+// library file, such as one in .trailguide/_managed/vendor/, fails.
+func LibraryTarget(destination, file string, layout librarytree.Layout) (target, suffix string, local bool, err error) {
+	location := layout.RepositoryPath(file)
 	target, suffix, local, err = RelativeTarget(destination, location)
 	if err != nil || !local {
 		return "", "", local, err
 	}
 	raw, _, _ := strings.Cut(destination, "?")
 	raw, _, _ = strings.Cut(raw, "#")
-	if decoded, _ := url.PathUnescape(raw); strings.HasPrefix(decoded, "/") {
+	if decoded, _ := url.PathUnescape(raw); strings.HasPrefix(decoded, "/") && !layout.AtRoot() {
 		target = librarytree.Directory + "/" + target
 	}
-	path, ok := librarytree.LibraryPath(target)
+	path, ok := layout.LibraryPath(target)
 	if !ok {
-		return "", "", false, invalid(file, "links to "+target+", which isn't part of the library; link to this rule's own assets directory, a shared asset in .trailguide/assets/, or a declared license or notice file")
+		return "", "", false, invalid(file, "links to "+target+", which isn't part of the library; link to this rule's own assets directory, a shared asset in "+layout.AssetsFolder()+"/, or a declared license or notice file")
 	}
 	return path, suffix, true, nil
 }
 
 // LibraryTargets returns the distinct library paths that the library file at library path file links to, as
-// LibraryTarget resolves them, in path order, including HTML href/src attributes.
-func LibraryTargets(document, file string) ([]string, error) {
+// LibraryTarget resolves them in layout, in path order, including HTML href/src attributes.
+func LibraryTargets(document, file string, layout librarytree.Layout) ([]string, error) {
 	links, err := markdownLinks(document)
 	if err != nil {
 		return nil, err
 	}
 	targets := []string{}
 	for _, link := range links {
-		target, _, local, err := LibraryTarget(link, file)
+		target, _, local, err := LibraryTarget(link, file, layout)
 		if err != nil {
 			return nil, err
 		}
