@@ -51,7 +51,7 @@ Replace them with libraries, rules, and skills your project can access.
 | Field | Meaning |
 | --- | --- |
 | `schemaVersion` | Required. `2`. See [No backward compatibility](#no-backward-compatibility). |
-| `minTrailguideVersion` | Optional. The oldest Trail Guide release that may work on this repository, such as `0.9.0`. Init writes it, and update raises it, as do migrate and a sync that moves the `_managed/` layout. See [Minimum Trail Guide version](#minimum-trail-guide-version). |
+| `minTrailguideVersion` | Optional. The oldest Trail Guide release that may work on this repository, such as `0.9.0`. Init writes it, and update raises it, as do migrate and a sync that moves a project out of the layout of Trail Guide 0.8 and 0.9. See [Minimum Trail Guide version](#minimum-trail-guide-version). |
 | `skillTargets` | Optional. Where installed copies of skills go: an array of `claude` (`.claude/skills/`) and `agents` (`.agents/skills/`). Missing means `[]`. See [Skill targets](#skill-targets). |
 | `manageAgentsFile` | Optional. `true`, the default, has init, build, sync, and update keep a Trail Guide section in the repository's `AGENTS.md`, and check verify it. `false` leaves `AGENTS.md` alone. See [AGENTS.md section](#agentsmd-section). |
 | `sources` | Map of stable source names to sources. Use an empty object for a repository that uses only its authored rules and skills. |
@@ -222,11 +222,11 @@ sources:
 | Field | Meaning |
 | --- | --- |
 | *(key)* | The ID of the source's skill, such as `skills/engineering/fix-bug`, or of a skill the source's library [curates](#curated-skills), such as `mattpocock:skills/to-spec`. |
-| `as` | Required. The ID of your authored skill, `skills/<name>`, installed in place of the source's skill under its own name. Its folder is `.trailguide/skills/<source>/<name>/`, in the folder named for the source it forks. |
+| `as` | Required. The ID of your authored skill, `skills/<name>`, installed in place of the source's skill under its own name. Its folder is `.trailguide/skills/<name>/`. |
 | `reason` | Required non-blank text explaining why the repository uses its own skill. |
 | `basedOn` | Optional. The full 40-character commit SHA, in quotes, of the source's copy your skill was made from. For a curated skill, it's a commit of the repository the library curates it from. Leave it out for a skill you wrote from scratch. |
 
-[Forking a skill](/reference/cli/#fork-a-skill) copies it into `.trailguide/skills/<source>/<name>/` and writes the entry for you, with the commit it copied as `basedOn`. To fork one by hand, copy its folder there, correct its frontmatter, and add the entry. A fork sits in its source's folder so anyone browsing `.trailguide/skills/` can see where it came from. See [Skill folders](/reference/skill-format/#skill-folders).
+[Forking a skill](/reference/cli/#fork-a-skill) copies it into `.trailguide/skills/<name>/` and writes the entry for you, with the commit it copied as `basedOn`. To fork one by hand, copy its folder there, correct its frontmatter, and add the entry. The entry is the record of where a fork came from, and `SKILLS.md` names each fork's source. See [Skill folders](/reference/skill-format/#skill-folders).
 
 A fork needs no `skills.include` entry. The source supplies each skill it forks from its recorded revision, whatever `include` selects, so updates can compare it with your fork, and never installs it, nor the skills only the source's copy uses: your fork's own `trailguide-skills-used` decides what it needs. A source can exist only for its forks. If the source deletes the skill, your fork stays installed, even when `include` still names the skill, and the next update says the source no longer has it.
 
@@ -409,7 +409,7 @@ minTrailguideVersion: 0.10.0
 sources: {}
 ```
 
-You don't need to maintain it in `config.yaml`. `trailguide project init` writes the version that created the configuration, and `trailguide project update` raises it to the version that ran the update, never lowering it, in the same step that writes the lock. Because a raise makes everyone else upgrade, the update's preview lists it, such as `Sets minTrailguideVersion to 0.10.0 in .trailguide/config.yaml`, and asks you to confirm it even when nothing else changes. `trailguide project migrate`, and a sync that moves a project out of the `_managed/` layout of Trail Guide 0.8 to 0.10, raise it the same way, because those releases would move the folders back; see [Migrate from Trail Guide 0.10](/reference/provenance/#migrate-from-trail-guide-010). Otherwise sync, build, and check never change it. Raise it by hand when you want everyone off an older release sooner, such as one with a bug that affects your repository.
+You don't need to maintain it in `config.yaml`. `trailguide project init` writes the version that created the configuration, and `trailguide project update` raises it to the version that ran the update, never lowering it, in the same step that writes the lock. Because a raise makes everyone else upgrade, the update's preview lists it, such as `Sets minTrailguideVersion to 0.10.0 in .trailguide/config.yaml`, and asks you to confirm it even when nothing else changes. `trailguide project migrate`, and a sync that moves a project out of the layout of Trail Guide 0.8 and 0.9, its `_managed/` folders or its skills' origin folders, raise it the same way, because those releases would move them back; see [Migrate from Trail Guide 0.9](/reference/provenance/#migrate-from-trail-guide-09). Otherwise sync, build, and check never change it. Raise it by hand when you want everyone off an older release sooner, such as one with a bug that affects your repository.
 
 A library's [manifest](#library-manifest), `.trailguide/library.yaml`, has its own `minTrailguideVersion`, the oldest release its author's tools may use. `trailguide library init` and `trailguide library migrate` write the version that ran them, and nothing raises it after that: raise it by hand when the library needs a newer release, such as for a library schema feature. The library's check workflow installs the release it names, so CI moves only when you raise it. Projects don't read it, and the library doesn't publish it.
 
@@ -585,7 +585,7 @@ skills/fix-bug
 ```
 
 - A rule ID is the rule's path in its repository's `rules/` folder, without `.md`.
-- A skill ID is `skills/<name>` for a skill a repository authors, in a library or a project, whatever [origin folder](/reference/skill-format/#skill-folders) holds it, and the folder's path from the repository root for a non-library source's skill, such as `skills/engineering/to-spec`.
+- A skill ID is `skills/<name>` for a skill a repository authors, in a library or a project, whatever [folder](/reference/skill-format/#skill-folders) holds it, and the folder's path from the repository root for a non-library source's skill, such as `skills/engineering/to-spec`.
 - A curated skill's project ID adds the curated source's name after the library's, as the manifest lists it. It keeps that ID when the project declares the curated repository as its own source, which only decides the commit the skill comes from.
 - Authored rules and skills have no source name.
 

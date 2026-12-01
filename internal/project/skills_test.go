@@ -101,7 +101,7 @@ func TestSync_InstallsSourceAndAuthoredSkillsIntoEverySkillTarget(t *testing.T) 
 		t.Fatal(err)
 	}
 	defer root.Close()
-	writeFixture(t, root, "skills/local/check-release/SKILL.md", "---\nname: check-release\ndescription: Check a release.\n---\n# Check\n")
+	writeFixture(t, root, "skills/check-release/SKILL.md", "---\nname: check-release\ndescription: Check a release.\n---\n# Check\n")
 	changes, err := Sync(ctx, options, git)
 	if err != nil {
 		t.Fatal(err)
@@ -120,7 +120,7 @@ func TestSync_InstallsSourceAndAuthoredSkillsIntoEverySkillTarget(t *testing.T) 
 		if err != nil || info.Mode().Perm()&0o100 == 0 {
 			t.Errorf("%s run.sh isn't executable: %v %v", target, info, err)
 		}
-		if authored := readRepositoryFile(t, options, target+"/check-release/SKILL.md"); !strings.Contains(authored, "<!-- trailguide:installed skills/check-release. Do not edit; edit .trailguide/skills/local/check-release/ instead. -->") {
+		if authored := readRepositoryFile(t, options, target+"/check-release/SKILL.md"); !strings.Contains(authored, "<!-- trailguide:installed skills/check-release. Do not edit; edit .trailguide/skills/check-release/ instead. -->") {
 			t.Errorf("authored copy:\n%s", authored)
 		}
 	}
@@ -321,7 +321,7 @@ func TestSync_RenamesAClashingSkillAndWarnsThatMentionsKeepTheOldName(t *testing
 		t.Fatal(err)
 	}
 	defer root.Close()
-	writeFixture(t, root, "skills/local/review/SKILL.md", "---\nname: review\ndescription: Our review.\n---\n# Our review\n")
+	writeFixture(t, root, "skills/review/SKILL.md", "---\nname: review\ndescription: Our review.\n---\n# Our review\n")
 	_, err = Sync(ctx, options, git)
 	projectCode(t, err, "skill-name-clash")
 	if !strings.Contains(err.Error(), "skills/review and team:skills/review both install as review. Rename one with skills.rename, or exclude one.") {
@@ -379,7 +379,7 @@ func TestBuild_InstallsAuthoredSkillsOffline(t *testing.T) {
 		t.Fatal(err)
 	}
 	writeFixture(t, root, configurationFile, `{"schemaVersion":2,"skillTargets":["claude"],"sources":{}}`)
-	writeFixture(t, root, "skills/local/tidy/SKILL.md", "---\nname: tidy\n---\n# Tidy\n")
+	writeFixture(t, root, "skills/tidy/SKILL.md", "---\nname: tidy\n---\n# Tidy\n")
 	changes, err := Build(ctx, options)
 	if err != nil {
 		t.Fatal(err)
@@ -387,7 +387,7 @@ func TestBuild_InstallsAuthoredSkillsOffline(t *testing.T) {
 	if !slices.Contains(changes.Added, "../.claude/skills/tidy/SKILL.md") || !slices.Contains(changes.Added, "SKILLS.md") {
 		t.Fatalf("added = %v", changes.Added)
 	}
-	writeFixture(t, root, "skills/local/tidy/SKILL.md", "---\nname: tidy\n---\n# Tidy up\n")
+	writeFixture(t, root, "skills/tidy/SKILL.md", "---\nname: tidy\n---\n# Tidy up\n")
 	changes, err = Build(ctx, options)
 	if err != nil || !slices.Contains(changes.Changed, "../.claude/skills/tidy/SKILL.md") {
 		t.Fatalf("rebuild = %+v, %v", changes, err)
@@ -406,7 +406,7 @@ func TestSync_RejectsASourceSkillAndAnAuthoredSkillWithOneName(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer root.Close()
-	writeFixture(t, root, "skills/local/review/SKILL.md", "---\nname: review\n---\n# Our review\n")
+	writeFixture(t, root, "skills/review/SKILL.md", "---\nname: review\n---\n# Our review\n")
 	_, err = Sync(ctx, options, git)
 	projectCode(t, err, "skill-name-clash")
 	if exists(t, options, ".claude/skills/review") {
@@ -421,14 +421,13 @@ func TestBuild_RejectsInvalidAuthoredSkills(t *testing.T) {
 		code     string
 	}{
 		"file directly in skills":       {map[string]string{"skills/notes.md": "x"}, ".trailguide/skills/notes.md", ""},
-		"skill directly in skills":      {map[string]string{"skills/tidy/SKILL.md": "---\nname: tidy\n---\n"}, ".trailguide/skills/", ""},
-		"file directly in local":        {map[string]string{"skills/local/notes.md": "x"}, ".trailguide/skills/local/notes.md", ""},
-		"unknown origin folder":         {map[string]string{"skills/team/tidy/SKILL.md": "---\nname: tidy\n---\n"}, ".trailguide/skills/team", ""},
-		"folder without SKILL.md":       {map[string]string{"skills/local/tidy/notes.md": "x"}, ".trailguide/skills/local/tidy", ""},
-		"invalid folder name":           {map[string]string{"skills/local/Tidy/SKILL.md": "x"}, ".trailguide/skills/local/Tidy", ""},
-		"name that isn't the folder's":  {map[string]string{"skills/local/one/SKILL.md": "---\nname: shared\n---\n"}, "skills/local/one/SKILL.md", ""},
-		"unknown skill type":            {map[string]string{"skills/local/one/SKILL.md": "---\nname: one\nmetadata:\n  trailguide-skill-type: design\n---\n"}, "skills/local/one/SKILL.md", ""},
-		"cited rule that doesn't exist": {map[string]string{"skills/local/one/SKILL.md": "---\nname: one\nmetadata:\n  trailguide-rules-used: techs/go/missing\n---\n"}, "skills/local/one/SKILL.md", ""},
+		"skill in an origin folder":     {map[string]string{"skills/team/tidy/SKILL.md": "---\nname: tidy\n---\n"}, "", "layout-migration-needed"},
+		"two skills with one name":      {map[string]string{"skills/team/tidy/SKILL.md": "---\nname: tidy\n---\n", "skills/tidy/SKILL.md": "---\nname: tidy\n---\n"}, ".trailguide/skills/team/tidy", ""},
+		"folder without SKILL.md":       {map[string]string{"skills/tidy/notes.md": "x"}, ".trailguide/skills/tidy", ""},
+		"invalid folder name":           {map[string]string{"skills/Tidy/SKILL.md": "x"}, ".trailguide/skills/Tidy", ""},
+		"name that isn't the folder's":  {map[string]string{"skills/one/SKILL.md": "---\nname: shared\n---\n"}, "skills/one/SKILL.md", ""},
+		"unknown skill type":            {map[string]string{"skills/one/SKILL.md": "---\nname: one\nmetadata:\n  trailguide-skill-type: design\n---\n"}, "skills/one/SKILL.md", ""},
+		"cited rule that doesn't exist": {map[string]string{"skills/one/SKILL.md": "---\nname: one\nmetadata:\n  trailguide-rules-used: techs/go/missing\n---\n"}, "skills/one/SKILL.md", ""},
 	}
 	for name, test := range tests {
 		t.Run(name, func(t *testing.T) {
@@ -453,11 +452,10 @@ func TestBuild_RejectsInvalidAuthoredSkills(t *testing.T) {
 	}
 }
 
-// TestProjectCommands_ListEverySkillFolderToMoveIntoItsOrigin runs build and plans an update in a project that
-// keeps its skills directly in skills/, as Trail Guide 0.8 did: one of its own, and a fork of a source's skill, each
-// with bundled files. Both fail with every move listed from the repository root, and the update fails before its preview, so a terminal asks
-// no question it would then throw away.
-func TestProjectCommands_ListEverySkillFolderToMoveIntoItsOrigin(t *testing.T) {
+// TestProjectCommands_RefuseSkillsInOriginFolders runs build and plans an update in a project that keeps its skills
+// in origin folders, as Trail Guide 0.9 did: one of its own, and a fork of a source's skill. Both fail with
+// layout-migration-needed before they read a source, so a terminal asks no question it would then throw away.
+func TestProjectCommands_RefuseSkillsInOriginFolders(t *testing.T) {
 	ctx := context.Background()
 	root := openTestProject(t)
 	options := Options{Directory: filepath.Dir(root.Name())}
@@ -465,31 +463,16 @@ func TestProjectCommands_ListEverySkillFolderToMoveIntoItsOrigin(t *testing.T) {
 		t.Fatal(err)
 	}
 	writeFixture(t, root, "config.yaml", "schemaVersion: 2\nsources:\n  pstack:\n    repository: https://example.invalid/pstack.git\n    ref: main\n    skills:\n      include: [skills/show]\n      forks:\n        skills/show:\n          as: skills/show\n          reason: We review our own way.\n")
-	// Each folder bundles files beside and below its SKILL.md, which move with it.
-	writeFixture(t, root, "skills/review-loop/SKILL.md", "---\nname: review-loop\n---\n")
-	writeFixture(t, root, "skills/review-loop/README.md", "Notes.\n")
-	writeFixture(t, root, "skills/review-loop/references/steps.md", "Steps.\n")
-	writeFixture(t, root, "skills/show/SKILL.md", "---\nname: show\n---\n")
-	writeFixture(t, root, "skills/show/README.md", "Notes.\n")
-	want := `this version of Trail Guide reads each skill in .trailguide/skills/ from a folder for its origin: local/ for this project's own skills, and a source's name for a fork of that source's skill. It doesn't move skills itself, so move each folder below, then run the command again:
-
-  .trailguide/skills/review-loop/  ->  .trailguide/skills/local/review-loop/
-  .trailguide/skills/show/         ->  .trailguide/skills/pstack/show/
-
-A skill's ID, such as skills/review, doesn't change, so config.yaml needs no edits. A moved skill sits one folder deeper, so check each link from it to a file outside its folder:
-
-  - A link to a file that doesn't move needs one more ../, such as ../../../assets/checklist.md.
-  - A link to a skill that moves into the same origin folder stays as it is, such as ../review/SKILL.md.
-  - A link to a skill that moves into another origin folder names that folder, such as ../../pstack/show/SKILL.md.
-
-Then trailguide project build names any link left broken.`
+	writeFixture(t, root, "skills/local/review-loop/SKILL.md", "---\nname: review-loop\n---\n")
+	writeFixture(t, root, "skills/pstack/show/SKILL.md", "---\nname: show\n---\n")
 	for name, run := range map[string]func() error{
 		"build":  func() error { _, err := Build(ctx, options); return err },
 		"update": func() error { _, err := PlanUpdate(ctx, options, imports.Options{}, nil, nil); return err },
 	} {
 		t.Run(name, func(t *testing.T) {
-			var validation *ValidationError
-			if err := run(); !errors.As(err, &validation) || validation.Location != ".trailguide/skills/" || validation.Problem != want {
+			err := run()
+			projectCode(t, err, "layout-migration-needed")
+			if !strings.Contains(err.Error(), "trailguide project migrate") {
 				t.Fatalf("got %v", err)
 			}
 		})

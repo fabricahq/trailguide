@@ -76,10 +76,10 @@ func newProjectCommand(options Options, output *commandOutput) *cobra.Command {
 	return command
 }
 
-// projectMigrateCommand moves a project from the layout Trail Guide 0.8 to 0.10 wrote to the current one.
+// projectMigrateCommand moves a project from the layout Trail Guide 0.8 and 0.9 wrote to the current one.
 func projectMigrateCommand(options Options, output *commandOutput) *cobra.Command {
 	cmd := &cobra.Command{Use: "migrate", Short: "Move the project to the layout this version of Trail Guide writes", Args: cobra.NoArgs}
-	cmd.Long = cmd.Short + ".\n\nMoves .trailguide/_managed/vendor/ and .trailguide/_managed/generated/, where\nTrail Guide 0.8 to 0.10 kept them, to .trailguide/vendor/ and\n.trailguide/generated/, puts RULES.md and SKILLS.md beside config.yaml, and\nrefreshes .trailguide/README.md, the full guide in .trailguide/generated/GUIDE.md,\nthe Trail Guide section of AGENTS.md, and the installed skills. It builds from the\nsnapshots the project already has, so it needs no network and moves no source.\nRun it once and commit the result. Use --dry-run to see the changes first." + documentationHelp
+	cmd.Long = cmd.Short + ".\n\nMoves .trailguide/_managed/vendor/ and .trailguide/_managed/generated/, where\nTrail Guide 0.8 and 0.9 kept them, to .trailguide/vendor/ and\n.trailguide/generated/, puts RULES.md and SKILLS.md beside config.yaml, moves\neach skill in .trailguide/skills/<origin>/<name>/, where Trail Guide 0.9 kept\nit, to .trailguide/skills/<name>/, rewriting its relative links and removing\nthe emptied origin folders, and refreshes .trailguide/README.md, the full guide in .trailguide/generated/GUIDE.md,\nthe Trail Guide section of AGENTS.md, and the installed skills. It builds from the\nsnapshots the project already has, so it needs no network and moves no source.\nRun it once and commit the result. Use --dry-run to see the changes first." + documentationHelp
 	dryRun := cmd.Flags().Bool("dry-run", false, "List what would change without changing anything")
 	cmd.RunE = func(cmd *cobra.Command, _ []string) error {
 		directory, err := commandDirectory(cmd.Context(), options.Directory, "project", false)
@@ -99,7 +99,7 @@ func projectMigrateCommand(options Options, output *commandOutput) *cobra.Comman
 // projectMigratedReport says what project migrate moved, or would move, and what to do next.
 func projectMigratedReport(result project.MigrateResult, root, workdir string) commandReport {
 	if !result.Migrated {
-		human := "Nothing to migrate: the project doesn't keep its folders under .trailguide/_managed/. Run trailguide project check to confirm the rest is current.\n"
+		human := "Nothing to migrate: the project keeps nothing where Trail Guide 0.8 and 0.9 did, neither folders under .trailguide/_managed/ nor skills in origin folders. Run trailguide project check to confirm the rest is current.\n"
 		if result.Recovered {
 			human = "First recovered an interrupted earlier command, which restored or finished that command's files.\n" + human
 		}

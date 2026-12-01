@@ -663,10 +663,10 @@ func parseExclusions(input json.RawMessage, location string) (map[string]Exclusi
 }
 
 // SkillOrigins returns which origin folder of skills/ each of the configuration's authored skills belongs in: the
-// library's name for its own skills, or skills.LocalOrigin when the repository isn't a library, and the source's
-// name for each skill that forks one of the source's skills.
+// library's name for its own skills, and the source's name for each skill that forks one of the source's skills. A
+// project that isn't a library has no origin folders: its skills, forks too, sit directly in skills/, which Flat says.
 func (c Configuration) SkillOrigins() skills.Origins {
-	origins := skills.Origins{Own: skills.LocalOrigin, Forks: map[string]string{}}
+	origins := skills.Origins{Own: skills.LocalOrigin, Forks: map[string]string{}, Flat: c.Library == nil}
 	if c.Library != nil {
 		origins.Own = c.Library.Name
 	}

@@ -188,7 +188,7 @@ func TestListSkills_ShowsEveryInstalledAndAvailableSkillWithItsLevel(t *testing.
 	if err != nil {
 		t.Fatal(err)
 	}
-	writeFixture(t, root, "skills/local/check-release/SKILL.md", "---\nname: check-release\ndescription: Check a release.\n---\n# Check\n")
+	writeFixture(t, root, "skills/check-release/SKILL.md", "---\nname: check-release\ndescription: Check a release.\n---\n# Check\n")
 	root.Close()
 	if _, err := Sync(context.Background(), options, git); err != nil {
 		t.Fatal(err)
@@ -383,7 +383,7 @@ func TestSync_ForksASkillItAlsoExcludesByLevel(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	writeFixture(t, root, "skills/team/our-deploy/SKILL.md", "---\nname: our-deploy\ndescription: Deploy our way.\n---\n# Deploy\n")
+	writeFixture(t, root, "skills/our-deploy/SKILL.md", "---\nname: our-deploy\ndescription: Deploy our way.\n---\n# Deploy\n")
 	root.Close()
 	if _, err := Sync(context.Background(), options, git); err != nil {
 		t.Fatal(err)

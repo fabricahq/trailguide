@@ -12,7 +12,8 @@ A skill uses the [Agent Skills](https://agentskills.io) format. Trail Guide adds
 Where a repository keeps the skills it authors depends on what it is:
 
 - A library of [library schema version 3](/reference/library-schema/#schema-version) writes its skills in `skills/src/` at the repository root, and `trailguide library build` builds the skills it publishes into `skills/dist/`, one flat folder per skill.
-- A project, and a library of library schema version 2, keeps its skills in `.trailguide/skills/`, beside `rules/`, inside a folder for each skill's [origin](#origin-folders).
+- A project keeps its skills in `.trailguide/skills/`, beside `rules/`, one [folder per skill](#skills-in-a-project-folder), forks included.
+- A library of library schema version 2 keeps its skills in `.trailguide/skills/`, inside a folder for each skill's [origin](#origin-folders).
 
 ### Skills in a library
 
@@ -47,9 +48,39 @@ skills/
 
 Edit `skills/src/`, never `skills/dist/`: run `trailguide library build` after every change and commit both. `trailguide library check` fails until `skills/dist/` and `skills/README.md` are exactly what the sources build.
 
+### Skills in a project folder
+
+A project keeps the skills it authors in `.trailguide/skills/`, one folder per skill, named for the skill. A fork of a source's skill sits there too, under its own name: its `skills.forks` entry in the configuration records which source it replaces, so the folder doesn't need to. [Project files](/reference/files/) shows the whole layout. In a project that forks `fix-bug` from its source `fabrica`:
+
+```text
+.trailguide/skills/
+  README.md
+  release-checklist/
+    SKILL.md
+    references/
+      steps.md
+  fix-bug/
+    SKILL.md
+    scripts/
+      verify.sh
+```
+
+Each skill folder holds a `SKILL.md` file and anything the skill bundles. The Agent Skills format suggests `scripts/` for code the agent runs, `references/` for documents it reads when needed, and `assets/` for templates and other files it uses, but any layout inside the folder works. The `assets/` folder inside a skill belongs to the skill; it isn't a rule asset directory, and the project's shared assets directory, `.trailguide/assets/`, isn't part of any skill.
+
+`skills/` holds only skill folders and an optional `README.md`. A skill folder can't contain another skill's `SKILL.md`, and it can't contain `_group.yaml`. Skills don't belong to rule groups, so a skill folder is never inside `rules/`.
+
+Trail Guide 0.9 kept a project's skills in origin folders: `skills/local/<name>/` for the project's own skills, and `skills/<source>/<name>/` for a fork of that source's skill. In a project that still keeps any there, every project command but `trailguide project sync` and `trailguide project migrate` fails with `layout-migration-needed` and writes nothing, and so does `trailguide project add skill`. Run migrate once, offline, to move each skill to `skills/<name>/` and remove the emptied origin folders:
+
+```sh
+trailguide project migrate --dry-run
+trailguide project migrate
+```
+
+A skill's ID, such as `skills/review`, doesn't change, so `config.yaml` needs no edits. Migrate keeps every file's executable bit and rewrites each relative link in a moved skill's Markdown for the move: a link to a file that doesn't move loses one `../`, and a link to a skill in another origin folder names its new folder. When two origin folders hold a skill with the same name, such as `skills/local/review/` and `skills/pstack/review/`, migrate fails and writes nothing, naming both, since a skill's name is its ID: keep one, with any edits you want from the other, and delete the other. [Migrate the project layout](/reference/cli/#project-migrate) covers the rest of the move.
+
 ### Origin folders
 
-A project's authored skills, and those of a library of library schema version 2, live in `.trailguide/skills/`, one folder per skill, inside a folder for the skill's **origin**. [Project files](/reference/files/) shows the whole layout. In a library named `engineering` that forks a skill from its source `pstack`:
+A library of library schema version 2 keeps its skills in `.trailguide/skills/`, one folder per skill, inside a folder for the skill's **origin**. In a library named `engineering` that forks a skill from its source `pstack`:
 
 ```text
 skills/
@@ -70,34 +101,14 @@ skills/
 
 The origin folder says where a skill comes from:
 
-- **The repository's own skills** go in `skills/<library.name>/` in a library of library schema version 2, such as `skills/engineering/`, and in `skills/local/` in a project that isn't a library. See [Library name](/reference/library-schema/#library-name).
+- **The library's own skills** go in `skills/<library.name>/`, such as `skills/engineering/`. See [Library name](/reference/library-schema/#library-name).
 - **A fork** of a source's skill goes in the folder named for that source, such as `skills/pstack/`, the source whose `skills.forks` records it. See [Fork a skill](/reference/configuration/#fork-a-skill).
 
 The origin folder isn't part of the skill's [ID](#skill-ids), so moving a skill between origins, such as when you remove its fork entry, doesn't change its ID.
 
-Each skill folder holds a `SKILL.md` file and anything the skill bundles. The Agent Skills format suggests `scripts/` for code the agent runs, `references/` for documents it reads when needed, and `assets/` for templates and other files it uses, but any layout inside the folder works. The `assets/` folder inside a skill belongs to the skill; it isn't a rule asset directory, and the library's shared assets directory, `rules/assets/` or `.trailguide/assets/`, isn't part of any skill.
+`skills/` holds only origin folders and an optional `README.md`, and each origin folder holds only skill folders, with the same rules for each skill folder as in a project. Two skills can't share a name, even in different origin folders. A skill in the wrong origin folder fails validation with a message that names the folder to move it to. [`trailguide library migrate`](/reference/cli/#library-migrate) moves a library to library schema version 3, which has no origin folders.
 
-In `.trailguide/`, `skills/` holds only origin folders and an optional `README.md`, and each origin folder holds only skill folders. A skill folder can't contain another skill's `SKILL.md`, and it can't contain `_group.yaml`. Two skills can't share a name, even in different origin folders. A skill in the wrong origin folder fails validation with a message that names the folder to move it to. Skills don't belong to rule groups, so a skill folder is never inside `rules/`.
-
-Trail Guide 0.8 and earlier kept skill folders directly in `skills/`. Trail Guide doesn't move them. In a project that still keeps any there, every project command, including an update before its preview, fails and writes nothing of its own, though recovering an interrupted earlier command may already have restored or finished that command's files. It lists each folder and the origin folder it belongs in, from the repository root. Move each folder with every file it bundles:
-
-```text
-Error: this version of Trail Guide reads each skill in .trailguide/skills/ from a folder for its origin: local/ for this project's own skills, and a source's name for a fork of that source's skill. It doesn't move skills itself, so move each folder below, then run the command again:
-
-  .trailguide/skills/review-loop/  ->  .trailguide/skills/local/review-loop/
-
-A skill's ID, such as skills/review, doesn't change, so config.yaml needs no edits. A moved skill sits one folder deeper, so check each link from it to a file outside its folder:
-
-  - A link to a file that doesn't move needs one more ../, such as ../../../assets/checklist.md.
-  - A link to a skill that moves into the same origin folder stays as it is, such as ../review/SKILL.md.
-  - A link to a skill that moves into another origin folder names that folder, such as ../../pstack/show/SKILL.md.
-
-Then trailguide project build names any link left broken.
-
-Location: .trailguide/skills/
-```
-
-When the origin folder already holds a skill with the folder's name, such as `skills/local/review-loop/` beside `skills/review-loop/`, the command names both instead, since a skill's name is its ID: keep one, with any edits you want from the other, and delete the other. A skill whose name is its origin folder's, such as a skill named `local` in a project, can't move into its own folder directly: the command says to move it out of `skills/` first, then to `skills/local/local/`, before moving other skills into `skills/local/`.
+Trail Guide 0.8 and earlier kept skill folders directly in `skills/`. In a library of library schema version 2 that still keeps any there, every command but `trailguide library migrate` fails and writes nothing of its own, listing each folder and the origin folder it belongs in, from the repository root. `trailguide library migrate` moves those folders to library schema version 3, rewriting their links. To stay on version 2, move each folder with every file it bundles, add one `../` to each link from it to a file outside its folder, and run the command again.
 
 ### Git-tracked files
 
@@ -115,7 +126,7 @@ Markdown files in a skill folder, including `SKILL.md`, must be UTF-8, so their 
 
 ## Skill IDs
 
-For a skill a repository authors, its ID is `skills/<name>`, such as `skills/build-feature`, whichever [folder](#skill-folders) holds it: a stack or an origin folder. For a skill in a [non-library source](#skills-from-non-library-sources), it's the folder's path from the repository root, such as `skills/engineering/to-spec`. A skill's identity is its repository plus its ID, so two sources that reach the same repository name the same skill.
+For a skill a repository authors, its ID is `skills/<name>`, such as `skills/build-feature`, whichever [folder](#skill-folders) holds it: a stack, an origin folder, or none. For a skill in a [non-library source](#skills-from-non-library-sources), it's the folder's path from the repository root, such as `skills/engineering/to-spec`. A skill's identity is its repository plus its ID, so two sources that reach the same repository name the same skill.
 
 In a project, an ID from a source is qualified by the source name the project chose, such as `fabrica:skills/build-feature`. A skill a library curates adds the curated source's name, such as `fabrica:mattpocock:skills/engineering/to-spec`. An authored skill's ID has no source name. See [Source names and IDs](/reference/configuration/#source-names-and-ids).
 
@@ -271,7 +282,7 @@ Projects install the built skills, which link only to their own files and to eac
 
 ### Links in a project's skills
 
-In a project, and in a library of library schema version 2, a skill's Markdown can link to web pages, to its own files, and to other files in its repository: a sibling skill it compares itself with, a shared checklist in `assets/`, or a diagram outside `.trailguide/`. Write each link as a path relative to the file it's in, such as `references/slicing.md`, `../redesign/SKILL.md` for a sibling in the same [origin folder](#skill-folders), `../../pstack/show-me-your-work/SKILL.md` for one in another, or `../../../assets/review-checklist.md`, so it works while you read the repository. Installed copies keep working too: when a project installs the skill, Trail Guide keeps a copy of every file its links reach, from the same revision, and changes the installed links to point at those copies. See [Files a skill links to](/concepts/skill/#files-a-skill-links-to).
+In a project, and in a library of library schema version 2, a skill's Markdown can link to web pages, to its own files, and to other files in its repository: a sibling skill it compares itself with, a shared checklist in `assets/`, or a diagram outside `.trailguide/`. Write each link as a path relative to the file it's in, so it works while you read the repository. In a project, whose skills sit in `.trailguide/skills/<name>/`, that's `references/slicing.md`, `../redesign/SKILL.md` for another skill, `../../assets/review-checklist.md` for a file in `.trailguide/assets/`, or `../../../docs/schema.md` for one at the repository root. In a library of schema version 2, whose skills sit one folder deeper, in an [origin folder](#origin-folders), it's `../redesign/SKILL.md` for a sibling in the same origin folder, `../../pstack/show-me-your-work/SKILL.md` for one in another, and `../../../assets/review-checklist.md`. Installed copies keep working too: when a project installs the skill, Trail Guide keeps a copy of every file its links reach, from the same revision, and changes the installed links to point at those copies. See [Files a skill links to](/concepts/skill/#files-a-skill-links-to).
 
 Trail Guide reads Markdown links, images, and reference definitions in every Markdown file of the skill, and in every Markdown file those links reach, so a link from a linked file is kept too. Links in inline code, code blocks, and prose aren't links, and links in raw HTML aren't followed. External URLs, links that start with `#` or `?`, and other addresses with a scheme, such as `mailto:`, stay as they are and are never downloaded. Files other than Markdown, such as scripts, aren't read for links.
 
@@ -284,7 +295,7 @@ A local link must name a file in the skill's repository. It fails when it names:
 
 A linked file can be anywhere else in the repository, including a folder at the repository root that has the name of one in `.trailguide/`, such as `assets/notes.md`. A project keeps each linked file from outside `.trailguide/` under `_repository/` in its copy of the library, at its path from the repository root, so it never takes the place of one of the library's own files. A linked file outside the skill folder isn't a skill: a project keeps it to read and never installs it in an agent's skills folder. That holds for a sibling skill a project excludes too: the project keeps the files the link reaches for reading, without installing the skill, and warns about it.
 
-A project's own skills, in its `.trailguide/skills/`, including forks that replace a source's skill, follow the same rules, checked against the project's files as the command leaves them, with or without skill targets. A link to a sibling folder, such as `../review/SKILL.md`, names the skill in that folder of the same origin folder. For a fork in `.trailguide/skills/<source>/`, that's the skill the project installs from the source as `review` when the project has no skill of its own there, so a fork keeps its links to its source's skills that the project installs. A link into a skill target folder, such as `../../../../.claude/skills/review/SKILL.md`, must also name a skill the command installs, and a link into `.trailguide/vendor/` fails, since sync replaces those files. A link to a file Trail Guide generates, such as `.trailguide/SKILLS.md`, must name one the command writes; Trail Guide writes that file's own links, so the check doesn't follow them. Their installed links point at the project's file where it is, or at the installed copy of another of the project's skills. When a linked file changes while the command runs, it fails with `concurrent-change` and writes nothing.
+A project's own skills, in its `.trailguide/skills/`, including forks that replace a source's skill, follow the same rules, checked against the project's files as the command leaves them, with or without skill targets. A link to a sibling folder, such as `../review/SKILL.md`, names the skill the project installs as `review`: its own skill or fork in `.trailguide/skills/review/`, or, when it has none, the skill a source installs under that name, so a fork keeps its links to its source's skills that the project installs. A link into a skill target folder, such as `../../../.claude/skills/review/SKILL.md`, must also name a skill the command installs, and a link into `.trailguide/vendor/` fails, since sync replaces those files. A link to a file Trail Guide generates, such as `.trailguide/SKILLS.md`, must name one the command writes; Trail Guide writes that file's own links, so the check doesn't follow them. Their installed links point at the project's file where it is, or at the installed copy of another of the project's skills. When a linked file changes while the command runs, it fails with `concurrent-change` and writes nothing.
 
 ## Licenses
 
@@ -412,7 +423,7 @@ Don't edit installed copies: sync rewrites them, and `trailguide project check` 
 
 ## Skills in a project
 
-A repository that isn't a library authors skills in `.trailguide/skills/local/<name>/`, and its forks in `.trailguide/skills/<source>/<name>/`, with the same format, and two differences:
+A repository that isn't a library authors skills, and its forks, in `.trailguide/skills/<name>/`, with the same format, and two differences:
 
 - They can cite rules and call skills from the project's sources, by project ID with the source name, because a project can use several sources: `fabrica:practices/testing/test-behavior-not-implementation` or `fabrica:skills/tdd`. Bare IDs, such as `practices/architecture/follow-bounded-contexts`, name the repository's own rules and skills. Trail Guide takes each cited rule, and installs each called skill, from the source it names.
 - They have no versions and need no change notes.

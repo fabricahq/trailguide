@@ -24,11 +24,12 @@ import (
 )
 
 // authoredSkills returns the authored skills in tree, the project's skills/ folder, by ID, skills/<name>, as
-// skills.Read finds them in the origin folders config's skill origins give them: the library's name or local for the
-// project's own skills, and the source's name for a fork. When every problem skills.Read reports is a skill folder
-// directly in skills/, as Trail Guide 0.8 and earlier kept them, it fails with skillFolderMoves; otherwise it fails
-// for the first problem. A nil tree has none. In a library of library schema version 3, tree is skills/dist/, whose
-// skills skills.ReadBuilt reads.
+// skills.Read finds them in the origin folders config's skill origins give them: the library's name for the
+// library's own skills and the source's name for a fork, or, in a project, directly in skills/. It fails for the first
+// problem skills.Read reports that no move fixes. Otherwise, a library whose skill folders sit directly in skills/, as
+// Trail Guide 0.8 and earlier kept them, fails with skillFolderMoves, and a project whose skills sit in origin
+// folders, as Trail Guide 0.9 kept them, fails with skillsMigrationNeeded. A nil tree has none. In a library
+// of library schema version 3, tree is skills/dist/, whose skills skills.ReadBuilt reads.
 func authoredSkills(config rules.Configuration, tree *filetxn.Tree) (map[string]skills.Skill[[]byte], error) {
 	if tree == nil {
 		return map[string]skills.Skill[[]byte]{}, nil
@@ -50,9 +51,13 @@ func authoredSkills(config rules.Configuration, tree *filetxn.Tree) (map[string]
 	moves := make([][2]string, 0, len(problems))
 	for _, problem := range problems {
 		if problem.MoveTo == "" {
-			return nil, &ValidationError{Location: ".trailguide/" + problems[0].Location, Problem: problems[0].Problem}
+			return nil, &ValidationError{Location: ".trailguide/" + problem.Location, Problem: problem.Problem}
 		}
 		moves = append(moves, [2]string{".trailguide/" + problem.Location + "/", ".trailguide/" + problem.MoveTo + "/"})
+	}
+	if origins.Flat {
+		// readProject moves a project's skills out of their origin folders, so only a write that skips it gets here.
+		return nil, skillsMigrationNeeded()
 	}
 	return nil, &ValidationError{Location: ".trailguide/" + skills.Directory + "/", Problem: skillFolderMoves(origins.Own, moves)}
 }
@@ -71,13 +76,14 @@ func skillFolderMoves(own string, moves [][2]string) string {
 }
 
 // skillFolderPath returns the path, in the Trail Guide directory, of the folder of skill name in the origin folder
-// origin, such as skills/local/release-checklist.
+// origin, or directly in skills/ when origin is empty, as in a project: skills/release-checklist.
 func skillFolderPath(origin, name string) string {
 	return path.Join(skills.Directory, skills.Folder(origin, name))
 }
 
 // requireNoSkillNamed fails when the Trail Guide directory has the folder of skill name in the origin folder origin,
-// or a skill named name in any origin folder, since a skill's name is its ID.
+// or a skill named name in any origin folder, since a skill's name is its ID. With no origin, as in a project, it also
+// fails while any skill still sits in an origin folder, until migrate moves it.
 func requireNoSkillNamed(ctx context.Context, root *os.Root, origin, name string) error {
 	if err := filetxn.RequireAbsent(ctx, root, skillFolderPath(origin, name)); err != nil {
 		return err
@@ -86,8 +92,13 @@ func requireNoSkillNamed(ctx context.Context, root *os.Root, origin, name string
 	if err != nil || tree == nil {
 		return err
 	}
-	if other, taken := skills.DiscoverLayout(slices.Collect(maps.Keys(tree.Files)))[name]; taken {
+	layout := skills.DiscoverLayout(slices.Collect(maps.Keys(tree.Files)))
+	if other, taken := layout[name]; taken {
 		return failure("already-exists", skillFolderPath(other, name)+": already a skill named "+name+", and a skill's name is its ID; choose a different name", nil)
+	}
+	if origin == "" {
+		// A new skill beside skills in origin folders would leave the project half moved.
+		return requireNoOriginFolders(layout)
 	}
 	return nil
 }
@@ -312,11 +323,13 @@ func withSkillsGuide(ctx context.Context, root *os.Root, files []filetxn.File) (
 	return append(files, *refresh), nil
 }
 
-// previousSkillsGuides are the SHA-256 digests of the skills/README.md texts that Trail Guide 0.8 and 0.9 to 0.10
-// wrote, which point to folders under _managed/.
+// previousSkillsGuides are the SHA-256 digests of the skills/README.md texts that Trail Guide 0.8 and 0.9
+// wrote, which point to folders under _managed/, and the text development builds wrote before skills left their
+// origin folders, which describes those folders.
 var previousSkillsGuides = []string{
 	"8a0e54f34148a1f419615dc47027a6c6e72844025abc8699fea94e3bc6026ed8",
 	"2d53a747fc9ff06df002ada45f9be5d23a6e2921bf18a9fd3031bc35c50ad773",
+	"8bfc97c286f064560e30de12550b1bd7f5e4589680681123b79972b60916a0bf",
 }
 
 // skillsGuideRefresh returns the write that gives the project the current skills/README.md: when it has none, or

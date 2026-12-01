@@ -33,18 +33,20 @@ const backupPrefix = "old-"
 // skill folders, format 10 adds the lockfile, format 11 moves the two managed trees under _managed/ and adds
 // their legacy places, which it can remove, format 12 moves authored skill folders into origin folders, and format
 // 13 moves the managed trees back to the top of the Trail Guide directory, removing their places under _managed/,
-// and adds RULES.md and SKILLS.md beside them.
-var maxJournalEntries = map[int]int{1: 2, 2: 2, 3: 3, 4: 4, 5: 4 + maxLocalGroupMetadata, 6: 4 + maxLocalGroupMetadata + 2*maxLocalRules, 7: 4 + maxLocalGroupMetadata + 2*maxLocalRules + maxSkillFolders, 8: 5 + maxLocalGroupMetadata + 2*maxLocalRules + maxSkillFolders, 9: 5 + maxLocalGroupMetadata + 2*maxLocalRules + maxSkillFolders + maxAuthoredSkills, 10: 6 + maxLocalGroupMetadata + 2*maxLocalRules + maxSkillFolders + maxAuthoredSkills, 11: 8 + maxLocalGroupMetadata + 2*maxLocalRules + maxSkillFolders + maxAuthoredSkills, 12: 8 + maxLocalGroupMetadata + 2*maxLocalRules + maxSkillFolders + maxAuthoredSkills, 13: 10 + maxLocalGroupMetadata + 2*maxLocalRules + maxSkillFolders + maxAuthoredSkills}
+// and adds RULES.md and SKILLS.md beside them, and format 14 moves a project's authored skill folders back directly
+// into skills/, removing them from their origin folders.
+var maxJournalEntries = map[int]int{1: 2, 2: 2, 3: 3, 4: 4, 5: 4 + maxLocalGroupMetadata, 6: 4 + maxLocalGroupMetadata + 2*maxLocalRules, 7: 4 + maxLocalGroupMetadata + 2*maxLocalRules + maxSkillFolders, 8: 5 + maxLocalGroupMetadata + 2*maxLocalRules + maxSkillFolders, 9: 5 + maxLocalGroupMetadata + 2*maxLocalRules + maxSkillFolders + maxAuthoredSkills, 10: 6 + maxLocalGroupMetadata + 2*maxLocalRules + maxSkillFolders + maxAuthoredSkills, 11: 8 + maxLocalGroupMetadata + 2*maxLocalRules + maxSkillFolders + maxAuthoredSkills, 12: 8 + maxLocalGroupMetadata + 2*maxLocalRules + maxSkillFolders + maxAuthoredSkills, 13: 10 + maxLocalGroupMetadata + 2*maxLocalRules + maxSkillFolders + maxAuthoredSkills, 14: 10 + maxLocalGroupMetadata + 2*maxLocalRules + maxSkillFolders + 2*maxAuthoredSkills}
 
 // legacySkillFormat reports whether target is an authored skill folder that a journal of format version can't
-// name: formats 9 to 11 name one as skills/<name>, and format 12 and later as skills/<origin>/<name>.
+// name: formats 9 to 11 and 14 and later name one as skills/<name>, and format 12 and later as
+// skills/<origin>/<name>.
 func legacySkillFormat(target Target, version int) bool {
-	authored, legacy := authoredSkillTarget(target)
-	return authored && (legacy && (version < 9 || version > 11) || !legacy && version < 12)
+	authored, flat := authoredSkillTarget(target)
+	return authored && (flat && (version < 9 || version == 12 || version == 13) || !flat && version < 12)
 }
 
 // maxJournalFormat is the newest journal format; Apply writes the oldest one that can hold its targets.
-const maxJournalFormat = 13
+const maxJournalFormat = 14
 
 const lockName = ".trailguide-lock"
 const cleanupName = ".trailguide-cleanup"
@@ -86,7 +88,7 @@ func isLegacyRoot(root *os.Root) bool {
 type Target string
 
 // Vendor and Generated are the managed trees, at the top of the Trail Guide directory. PreviousVendor and
-// PreviousGenerated are where Trail Guide 0.8 to 0.10 kept them, under _managed/: sync and migrate remove them, with
+// PreviousGenerated are where Trail Guide 0.8 and 0.9 kept them, under _managed/: sync and migrate remove them, with
 // a nil file map, when they move a project to the current layout, and recovery finishes or restores a transaction
 // those versions journaled for them.
 const (
@@ -290,13 +292,13 @@ func (w *Writer) ApplyModes(output map[Target]map[string][]byte, executable map[
 	defer places.close()
 	order := []Target{PreviousVendor, PreviousGenerated, Vendor, Generated, RulesIndex, SkillsIndex, GuideReadme, GuideStandalone, Config, Lock, AgentsFile}
 	fixed := len(order)
-	metadata, localRules, authoredSkills, skillFolders := 0, 0, 0, 0
+	metadata, localRules, authoredSkills, movedSkills, skillFolders := 0, 0, 0, 0, 0
 	for target, files := range output {
-		if _, legacy := authoredSkillTarget(target); !validTarget(target) || legacy {
+		if !validTarget(target) {
 			return failure("invalid-target", fmt.Sprintf("%q: only managed trees, RULES.md, SKILLS.md, project guides, the configuration, the lockfile, AGENTS.md, local group metadata, local rules and their asset directories, authored skills, and skill folders may be replaced", target), nil)
 		}
 		if files == nil && !removable(target, maxJournalFormat) {
-			return failure("invalid-target", fmt.Sprintf("%q: only a local rule's asset directory, a skill folder, SKILLS.md, or a managed tree in a previous layout may be removed", target), nil)
+			return failure("invalid-target", fmt.Sprintf("%q: only a local rule's asset directory, a skill folder, an authored skill, SKILLS.md, or a managed tree in a previous layout may be removed", target), nil)
 		}
 		if previousManagedTarget(target) && files != nil {
 			return failure("invalid-target", fmt.Sprintf("%q: a previous layout's place can only be removed", target), nil)
@@ -307,6 +309,9 @@ func (w *Writer) ApplyModes(output map[Target]map[string][]byte, executable map[
 			metadata++
 		case localRuleTarget(target):
 			localRules++
+		case isAuthoredSkill(target) && files == nil:
+			// A removal is the other half of a move out of an origin folder, which migrate makes for every skill.
+			movedSkills++
 		case isAuthoredSkill(target):
 			authoredSkills++
 		case skill:
@@ -350,8 +355,8 @@ func (w *Writer) ApplyModes(output map[Target]map[string][]byte, executable map[
 		}
 	}
 	// Local targets and skill folders follow the fixed targets in path order, so journals are deterministic.
-	if metadata > maxLocalGroupMetadata || localRules > maxLocalRules || len(order)-fixed-metadata-localRules-authoredSkills-skillFolders > maxLocalRules || authoredSkills > maxAuthoredSkills || skillFolders > maxSkillFolders {
-		return failure("invalid-target", fmt.Sprintf("one transaction can hold at most %d local group metadata files, %d local rules with their asset directories, %d authored skills, and %d skill folders", maxLocalGroupMetadata, maxLocalRules, maxAuthoredSkills, maxSkillFolders), nil)
+	if metadata > maxLocalGroupMetadata || localRules > maxLocalRules || len(order)-fixed-metadata-localRules-authoredSkills-movedSkills-skillFolders > maxLocalRules || authoredSkills > maxAuthoredSkills || movedSkills > maxAuthoredSkills || skillFolders > maxSkillFolders {
+		return failure("invalid-target", fmt.Sprintf("one transaction can hold at most %d local group metadata files, %d local rules with their asset directories, %d authored skills and as many removed from origin folders, and %d skill folders", maxLocalGroupMetadata, maxLocalRules, maxAuthoredSkills, maxSkillFolders), nil)
 	}
 	slices.Sort(order[fixed:])
 	if err := w.root.Mkdir(transactionName, 0700); err != nil {
@@ -469,7 +474,12 @@ func (w *Writer) ApplyModes(output map[Target]map[string][]byte, executable map[
 		case entry.Name == AgentsFile:
 			formatVersion = max(formatVersion, 8)
 		case isAuthoredSkill(entry.Name):
-			formatVersion = max(formatVersion, 12)
+			// Format 14 names a skill folder directly in skills/ again, and removes authored skills.
+			if _, flat := authoredSkillTarget(entry.Name); flat || removes(entry) {
+				formatVersion = max(formatVersion, 14)
+			} else {
+				formatVersion = max(formatVersion, 12)
+			}
 		case entry.Name == Lock:
 			formatVersion = max(formatVersion, 10)
 		}
@@ -531,7 +541,8 @@ func (w *Writer) ApplyModes(output map[Target]map[string][]byte, executable map[
 	_ = finishCommitted(w.root)
 	for _, entry := range entries {
 		_, skill := skillFolderTarget(entry.Name)
-		if (skill || previousManagedTarget(entry.Name)) && removes(entry) {
+		_, flat := authoredSkillTarget(entry.Name)
+		if (skill || previousManagedTarget(entry.Name) || isAuthoredSkill(entry.Name) && !flat) && removes(entry) {
 			p, err := places.place(entry.Name)
 			if err == nil {
 				// Removing a directory that still has entries fails, which leaves it as it is.
