@@ -799,3 +799,23 @@ func TestSync_ACuratedBareReleaseNameOfABranchAndATagIsAmbiguous(t *testing.T) {
 	_, err := Sync(ctx, b.options, b.git)
 	requireFailure(t, err, "ambiguous-ref", "both a branch and a tag named release/5.")
 }
+
+// TestSync_RefusesACuratedSkillALibrarysSkillUsesWhenTheProjectNamesIt installs a curated skill that a library of
+// library schema version 3 lists at no level, but one of its skills uses, only with that skill, and refuses a
+// project that names it, as it refuses a listed dependency.
+func TestSync_RefusesACuratedSkillALibrarysSkillUsesWhenTheProjectNamesIt(t *testing.T) {
+	ctx := context.Background()
+	authored := map[string][]byte{"skills/dist/fix/SKILL.md": usingSkill("fix", "pocock:skills/productivity/grilling")}
+	b := newCuratedIn(t, 3, "stable", "    recommended: [pocock:skills/ops/deploy]\n", authored, `{"schemaVersion":2,"skillTargets":["claude"],"sources":{"team":{"repository":TEAM,"skills":{"include":["skills/fix"]}}}}`)
+	if _, err := Sync(ctx, b.options, b.git); err != nil {
+		t.Fatal(err)
+	}
+	if !exists(t, b.options, ".claude/skills/grilling/SKILL.md") {
+		t.Fatal("the curated skill fix uses isn't installed")
+	}
+	b.configure(t, `{"schemaVersion":2,"skillTargets":["claude"],"sources":{"team":{"repository":TEAM,"skills":{"include":["pocock:skills/productivity/grilling"]}}}}`)
+	_, err := Sync(ctx, b.options, b.git)
+	if err == nil || !strings.Contains(err.Error(), "names pocock:skills/productivity/grilling, a dependency of the library") || !strings.Contains(err.Error(), "Include a skill that uses it instead, skills/fix") {
+		t.Fatalf("got %v; want the dependency refused, naming the skill that uses it", err)
+	}
+}

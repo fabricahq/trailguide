@@ -460,9 +460,20 @@ func textNode(text string) *yaml.Node {
 	return node
 }
 
-// encodeConfiguration writes an edited document with two-space indentation, keeping folded scalars' values, and
-// validates the result.
+// encodeConfiguration writes an edited configuration document as encodeYAML does, and validates the result.
 func encodeConfiguration(document *yaml.Node) ([]byte, error) {
+	output, err := encodeYAML(document)
+	if err != nil {
+		return nil, err
+	}
+	if _, err := ParseConfigurationYAML(output); err != nil {
+		return nil, err
+	}
+	return output, nil
+}
+
+// encodeYAML writes document with two-space indentation, keeping folded scalars' values.
+func encodeYAML(document *yaml.Node) ([]byte, error) {
 	normalizeFoldedScalars(document)
 	var out bytes.Buffer
 	encoder := yaml.NewEncoder(&out)
@@ -471,9 +482,6 @@ func encodeConfiguration(document *yaml.Node) ([]byte, error) {
 		return nil, err
 	}
 	if err := encoder.Close(); err != nil {
-		return nil, err
-	}
-	if _, err := ParseConfigurationYAML(out.Bytes()); err != nil {
 		return nil, err
 	}
 	return out.Bytes(), nil
@@ -492,7 +500,8 @@ func normalizeFoldedScalars(node *yaml.Node) {
 // ReplaceLibrarySkill returns input, a library's manifest, its library.yaml or its configuration, as
 // librarytree.ManifestName tells them apart, with the entry of its skill levels that names the skill from replaced by
 // to, at the same level and position, or in a configuration's dependencies list, keeping comments and formatting
-// elsewhere. It fails when no level lists from. The complete resulting manifest is validated before any bytes are
+// elsewhere. In library.yaml, it also removes from's alias, since to is the library's own skill, named by its folder.
+// It fails when no level lists from. The complete resulting manifest is validated before any bytes are
 // returned.
 func ReplaceLibrarySkill(input []byte, from, to string) ([]byte, error) {
 	file := librarytree.ManifestName(input) == librarytree.LibraryFile
@@ -535,7 +544,13 @@ func ReplaceLibrarySkill(input []byte, from, to string) ([]byte, error) {
 	if !replaced {
 		return nil, invalid(field, "no level lists "+from)
 	}
-	output, err := encodeConfiguration(document)
+	if file {
+		aliases := mappingValue(levels, "aliases")
+		if removeKey(aliases, from) && len(aliases.Content) == 0 {
+			removeKey(levels, "aliases")
+		}
+	}
+	output, err := encodeYAML(document)
 	if err != nil {
 		return nil, err
 	}
@@ -581,7 +596,7 @@ func AddLibraryFork(input []byte, id, from string, basedOn GitRef, reason string
 	}
 	node.Content = append(node.Content, &yaml.Node{Kind: yaml.ScalarNode, Tag: "!!str", Value: "reason"}, textNode(reason))
 	entries.Content = append(entries.Content, textNode(id), node)
-	output, err := encodeConfiguration(document)
+	output, err := encodeYAML(document)
 	if err != nil {
 		return nil, err
 	}

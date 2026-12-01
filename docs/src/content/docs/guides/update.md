@@ -205,26 +205,26 @@ After you confirm, the update rewrites the installed copies in your target folde
 
 ### Level changes
 
-A library sets a **level** for each skill it offers. A `required` skill installs in every project that uses the library. A `recommended` skill installs in projects that include `recommended`. An `offered` skill installs only when you name it. See [Skill levels](/reference/configuration/#skill-levels).
+A library sets a **level** for each skill it publishes. A `required` skill installs in every project that uses the library. A `recommended` skill installs in projects that include `recommended`. An `available` skill installs only when you name it. See [Skill levels](/reference/configuration/#skill-levels).
 
 A library can change a skill's level in any library release, so an update can start or stop installing a skill you never named. The preview shows each move under the skill's row, with what it means for your project:
 
 ```text
 fabrica
   added     skills/ship-service
-            level: offered -> required
+            level: available -> required
             Now required: it installs whatever skills.include says, and the project can't exclude or fork it.
   removed   skills/write-design-doc
-            level: recommended -> offered
+            level: recommended -> available
             No longer recommended: it installs only when skills.include names it or has "*".
-  level     skills/build-feature  offered -> recommended
+  level     skills/build-feature  available -> recommended
             Now recommended: it installs when skills.include has recommended.
 ```
 
-- A move that installs a skill, such as `offered -> required`, or `offered -> recommended` when you include `recommended`, shows the skill as `added`, with the move on the line below.
-- A move that stops installing one, such as `recommended -> offered` when you don't name the skill, shows it as `removed`. To keep it, add its ID to the source's `skills.include` before you confirm.
+- A move that installs a skill, such as `available -> required`, or `available -> recommended` when you include `recommended`, shows the skill as `added`, with the move on the line below.
+- A move that stops installing one, such as `recommended -> available` when you don't name the skill, shows it as `removed`. To keep it, add its ID to the source's `skills.include` before you confirm.
 - When the skill's files change too, the move appears under its `changed` row, or its `replaced` row for a skill you forked, before the files.
-- A move that installs or removes nothing, such as `offered -> recommended` when you don't include `recommended`, gets a `level` row of its own, so you can decide whether to include the skill.
+- A move that installs or removes nothing, such as `available -> recommended` when you don't include `recommended`, gets a `level` row of its own, so you can decide whether to include the skill.
 
 A skill that becomes required while your project excludes or forks it stops the update: required skills can't be excluded or forked. The error names the library and your exclusion; remove the exclusion, or stop using the source. Levels don't chain: a project sees only the levels of the libraries it names as sources.
 

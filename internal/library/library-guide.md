@@ -1,7 +1,7 @@
 # Rule library
 
 This repository contains a [Fabrica Trail Guide](https://trailguide.fabricahq.com) library: a collection of engineering rules and skills that projects can adopt from a Git repository.
-The library section of `.trailguide/config.yaml` makes the repository a library. Its groups and rules live in `rules/`, shared rule assets in `rules/assets/`, and change notes in `.trailguide/changes/`. You write skills in `skills/src/`; `trailguide library build` builds the skills the library publishes into `skills/dist/` and lists them in `skills/README.md`.
+The manifest, `.trailguide/library.yaml`, makes the repository a library: it names the library, declares its license, sets each skill's level, and lists the repositories it takes curated and forked skills from. Its groups and rules live in `rules/`, shared rule assets in `rules/assets/`, and change notes in `.trailguide/changes/`. You write skills in `skills/src/`; `trailguide library build` builds the skills the library publishes into `skills/dist/` and lists them in `skills/README.md`.
 Use this README to author and maintain the library.
 
 ## Core concepts
@@ -61,7 +61,7 @@ If you omit `--body-file`, open the created Markdown file in your editor. Keep i
 
 #### Add a skill
 
-Run `trailguide library add skill <name> --description '<what it does and when to use it>'` to write a draft at `skills/src/skills/<name>/SKILL.md`, or add `--stack <stack>` to put it in `skills/src/stacks/<stack>/skills/<name>/`, beside the stack's `README.md` and the `shared/` folder its skills link to. Write the steps, remove the `<!-- trailguide:draft -->` marker, then run `trailguide library build`. A skill's `README.md` is its page for people browsing the library and never ships. Never edit `skills/dist/` or `skills/README.md` by hand: `trailguide library check` fails when they aren't what `trailguide library build` writes.
+Run `trailguide library add skill <name> --description '<what it does and when to use it>'` to write a draft at `skills/src/skills/<name>/SKILL.md`, or add `--stack <stack>` to put it in `skills/src/stacks/<stack>/skills/<name>/`, beside the stack's `README.md` and the `shared/` folder its skills link to. Write the steps, remove the `<!-- trailguide:draft -->` marker, then run `trailguide library build`. A skill's `README.md` is its page for people browsing the library and never ships. A new skill is available: projects install it only when they name it. To recommend or require it, add it to `skills.recommended` or `skills.required` in `.trailguide/library.yaml`. Never edit `skills/dist/` or `skills/README.md` by hand: `trailguide library check` fails when they aren't what `trailguide library build` writes.
 
 #### Validate and share
 
@@ -71,7 +71,7 @@ trailguide library check
 
 Exit 0 means the library passes input validation; it does not prove that application code follows its rules.
 An undeclared license produces a warning. Confirm the publisher's license terms before sharing.
-Use one license declaration for the library in the library section of `.trailguide/config.yaml`, with the actual license text and any notice files.
+Use one license declaration for the library in the `license` section of `.trailguide/library.yaml`, with the actual license text and any notice files.
 The result previews the next library release: each rule's change, and its current and next version.
 
 `.github/workflows/trailguide.yml` runs the same check on every pull request, with the Trail Guide version that wrote it. Commit it with the library. To move it to a newer Trail Guide version, delete it and run `trailguide library init` again.

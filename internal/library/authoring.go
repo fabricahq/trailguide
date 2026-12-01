@@ -331,17 +331,17 @@ func Initialize(ctx context.Context, options Options, name string, terms *Terms)
 				minimum = version.String()
 			}
 			fresh := struct {
-				SchemaVersion  int            `yaml:"schemaVersion"`
-				MinimumVersion string         `yaml:"minTrailguideVersion,omitempty"`
-				Name           string         `yaml:"name"`
-				License        map[string]any `yaml:"license,omitempty"`
+				SchemaVersion  int           `yaml:"schemaVersion"`
+				MinimumVersion string        `yaml:"minTrailguideVersion,omitempty"`
+				Name           string        `yaml:"name"`
+				License        *freshLicense `yaml:"license,omitempty"`
 			}{SchemaVersion: trailguide.LibrarySchemaVersion, MinimumVersion: minimum, Name: name}
 			if terms != nil {
 				notices := []string{}
 				if terms.Notice != nil {
 					notices = append(notices, "NOTICE.md")
 				}
-				fresh.License = map[string]any{"spdxExpression": terms.SPDXExpression, "file": "LICENSE.md", "notices": notices}
+				fresh.License = &freshLicense{SPDXExpression: terms.SPDXExpression, File: "LICENSE.md", Notices: notices}
 			}
 			if manifest, err = yamlText(fresh); err != nil {
 				return nil, err
@@ -564,6 +564,13 @@ func groupFiles(layout librarytree.Layout, id string, metadata []byte) []filetxn
 func manifestIn(files map[string][]byte) []byte {
 	_, data := librarytree.ManifestOf(files)
 	return data
+}
+
+// freshLicense is the license declaration library init writes, its fields in the order the documentation gives them.
+type freshLicense struct {
+	SPDXExpression string   `yaml:"spdxExpression"`
+	File           string   `yaml:"file"`
+	Notices        []string `yaml:"notices"`
 }
 
 // libraryFilePath is where a library of library schema version 3 or later keeps its manifest in its repository.

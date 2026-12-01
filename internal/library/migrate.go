@@ -5,6 +5,7 @@
 package library
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -42,16 +43,20 @@ type Move struct {
 // Built, what library build wrote, which is zero for a dry run or when Problems isn't empty; and Already, that the
 // library was already in schema version 3, so nothing changed.
 type MigrateResult struct {
-	DryRun        bool        `json:"dryRun"`
-	Already       bool        `json:"already"`
-	Moves         []Move      `json:"moves"`
-	Rewritten     []string    `json:"rewritten"`
-	Removed       []string    `json:"removed"`
-	Problems      []string    `json:"problems"`
-	Notes         []string    `json:"notes"`
-	ConfigRemoved bool        `json:"configRemoved"`
-	SchemaVersion int         `json:"schemaVersion"`
-	Built         BuildResult `json:"built"`
+	DryRun        bool     `json:"dryRun"`
+	Already       bool     `json:"already"`
+	Moves         []Move   `json:"moves"`
+	Rewritten     []string `json:"rewritten"`
+	Removed       []string `json:"removed"`
+	Problems      []string `json:"problems"`
+	Notes         []string `json:"notes"`
+	ConfigRemoved bool     `json:"configRemoved"`
+	// WorkflowUpdated reports that migrate pointed the check workflow an earlier Trail Guide wrote at library.yaml,
+	// and Warnings say what to change in a check workflow it can't update, so its next check doesn't fail.
+	WorkflowUpdated bool        `json:"workflowUpdated"`
+	Warnings        []string    `json:"warnings"`
+	SchemaVersion   int         `json:"schemaVersion"`
+	Built           BuildResult `json:"built"`
 }
 
 // Migrate moves the library in options.Directory from library schema version 2 to 3, under the writer of its Trail
@@ -99,10 +104,10 @@ func Migrate(ctx context.Context, options Options, dryRun bool) (MigrateResult, 
 			if err != nil {
 				return err
 			}
-			result = MigrateResult{DryRun: dryRun, Already: true, SchemaVersion: declared.SchemaVersion, Moves: []Move{}, Rewritten: []string{}, Removed: []string{}, Problems: []string{}, Notes: []string{}, Built: unbuilt()}
+			result = MigrateResult{DryRun: dryRun, Already: true, SchemaVersion: declared.SchemaVersion, Moves: []Move{}, Rewritten: []string{}, Removed: []string{}, Problems: []string{}, Notes: []string{}, Warnings: []string{}, Built: unbuilt()}
 			return nil
 		}
-		split, err := rules.SplitLibraryConfiguration(config)
+		split, err := rules.SplitLibraryConfiguration(config, options.ToolVersion)
 		if err != nil {
 			return err
 		}
@@ -117,6 +122,11 @@ func Migrate(ctx context.Context, options Options, dryRun bool) (MigrateResult, 
 			}
 		}
 		plan.library, plan.config, plan.notes, plan.nested = split.Library, split.Configuration, split.Notes, nested
+		workflow, err := readOptionalBelow(ctx, root, checkWorkflowPath)
+		if err != nil {
+			return err
+		}
+		plan.workflow, plan.warnings = migratedWorkflow(workflow, options.ToolVersion)
 		result = plan.result(dryRun)
 		if dryRun {
 			return nil
@@ -145,6 +155,10 @@ type migration struct {
 	library, config             []byte
 	notes                       []string
 	nested                      bool
+	// workflow is the check workflow, pointed at library.yaml, or nil to leave it as it is; warnings say what to
+	// change in a workflow migrate can't update.
+	workflow []byte
+	warnings []string
 }
 
 // nestedFolders are the folders schema 2 keeps library content in, which a migration empties and removes.
@@ -325,8 +339,8 @@ func rewriteMovedLinks(from, to string, data []byte, moved map[string]string) ([
 // result returns what the migration does, as MigrateResult reports it, with the problems the moved skills' build
 // would report.
 func (m *migration) result(dryRun bool) MigrateResult {
-	result := MigrateResult{DryRun: dryRun, Moves: m.moves, Rewritten: m.rewritten, Removed: m.removed, Problems: []string{}, Notes: m.notes, ConfigRemoved: m.config == nil, SchemaVersion: librarytree.RootLayoutSchema, Built: unbuilt()}
-	for _, list := range []*[]string{&result.Rewritten, &result.Removed, &result.Notes} {
+	result := MigrateResult{DryRun: dryRun, Moves: m.moves, Rewritten: m.rewritten, Removed: m.removed, Problems: []string{}, Notes: m.notes, ConfigRemoved: m.config == nil, WorkflowUpdated: m.workflow != nil, Warnings: m.warnings, SchemaVersion: librarytree.RootLayoutSchema, Built: unbuilt()}
+	for _, list := range []*[]string{&result.Rewritten, &result.Removed, &result.Notes, &result.Warnings} {
 		if *list == nil {
 			*list = []string{}
 		}
@@ -344,7 +358,8 @@ func (m *migration) result(dryRun bool) MigrateResult {
 }
 
 // write makes the migration in root: it writes rules/ and skills/src/, then library.yaml, if the migration has one,
-// then the configuration, removing it when nothing is left in it, then removes the nested folders. An interruption before library.yaml's
+// then the configuration, removing it when nothing is left in it, then the check workflow, if it changes, then
+// removes the nested folders. An interruption before library.yaml's
 // write leaves the old content to migrate again once the new folders are removed; one after it leaves a migration
 // that a second run finishes.
 func (m *migration) write(ctx context.Context, root *os.Root) error {
@@ -373,6 +388,11 @@ func (m *migration) write(ctx context.Context, root *os.Root) error {
 			return err
 		}
 	}
+	if m.workflow != nil {
+		if err := filetxn.ReplaceFile(ctx, root, checkWorkflowPath, m.workflow); err != nil {
+			return err
+		}
+	}
 	if !m.nested {
 		return nil
 	}
@@ -398,6 +418,37 @@ func movedPath(target string, moved map[string]string) (string, bool) {
 		}
 	}
 	return "", false
+}
+
+// legacyWorkflowVersion is the line of the check workflow that Trail Guide wrote before library.yaml, which reads
+// minTrailguideVersion from config.yaml, and workflowVersion the lines it writes now, which read it from the manifest.
+const (
+	legacyWorkflowVersion = "          version=$(yq -r '.minTrailguideVersion // \"\"' .trailguide/config.yaml)\n"
+	workflowVersion       = "          manifest=.trailguide/library.yaml\n          [[ -f \"$manifest\" ]] || manifest=.trailguide/config.yaml\n          version=$(yq -r '.minTrailguideVersion // \"\"' \"$manifest\")\n"
+)
+
+// migratedWorkflow returns workflow, the library's check workflow, or nil for none, with the line that reads
+// minTrailguideVersion from config.yaml, as an earlier Trail Guide wrote it, reading it from library.yaml instead, or
+// nil when it has no such line. For a workflow that pins a release, or reads config.yaml some other way, it returns
+// a warning instead, naming running, this build's version, as the release to install when it's a release.
+func migratedWorkflow(workflow []byte, running string) ([]byte, []string) {
+	switch {
+	case workflow == nil:
+		return nil, nil
+	case bytes.Contains(workflow, []byte(legacyWorkflowVersion)):
+		return bytes.Replace(workflow, []byte(legacyWorkflowVersion), []byte(workflowVersion), 1), nil
+	}
+	if match := pinnedWorkflowVersion.FindSubmatch(workflow); match != nil {
+		release := "a release that reads library.yaml"
+		if version, ok := rules.ReleaseVersion(running); ok {
+			release = version.String()
+		}
+		return nil, []string{fmt.Sprintf("%s installs trailguide %s, which can't read library.yaml, so its next check fails; change its version=%s line to install %s.", checkWorkflowPath, match[1], match[1], release)}
+	}
+	if bytes.Contains(workflow, []byte(manifestPath)) && !bytes.Contains(workflow, []byte(libraryFilePath)) {
+		return nil, []string{checkWorkflowPath + " reads " + manifestPath + ", which no longer holds the library's manifest; read minTrailguideVersion from " + libraryFilePath + " instead."}
+	}
+	return nil, nil
 }
 
 // hasLibrarySection reports whether config, a configuration, holds a library section, the manifest of library schema

@@ -4,7 +4,6 @@
 package rules
 
 import (
-	"bytes"
 	"fmt"
 	"maps"
 	"slices"
@@ -30,15 +29,18 @@ type SplitLibrary struct {
 
 // SplitLibraryConfiguration splits input, a configuration whose library section declares library schema version 2,
 // or 3 as Trail Guide wrote it before library.yaml, as SplitLibrary describes. library.yaml takes the section's name
-// and license, moving a license path in .trailguide/assets/ to rules/assets/, the configuration's
-// minTrailguideVersion, which the configuration keeps too, the repository and ref of each source the library's
+// and license, moving a license path in .trailguide/assets/ to rules/assets/, minTrailguideVersion, the repository
+// and ref of each source the library's
 // skills curate from or fork, and the skill levels: required and recommended as they are, with an alias an entry
 // gives moved to skills.aliases, and each fork, as skills.forks of the library's own skill, from the source's
 // skill. Schema 3 drops the offered and dependencies lists: the library's own skills no level lists are available
 // to projects, its curated dependencies follow from what its skills use, and each curated skill it only offered, or
 // own skill it listed as a dependency, gets a note. A curated or forked source with nothing else a project selects
-// leaves the configuration. It fails when input has no library section, or declares another version.
-func SplitLibraryConfiguration(input []byte) (SplitLibrary, error) {
+// leaves the configuration, which keeps its own minTrailguideVersion. library.yaml's minTrailguideVersion is running,
+// the Trail Guide that splits it, when that's a release, since an older one can't read library.yaml; a development or
+// prerelease build leaves it out, so the library's check workflow installs the latest release. It fails when input
+// has no library section, or declares another version.
+func SplitLibraryConfiguration(input []byte, running string) (SplitLibrary, error) {
 	document, _, err := decode.YAML(input, librarytree.Manifest)
 	if err != nil {
 		return SplitLibrary{}, err
@@ -134,8 +136,8 @@ func SplitLibraryConfiguration(input []byte) (SplitLibrary, error) {
 		levels.Content = append(levels.Content, textNode("forks"), node)
 	}
 	library := mapping(textNode("schemaVersion"), &yaml.Node{Kind: yaml.ScalarNode, Tag: "!!int", Value: strconv.Itoa(skills.LibraryFileSchemaVersion)})
-	if minimum := mappingValue(top, "minTrailguideVersion"); minimum != nil {
-		library.Content = append(library.Content, textNode("minTrailguideVersion"), minimum)
+	if release, ok := ReleaseVersion(running); ok {
+		library.Content = append(library.Content, textNode(MinimumVersionField), textNode(release.String()))
 	}
 	for _, field := range []string{"name", "license"} {
 		if value := mappingValue(section, field); value != nil {
@@ -249,19 +251,4 @@ func keyOf(mapping *yaml.Node, key string) *yaml.Node {
 // mapping returns a block mapping of content, alternating keys and values.
 func mapping(content ...*yaml.Node) *yaml.Node {
 	return &yaml.Node{Kind: yaml.MappingNode, Tag: "!!map", Content: content}
-}
-
-// encodeYAML writes document with two-space indentation, keeping folded scalars' values.
-func encodeYAML(document *yaml.Node) ([]byte, error) {
-	normalizeFoldedScalars(document)
-	var out bytes.Buffer
-	encoder := yaml.NewEncoder(&out)
-	encoder.SetIndent(2)
-	if err := encoder.Encode(document); err != nil {
-		return nil, err
-	}
-	if err := encoder.Close(); err != nil {
-		return nil, err
-	}
-	return out.Bytes(), nil
 }

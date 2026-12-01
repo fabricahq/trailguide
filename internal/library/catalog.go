@@ -232,9 +232,14 @@ func (r *reader) read(path string) ([]byte, error) {
 }
 
 // license validates the manifest's library section and its license declaration before reading the declared files;
-// bytes stay unchanged. A configuration without a library section fails: the repository isn't a library.
+// bytes stay unchanged. A configuration without a library section fails: the repository isn't a library. Problems
+// name the manifest by its repository path, after source and a slash unless source is empty, as for the library
+// being authored.
 func (r *reader) license(source string) (*trailguide.LicenseDeclaration, error) {
-	location := source + "/" + librarytree.RepositoryPath(r.manifest)
+	location := librarytree.RepositoryPath(r.manifest)
+	if source != "" {
+		location = source + "/" + location
+	}
 	declaration, err := rules.ParsePublishedManifest(r.manifest, r.files[r.manifest], location)
 	if err != nil {
 		return nil, err

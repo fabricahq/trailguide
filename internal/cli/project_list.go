@@ -116,6 +116,9 @@ func formatSkillListing(listing project.SkillListing) string {
 			setBy = skill.Source + ", not a library"
 		}
 		status := skill.Status
+		if status == project.SkillNotInstalled {
+			status = "not installed"
+		}
 		if skill.ReplacedBy != "" {
 			status += " by " + skill.ReplacedBy
 		}

@@ -238,6 +238,16 @@ func libraryMigratedReport(result library.MigrateResult, scope authoringScope) c
 	} else {
 		fmt.Fprintf(&out, "%s the library section of .trailguide/config.yaml to .trailguide/library.yaml, at library schema version %d. config.yaml keeps what the repository uses as a project.\n", moved, result.SchemaVersion)
 	}
+	if result.WorkflowUpdated {
+		updated := "Updated"
+		if result.DryRun {
+			updated = "Would update"
+		}
+		fmt.Fprintf(&out, "%s .github/workflows/trailguide.yml to read minTrailguideVersion from .trailguide/library.yaml.\n", updated)
+	}
+	for _, warning := range result.Warnings {
+		fmt.Fprintf(&out, "Warning: %s\n", warning)
+	}
 	if len(result.Notes) > 0 {
 		fmt.Fprintf(&out, "Review what projects get from the library now:\n  - %s\n", strings.Join(result.Notes, "\n  - "))
 	}

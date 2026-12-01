@@ -63,7 +63,7 @@ func readInventory(ctx context.Context, input FileSource) (inventorySnapshot, er
 	if _, err := r.read(r.manifest); err != nil {
 		return inventorySnapshot{}, err
 	}
-	license, err := r.license("library")
+	license, err := r.license("")
 	if err != nil {
 		return inventorySnapshot{}, err
 	}

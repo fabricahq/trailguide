@@ -140,6 +140,10 @@ func parseSkillLevels(input json.RawMessage, location string, sources []string, 
 		for i, item := range items {
 			at := fmt.Sprintf("%s[%d]", where, i)
 			if len(item) > 0 && item[0] == '{' && version >= AliasSchemaVersion {
+				var entry struct{ ID, Alias string }
+				if json.Unmarshal(item, &entry) == nil && entry.ID != "" && entry.Alias != "" {
+					return SkillLevels{}, invalid(at, fmt.Sprintf("expected a skill ID, not a mapping: list %s here, and give it its alias in skills.%s, as %s: %s", entry.ID, aliasesKey, entry.ID, entry.Alias))
+				}
 				return SkillLevels{}, invalid(at, "expected a skill ID; give a curated skill's alias in skills."+aliasesKey+", such as {pstack:skills/build: fab-build}")
 			}
 			id, err := decode.Text(item, at)

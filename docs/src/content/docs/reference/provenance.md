@@ -209,7 +209,7 @@ A source that installs skills records each one, with its level, and why the proj
     },
     "skills/tdd": {
       "included": false,
-      "level": "offered",
+      "level": "available",
       "usedBy": ["skills/build-feature"]
     }
   }

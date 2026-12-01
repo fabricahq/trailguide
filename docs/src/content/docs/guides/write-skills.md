@@ -95,9 +95,9 @@ trailguide library add skill --from pstack:pstack/skills/show-me-your-work \
   --reason 'We ask for evidence before every claim.'
 ```
 
-The fork copies the skill at the revision the source's `ref` names into `skills/src/skills/show-me-your-work/`, builds it, and records the source, the skill, and the commit it copied in `config.yaml`. When you move the source's `ref`, `trailguide library check` lists what the source changed in the original since that commit. See [library add skill](/reference/cli/#fork-a-skill-into-the-library).
+The fork copies the skill at the revision the source's `ref` names into `skills/src/skills/show-me-your-work/`, builds it, and records the skill it forks and the commit it copied in `skills.forks` in `.trailguide/library.yaml`. When a level listed the curated skill, the fork takes its place there, under the skill's alias if it had one. When you move the source's `ref`, `trailguide library check` lists what the source changed in the original since that commit. See [library add skill](/reference/cli/#fork-a-skill-into-the-library).
 
-A source can exist only to track forks. Projects that use your library never read its `sources`, so declaring a third party's repository to fork from it doesn't offer that repository to them; they get only the forks, through `library.skills`. Keep the source declared for as long as you want check to compare your forks with it, and move its `ref` to compare with a newer revision. To stop tracking a fork, delete its `skills.forks` entry, and the source once nothing else uses it; the fork stays a skill of your own, with the same ID and folder, and the skills index names your library as its origin.
+A source can exist only to track forks. Declaring a third party's repository to fork from it publishes nothing of it: projects get a source's skills only when a level lists one or one of your skills uses one. Keep the source declared for as long as you want check to compare your forks with it, and move its `ref` to compare with a newer revision. To stop tracking a fork, delete its `skills.forks` entry, and the source once nothing else uses it; the fork stays a skill of your own, with the same ID and folder, and the skills index names your library as its origin.
 
 ## Write the steps
 
@@ -262,22 +262,21 @@ Check validates the format, not the guidance. Before publishing, try the skill: 
 
 ## Set the skill's level
 
-In a library, decide how strongly projects should take the skill, and list it in the manifest in `.trailguide/config.yaml`:
+In a library, decide how strongly projects should take the skill, and list it in the manifest, `.trailguide/library.yaml`:
 
 ```yaml
-library:
-  schemaVersion: 3
-  name: fabrica
-  skills:
-    required: [skills/ship-service]
-    recommended: [skills/fix-bug, skills/review-tests]
+schemaVersion: 3
+name: fabrica
+skills:
+  required: [skills/ship-service]
+  recommended: [skills/fix-bug, skills/review-tests]
 ```
 
 - **Required** skills install in every project that uses the library, whatever the project includes, and no project can exclude or fork them. Require only what every project must follow, such as your organization's release procedure.
 - **Recommended** skills install in projects that include `recommended`.
-- **Offered** skills install only when a project names them or includes `"*"`. A skill you don't list is offered, so list only the skills you have an opinion about.
+- **Available** skills install only when a project names them or includes `"*"`. A skill you don't list is available, so list only the skills you have an opinion about.
 
-When the library has a skill only because your other skills call it, list it in `library.skills.dependencies` instead of at a level. Projects install it with the skills that call it, and can't choose it alone; see [Dependencies](/reference/configuration/#dependencies).
+When one of your skills uses a curated skill that no level lists, projects install the curated skill with the skills that call it, and can't choose it alone; see [Dependencies](/reference/configuration/#dependencies).
 
 Levels are library-wide settings, like rule group metadata: changing one needs no change note, and the next library release publishes it. Projects see a level change, such as recommended to required, in their update preview. `trailguide library check` fails when two skills you list, including skills you [curate](/reference/configuration/#curated-skills) from other repositories, have the same name, so your projects never inherit a clash.
 
@@ -310,7 +309,7 @@ Skills in a repository that isn't a library have no versions and need no notes.
 
 ## Retire or replace a skill
 
-To stop publishing a library skill, delete its source folder, run `trailguide library build`, which removes its built folder, remove it from `library.skills` in the manifest, and record the retirement. Name the skill that replaces it, when there is one:
+To stop publishing a library skill, delete its source folder, run `trailguide library build`, which removes its built folder, remove it from the manifest's levels, and record the retirement. Name the skill that replaces it, when there is one:
 
 ```sh
 trailguide library change skills/triage-bug \

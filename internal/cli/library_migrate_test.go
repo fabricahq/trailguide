@@ -119,3 +119,39 @@ func TestLibraryMigrate_RemovesAConfigurationThatHeldOnlyTheLibrary(t *testing.T
 		t.Fatalf("check after migrate: exit %d\n%s%s", code, out, diagnostic)
 	}
 }
+
+// TestLibraryMigrate_PointsTheCheckWorkflowAtLibraryYAML updates the line of a check workflow an earlier Trail Guide
+// wrote that reads minTrailguideVersion from config.yaml, and warns about a workflow that pins a release, which can't
+// read library.yaml.
+func TestLibraryMigrate_PointsTheCheckWorkflowAtLibraryYAML(t *testing.T) {
+	binary := buildCLI(t)
+	for name, test := range map[string]struct{ workflow, want, output string }{
+		"reads config.yaml": {
+			workflow: "jobs:\n  check:\n    steps:\n      - run: |\n          version=$(yq -r '.minTrailguideVersion // \"\"' .trailguide/config.yaml)\n          echo \"$version\"\n",
+			want:     "jobs:\n  check:\n    steps:\n      - run: |\n          manifest=.trailguide/library.yaml\n          [[ -f \"$manifest\" ]] || manifest=.trailguide/config.yaml\n          version=$(yq -r '.minTrailguideVersion // \"\"' \"$manifest\")\n          echo \"$version\"\n",
+			output:   "Updated .github/workflows/trailguide.yml to read minTrailguideVersion from .trailguide/library.yaml.\n",
+		},
+		"pins a release": {
+			workflow: "jobs:\n  check:\n    steps:\n      - run: |\n          version=0.8.0\n",
+			want:     "jobs:\n  check:\n    steps:\n      - run: |\n          version=0.8.0\n",
+			output:   "Warning: .github/workflows/trailguide.yml installs trailguide 0.8.0, which can't read library.yaml, so its next check fails; change its version=0.8.0 line to install a release that reads library.yaml.\n",
+		},
+	} {
+		directory := t.TempDir()
+		for file, content := range map[string]string{".trailguide/config.yaml": "schemaVersion: 2\nsources: {}\nlibrary:\n  schemaVersion: 2\n  name: acme\n", ".github/workflows/trailguide.yml": test.workflow} {
+			if err := os.MkdirAll(filepath.Dir(filepath.Join(directory, file)), 0700); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(filepath.Join(directory, file), []byte(content), 0600); err != nil {
+				t.Fatal(err)
+			}
+		}
+		out, diagnostic, code := runCLI(t, binary, directory, "library", "migrate")
+		if code != 0 || !strings.Contains(out, test.output) {
+			t.Fatalf("%s: exit %d, output lacks %q:\n%s%s", name, code, test.output, out, diagnostic)
+		}
+		if workflow, err := os.ReadFile(filepath.Join(directory, ".github/workflows/trailguide.yml")); err != nil || string(workflow) != test.want {
+			t.Fatalf("%s: workflow:\n%s\nwant:\n%s%v", name, workflow, test.want, err)
+		}
+	}
+}

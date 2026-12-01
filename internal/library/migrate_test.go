@@ -258,3 +258,18 @@ func TestMigrate_FinishesASplitAnInterruptedRunLeft(t *testing.T) {
 		t.Fatalf("config.yaml:\n%s\n%v", config, err)
 	}
 }
+
+// TestMigratedWorkflow_WritesTheLinesInitWrites points the check workflow at library.yaml with the lines library init
+// writes in a new workflow, so a migrated library's workflow matches a new one's.
+func TestMigratedWorkflow_WritesTheLinesInitWrites(t *testing.T) {
+	if !strings.Contains(string(checkWorkflow), workflowVersion) {
+		t.Fatalf("library init's workflow lacks the lines migrate writes:\n%s", checkWorkflow)
+	}
+	migrated, warnings := migratedWorkflow([]byte("run: |\n"+legacyWorkflowVersion), "0.10.0")
+	if string(migrated) != "run: |\n"+workflowVersion || len(warnings) != 0 {
+		t.Fatalf("got %q, warnings %q", migrated, warnings)
+	}
+	if migrated, warnings := migratedWorkflow(checkWorkflow, "0.10.0"); migrated != nil || len(warnings) != 0 {
+		t.Fatalf("a workflow that reads library.yaml already: got %q, warnings %q", migrated, warnings)
+	}
+}

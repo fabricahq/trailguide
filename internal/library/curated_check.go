@@ -53,7 +53,7 @@ func requireCuratedSkills(ctx context.Context, manifest []byte, authored map[str
 	// rename says how to resolve two skills that would install under one name.
 	rename := "list one of them, or rename the folder of your own skill"
 	if declaration.SchemaVersion >= trailguide.AliasSchemaVersion {
-		rename = "offer one of them, give the curated skill an alias in skills.aliases, or rename the folder of your own skill"
+		rename = "publish only one of them, give the curated skill an alias in skills.aliases, or rename the folder of your own skill"
 	}
 	// Every skill the library authors reaches projects, since one no level lists is available.
 	names := map[string]string{}
@@ -138,7 +138,7 @@ func requireCuratedSkills(ctx context.Context, manifest []byte, authored map[str
 	}
 	for _, id := range slices.Sorted(maps.Keys(declaration.Skills.Aliases)) {
 		if !slices.Contains(listed, id) && !called[id] {
-			return nil, &ValidationError{Location: file + ": skills.aliases." + id, Problem: "it gives " + id + " an alias, but the library doesn't publish it: no level lists it, and neither the library's skills nor the curated skills it publishes use it. Remove the alias, or list the skill in recommended"}
+			return nil, &ValidationError{Location: file + ": skills.aliases." + id, Problem: "skills.aliases gives " + id + " an alias, but the library doesn't publish it: no level lists it, and neither the library's skills nor the curated skills it publishes use it. Remove the alias, or list the skill in recommended"}
 		}
 	}
 	return called, nil

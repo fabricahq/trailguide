@@ -209,7 +209,7 @@ func TestListSkills_ShowsEveryInstalledAndAvailableSkillWithItsLevel(t *testing.
 		got = append(got, row)
 	}
 	want := []string{
-		"team:skills/build-feature available available team",
+		"team:skills/build-feature available not-installed team",
 		"team:skills/deploy available excluded team",
 		"team:skills/review recommended installed team",
 		"team:skills/ship required installed team",

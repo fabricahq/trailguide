@@ -76,6 +76,8 @@ type SkillForkPlan struct {
 	// renamed reports whether the source's skills.rename gave the skill its install name; Commit then removes that
 	// entry, since the fork replaces it.
 	renamed bool
+	// aliased reports whether the name is the alias library.yaml gave the listed curated skill, which Commit removes.
+	aliased bool
 	// listed reports that library.skills lists the skill as one the library curates from the source; Commit lists
 	// the fork in its place, at the same level.
 	listed bool
@@ -131,8 +133,14 @@ func PlanSkillFork(ctx context.Context, source, id string, options Options) (*Sk
 		} else if err != nil {
 			return err
 		}
+		plan.listed = slices.Contains(config.Library.Skills.Listed(), source+":"+id)
+		// A listed curated skill's alias is the name projects install it under, so the fork that takes its place
+		// keeps that name, as a fork of a skill the source renames does.
+		alias, aliased := config.Library.Skills.Aliases[source+":"+id]
 		if name, renamed := declared.SkillRename[id]; renamed {
 			plan.name, plan.renamed = name, true
+		} else if aliased && plan.listed {
+			plan.name, plan.renamed, plan.aliased = alias, true, true
 		} else if plan.name, err = skills.InstallName(id, metadata, location); err != nil {
 			return err
 		}
@@ -141,7 +149,6 @@ func PlanSkillFork(ctx context.Context, source, id string, options Options) (*Sk
 			return err
 		}
 		plan.folder = folder
-		plan.listed = slices.Contains(config.Library.Skills.Listed(), source+":"+id)
 		// From library schema version 3 on, the fork can use any skill of a source the library declares, which
 		// projects then install with it, so no list limits what it names.
 		offered := config.Library.Skills.Listed()
@@ -331,6 +338,9 @@ func (p *SkillForkPlan) Listed() bool { return p.listed }
 // Manifest returns the repository path of the manifest Commit records the fork in: .trailguide/library.yaml from
 // library schema version 3 on, and .trailguide/config.yaml before it.
 func (p *SkillForkPlan) Manifest() string { return manifestLocation(p.configBytes) }
+
+// Aliased reports that the fork takes the alias library.yaml gave the curated skill it replaces as its name.
+func (p *SkillForkPlan) Aliased() bool { return p.aliased }
 
 // Fixes says what the author must change in the fork's SKILL.md, which then carries the draft marker, or is empty
 // when the fork is complete.

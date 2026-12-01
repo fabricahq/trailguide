@@ -87,7 +87,7 @@ func TestLibraryCheck_AcceptsAnAliasThatAvoidsAClashAndRejectsOneThatMakesOne(t 
 	}
 	unpublished := strings.Replace(config, "{pocock:skills/team/review: team-review}", "{pocock:skills/team/review: team-review, pocock:skills/ops/deploy: ship-it}", 1)
 	out, diagnostic, code = checkCuratingLibrary(t, unpublished)
-	if want := "it gives pocock:skills/ops/deploy an alias, but the library doesn't publish it"; code == 0 || !strings.Contains(out+diagnostic, want) || !strings.Contains(out+diagnostic, "skills.aliases.pocock:skills/ops/deploy") {
+	if want := "skills.aliases gives pocock:skills/ops/deploy an alias, but the library doesn't publish it"; code == 0 || !strings.Contains(out+diagnostic, want) || !strings.Contains(out+diagnostic, "skills.aliases.pocock:skills/ops/deploy") {
 		t.Fatalf("exit %d, want %q:\n%s%s", code, want, out, diagnostic)
 	}
 }

@@ -419,6 +419,33 @@ func (r *repository) isLibrary(ctx context.Context, commit string) (bool, error)
 	return library, nil
 }
 
+// withCuratedDependencies returns levels, the levels the library at commit gives its skills, or nil for none, with
+// each curated skill that one of folders, the library's skills, uses, and that no level lists, added as a dependency,
+// as offeredLevels adds it, from library schema version 3 on, whose libraries list no dependencies.
+func (r *repository) withCuratedDependencies(ctx context.Context, source rules.Source, commit string, folders map[string]map[string]treeEntry, levels *trailguide.SkillLevels) (*trailguide.SkillLevels, error) {
+	if levels == nil {
+		return nil, nil
+	}
+	tree, err := r.repositoryTree(ctx, commit)
+	if err != nil {
+		return nil, err
+	}
+	name, data, found, err := r.manifest(ctx, tree)
+	if err != nil || !found {
+		return levels, err
+	}
+	manifest, err := rules.ParsePublishedManifest(name, data, librarytree.RepositoryPath(name))
+	if err != nil || manifest == nil || manifest.SchemaVersion < skills.LibraryFileSchemaVersion {
+		return levels, err
+	}
+	used, err := r.skillUsers(ctx, source, folders)
+	if err != nil {
+		return nil, err
+	}
+	inferred := offeredLevels(manifest, used)
+	return &inferred, nil
+}
+
 // skillLevels returns the levels the library at a fetched commit gives its skills, or nil when the commit holds no
 // library. A library in the layout before version 2 gives none, so each of its skills is available.
 func (r *repository) skillLevels(ctx context.Context, commit string) (*trailguide.SkillLevels, error) {
@@ -486,6 +513,9 @@ func (r *repository) readSkills(ctx context.Context, source rules.Source, plan s
 	}
 	folders, err := r.installableSkillFolders(ctx, tree, isLibrary, "sources."+source.Name, revisionName(plan.release, plan.commit))
 	if err != nil {
+		return importedSkills{}, err
+	}
+	if levels, err = r.withCuratedDependencies(ctx, source, plan.commit, folders, levels); err != nil {
 		return importedSkills{}, err
 	}
 	available := slices.Sorted(maps.Keys(folders))
@@ -646,7 +676,7 @@ func (r *repository) requireNoNamedDependencies(ctx context.Context, source rule
 		return err
 	}
 	id := named[0]
-	problem := fmt.Sprintf("names %s, which the library lists in library.skills.%s, so it installs only with the library's skills that use it, and a project can't choose it. ", id, skills.Dependencies)
+	problem := fmt.Sprintf("names %s, a dependency of the library: it installs only with the library's skills that use it, and a project can't choose it. ", id)
 	curatedFrom, _, curated := library.SplitCurated(id)
 	switch {
 	case len(users[id]) == 0 && curated:

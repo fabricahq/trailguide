@@ -10,8 +10,9 @@ import (
 )
 
 // TestSplitLibraryConfiguration_MovesWhatTheLibraryPublishes moves the library section, the sources it curates from
-// or forks from, and their forks to library.yaml, notes the levels schema 3 drops, and leaves the project's settings
-// and the sources it selects from in the configuration, with their comments.
+// or forks from, and their forks to library.yaml, at the release that splits it as minTrailguideVersion, notes the
+// levels schema 3 drops, and leaves the project's settings and the sources it selects from in the configuration, with
+// their comments.
 func TestSplitLibraryConfiguration_MovesWhatTheLibraryPublishes(t *testing.T) {
 	input := `schemaVersion: 2
 minTrailguideVersion: 0.9.0
@@ -48,12 +49,12 @@ library:
     offered: [skills/review, helper:skills/help]
     dependencies: [skills/format, pstack:skills/grill]
 `
-	split, err := rules.SplitLibraryConfiguration([]byte(input))
+	split, err := rules.SplitLibraryConfiguration([]byte(input), "0.10.0")
 	if err != nil {
 		t.Fatal(err)
 	}
 	want := `schemaVersion: 3
-minTrailguideVersion: 0.9.0
+minTrailguideVersion: 0.10.0
 name: acme
 license:
   spdxExpression: MIT
@@ -107,7 +108,7 @@ sources:
 // left in it.
 func TestSplitLibraryConfiguration_MovesAliasesAndDropsAnEmptyConfiguration(t *testing.T) {
 	input := "schemaVersion: 2\nsources:\n  pstack: {repository: https://github.com/acme/pstack.git}\nlibrary:\n  schemaVersion: 3\n  name: acme\n  skills:\n    recommended: [{id: pstack:skills/build, alias: acme-build}, skills/fix]\n"
-	split, err := rules.SplitLibraryConfiguration([]byte(input))
+	split, err := rules.SplitLibraryConfiguration([]byte(input), "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -125,7 +126,7 @@ func TestSplitLibraryConfiguration_RefusesAConfigurationWithoutALibraryOfSchemaT
 		"schema version 4":     "schemaVersion: 2\nsources: {}\nlibrary: {schemaVersion: 4, name: acme}\n",
 		"an undeclared source": "schemaVersion: 2\nsources: {}\nlibrary:\n  schemaVersion: 2\n  name: acme\n  skills: {recommended: [pstack:skills/build]}\n",
 	} {
-		if split, err := rules.SplitLibraryConfiguration([]byte(input)); err == nil {
+		if split, err := rules.SplitLibraryConfiguration([]byte(input), ""); err == nil {
 			t.Errorf("%s: got %+v; want an error", name, split)
 		}
 	}
