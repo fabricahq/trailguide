@@ -938,6 +938,9 @@ func unreleasedWarning(source rules.Source, imported map[string]library.Imported
 	if len(unreleased) > 0 {
 		listed = " Unreleased rules: " + strings.Join(unreleased, ", ") + "."
 	}
+	if source.Path != "" {
+		return fmt.Sprintf("Source %s takes the %s folder of its repository, which holds a library. Library releases tag a whole repository, so a folder has none: its rules have no versions, and its rules and skills no change notes.", source.Name, source.Path)
+	}
 	if branch {
 		differ := slices.DeleteFunc(slices.Sorted(maps.Keys(imported)), func(id string) bool {
 			version, listed := current[id]

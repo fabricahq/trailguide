@@ -858,3 +858,18 @@ func TestUnreleasedWarning_ListsRulesThatDifferFromTheNewestRelease(t *testing.T
 		t.Fatalf("warning = %q; want it to end %q", warning, want)
 	}
 }
+
+// TestUnreleasedWarning_AFolderSourceHasNoReleases warns that a library in a folder has no releases, instead of
+// suggesting a library release ref, which a source with a path can't take.
+func TestUnreleasedWarning_AFolderSourceHasNoReleases(t *testing.T) {
+	ref, err := rules.ParseGitRef("main", "ref")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, branch := range []bool{true, false} {
+		warning := unreleasedWarning(rules.Source{Name: "team", Ref: ref, Path: "team"}, map[string]library.ImportedRule{"techs/go/new": {}}, branch, nil)
+		if !strings.Contains(warning, "takes the team folder") || strings.Contains(warning, "release/4") {
+			t.Fatalf("warning = %q", warning)
+		}
+	}
+}
