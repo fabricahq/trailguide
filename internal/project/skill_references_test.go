@@ -165,18 +165,18 @@ func TestSync_KeepsTheGreenfieldComparisonLinksReadable(t *testing.T) {
 			}
 		}
 	}
-	if !strings.Contains(readRepositoryFile(t, options, ".trailguide/_managed/generated/references/team/skills/library/principle-redesign-from-first-principles/SKILL.md"), "](references/steps.md#first-step)") {
+	if !strings.Contains(readRepositoryFile(t, options, ".trailguide/generated/references/team/skills/library/principle-redesign-from-first-principles/SKILL.md"), "](references/steps.md#first-step)") {
 		t.Error("the reference copy lost the fragment of a link that needed no rewriting")
 	}
 	for _, name := range []string{"principle-redesign-from-first-principles", "principle-encode-lessons-in-structure"} {
-		if exists(t, options, ".claude/skills/"+name) || exists(t, options, ".agents/skills/"+name) || strings.Contains(readRepositoryFile(t, options, ".trailguide/_managed/generated/SKILLS.md"), name) {
+		if exists(t, options, ".claude/skills/"+name) || exists(t, options, ".agents/skills/"+name) || strings.Contains(readRepositoryFile(t, options, ".trailguide/SKILLS.md"), name) {
 			t.Errorf("%s, linked only for reading, was installed as a skill", name)
 		}
 	}
 	references := []string{}
-	err := filepath.WalkDir(filepath.Join(options.Directory, ".trailguide/_managed/generated/references"), func(name string, entry fs.DirEntry, err error) error {
+	err := filepath.WalkDir(filepath.Join(options.Directory, ".trailguide/generated/references"), func(name string, entry fs.DirEntry, err error) error {
 		if err == nil && !entry.IsDir() {
-			relative, _ := filepath.Rel(filepath.Join(options.Directory, ".trailguide/_managed/generated/references"), name)
+			relative, _ := filepath.Rel(filepath.Join(options.Directory, ".trailguide/generated/references"), name)
 			references = append(references, filepath.ToSlash(relative))
 		}
 		return err
@@ -283,7 +283,7 @@ func TestSync_KeepsWhatIncludedSkillsLinkToInAnExcludedSkillForReading(t *testin
 			if !reflect.DeepEqual(changes.ExcludedSkillLinks, want) {
 				t.Errorf("excluded skill links = %+v, want %+v", changes.ExcludedSkillLinks, want)
 			}
-			copy := ".trailguide/_managed/generated/references/team/skills/library/principle-redesign-from-first-principles/SKILL.md"
+			copy := ".trailguide/generated/references/team/skills/library/principle-redesign-from-first-principles/SKILL.md"
 			for _, target := range []string{".claude/skills", ".agents/skills"} {
 				if linked := linkedFile(t, options, target+"/principle-attack-the-premise/SKILL.md", "Redesign from First Principles"); linked != copy {
 					t.Errorf("%s's attack links to %s, want the reading copy %s", target, linked, copy)
@@ -294,10 +294,10 @@ func TestSync_KeepsWhatIncludedSkillsLinkToInAnExcludedSkillForReading(t *testin
 				}
 			}
 			// SKILLS.md lists the skill among the excluded ones only, and the record of installed skills not at all.
-			if index := readRepositoryFile(t, options, ".trailguide/_managed/generated/SKILLS.md"); strings.Contains(index, "### principle-redesign-from-first-principles") {
+			if index := readRepositoryFile(t, options, ".trailguide/SKILLS.md"); strings.Contains(index, "### principle-redesign-from-first-principles") {
 				t.Errorf("SKILLS.md lists the excluded skill as available:\n%s", index)
 			}
-			if record := readRepositoryFile(t, options, ".trailguide/_managed/generated/"+build.InstalledSkillsFile); strings.Contains(record, redesign) {
+			if record := readRepositoryFile(t, options, ".trailguide/generated/"+build.InstalledSkillsFile); strings.Contains(record, redesign) {
 				t.Errorf("the installed skills record lists the excluded skill:\n%s", record)
 			}
 			before := projectBytes(t, options)
@@ -381,7 +381,7 @@ func TestSync_KeepsLinksBetweenRenamedSkillsInEveryTarget(t *testing.T) {
 			t.Errorf("encode links to %s", lever)
 		}
 	}
-	if exists(t, options, ".trailguide/_managed/generated/references") {
+	if exists(t, options, ".trailguide/generated/references") {
 		t.Error("links between installed skills got reference copies")
 	}
 }
@@ -464,7 +464,7 @@ func TestSync_ResolvesACuratedSkillsLinksInTheRepositoryItCameFrom(t *testing.T)
 		t.Fatal(err)
 	}
 	grilling := linkedFile(t, options, ".claude/skills/to-spec/SKILL.md", "grilling")
-	if grilling != ".trailguide/_managed/generated/references/team/curated/pocock/skills/productivity/grilling/SKILL.md" || !strings.Contains(readRepositoryFile(t, options, grilling), "# Grilling from pocock") {
+	if grilling != ".trailguide/generated/references/team/curated/pocock/skills/productivity/grilling/SKILL.md" || !strings.Contains(readRepositoryFile(t, options, grilling), "# Grilling from pocock") {
 		t.Errorf("the curated skill's link reaches %s", grilling)
 	}
 	if result, err := Check(ctx, options); err != nil || !result.Current() {
@@ -520,7 +520,7 @@ func TestCheck_ReportsAChangedOrMissingReferenceCopy(t *testing.T) {
 	if _, err := Sync(ctx, options, git); err != nil {
 		t.Fatal(err)
 	}
-	copy := filepath.Join(options.Directory, ".trailguide/_managed/generated/references/team/_repository/docs/checklist.md")
+	copy := filepath.Join(options.Directory, ".trailguide/generated/references/team/_repository/docs/checklist.md")
 	if err := os.Remove(copy); err != nil {
 		t.Fatal(err)
 	}
@@ -533,7 +533,7 @@ func TestCheck_ReportsAChangedOrMissingReferenceCopy(t *testing.T) {
 	if _, err := Build(ctx, options); err != nil {
 		t.Fatal(err)
 	}
-	vendored := filepath.Join(options.Directory, ".trailguide/_managed/vendor/team/_repository/docs/checklist.md")
+	vendored := filepath.Join(options.Directory, ".trailguide/vendor/team/_repository/docs/checklist.md")
 	if err := os.WriteFile(vendored, []byte("# Edited\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
@@ -563,7 +563,7 @@ func TestBuild_AsksForAnExplicitSyncWhenAnOlderSnapshotLacksLinkedFiles(t *testi
 	for file := range entry.Files {
 		if !strings.HasPrefix(file, "skills/library/principle-attack-the-premise/") && !strings.HasPrefix(file, "skills/library/principle-build-the-lever/") && file != "config.yaml" {
 			delete(entry.Files, file)
-			if err := os.Remove(filepath.Join(options.Directory, ".trailguide/_managed/vendor/team", filepath.FromSlash(file))); err != nil {
+			if err := os.Remove(filepath.Join(options.Directory, ".trailguide/vendor/team", filepath.FromSlash(file))); err != nil {
 				t.Fatal(err)
 			}
 		}
@@ -726,11 +726,11 @@ func TestSync_KeepsAnAuthoredLinkToTheSkillsIndexWithoutSkillTargets(t *testing.
 		t.Fatal(err)
 	}
 	defer root.Close()
-	writeFixture(t, root, "skills/local/ours/SKILL.md", "---\nname: ours\ndescription: Ours.\n---\nPick from [the index](../../../_managed/generated/SKILLS.md).\n")
+	writeFixture(t, root, "skills/local/ours/SKILL.md", "---\nname: ours\ndescription: Ours.\n---\nPick from [the index](../../../SKILLS.md).\n")
 	if _, err := Sync(ctx, options, git); err != nil {
 		t.Fatal(err)
 	}
-	if index := readRepositoryFile(t, options, ".trailguide/_managed/generated/SKILLS.md"); !strings.Contains(index, "../vendor/team/") {
+	if index := readRepositoryFile(t, options, ".trailguide/SKILLS.md"); !strings.Contains(index, "](vendor/team/") {
 		t.Fatalf("the index doesn't link to the vendor snapshot:\n%s", index)
 	}
 	if _, err := Build(ctx, options); err != nil {

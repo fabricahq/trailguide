@@ -386,7 +386,7 @@ func TestResolveNumericRuleOrder(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			pages, err := renderIndexes(resolved, defaultIndexMaxLines, 0)
+			pages, err := allIndexes(resolved, defaultIndexMaxLines, 0)
 			if err != nil {
 				t.Fatal(err)
 			}

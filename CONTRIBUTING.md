@@ -29,7 +29,7 @@ go run ./cmd/trailguide project check
 go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12 -shellcheck= -pyflakes=
 ```
 
-Tests exercise parsers, filesystem safety, Git imports, real CLI processes, generated agent instructions, and installation/upgrade/rollback. Parser regression fixtures live beside their Go tests. `project check` confirms that this repository's own rules, skills, and generated files are current; after changing them or the generator, run `go run ./cmd/trailguide project build`. This repository's Go conventions, such as output and error ownership, Git safety, and comments, are local rules in the Go group of the [generated rules](.trailguide/_managed/generated/RULES.md).
+Tests exercise parsers, filesystem safety, Git imports, real CLI processes, generated agent instructions, and installation/upgrade/rollback. Parser regression fixtures live beside their Go tests. `project check` confirms that this repository's own rules, skills, and generated files are current; after changing them or the generator, run `go run ./cmd/trailguide project build`. This repository's Go conventions, such as output and error ownership, Git safety, and comments, are local rules in the Go group of the [generated rules](.trailguide/RULES.md).
 
 [Security practices](_engineering/security-practices.md) define dependency pins, Renovate updates, vulnerability scans, and review requirements.
 

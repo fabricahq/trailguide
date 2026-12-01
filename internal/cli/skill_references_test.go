@@ -51,7 +51,7 @@ func TestSkillReferences_BuildAndCheckOfflineAndReportBrokenLinks(t *testing.T) 
 		}
 	}
 	installed, err := os.ReadFile(filepath.Join(directory, ".claude/skills/attack/SKILL.md"))
-	if err != nil || !strings.Contains(string(installed), "[Redesign](../../../.trailguide/_managed/generated/references/team/skills/library/redesign/SKILL.md)") {
+	if err != nil || !strings.Contains(string(installed), "[Redesign](../../../.trailguide/generated/references/team/skills/library/redesign/SKILL.md)") {
 		t.Fatalf("installed attack:\n%s\n%v", installed, err)
 	}
 	configure("broken")

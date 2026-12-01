@@ -4,11 +4,14 @@ package build
 
 import (
 	"fmt"
+	"net/url"
 	"path"
+	"regexp"
 	"slices"
 	"strings"
 	"unicode/utf8"
 
+	"github.com/fabricahq/trailguide/internal/librarytree"
 	"github.com/fabricahq/trailguide/internal/rules"
 )
 
@@ -19,9 +22,9 @@ const defaultIndexMaxLines = 750
 // indexPages counts Markdown source lines, including blank lines and reading instructions.
 // LF and CRLF both end one line; visual wrapping does not add lines.
 // indexPages splits an index at entry boundaries; every returned file fits maxLines.
-// The original path is either the complete page or a complete directory of numbered parts.
+// The original path is either the complete page or a complete directory of numbered parts, which partPath names.
 // An entry or part directory that can't fit fails generation instead of being omitted; rule bodies are never shortened.
-func indexPages(file, header string, entries []string, footer string, maxLines int) (map[string]string, error) {
+func indexPages(file string, partPath func(page int) string, header string, entries []string, footer string, maxLines int) (map[string]string, error) {
 	if !strings.HasSuffix(file, ".md") {
 		return nil, invalid(file, "expected a contained Markdown output path")
 	}
@@ -42,7 +45,7 @@ func indexPages(file, header string, entries []string, footer string, maxLines i
 	}
 	// Navigation is one source line regardless of page count or which adjacent links exist.
 	// Reserve its top and bottom spacing before partitioning; render once the total is known.
-	navigation := indexPageNavigation(file, 1, 1)
+	navigation := indexPageNavigation(file, partPath, 1, 1)
 	overhead := strings.Count(indexDocument(navigation+"\n\n"+header, nil, indexPageFooter(footer, navigation)), "\n")
 	parts := [][]string{}
 	pending := []string{}
@@ -70,10 +73,20 @@ func indexPages(file, header string, entries []string, footer string, maxLines i
 	links := []string{}
 	for i, entries := range parts {
 		page := i + 1
-		partFile := indexPartPath(file, page)
-		navigation := indexPageNavigation(file, page, len(parts))
-		output[partFile] = indexDocument(navigation+"\n\n"+header, entries, indexPageFooter(footer, navigation))
-		links = append(links, fmt.Sprintf("- [Page %d of %d](%s)", page, len(parts), rules.EncodeLinkPath(path.Base(partFile))))
+		partFile := partPath(page)
+		navigation := indexPageNavigation(file, partPath, page, len(parts))
+		pageHeader, pageEntries, pageFooter := header, entries, footer
+		if path.Dir(partFile) != path.Dir(file) {
+			// Header, entries, and footer link relative to file, so a page in another folder links from its own.
+			relink := func(text string) string { return relinkFrom(text, file, partFile) }
+			pageHeader, pageFooter = relink(header), relink(footer)
+			pageEntries = make([]string, len(entries))
+			for i, entry := range entries {
+				pageEntries[i] = relink(entry)
+			}
+		}
+		output[partFile] = indexDocument(navigation+"\n\n"+pageHeader, pageEntries, indexPageFooter(pageFooter, navigation))
+		links = append(links, fmt.Sprintf("- [Page %d of %d](%s)", page, len(parts), rules.RelativeLink(file, partFile)))
 	}
 	directory := indexDocument(header, append([]string{"Read every numbered page to inspect this complete index. Rule bodies remain in their linked files."}, links...), footer)
 	if strings.Count(directory, "\n") > maxLines {
@@ -83,19 +96,51 @@ func indexPages(file, header string, entries []string, footer string, maxLines i
 	return output, nil
 }
 
-// indexPartPath names a numbered sibling of the index directory.
-func indexPartPath(file string, page int) string {
-	return fmt.Sprintf("%s.part-%d.md", strings.TrimSuffix(file, ".md"), page)
+// indexPartPath names a numbered sibling of the index directory file, or, for RULES.md, a numbered page in generated/,
+// since only RULES.md sits beside the configuration.
+func indexPartPath(file string) func(page int) string {
+	directory := ""
+	if file == librarytree.RulesIndex {
+		directory = librarytree.Generated + "/"
+	}
+	return func(page int) string {
+		return fmt.Sprintf("%s%s.part-%d.md", directory, strings.TrimSuffix(file, ".md"), page)
+	}
+}
+
+// markdownLink matches an inline Markdown link's destination, which the builder writes without spaces or parentheses.
+var markdownLink = regexp.MustCompile(`\]\(([^()\s]+)\)`)
+
+// relinkFrom rewrites each relative link in text, written for a page at from, to reach the same file from a page at to.
+// Links with a scheme, such as https:, and links to a fragment of the same page are left as they are.
+func relinkFrom(text, from, to string) string {
+	return markdownLink.ReplaceAllStringFunc(text, func(match string) string {
+		target := match[2 : len(match)-1]
+		if strings.HasPrefix(target, "#") || strings.Contains(strings.SplitN(target, "/", 2)[0], ":") {
+			return match
+		}
+		file, fragment, _ := strings.Cut(target, "#")
+		decoded, err := url.PathUnescape(file)
+		if err != nil {
+			return match
+		}
+		link := rules.RelativeLink(to, path.Join(path.Dir(from), decoded))
+		if fragment != "" {
+			link += "#" + fragment
+		}
+		return "](" + link + ")"
+	})
 }
 
 // indexPageNavigation identifies the page and links directly to its neighbors and directory.
-func indexPageNavigation(file string, page, total int) string {
-	links := []string{fmt.Sprintf("**Page %d of %d**", page, total), "[All pages](" + rules.EncodeLinkPath(path.Base(file)) + ")"}
+func indexPageNavigation(file string, partPath func(page int) string, page, total int) string {
+	from := partPath(page)
+	links := []string{fmt.Sprintf("**Page %d of %d**", page, total), "[All pages](" + rules.RelativeLink(from, file) + ")"}
 	if page > 1 {
-		links = append(links, "[Previous page]("+rules.EncodeLinkPath(path.Base(indexPartPath(file, page-1)))+")")
+		links = append(links, "[Previous page]("+rules.RelativeLink(from, partPath(page-1))+")")
 	}
 	if page < total {
-		links = append(links, "[Next page]("+rules.EncodeLinkPath(path.Base(indexPartPath(file, page+1)))+")")
+		links = append(links, "[Next page]("+rules.RelativeLink(from, partPath(page+1))+")")
 	}
 	return strings.Join(links, " | ")
 }
@@ -122,13 +167,15 @@ func indexDocument(header string, entries []string, footer string) string {
 	return generatedMarkdown(strings.Join(blocks, "\n\n") + "\n")
 }
 
-// renderIndexes selects complete inline groups when both budgets permit, otherwise paginates summaries.
-func renderIndexes(resolved resolution, maxLines, inlineMaxBytes int) (map[string]string, error) {
+// renderIndexes selects complete inline groups when both budgets permit, otherwise paginates summaries. It returns
+// the group pages by path in generated/, and RULES.md, with any numbered pages, by path in the Trail Guide directory,
+// where RULES.md sits beside the configuration and its numbered pages in generated/.
+func renderIndexes(resolved resolution, maxLines, inlineMaxBytes int) (map[string]string, map[string]string, error) {
 	if maxLines <= 0 {
-		return nil, invalid("indexMaxLines", "indexMaxLines must be positive")
+		return nil, nil, invalid("indexMaxLines", "indexMaxLines must be positive")
 	}
 	if inlineMaxBytes < 0 {
-		return nil, invalid("groupInlineMaxBytes", "groupInlineMaxBytes must be nonnegative")
+		return nil, nil, invalid("groupInlineMaxBytes", "groupInlineMaxBytes must be nonnegative")
 	}
 	paths := renderSourcePaths(resolved)
 	output := map[string]string{}
@@ -137,12 +184,12 @@ func renderIndexes(resolved resolution, maxLines, inlineMaxBytes int) (map[strin
 		file := "groups/" + group.ID + ".md"
 		name := groupTitle(group)
 		cues := groupReadingGuidance(group)
-		groupEntries = append(groupEntries, "### "+name+"\n\n"+cues+"\n\n**Open group:** ["+name+"]("+rules.EncodeLinkPath(file)+")")
-		footer := "For other technology and practice groups, open [RULES.md](../../RULES.md). These files are generated. Edit source rules or configuration and rebuild to change them."
+		groupEntries = append(groupEntries, "### "+name+"\n\n"+cues+"\n\n**Open group:** ["+name+"]("+rules.EncodeLinkPath(librarytree.Generated+"/"+file)+")")
+		footer := "For other technology and practice groups, open [RULES.md](" + rules.RelativeLink(librarytree.Generated+"/"+file, librarytree.RulesIndex) + "). These files are generated. Edit source rules or configuration and rebuild to change them."
 		if inlineMaxBytes > 0 && len(group.Rules) > 0 {
 			page, fits, err := inlineGroupPage(group, paths, file, footer, inlineMaxBytes)
 			if err != nil {
-				return nil, err
+				return nil, nil, err
 			}
 			if fits && strings.Count(page, "\n") <= maxLines {
 				output[file] = page
@@ -162,26 +209,26 @@ func renderIndexes(resolved resolution, maxLines, inlineMaxBytes int) (map[strin
 			entries = append(entries, "No active rules in this group.")
 		}
 		header := groupIndexHeader(group.ID, name, cues, false)
-		pages, err := indexPages(file, header, entries, footer, maxLines)
+		pages, err := indexPages(file, indexPartPath(file), header, entries, footer, maxLines)
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 		for path, text := range pages {
 			output[path] = text
 		}
 	}
 	header := indexHeader(resolved.Groups, len(resolved.Skills) > 0)
-	pages, err := indexPages("RULES.md", header, groupEntries, "These files are generated. Edit source rules or configuration and rebuild to change them.", maxLines)
+	index, err := indexPages(librarytree.RulesIndex, indexPartPath(librarytree.RulesIndex), header, groupEntries, "These files are generated. Edit source rules or configuration and rebuild to change them.", maxLines)
 	if err != nil {
-		return nil, err
-	}
-	for path, text := range pages {
-		output[path] = text
+		return nil, nil, err
 	}
 	if err := validateOutputPaths(output); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	return output, nil
+	if err := validateOutputPaths(index); err != nil {
+		return nil, nil, err
+	}
+	return output, index, nil
 }
 
 // inlineGroupPage returns a whole group or a size miss, without truncation or partial output.

@@ -126,14 +126,15 @@ Build the guidance your agent reads:
 
 ```console
 $ trailguide project build
-Build complete: 6 added, 0 changed, 0 removed.
-Paths relative to .trailguide/_managed/generated:
-  Add: .gitattributes
+Build complete: 7 added, 0 changed, 0 removed.
+Paths relative to .trailguide:
   Add: RULES.md
-  Add: groups/README.md
-  Add: groups/practices/testing.md
-  Add: rules/README.md
-  Add: rules/local/practices/testing/test-changed-behavior.md
+  Add: generated/.gitattributes
+  Add: generated/GUIDE.md
+  Add: generated/groups/README.md
+  Add: generated/groups/practices/testing.md
+  Add: generated/rules/README.md
+  Add: generated/rules/local/practices/testing/test-changed-behavior.md
 ```
 
 `RULES.md` is an index that tells agents which rule groups to open for the task at hand:
@@ -145,7 +146,7 @@ Paths relative to .trailguide/_managed/generated:
 
 **When to read this group:** When adding or changing behavior, fixing bugs, or reviewing tests.
 
-**Open group:** [Testing](groups/practices/testing.md)
+**Open group:** [Testing](generated/groups/practices/testing.md)
 ```
 
 `trailguide project init` also added a section to `AGENTS.md`, creating the file if needed, that tells your agent to read `RULES.md` before planning, writing, or reviewing a change. Trailguide keeps that section current and leaves the rest of the file to you. If your agent reads `CLAUDE.md` instead, add the line `@AGENTS.md` to it.
@@ -182,7 +183,7 @@ sources:
         - techs/go/*
 ```
 
-`trailguide project sync` imports each rule's newest version, snapshots them into `.trailguide/_managed/vendor/` with their versions, and rebuilds. Improve a rule in the library and publish it in a library release: each project picks up the improvement when it runs `trailguide project update`, on its own schedule. Update previews every changed, new, and retired rule, and applies them only after you confirm.
+`trailguide project sync` imports each rule's newest version, snapshots them into `.trailguide/vendor/` with their versions, and rebuilds. Improve a rule in the library and publish it in a library release: each project picks up the improvement when it runs `trailguide project update`, on its own schedule. Update previews every changed, new, and retired rule, and applies them only after you confirm.
 
 ➡️ [Create your first library](https://trailguide.fabricahq.com/start-here/create-library/) · [Include rules](https://trailguide.fabricahq.com/guides/select-rules/) · [Update rules and skills](https://trailguide.fabricahq.com/guides/update/)
 

@@ -258,8 +258,9 @@ type View interface {
 type Retention struct {
 	View   View
 	Origin Origin
-	// Folders lists the repository paths of the skill folders the snapshot holds whole: a link to a file in one
-	// needs nothing retained, and its links are followed only when the folder's files are in Start.
+	// Folders lists the repository paths of the skill folders the snapshot holds whole, and of single files it holds:
+	// a link to one, or to a file in one, needs nothing retained, and its links are followed only when the folder's
+	// files are in Start.
 	Folders []string
 	// Start lists the repository paths of the Markdown files of the delivered skills, whose links are followed.
 	Start []string
@@ -281,7 +282,7 @@ type Retention struct {
 // submodule, or a file the snapshot can't hold.
 func (r Retention) Retain() ([]string, error) {
 	within := func(folders []string, file string) bool {
-		return slices.ContainsFunc(folders, func(folder string) bool { return strings.HasPrefix(file, folder+"/") })
+		return slices.ContainsFunc(folders, func(folder string) bool { return file == folder || strings.HasPrefix(file, folder+"/") })
 	}
 	graph, err := Analyze(r.View, slices.Sorted(slices.Values(r.Start)), func(_ string, link Link) (bool, *Error) {
 		switch r.View.Stat(link.Target) {

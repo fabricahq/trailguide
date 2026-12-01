@@ -13,6 +13,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/fabricahq/trailguide/internal/project"
 	"github.com/spf13/cobra"
 )
 
@@ -210,5 +211,22 @@ func TestCompletedAuthoringReportSurvivesSeparatorFailure(t *testing.T) {
 				t.Fatal("lost completed result or failure", out.String(), diagnostic.String())
 			}
 		})
+	}
+}
+
+// TestMigratedFolders names .trailguide/, AGENTS.md when it changed, and each skill target folder with a changed
+// installed file, in a sentence.
+func TestMigratedFolders(t *testing.T) {
+	for _, test := range []struct {
+		changes project.FileChanges
+		want    string
+	}{
+		{project.FileChanges{Added: []string{"RULES.md"}}, ".trailguide/"},
+		{project.FileChanges{Agents: &project.AgentsChange{Path: "AGENTS.md"}}, ".trailguide/ and AGENTS.md"},
+		{project.FileChanges{Agents: &project.AgentsChange{Path: "AGENTS.md"}, Changed: []string{"../.claude/skills/review/SKILL.md"}, Removed: []string{"../.agents/skills/old/SKILL.md"}}, ".trailguide/, AGENTS.md, .agents/skills/, and .claude/skills/"},
+	} {
+		if got := englishList(migratedFolders(test.changes)); got != test.want {
+			t.Errorf("got %q, want %q", got, test.want)
+		}
 	}
 }

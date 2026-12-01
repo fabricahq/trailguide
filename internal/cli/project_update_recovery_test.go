@@ -80,14 +80,14 @@ func interruptedUpdate(t *testing.T, blocked filetxn.Target) updateFixture {
 	if err := root.RemoveAll(blocker); err != nil {
 		t.Fatal(err)
 	}
-	for _, name := range []string{"journal.json", "old-_managed+vendor", "new-" + strings.ReplaceAll(string(blocked), "/", "+")} {
+	for _, name := range []string{"journal.json", "old-vendor", "new-" + strings.ReplaceAll(string(blocked), "/", "+")} {
 		if _, err := root.Stat(filepath.Join(".trailguide-transaction", name)); err != nil {
 			t.Fatalf("the interrupted transaction lacks %s: %v", name, err)
 		}
 	}
 	// Replacement began: vendor/ already holds the update's output.
-	if vendor, err := filetxn.ReadTree(context.Background(), root, "_managed/vendor"); err != nil || !maps.EqualFunc(vendor.Files, output[filetxn.Vendor], bytes.Equal) {
-		t.Fatalf("_managed/vendor/ isn't the update's output: %v", err)
+	if vendor, err := filetxn.ReadTree(context.Background(), root, "vendor"); err != nil || !maps.EqualFunc(vendor.Files, output[filetxn.Vendor], bytes.Equal) {
+		t.Fatalf("vendor/ isn't the update's output: %v", err)
 	}
 	return u
 }

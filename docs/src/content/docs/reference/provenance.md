@@ -15,10 +15,10 @@ This page shows where the records live, how Trail Guide creates them, and how to
 | --- | --- |
 | `lock.json` | Which revision, rule and skill versions, and original files each source's vendor snapshot holds: the project's **lockfile**. See [Inspect the lockfile](#inspect-the-lockfile). |
 | `config.yaml` | Which sources, rules, and skills you include, and your pins, exclusions, replacements, renames, and the reason for each. See [Configuration](/reference/configuration/). |
-| `_managed/generated/rules/<source-name>/…` and `_managed/generated/rules/local/…` | Each active rule's ID, version, the rule it replaces and why, a link to its original file, and its declared license and credits. |
-| `_managed/generated/SKILLS.md` | Each installed skill's source, release and commit, level and the library that set it, why it's installed, the skill it replaces and why, and where it's installed. |
-| `_managed/generated/libraries/<source-name>/README.md` | The source's declared license, with links to the retained license and notice files. |
-| `_managed/generated/installed-skills.json` | Which skill folders Trail Guide installed in the target folders. See [Installed skills](/reference/files/#installed-skills). |
+| `generated/rules/<source-name>/…` and `generated/rules/local/…` | Each active rule's ID, version, the rule it replaces and why, a link to its original file, and its declared license and credits. |
+| `SKILLS.md` | Each installed skill's source, release and commit, level and the library that set it, why it's installed, the skill it replaces and why, and where it's installed. |
+| `generated/libraries/<source-name>/README.md` | The source's declared license, with links to the retained license and notice files. |
+| `generated/installed-skills.json` | Which skill folders Trail Guide installed in the target folders. See [Installed skills](/reference/files/#installed-skills). |
 
 These paths are relative to the Trail Guide directory. The **source name** is the name you gave a source in your configuration, such as `team`.
 
@@ -34,11 +34,11 @@ An **active rule** is one included in that generated guidance. An excluded rule 
 
 These files describe the current result, rather than a running history of every update. They contain no changing timestamps or machine-specific paths.
 
-Trail Guide 0.6 and earlier also wrote `generated/provenance.json`, a report that repeated these facts. Trail Guide no longer writes it, and the sync that [moves the project to the new layout](#migrate-from-trail-guide-07) removes it.
+Trail Guide 0.6 and earlier also wrote `generated/provenance.json`, a report that repeated these facts. Trail Guide no longer writes it, and the next build or sync, which replaces `generated/`, removes it.
 
 ## Trace a rule to its source
 
-To see every rule at once, with its version, where it comes from, and whether the project pins, excludes, or replaces it, run [`trailguide project list rules`](/reference/cli/#project-list-rules). For a single rule, open the rule's page in `_managed/generated/rules/`. A rule from a source is at `_managed/generated/rules/<source-name>/<rule-path>.md`, and its project ID starts with its source name, such as `team:practices/testing/check-retries`. An authored rule is under `_managed/generated/rules/local/`, and its page shows its ID with the `local:` prefix, such as `local:practices/testing/service-retries`; in configuration, such as an exclusion's `replacedBy`, you write it without the prefix.
+To see every rule at once, with its version, where it comes from, and whether the project pins, excludes, or replaces it, run [`trailguide project list rules`](/reference/cli/#project-list-rules). For a single rule, open the rule's page in `generated/rules/`. A rule from a source is at `generated/rules/<source-name>/<rule-path>.md`, and its project ID starts with its source name, such as `team:practices/testing/check-retries`. An authored rule is under `generated/rules/local/`, and its page shows its ID with the `local:` prefix, such as `local:practices/testing/service-retries`; in configuration, such as an exclusion's `replacedBy`, you write it without the prefix.
 
 Below its title, the page shows:
 
@@ -54,7 +54,7 @@ Under **Source and attribution**, the page links to the original rule: for a rul
 
 Suppose your project includes rules from the `team` library but replaces its `check-retries` rule with `.trailguide/rules/practices/testing/service-retries.md`. You record the reason in configuration: “Use the retry limits required by this service.”
 
-The replacement's page, `_managed/generated/rules/local/practices/testing/service-retries.md`, starts like this:
+The replacement's page, `generated/rules/local/practices/testing/service-retries.md`, starts like this:
 
 ```md
 # Use the service's retry limits
@@ -70,7 +70,7 @@ Read this as: agents receive your `service-retries` rule, which replaces `team`'
 
 ## Trace a skill to its source
 
-`_managed/generated/SKILLS.md` has one section per installed skill, named by its install name:
+`SKILLS.md` has one section per installed skill, named by its install name:
 
 ```md
 ### tdd
@@ -92,13 +92,13 @@ Write the test first.
 | `Type` | Its `trailguide-skill-type`, `playbook` or `review`. |
 | `Applies` | The rules its `trailguide-rules-used` list names. |
 | `Uses` and `Installed because` | The skills it uses, and whether your configuration or a level includes it, or other skills use it. |
-| `Installed at` | The folders it's installed in, as in `_managed/generated/installed-skills.json`. |
+| `Installed at` | The folders it's installed in, as in `generated/installed-skills.json`. |
 
 The skill's entry in `lock.json` records the same level and why it's installed; see [Skills in the lockfile](#skills-in-the-lockfile).
 
 ## Inspect the lockfile
 
-`lock.json` in the Trail Guide directory is the project's **lockfile**. It has one entry per source, keyed by source name, that records exactly what the project took from that source: the revision, the version of every rule, every skill, and a digest of every file in the source's **vendor snapshot**, `_managed/vendor/<source-name>/`. `trailguide project sync` restores exactly what the lockfile records, and never moves a source. Only `trailguide project update`, a new source, or a changed repository changes what an entry records.
+`lock.json` in the Trail Guide directory is the project's **lockfile**. It has one entry per source, keyed by source name, that records exactly what the project took from that source: the revision, the version of every rule, every skill, and a digest of every file in the source's **vendor snapshot**, `vendor/<source-name>/`. `trailguide project sync` restores exactly what the lockfile records, and never moves a source. Only `trailguide project update`, a new source, or a changed repository changes what an entry records.
 
 A library's snapshot mirrors its Trail Guide directory, so its files keep their paths relative to the library's `.trailguide/`, such as `rules/practices/testing/verify-retry-limits.md` and `config.yaml` for the manifest. Declared license and notice files outside that directory, such as `LICENSE.md` at the repository root, keep their repository paths. A non-library source's files keep their repository paths.
 
@@ -226,7 +226,7 @@ A library skill's files and version come from the entry's `release`. A non-libra
 
 ### Curated sources in the lockfile
 
-When a library's manifest lists [curated skills](/reference/configuration/#curated-skills), the library's entry holds a `curated` object with one entry per curated source the project installs skills from. The files are stored under `_managed/vendor/<source-name>/curated/<curated-source>/`, at their paths in the curated repository:
+When a library's manifest lists [curated skills](/reference/configuration/#curated-skills), the library's entry holds a `curated` object with one entry per curated source the project installs skills from. The files are stored under `vendor/<source-name>/curated/<curated-source>/`, at their paths in the curated repository:
 
 ```json
 {
@@ -294,23 +294,27 @@ Sync reads each record, checks it and the vendored files as 0.5 did, writes `loc
 
 A record changed outside Trail Guide 0.5 is refused as an edited lock entry is, and recovers the same way.
 
-### Migrate from Trail Guide 0.7
+### Migrate from Trail Guide 0.10
 
-Trail Guide 0.7 and earlier kept vendor snapshots and generated guidance in `.trailguide/vendor/` and `.trailguide/generated/`. They now live under `.trailguide/_managed/`, so every file Trail Guide writes for you is in one place. Init, build, check, update, and the other commands that read vendored files refuse a project in the old layout with `layout-migration-needed`. Move it once, and commit the result:
+Trail Guide 0.8 to 0.10 kept vendor snapshots and generated guidance under `.trailguide/_managed/`, with `RULES.md` and `SKILLS.md` in `_managed/generated/`. They now live at the top of the Trail Guide directory, in `vendor/` and `generated/`, with `RULES.md` and `SKILLS.md` beside `config.yaml`, where the `AGENTS.md` section points agents. `README.md` becomes a short page that says what each file and folder is, and the full guide moves to `generated/GUIDE.md`. Every command but sync and migrate, including init, build, check, and update, refuses a project in the old layout with `layout-migration-needed`. Move it once, and commit the result:
 
 ```sh
-trailguide project sync
+trailguide project migrate
 ```
 
-Sync checks the vendored files, writes them and freshly generated guidance under `_managed/`, and removes the old folders, in one step. It moves no source. A Trail Guide 0.5 project migrates its records to `lock.json` in the same sync.
+Migrate builds from the snapshots the project already has, so it needs no network and moves no source. It writes the new folders and files, refreshes `README.md`, the `AGENTS.md` section, and the installed skills, and removes `_managed/`, in one step. Add `--dry-run` to see the changes first. `trailguide project sync` moves the project too.
 
-If both `_managed/` and either old folder are present, usually because a merge combined a migrated branch with one that wasn't, commands fail with `mixed-layout`. Take one branch's `_managed/`, `vendor/`, and `generated/` folders and `lock.json`, then sync.
+Those releases would take the new folders for the layout of Trail Guide 0.7 and move them back under `_managed/`. So a release build of migrate or sync also sets [`minTrailguideVersion`](/reference/configuration/#minimum-trail-guide-version) to its own version, when the configuration names none or an older one: teammates on an older release are then told to upgrade.
 
-Update any text of your own that points to the old paths. A pointer to `.trailguide/_managed/generated/RULES.md` in `AGENTS.md`, outside the Trail Guide section, fails with [`agents-pointer-outdated`](/reference/files/#where-agents-start).
+If both `_managed/` and either new folder are present, usually because a merge combined a migrated branch with one that wasn't, commands fail with `mixed-layout`. Take one branch's `_managed/`, `vendor/`, and `generated/` folders and `lock.json`, then run `trailguide project sync`, which moves the project if you kept `_managed/` and rebuilds it either way.
+
+Update any text of your own that points to the old paths. A pointer to `.trailguide/_managed/generated/RULES.md` or `.trailguide/generated/RULES.md` in `AGENTS.md`, outside the Trail Guide section, fails with [`agents-pointer-outdated`](/reference/files/#where-agents-start).
+
+A project that Trail Guide 0.7 or earlier wrote already keeps `vendor/` and `generated/` at the top of the Trail Guide directory, so migrate has nothing to move; its next build or sync moves `RULES.md` out of `generated/`.
 
 ### When the lockfile is missing
 
-When `lock.json` is missing but `_managed/vendor/` holds files a sync wrote, every command fails with `lock-missing`, because sync never resolves a source again on its own. Restore the file with `git checkout -- .trailguide/lock.json`, and sync. To take every source again at its `ref` instead, retake each one, such as `trailguide project sync --retake fabrica --retake tools`. The same applies when `lock.json` exists but doesn't read at all, such as a truncated file: every command fails, and only a restore, or a sync that retakes every configured source, recovers it. When configuration names no source, delete `.trailguide/_managed/vendor/` instead.
+When `lock.json` is missing but `vendor/` holds files a sync wrote, every command fails with `lock-missing`, because sync never resolves a source again on its own. Restore the file with `git checkout -- .trailguide/lock.json`, and sync. To take every source again at its `ref` instead, retake each one, such as `trailguide project sync --retake fabrica --retake tools`. The same applies when `lock.json` exists but doesn't read at all, such as a truncated file: every command fails, and only a restore, or a sync that retakes every configured source, recovers it. When configuration names no source, delete `.trailguide/vendor/` instead.
 
 When `lock.json` exists but has no entry for a configured source whose vendor folder holds files, such as after a merge resolution dropped the entry, every command fails with `lock-entry-missing`. Sync doesn't treat the source as new, since that could move it. Restore the entry from Git and sync, or take the source again at its `ref`:
 
@@ -339,9 +343,9 @@ The view lists the rules of the project's sources and the authored rules that re
 
 ## Find declared licenses and source credits
 
-A library declares its license and notice files in its manifest; see [License metadata](/reference/library-schema/#license-metadata). Trail Guide keeps byte-for-byte copies of them in `_managed/generated/libraries/<source-name>/licenses/`, with notice copies numbered, such as `licenses/notices/001.md`, and the library's README in `_managed/generated/libraries/<source-name>/` lists them with the declared license expression, such as `MIT`.
+A library declares its license and notice files in its manifest; see [License metadata](/reference/library-schema/#license-metadata). Trail Guide keeps byte-for-byte copies of them in `generated/libraries/<source-name>/licenses/`, with notice copies numbered, such as `licenses/notices/001.md`, and the library's README in `generated/libraries/<source-name>/` lists them with the declared license expression, such as `MIT`.
 
-Each page of a rule from that library repeats the declared license and links to those copies, under **Source and attribution**. The original files stay in the source's vendor snapshot, `_managed/vendor/<source-name>/`. A rule's own source credits, from its [attribution](/reference/rule-format/#rule-attribution), are listed there too, as links.
+Each page of a rule from that library repeats the declared license and links to those copies, under **Source and attribution**. The original files stay in the source's vendor snapshot, `vendor/<source-name>/`. A rule's own source credits, from its [attribution](/reference/rule-format/#rule-attribution), are listed there too, as links.
 
 An authored rule's page has no declared license, including a replacement: replacing a library rule doesn't give your replacement the library's license.
 

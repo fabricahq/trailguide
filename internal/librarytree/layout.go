@@ -95,24 +95,49 @@ func ManifestOf(files map[string][]byte) (string, []byte) {
 // kept its groups, shared assets, and change notes at the repository root.
 const LegacyManifest = "rule-library.yaml"
 
-// Managed is the folder of the Trail Guide directory that holds everything Trail Guide writes there besides the
-// lockfile and the project guide: Vendor and Generated. The underscore marks it as Trail Guide's; no authored
-// folder's name starts with one. A library never publishes it.
+// Vendor is the folder, relative to the Trail Guide directory, of a project's vendor snapshots, one folder per
+// source, as fetched; Generated is the folder of the output Trail Guide builds from the configuration, which agents
+// read. A library never publishes either.
+const (
+	Vendor    = "vendor"
+	Generated = "generated"
+)
+
+// RulesIndex and SkillsIndex are the files, relative to the Trail Guide directory, that list the rules agents read
+// and the skills the project installs. Trail Guide writes them beside the configuration rather than in Generated,
+// because they're what the AGENTS.md section names.
+const (
+	RulesIndex  = "RULES.md"
+	SkillsIndex = "SKILLS.md"
+)
+
+// Managed is the folder of the Trail Guide directory where Trail Guide 0.8 to 0.10 kept Vendor and Generated, as
+// PreviousVendor and PreviousGenerated. Sync and migrate move them out of it.
 const Managed = "_managed"
 
-// Vendor is the folder, relative to the Trail Guide directory, of a project's vendor snapshots, one folder per
-// source; Generated is the folder of its generated guidance, which agents read.
+// PreviousVendor and PreviousGenerated are where Trail Guide 0.8 to 0.10 kept Vendor and Generated.
 const (
-	Vendor    = Managed + "/vendor"
-	Generated = Managed + "/generated"
+	PreviousVendor    = Managed + "/vendor"
+	PreviousGenerated = Managed + "/generated"
 )
 
-// LegacyVendor and LegacyGenerated are where Trail Guide 0.7 and earlier kept Vendor and Generated, at the top of
-// the Trail Guide directory. Sync moves them.
-const (
-	LegacyVendor    = "vendor"
-	LegacyGenerated = "generated"
-)
+// Written reports whether file, a repository path, is one Trail Guide writes in a project's Trail Guide directory,
+// which a library never publishes: in Vendor or Generated, RULES.md or SKILLS.md, or anything under Managed.
+func Written(file string) bool {
+	inside, found := strings.CutPrefix(file, Directory+"/")
+	if !found {
+		return false
+	}
+	if inside == RulesIndex || inside == SkillsIndex {
+		return true
+	}
+	for _, folder := range []string{Vendor, Generated, Managed} {
+		if inside == folder || strings.HasPrefix(inside, folder+"/") {
+			return true
+		}
+	}
+	return false
+}
 
 // RepositoryPath returns where the library file at library path file lives in a repository whose library content is
 // in the nested layout, as NestedLayout.RepositoryPath places it: a project's own rules, and a library of library
@@ -254,8 +279,8 @@ func (l Layout) RepositoryPath(file string) string {
 
 // LibraryPath returns the library path of the file or directory at repository path file, the inverse of
 // RepositoryPath. It reports false for a path that holds no library file: anything else in .trailguide/, such as
-// _managed/, or the repository's configuration in RootLayout, whose manifest is .trailguide/library.yaml; a
-// README.md in RulesFolder; the skills folder, whose files have no library paths; and a path outside
+// vendor/ and generated/, or the repository's configuration in RootLayout, whose manifest is
+// .trailguide/library.yaml; a README.md in RulesFolder; the skills folder, whose files have no library paths; and a path outside
 // .trailguide/ whose library path would be one of a library file elsewhere, such as assets/logo.svg or config.yaml
 // at the repository root, or, in RootLayout, any other path in rules/ or skills/.
 func (l Layout) LibraryPath(file string) (string, bool) {
@@ -291,7 +316,7 @@ func (l Layout) LibraryPath(file string) (string, bool) {
 }
 
 // SnapshotPath returns where the library file at library path file is stored in a project's snapshot of the
-// library, _managed/vendor/<source>/: its path relative to the library's Trail Guide directory, as RepositoryPath places it,
+// library, vendor/<source>/: its path relative to the library's Trail Guide directory, as RepositoryPath places it,
 // so a rule at rules/techs/go/x.md keeps its relative links to shared assets at assets/. A license or notice file
 // outside the Trail Guide directory keeps its path relative to the repository root.
 func SnapshotPath(file string) string {
