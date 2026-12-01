@@ -1,0 +1,331 @@
+// Move a library of library schema version 2 to version 3: its rules and shared assets from .trailguide/ to rules/
+// at the repository root, and its skills from their origin folders in .trailguide/skills/ to skills/src/skills/,
+// with every link that moves rewritten, then build its skills.
+
+package library
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"io/fs"
+	"maps"
+	"os"
+	"path"
+	"slices"
+	"strings"
+	"syscall"
+
+	"github.com/fabricahq/trailguide/internal/filetxn"
+	"github.com/fabricahq/trailguide/internal/librarytree"
+	"github.com/fabricahq/trailguide/internal/rules"
+	"github.com/fabricahq/trailguide/internal/skillbuild"
+	"github.com/fabricahq/trailguide/internal/skillrefs"
+)
+
+// Move is one folder library migrate moves: From and To are repository paths, and Files counts what it holds.
+type Move struct {
+	From  string `json:"from"`
+	To    string `json:"to"`
+	Files int    `json:"files"`
+}
+
+// MigrateResult is what library migrate did, or, with DryRun, would do: Moves, the folders it moves, in order;
+// Rewritten, the sorted repository paths, after the move, of the files whose links it rewrote; Removed, the sorted
+// repository paths of the guides it deletes, which schema 3 doesn't use; Problems, each link of a skill that leaves
+// the skill's folder for something its build can't copy, by the file's path after the move, which the author must
+// fix before library build succeeds; SchemaVersion, the library schema version the manifest declares afterwards;
+// Built, what library build wrote, which is zero for a dry run or when Problems isn't empty; and Already, that the
+// library was already in schema version 3, so nothing changed.
+type MigrateResult struct {
+	DryRun        bool        `json:"dryRun"`
+	Already       bool        `json:"already"`
+	Moves         []Move      `json:"moves"`
+	Rewritten     []string    `json:"rewritten"`
+	Removed       []string    `json:"removed"`
+	Problems      []string    `json:"problems"`
+	SchemaVersion int         `json:"schemaVersion"`
+	Built         BuildResult `json:"built"`
+}
+
+// Migrate moves the library in options.Directory from library schema version 2 to 3, under the writer of its Trail
+// Guide directory: it moves .trailguide/rules/ to rules/, .trailguide/assets/ to rules/assets/, and each skill in
+// .trailguide/skills/<origin>/<name>/ to skills/src/skills/<name>/, rewrites each link a moved Markdown file makes
+// to a file that moves, sets library.schemaVersion to 3, removes the guides of the old folders, and builds the
+// skills. With dryRun, it returns what it would do and writes nothing. A library already in version 3 reports
+// Already and changes nothing. It fails with migrate-conflict when rules/, skills/src/, skills/dist/, or
+// skills/README.md already exists, and when two origin folders hold skills of one name, and with not-a-library
+// when the repository has no library section. A skill link the build can't keep is listed in Problems, not a
+// failure: the files still move, and the author fixes the link, then runs library build.
+func Migrate(ctx context.Context, options Options, dryRun bool) (MigrateResult, error) {
+	root, err := openLibrary(ctx, options, false)
+	if err != nil {
+		return MigrateResult{}, err
+	}
+	defer root.Close()
+	dir, err := openTrailGuideDirectory(ctx, root, false)
+	if err != nil {
+		return MigrateResult{}, err
+	}
+	defer dir.Close()
+	var result MigrateResult
+	err = filetxn.WithWriter(ctx, dir, func(_ *filetxn.Writer) error {
+		if err := requireToolVersion(ctx, root, options.ToolVersion); err != nil {
+			return err
+		}
+		manifest, err := filetxn.ReadOptional(ctx, root, manifestPath)
+		if err != nil {
+			return err
+		}
+		declared, err := rules.ParseLibraryManifest(manifest, manifestPath)
+		if err != nil {
+			return err
+		}
+		if declared == nil {
+			return failure("not-a-library", manifestPath+" has no library section, so there's no library to migrate; run trailguide library init to make the repository a library", nil)
+		}
+		if librarytree.LayoutFor(declared.SchemaVersion).AtRoot() {
+			result = MigrateResult{DryRun: dryRun, Already: true, SchemaVersion: declared.SchemaVersion, Moves: []Move{}, Rewritten: []string{}, Removed: []string{}, Problems: []string{}}
+			return nil
+		}
+		plan, err := planMigration(ctx, root)
+		if err != nil {
+			return err
+		}
+		if plan.manifest, err = rules.MoveLibraryToRootLayout(manifest); err != nil {
+			return err
+		}
+		result = plan.result(dryRun)
+		if dryRun {
+			return nil
+		}
+		if err := plan.write(ctx, root); err != nil {
+			return err
+		}
+		if len(result.Problems) == 0 {
+			result.Built, err = buildIn(ctx, root)
+		}
+		return err
+	})
+	return result, err
+}
+
+// migration is the move planned for one library: the files of rules/ and skills/src/ after it, by path in each,
+// with the executable ones, the files whose links it rewrote, the guides it removes, and the manifest it writes,
+// which is nil when the manifest stays as it is.
+type migration struct {
+	moves                       []Move
+	rules, sources              map[string][]byte
+	rulesExecutable, executable []string
+	rewritten, removed          []string
+	manifest                    []byte
+}
+
+// nestedFolders are the folders schema 2 keeps library content in, which a migration empties and removes.
+var nestedFolders = []string{librarytree.NestedLayout.RulesFolder(), librarytree.NestedLayout.AssetsFolder(), librarytree.NestedLayout.SkillsFolder()}
+
+// planMigration reads the nested content of the library at root and plans its move, without writing anything.
+func planMigration(ctx context.Context, root *os.Root) (*migration, error) {
+	for _, target := range []string{librarytree.RootLayout.RulesFolder(), skillbuild.SourceFolder, skillbuild.BuiltFolder, skillbuild.Index} {
+		if _, err := root.Lstat(target); err == nil {
+			return nil, failure("migrate-conflict", target+" already exists, so the library's content can't move there; move or remove it, then run trailguide library migrate again", nil)
+		} else if !errors.Is(err, fs.ErrNotExist) && !errors.Is(err, syscall.ENOTDIR) {
+			return nil, err
+		}
+	}
+	// moved maps each file's repository path before the move to its path after it.
+	moved := map[string]string{}
+	content := map[string][]byte{}
+	executable := map[string]bool{}
+	plan := &migration{rules: map[string][]byte{}, sources: map[string][]byte{}, rulesExecutable: []string{}, executable: []string{}, rewritten: []string{}, removed: []string{}}
+	read := func(folder string) (*filetxn.Tree, error) {
+		tree, err := filetxn.ReadTree(ctx, root, folder)
+		if tree == nil || err != nil {
+			return nil, err
+		}
+		for name, data := range tree.Files {
+			content[folder+"/"+name] = data
+		}
+		for _, name := range tree.Executable {
+			executable[folder+"/"+name] = true
+		}
+		return tree, nil
+	}
+	for _, folder := range []string{librarytree.NestedLayout.RulesFolder(), librarytree.NestedLayout.AssetsFolder()} {
+		tree, err := read(folder)
+		if err != nil {
+			return nil, err
+		}
+		if tree == nil {
+			continue
+		}
+		count := 0
+		for name := range tree.Files {
+			file := folder + "/" + name
+			library, ok := librarytree.NestedLayout.LibraryPath(file)
+			if !ok {
+				// The folder's guide, .trailguide/rules/README.md, holds no library file.
+				plan.removed = append(plan.removed, file)
+				continue
+			}
+			moved[file] = librarytree.RootLayout.RepositoryPath(library)
+			count++
+		}
+		if count > 0 {
+			to := librarytree.RootLayout.RulesFolder()
+			if folder == librarytree.NestedLayout.AssetsFolder() {
+				to = librarytree.RootLayout.AssetsFolder()
+			}
+			plan.moves = append(plan.moves, Move{From: folder + "/", To: to + "/", Files: count})
+		}
+	}
+	skillsFolder := librarytree.NestedLayout.SkillsFolder()
+	tree, err := read(skillsFolder)
+	if err != nil {
+		return nil, err
+	}
+	if tree != nil {
+		// owner maps each skill name to its folder, to find two origins with one name.
+		owner, counts := map[string]string{}, map[string]int{}
+		for _, name := range slices.Sorted(maps.Keys(tree.Files)) {
+			parts := strings.SplitN(name, "/", 3)
+			if len(parts) < 3 {
+				// The folder's guide, and anything else outside a skill's folder, which schema 2 doesn't read either.
+				plan.removed = append(plan.removed, skillsFolder+"/"+name)
+				continue
+			}
+			folder := parts[0] + "/" + parts[1]
+			if other, taken := owner[parts[1]]; taken && other != folder {
+				return nil, failure("migrate-conflict", fmt.Sprintf("%s/%s/ and %s/%s/ both hold a skill named %s, but skills/src/skills/ holds one folder per name; rename or remove one, then run trailguide library migrate again", skillsFolder, other, skillsFolder, folder, parts[1]), nil)
+			}
+			owner[parts[1]] = folder
+			counts[folder]++
+			moved[skillsFolder+"/"+name] = skillbuild.SourceFolder + "/" + skillbuild.SkillsFolder + "/" + parts[1] + "/" + parts[2]
+		}
+		for _, folder := range slices.Sorted(maps.Keys(counts)) {
+			name := path.Base(folder)
+			plan.moves = append(plan.moves, Move{From: skillsFolder + "/" + folder + "/", To: skillbuild.SourceFolder + "/" + skillbuild.SkillsFolder + "/" + name + "/", Files: counts[folder]})
+		}
+	}
+	for _, from := range slices.Sorted(maps.Keys(moved)) {
+		to := moved[from]
+		data, err := rewriteMovedLinks(from, to, content[from], moved)
+		if err != nil {
+			return nil, err
+		}
+		if string(data) != string(content[from]) {
+			plan.rewritten = append(plan.rewritten, to)
+		}
+		if relative, ok := strings.CutPrefix(to, librarytree.RootLayout.RulesFolder()+"/"); ok {
+			plan.rules[relative] = data
+			if executable[from] {
+				plan.rulesExecutable = append(plan.rulesExecutable, relative)
+			}
+		} else {
+			relative := strings.TrimPrefix(to, skillbuild.SourceFolder+"/")
+			plan.sources[relative] = data
+			if executable[from] {
+				plan.executable = append(plan.executable, relative)
+			}
+		}
+	}
+	slices.Sort(plan.rewritten)
+	slices.Sort(plan.removed)
+	slices.Sort(plan.rulesExecutable)
+	slices.Sort(plan.executable)
+	return plan, nil
+}
+
+// rewriteMovedLinks returns data, the file at repository path from that moves to to, with each relative link to a
+// file rewritten for where both are after the move, as moved maps repository paths. A link to a file that doesn't
+// move keeps its target. In a rule, group, or shared asset, a link that starts with / names a path in .trailguide/,
+// and after the move names it from the repository root, where schema 3 resolves such links. A file that isn't
+// Markdown is returned as it is.
+func rewriteMovedLinks(from, to string, data []byte, moved map[string]string) ([]byte, error) {
+	if !skillrefs.IsMarkdown(from) {
+		return data, nil
+	}
+	text := string(data)
+	start := rules.MarkdownBodyStart(text)
+	destinations, err := rules.MarkdownDestinations(text[start:])
+	if err != nil {
+		return nil, failure("invalid-link", from+": its links can't be located in the Markdown, so they can't be moved: "+err.Error(), nil)
+	}
+	var out []byte
+	last := 0
+	for _, destination := range destinations {
+		target, suffix, local, err := rules.RelativeTarget(destination.Value, from)
+		if err != nil || !local || strings.HasPrefix(destination.Value, "#") || strings.HasPrefix(destination.Value, "?") {
+			continue
+		}
+		absolute := strings.HasPrefix(destination.Value, "/")
+		if absolute {
+			// In the nested layout, a link from / names a path in the Trail Guide directory.
+			target = librarytree.Directory + "/" + target
+		}
+		after := target
+		if next, moves := moved[target]; moves {
+			after = next
+		}
+		value := rules.RelativeLink(to, after)
+		if absolute {
+			value = "/" + rules.EncodeLinkPath(after)
+		}
+		value += suffix
+		if value == destination.Value {
+			continue
+		}
+		out = append(out, data[last:start+destination.Start]...)
+		out = append(out, rules.EscapeDestination(value)...)
+		last = start + destination.End
+	}
+	if out == nil {
+		return data, nil
+	}
+	return append(out, data[last:]...), nil
+}
+
+// result returns what the migration does, as MigrateResult reports it, with the problems the moved skills' build
+// would report.
+func (m *migration) result(dryRun bool) MigrateResult {
+	result := MigrateResult{DryRun: dryRun, Moves: m.moves, Rewritten: m.rewritten, Removed: m.removed, Problems: []string{}, SchemaVersion: librarytree.RootLayoutSchema}
+	if result.Moves == nil {
+		result.Moves = []Move{}
+	}
+	if len(m.sources) > 0 {
+		_, problems := skillbuild.Build(skillbuild.Tree{Files: m.sources, Executable: m.executable})
+		for _, problem := range problems {
+			result.Problems = append(result.Problems, problem.Location+": "+problem.Problem)
+		}
+	}
+	return result
+}
+
+// write makes the migration in root: it writes rules/ and skills/src/, then the manifest, then removes the nested
+// folders, so an interruption leaves the old content in place to migrate again once the new folders are removed.
+func (m *migration) write(ctx context.Context, root *os.Root) error {
+	if len(m.rules) > 0 {
+		if err := filetxn.ReplaceTree(ctx, root, librarytree.RootLayout.RulesFolder(), m.rules, m.rulesExecutable); err != nil {
+			return err
+		}
+	}
+	if len(m.sources) > 0 {
+		if err := root.MkdirAll(path.Dir(skillbuild.SourceFolder), 0o755); err != nil {
+			return err
+		}
+		if err := filetxn.ReplaceTree(ctx, root, skillbuild.SourceFolder, m.sources, m.executable); err != nil {
+			return err
+		}
+	}
+	if m.manifest != nil {
+		if err := filetxn.ReplaceFile(ctx, root, manifestPath, m.manifest); err != nil {
+			return err
+		}
+	}
+	for _, folder := range nestedFolders {
+		if err := root.RemoveAll(folder); err != nil {
+			return err
+		}
+	}
+	return nil
+}

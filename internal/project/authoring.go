@@ -28,6 +28,9 @@ type AuthoringResult struct {
 	Changed []string `json:"changed"`
 	// Warnings describe cleanup failures after all requested files were committed.
 	Warnings []string `json:"warnings"`
+	// LibraryAtRoot reports, after project init, that the repository is a library of library schema version 3,
+	// which authors its own rules and skills with library commands.
+	LibraryAtRoot bool `json:"-"`
 }
 
 // Written returns every path the operation wrote: its created files, then its changed ones.
@@ -62,6 +65,7 @@ func InitializeWithSkillTargets(ctx context.Context, options Options, skillTarge
 		return AuthoringResult{}, err
 	}
 	defer root.Close()
+	atRoot := false
 	changes, err := edit(ctx, root, options.ToolVersion, func() ([]filetxn.File, error) {
 		// The guide and the AGENTS.md section name _managed/, so a project sync hasn't moved there yet keeps both.
 		layout, err := readLayout(root)
@@ -122,11 +126,17 @@ func InitializeWithSkillTargets(ctx context.Context, options Options, skillTarge
 			}
 			files = append(files, filetxn.File{Path: configurationFile, Content: data})
 		}
-		if readme == nil {
+		// A library of library schema version 3 keeps its own rules and skills at the repository root, where its
+		// library commands author them, so the folders a project authors in have nothing to explain.
+		atRoot = contentLayout(config).AtRoot()
+		if readme == nil && !atRoot {
 			files = append(files, filetxn.File{Path: "rules/README.md", Content: renderLocalReadme()})
 		}
 		if guide != nil {
 			files = append(files, *guide)
+		}
+		if atRoot {
+			return files, nil
 		}
 		return withSkillsGuide(ctx, root, files)
 	})
@@ -134,6 +144,7 @@ func InitializeWithSkillTargets(ctx context.Context, options Options, skillTarge
 	if err != nil {
 		return AuthoringResult{}, err
 	}
+	result.LibraryAtRoot = atRoot
 	return initializeAgents(ctx, root, options, result)
 }
 

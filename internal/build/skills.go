@@ -43,8 +43,12 @@ type resolvedSkill struct {
 	// ID is the project ID: source:folder for a source's skill, or skills/<name> for an authored one.
 	ID string
 	// Source is the source's name, or empty for an authored skill; Folder is the skill's ID in its source or, for an
-	// authored skill, its folder in the Trail Guide directory, skills/<origin>/<name>.
-	Source, Folder string
+	// authored skill, its folder in the Trail Guide directory, skills/<origin>/<name>, or skills/<name> for the
+	// built skill of a library of library schema version 3. Path is an authored skill's folder from the repository
+	// root: .trailguide/skills/<origin>/<name>, or skills/dist/<name> for a built skill, which BuiltFrom marks; it is
+	// empty for a source's skill.
+	Source, Folder, Path string
+	BuiltFrom            bool
 	// Name is the install name; Description, Type, and Interface are as SKILL.md declares them.
 	Name, Description, Type string
 	Interface               skills.Interface
@@ -112,6 +116,8 @@ func resolveSkills(config rules.Configuration, libraries map[string]Library, loc
 	if err != nil {
 		return skillResolution{}, err
 	}
+	// A library of library schema version 3 installs its own skills as it builds them, from skills/dist/.
+	built := config.Library != nil && librarytree.LayoutFor(config.Library.SchemaVersion).AtRoot()
 	result := []resolvedSkill{}
 	for _, source := range config.Sources {
 		snapshot := libraries[source.Name].Snapshot
@@ -143,7 +149,10 @@ func resolveSkills(config rules.Configuration, libraries map[string]Library, loc
 	}
 	result, aliases := withoutCuratedCopies(result)
 	for _, id := range slices.Sorted(maps.Keys(local)) {
-		skill := resolvedSkill{ID: id, Folder: skills.Directory + "/" + local[id].Folder(), Files: SkillFiles{Files: local[id].Files, Executable: local[id].Executable}, Included: true}
+		skill := resolvedSkill{ID: id, Folder: skills.Directory + "/" + local[id].Folder(), Path: librarytree.Directory + "/" + skills.Directory + "/" + local[id].Folder(), Files: SkillFiles{Files: local[id].Files, Executable: local[id].Executable}, Included: true}
+		if built {
+			skill.Path, skill.BuiltFrom = librarytree.RootLayout.SkillsFolder()+"/"+local[id].Folder(), true
+		}
 		if replacement, replaces := replacements[id]; replaces {
 			skill.Replaces = &replacement
 		}
@@ -277,7 +286,10 @@ func describeSkill(skill *resolvedSkill, rename, location string) error {
 // skill, and, for an authored skill, where to edit it.
 func (skill resolvedSkill) marker() string {
 	if skill.Source == "" {
-		return fmt.Sprintf("<!-- trailguide:installed %s. Do not edit; edit .trailguide/%s/ instead. -->", skill.ID, skill.Folder)
+		if skill.BuiltFrom {
+			return fmt.Sprintf("<!-- trailguide:installed %s. Do not edit; edit its source in skills/src/, then run trailguide library build. -->", skill.ID)
+		}
+		return fmt.Sprintf("<!-- trailguide:installed %s. Do not edit; edit %s/ instead. -->", skill.ID, skill.Path)
 	}
 	return fmt.Sprintf("<!-- trailguide:installed %s %s. Do not edit; trailguide project sync replaces this copy. -->", skill.ID, skill.Commit)
 }
@@ -506,7 +518,7 @@ func skillsIndex(resolved []resolvedSkill, excluded []excludedSkill) string {
 		}
 		facts = append(facts, useFacts(skill, resolved)...)
 		if len(skill.Targets) == 0 {
-			source := ".trailguide/" + skill.Folder + "/" + skills.File
+			source := skill.Path + "/" + skills.File
 			if skill.Source != "" {
 				source = librarytree.Directory + "/" + librarytree.Vendor + "/" + skill.Source + "/" + skill.Vendored + "/" + skills.File
 			}

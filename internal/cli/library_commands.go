@@ -54,7 +54,7 @@ func addLibraryCommands(root *cobra.Command, options Options, output *commandOut
 	library := &cobra.Command{Use: "library", Short: "Create and maintain a shared rule library"}
 	library.Long = library.Short + "\n\nA library keeps its manifest in the library section of .trailguide/config.yaml,\nits rules in rules/, shared rule assets in rules/assets/, skill sources in\nskills/src/, the skills library build makes from them in skills/dist/, and change\nnotes in .trailguide/changes/. The same repository can also be a project.\n\nRun init from the Git repository root. Other library commands can run from any\nsubdirectory. Outside Git, run commands from the library root." + documentationHelp
 	root.AddCommand(library)
-	library.AddCommand(libraryInitCommand(options, output), libraryBuildCommand(options, output), libraryCheckCommand(options, output), libraryChangeCommand(options, output), libraryReleaseCommand(options, output))
+	library.AddCommand(libraryInitCommand(options, output), libraryBuildCommand(options, output), libraryMigrateCommand(options, output), libraryCheckCommand(options, output), libraryChangeCommand(options, output), libraryReleaseCommand(options, output))
 	add := &cobra.Command{Use: "add", Short: "Add a library group, rule, or skill"}
 	library.AddCommand(add)
 	add.AddCommand(libraryGroupCommand(options, output), libraryRuleCommand(options, output), librarySkillCommand(options, output))
@@ -191,6 +191,65 @@ func libraryBuildCommand(options Options, output *commandOutput) *cobra.Command 
 		return nil
 	}
 	return cmd
+}
+
+// libraryMigrateCommand moves a library of library schema version 2 to version 3.
+func libraryMigrateCommand(options Options, output *commandOutput) *cobra.Command {
+	cmd, f := newLibraryCommand("migrate", "Move the library to library schema version 3, with its content at the repository root", cobra.NoArgs, options)
+	cmd.Long = cmd.Short + ".\n\nMoves .trailguide/rules/ to rules/, .trailguide/assets/ to rules/assets/, and\neach skill in .trailguide/skills/<origin>/<name>/ to skills/src/skills/<name>/,\nrewrites the links the moved files make to each other, sets\nlibrary.schemaVersion to 3, removes the old folders' guides, then runs library\nbuild. Rule and skill IDs don't change, and skills.forks stays as it is. A\nskill link the build can't keep, such as one to a rule or another file outside\nthe skill's folder, is listed: move what it points to into skills/src/shared/\nor link to a web address instead, then run library build. Projects need a\nTrail Guide that reads library schema version 3 before they update to the\nlibrary's first release in it. Use --dry-run to see the moves first." + documentationHelp
+	dryRun := cmd.Flags().Bool("dry-run", false, "List what would move without changing anything")
+	cmd.RunE = func(cmd *cobra.Command, _ []string) error {
+		target, err := f.libraryOptions(cmd.Context(), false)
+		if err != nil {
+			return err
+		}
+		result, err := library.Migrate(cmd.Context(), target, *dryRun)
+		if err != nil {
+			return err
+		}
+		output.report = libraryMigratedReport(result, authoringScope{library: true, directory: f.value("directory"), workdir: f.directory})
+		return nil
+	}
+	return cmd
+}
+
+// libraryMigratedReport says what library migrate moved, or would move, and what to do next.
+func libraryMigratedReport(result library.MigrateResult, scope authoringScope) commandReport {
+	var out strings.Builder
+	if result.Already {
+		fmt.Fprintf(&out, "The library is already in library schema version %d; nothing to migrate.\n", result.SchemaVersion)
+		return commandReport{value: result, human: out.String()}
+	}
+	if result.DryRun {
+		out.WriteString("Dry run: nothing was changed. library migrate would:\n")
+	} else {
+		out.WriteString("Migrated the library to library schema version 3.\n")
+	}
+	if len(result.Moves) > 0 {
+		out.WriteString("Moved:\n")
+		for _, move := range result.Moves {
+			fmt.Fprintf(&out, "  %s -> %s (%d file(s))\n", move.From, move.To, move.Files)
+		}
+	}
+	fmt.Fprintf(&out, "Set library.schemaVersion to %d in .trailguide/config.yaml.\n", result.SchemaVersion)
+	if len(result.Rewritten) > 0 {
+		fmt.Fprintf(&out, "Rewrote links in:\n  %s\n", strings.Join(result.Rewritten, "\n  "))
+	}
+	if len(result.Removed) > 0 {
+		fmt.Fprintf(&out, "Removed guides schema 3 doesn't use:\n  %s\n", strings.Join(result.Removed, "\n  "))
+	}
+	if len(result.Problems) > 0 {
+		fmt.Fprintf(&out, "\nThese skill links leave the skill's folder for something library build can't copy:\n  - %s\n", strings.Join(result.Problems, "\n  - "))
+		fmt.Fprintf(&out, "\nNext: Move what each link points to into skills/src/shared/, or link to a web address instead, then build and validate the library:\n  %s\n  %s\n", scope.command("build"), scope.command("check"))
+		return commandReport{value: result, human: out.String()}
+	}
+	if result.DryRun {
+		fmt.Fprintf(&out, "\nNext: Run it:\n  %s\n", scope.command("migrate"))
+		return commandReport{value: result, human: out.String()}
+	}
+	fmt.Fprintf(&out, "Built %d skill(s) into skills/dist/.\n", len(result.Built.Skills))
+	fmt.Fprintf(&out, "\nNext: Update .trailguide/README.md if it describes the old folders, review the diff, validate the library, and commit:\n  %s\n", scope.command("check"))
+	return commandReport{value: result, human: out.String()}
 }
 
 // libraryBuiltReport says which skills the build changed and removed, and what to do next.

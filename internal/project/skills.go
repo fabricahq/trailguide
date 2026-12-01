@@ -16,6 +16,7 @@ import (
 
 	"github.com/fabricahq/trailguide/internal/build"
 	"github.com/fabricahq/trailguide/internal/filetxn"
+	"github.com/fabricahq/trailguide/internal/librarytree"
 	"github.com/fabricahq/trailguide/internal/rules"
 	"github.com/fabricahq/trailguide/internal/skills"
 )
@@ -24,10 +25,20 @@ import (
 // skills.Read finds them in the origin folders config's skill origins give them: the library's name or local for the
 // project's own skills, and the source's name for a fork. When every problem skills.Read reports is a skill folder
 // directly in skills/, as Trail Guide 0.8 and earlier kept them, it fails with skillFolderMoves; otherwise it fails
-// for the first problem. A nil tree has none.
+// for the first problem. A nil tree has none. In a library of library schema version 3, tree is skills/dist/, whose
+// skills skills.ReadBuilt reads.
 func authoredSkills(config rules.Configuration, tree *filetxn.Tree) (map[string]skills.Skill[[]byte], error) {
 	if tree == nil {
 		return map[string]skills.Skill[[]byte]{}, nil
+	}
+	// A library of library schema version 3 keeps its own skills as library build makes them, one folder per skill.
+	if contentLayout(config).AtRoot() {
+		folder := librarytree.RootLayout.SkillsFolder()
+		found, problems := skills.ReadBuilt(tree.Files, tree.Executable, tree.Directories, folder)
+		if len(problems) > 0 {
+			return nil, &ValidationError{Location: problems[0].Location, Problem: problems[0].Problem + ". Edit skills/src/, then run trailguide library build"}
+		}
+		return found, nil
 	}
 	origins := config.SkillOrigins()
 	found, problems := skills.Read(tree.Files, tree.Executable, tree.Directories, origins)

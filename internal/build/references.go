@@ -88,7 +88,7 @@ func authoredLinks(resolved []resolvedSkill) (map[string]map[string][]byte, erro
 	}
 	for _, skill := range resolved {
 		if skill.Source == "" {
-			installed[librarytree.Directory+"/"+skill.Folder] = skill
+			installed[skill.Path] = skill
 		}
 	}
 	result := map[string]map[string][]byte{}
@@ -101,7 +101,7 @@ func authoredLinks(resolved []resolvedSkill) (map[string]map[string][]byte, erro
 			if !skillrefs.IsMarkdown(name) {
 				continue
 			}
-			links, err := skillrefs.Links(librarytree.Directory+"/"+skill.Folder+"/"+name, data)
+			links, err := skillrefs.Links(skill.Path+"/"+name, data)
 			if err != nil {
 				return nil, err
 			}
@@ -139,7 +139,7 @@ func skillRoot(skill resolvedSkill) string {
 	case len(skill.Targets) > 0:
 		return skill.Targets[0]
 	case skill.Source == "":
-		return librarytree.Directory + "/" + skill.Folder
+		return skill.Path
 	}
 	return librarytree.Directory + "/" + librarytree.Vendor + "/" + skill.Source + "/" + skill.Vendored
 }

@@ -37,6 +37,11 @@ type AuthoringResult struct {
 	LicenseDeclared bool     `json:"-"`
 	HasGroups       bool     `json:"-"`
 	Warnings        []string `json:"warnings"`
+	// Moved lists the folders library init moved from where a project keeps its own rules and skills to where a
+	// library keeps them, when it made an existing project a library; it is empty otherwise. Problems lists the
+	// moved skills' links the build can't keep, as MigrateResult does.
+	Moved    []Move   `json:"moved,omitempty"`
+	Problems []string `json:"problems,omitempty"`
 }
 
 // Written returns every path the operation wrote: its created files, then its changed ones.
@@ -281,6 +286,8 @@ func Initialize(ctx context.Context, options Options, name string, terms *Terms)
 	}
 	defer dir.Close()
 	var license *trailguide.LicenseDeclaration
+	// created reports that the configuration had no library section, so the repository becomes a library now.
+	created := false
 	changes, err := editIn(ctx, dir, root, options.ToolVersion, func() ([]filetxn.File, error) {
 		var files []filetxn.File
 		existing, err := filetxn.ReadOptional(ctx, root, manifestPath)
@@ -298,6 +305,7 @@ func Initialize(ctx context.Context, options Options, name string, terms *Terms)
 			return nil, failure("already-initialized", manifestPath+" already has a library section; edit its license declaration there", nil)
 		}
 		planned := map[string][]byte{}
+		created = declared == nil
 		if declared == nil {
 			// A struct keeps schemaVersion first in the section, where a map would sort it after license.
 			if name == "" {
@@ -367,6 +375,29 @@ func Initialize(ctx context.Context, options Options, name string, terms *Terms)
 	}
 	result, err := authoringResult(changes, err)
 	result.LicenseDeclared = license != nil
+	if created {
+		// A project's own rules and skills become the new library's, where schema 3 keeps them.
+		if moveErr := filetxn.WithWriter(ctx, dir, func(_ *filetxn.Writer) error {
+			if requireNoNestedContent(root) == nil {
+				return nil
+			}
+			plan, err := planMigration(ctx, root)
+			if err != nil {
+				return err
+			}
+			moved := plan.result(false)
+			if err := plan.write(ctx, root); err != nil {
+				return err
+			}
+			result.Moved, result.Problems = moved.Moves, moved.Problems
+			if len(moved.Problems) == 0 {
+				_, err = buildIn(ctx, root)
+			}
+			return err
+		}); moveErr != nil {
+			return AuthoringResult{}, moveErr
+		}
+	}
 	layout, layoutErr := readLayout(ctx, root)
 	if layoutErr != nil {
 		return AuthoringResult{}, layoutErr

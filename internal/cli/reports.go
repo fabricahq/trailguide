@@ -101,7 +101,12 @@ func projectInitializedReport(result project.AuthoringResult, workdir string) co
 		formatAuthored(&out, result.Added, result.Changed, result.Warnings, workdir)
 	}
 	steps := []nextStep{{Instruction: "Run trailguide project --help to manage this project's rules.", Commands: []string{"trailguide project --help"}}}
-	if len(result.Written()) > 0 {
+	if len(result.Written()) > 0 && result.LibraryAtRoot {
+		steps = []nextStep{
+			{Instruction: "This repository is a library, so its own rules and skills are the library's; author them with library commands:", Commands: []string{"trailguide library add group practices/testing", "trailguide library add skill my-skill"}},
+			{Instruction: "Then install them, and any source's, in this project:", Commands: []string{"trailguide project build"}},
+		}
+	} else if len(result.Written()) > 0 {
 		steps = []nextStep{
 			{Instruction: "Start with a project-only rule (example):", Commands: []string{"trailguide project add group practices/testing", "trailguide project add rule practices/testing/my-rule"}},
 			{Instruction: "Or use a shared library or skills repository (example):", Commands: []string{"trailguide project add source team", "trailguide project sync"}},
@@ -125,7 +130,16 @@ func sourceAddedReport(result project.AuthoringResult, scope authoringScope, nam
 func libraryInitializedReport(result library.AuthoringResult, scope authoringScope) commandReport {
 	var out strings.Builder
 	formatAuthored(&out, result.Added, result.Changed, result.Warnings, scope.workdir)
+	if len(result.Moved) > 0 {
+		out.WriteString("Moved the project's own rules and skills to where a library keeps them:\n")
+		for _, move := range result.Moved {
+			fmt.Fprintf(&out, "  %s -> %s (%d file(s))\n", move.From, move.To, move.Files)
+		}
+	}
 	steps := []nextStep{}
+	if len(result.Problems) > 0 {
+		steps = append(steps, nextStep{Instruction: "These skill links leave the skill's folder for something library build can't copy:\n  - " + strings.Join(result.Problems, "\n  - ") + "\nMove what each link points to into skills/src/shared/, or link to a web address instead, then build:", Commands: []string{scope.command("build")}})
+	}
 	if !result.LicenseDeclared {
 		steps = append(steps, nextStep{Instruction: "License is undeclared. Decide terms before sharing."})
 	}
