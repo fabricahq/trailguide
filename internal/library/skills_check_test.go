@@ -71,12 +71,12 @@ func TestSkillProblemsReportsEachInvalidSkill(t *testing.T) {
 			for id, skill := range found {
 				locations[id] = "skills/" + skill.Folder()
 			}
-			if got := skillProblems(found, locations, current, []string{"anthropic:skills/skill-creator"}, changes); !reflect.DeepEqual(got, test.want) {
+			if got := skillProblems(found, locations, current, []string{"anthropic:skills/skill-creator"}, nil, changes); !reflect.DeepEqual(got, test.want) {
 				t.Fatalf("problems:\n%q\nwant\n%q", got, test.want)
 			}
 		})
 	}
-	if got := skillProblems(nil, nil, current, nil, changes); len(got) != 0 {
+	if got := skillProblems(nil, nil, current, nil, nil, changes); len(got) != 0 {
 		t.Fatalf("a library without skills/ has problems: %q", got)
 	}
 }
@@ -116,7 +116,7 @@ func TestCheck_RejectsASkillThatUsesASkillTheLibraryDoesntHave(t *testing.T) {
 }
 
 func TestUncuratedProblemWithoutCuratedSkills(t *testing.T) {
-	got := uncuratedProblem(skills.ParseCitation("anthropic:skills/skill-creator"), nil)
+	got := uncuratedProblem(skills.ParseCitation("anthropic:skills/skill-creator"), nil, nil)
 	if want := "but library.skills lists no curated skills; name a skill of this library as skills/<name>, or list the curated skill in library.skills"; got != want {
 		t.Fatalf("uncuratedProblem = %q; want %q", got, want)
 	}

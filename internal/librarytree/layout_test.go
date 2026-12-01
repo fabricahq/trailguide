@@ -107,14 +107,15 @@ func TestSnapshotPath_MirrorsTheTrailGuideDirectory(t *testing.T) {
 }
 
 // TestRootLayout_PlacesLibraryContentAtTheRepositoryRoot covers a library of library schema version 3: rules and shared
-// rule assets in rules/, the manifest and change notes still in .trailguide/, and license files at the root.
+// rule assets in rules/, the manifest, library.yaml, and change notes still in .trailguide/, and license files at the
+// root. Its config.yaml holds only what the repository uses as a project, so it isn't a library file.
 func TestRootLayout_PlacesLibraryContentAtTheRepositoryRoot(t *testing.T) {
 	layout := librarytree.LayoutFor(3)
 	if !layout.AtRoot() || librarytree.LayoutFor(2).AtRoot() || librarytree.LayoutFor(0).AtRoot() {
 		t.Fatalf("LayoutFor(3) should keep content at the root, and versions 2 and 0 in .trailguide/")
 	}
 	for file, want := range map[string]string{
-		"config.yaml":                           ".trailguide/config.yaml",
+		"library.yaml":                          ".trailguide/library.yaml",
 		"techs/go/errors.md":                    "rules/techs/go/errors.md",
 		"practices/testing":                     "rules/practices/testing",
 		"assets/retry-lifecycle.svg":            "rules/assets/retry-lifecycle.svg",
@@ -134,6 +135,7 @@ func TestRootLayout_PlacesLibraryContentAtTheRepositoryRoot(t *testing.T) {
 		"rules", "rules/README.md", "rules/other/file.md", "skills", "skills/README.md", "skills/dist/review/SKILL.md",
 		"skills/src/skills/review/SKILL.md", ".trailguide/rules/techs/go/errors.md", ".trailguide/assets/diagram.svg",
 		".trailguide/skills/acme/review/SKILL.md", ".trailguide/README.md", "assets/logo.svg", "techs/go/errors.md", "config.yaml",
+		".trailguide/config.yaml",
 	} {
 		if got, ok := layout.LibraryPath(file); ok {
 			t.Errorf("LibraryPath(%q) = %q; want no library path", file, got)
@@ -147,21 +149,27 @@ func TestRootLayout_PlacesLibraryContentAtTheRepositoryRoot(t *testing.T) {
 	}
 }
 
-// TestManifestLayout_ReadsTheDeclaredSchemaVersion reads library.schemaVersion, or formatVersion from before v0.8.0,
-// and falls back to the nested layout for a project or a manifest that doesn't parse.
+// TestManifestLayout_ReadsTheDeclaredSchemaVersion reads library.yaml's schemaVersion, a configuration's
+// library.schemaVersion, or formatVersion from before v0.8.0, and keeps a configuration's library in the nested
+// layout, whatever version it declares, as for a project or a manifest that doesn't parse.
 func TestManifestLayout_ReadsTheDeclaredSchemaVersion(t *testing.T) {
-	for manifest, want := range map[string]int{
-		"schemaVersion: 2\nlibrary:\n  schemaVersion: 3\n": 3,
-		"schemaVersion: 2\nlibrary:\n  schemaVersion: 2\n": 2,
-		"schemaVersion: 2\nlibrary:\n  formatVersion: 1\n": 1,
-		"schemaVersion: 2\nsources: {}\n":                  0,
-		"library: [":                                       0,
+	for manifest, want := range map[string]struct {
+		version int
+		root    bool
+	}{
+		"schemaVersion: 3\nname: acme\n":                   {3, true},
+		"schemaVersion: 4\n":                               {4, true},
+		"schemaVersion: 2\nlibrary:\n  schemaVersion: 3\n": {3, false},
+		"schemaVersion: 2\nlibrary:\n  schemaVersion: 2\n": {2, false},
+		"schemaVersion: 2\nlibrary:\n  formatVersion: 1\n": {1, false},
+		"schemaVersion: 2\nsources: {}\n":                  {0, false},
+		"library: [":                                       {0, false},
 	} {
-		if got := librarytree.DeclaredSchemaVersion([]byte(manifest)); got != want {
-			t.Errorf("DeclaredSchemaVersion(%q) = %d; want %d", manifest, got, want)
+		if got := librarytree.DeclaredSchemaVersion([]byte(manifest)); got != want.version {
+			t.Errorf("DeclaredSchemaVersion(%q) = %d; want %d", manifest, got, want.version)
 		}
-		if got := librarytree.ManifestLayout([]byte(manifest)).AtRoot(); got != (want >= 3) {
-			t.Errorf("ManifestLayout(%q).AtRoot() = %v; want %v", manifest, got, want >= 3)
+		if got := librarytree.ManifestLayout([]byte(manifest)).AtRoot(); got != want.root {
+			t.Errorf("ManifestLayout(%q).AtRoot() = %v; want %v", manifest, got, want.root)
 		}
 	}
 }

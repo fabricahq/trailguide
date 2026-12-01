@@ -5,6 +5,7 @@ package cli
 
 import (
 	"fmt"
+	"path"
 	"strings"
 
 	"github.com/fabricahq/trailguide/internal/library"
@@ -16,7 +17,7 @@ import (
 // librarySkillCommand registers library add skill: NAME creates a draft skill, and --from forks one under its name.
 func librarySkillCommand(options Options, output *commandOutput) *cobra.Command {
 	cmd, f := newLibraryCommand("skill NAME | --from SOURCE:SKILL", "Create a draft skill, or fork a skill from a source the library declares", skillArguments("fix-bug"), options)
-	cmd.Long = cmd.Short + ".\n\nWith NAME, writes skills/src/skills/NAME/SKILL.md, or, with --stack,\nskills/src/stacks/STACK/skills/NAME/SKILL.md, with the name, the description,\nand the type in its frontmatter, and a body with the trailguide:draft marker,\nthen runs library build. Complete the steps, remove the marker, and run\ntrailguide library build; library check fails until you do. A new skill is\noffered; to require or recommend it, add it to library.skills. In a library of\nlibrary schema version 2, the skill goes in .trailguide/skills/<library.name>/.\n\nWith --from, forks the skill to publish your own version of it. Copies the\nskill, with every file's executable bit, from the source's repository at the\nrevision its ref names now, or its newest library release without one, into\nskills/src/skills/<name>/, where <name> is the skill's name, then runs library\nbuild. In a library of library schema version 2, the fork goes in\n.trailguide/skills/<source>/<name>/. The skills its SKILL.md uses get the\nsource's name, such as pstack:skills/tdd, so they name skills the library\ncurates from the source. config.yaml gets an entry in the source's skills.forks\nthat names the fork with as, records the commit it copied as basedOn, and\nrecords your reason; when library.skills lists the skill as one the library\ncurates, the fork takes its place at the same level. trailguide library check\nthen lists the source's later changes to the skill whenever its ref moves." + documentationHelp
+	cmd.Long = cmd.Short + ".\n\nWith NAME, writes skills/src/skills/NAME/SKILL.md, or, with --stack,\nskills/src/stacks/STACK/skills/NAME/SKILL.md, with the name, the description,\nand the type in its frontmatter, and a body with the trailguide:draft marker,\nthen runs library build. Complete the steps, remove the marker, and run\ntrailguide library build; library check fails until you do. A new skill is\navailable: projects install it only when they name it. To require or recommend\nit, add it to skills.required or skills.recommended in .trailguide/library.yaml.\nIn a library of library schema version 2, the skill goes in\n.trailguide/skills/<library.name>/, and is offered when library.skills.offered\nlists it.\n\nWith --from, forks the skill to publish your own version of it. Copies the\nskill, with every file's executable bit, from the source's repository at the\nrevision its ref names now, or its newest library release without one, into\nskills/src/skills/<name>/, where <name> is the skill's name, then runs library\nbuild. In a library of library schema version 2, the fork goes in\n.trailguide/skills/<source>/<name>/. The skills its SKILL.md uses get the\nsource's name, such as pstack:skills/tdd, so projects install them from the\nsource with the fork. library.yaml gets an entry in skills.forks, under the\nfork's ID, that names the skill it forks with from, records the commit it\ncopied as basedOn, and records your reason; when a level lists the skill, the\nfork takes its place there. In a library of library schema version 2, the entry\ngoes in the source's skills.forks in config.yaml and names the fork with as.\ntrailguide library check then lists the source's later changes to the skill\nwhenever its ref moves." + documentationHelp
 	f.addSkillFlags(cmd)
 	f.add(cmd, "stack", "For a new skill: the stack to add it to, in skills/src/stacks/STACK/skills/; leave it out for a standalone skill")
 	cmd.RunE = func(cmd *cobra.Command, args []string) error {
@@ -91,12 +92,16 @@ func librarySkillForkedReport(result library.AuthoringResult, from project.Skill
 	formatAuthored(&out, result.Added, result.Changed, result.Warnings, scope.workdir)
 	id := "skills/" + plan.Name()
 	instruction := "Next: Edit the forked skill to change its steps. The source's license still applies\nto the copied files; credit the source in your library's notices." +
-		"\nconfig.yaml now records that " + id + " is based on " + from.String() + " at commit\n" + shortCommit(plan.Skill().Commit) + ", so trailguide library check lists the source's later changes to it." +
+		"\n" + path.Base(plan.Manifest()) + " now records that " + id + " is based on " + from.String() + " at commit\n" + shortCommit(plan.Skill().Commit) + ", so trailguide library check lists the source's later changes to it." +
 		"\nProjects that use the library don't get " + from.Source + " from it; keep the source declared so\ncheck can keep comparing the fork with it."
+	manifest, levels := "library.skills", "library.skills"
+	if path.Base(plan.Manifest()) == "library.yaml" {
+		manifest, levels = "library.yaml", "skills.required or skills.recommended in library.yaml"
+	}
 	if plan.Listed() {
-		instruction += "\nlibrary.skills now lists " + id + " in place of " + from.String() + ", at the same level."
+		instruction += "\n" + manifest + " now lists " + id + " in place of " + from.String() + ", at the same level."
 	} else {
-		instruction += "\nThe fork is offered. To require or recommend it, add " + id + " to library.skills."
+		instruction += "\nThe fork is available: projects install it only when they name it. To require or recommend it,\nadd " + id + " to " + levels + "."
 	}
 	steps := []nextStep{}
 	if fixes := plan.Fixes(); len(fixes) > 0 {

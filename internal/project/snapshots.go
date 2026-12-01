@@ -545,7 +545,7 @@ func checkRecord(record sourceRecord, name, where string) (parsedRecord, error) 
 		// bytes.
 		return result, nil
 	}
-	if _, ok := paths[librarytree.Manifest]; !ok {
+	if _, ok := paths[librarytree.ManifestIn(func(file string) bool { _, ok := paths[file]; return ok })]; !ok {
 		if _, legacy := paths[librarytree.LegacyManifest]; legacy {
 			return parsedRecord{}, invalidSnapshot(where, "records a library in the layout from before this version of Trail Guide, with rule-library.yaml, which this version can't read. Once the library has moved its files into .trailguide/ and published a library release, "+reimport(name))
 		}
@@ -741,7 +741,7 @@ func readRecordSkillLevels(records map[string]*string, location string, nonLibra
 			}
 			_, recorded := curated[source]
 			if installed && !recorded || level == nil || !recordedLevel(*level) {
-				return nil, invalidSnapshot(where, "expected a curated skill, of a recorded curated source when installed, with level required, recommended, offered, or dependency")
+				return nil, invalidSnapshot(where, "expected a curated skill, of a recorded curated source when installed, with level required, recommended, available, or dependency")
 			}
 		} else {
 			if err := skills.ValidateID(id, where); err != nil {
@@ -749,7 +749,7 @@ func readRecordSkillLevels(records map[string]*string, location string, nonLibra
 			}
 			name, authored := strings.CutPrefix(id, skills.Directory+"/")
 			if nonLibrary && level != nil || !nonLibrary && (level == nil || !recordedLevel(*level) || !authored || !skills.ValidName(name)) {
-				return nil, invalidSnapshot(where, "expected a library's skill, skills/<name>, with level required, recommended, offered, or dependency, or a skill from another repository with a null level")
+				return nil, invalidSnapshot(where, "expected a library's skill, skills/<name>, with level required, recommended, available, or dependency, or a skill from another repository with a null level")
 			}
 		}
 		for other := range records {

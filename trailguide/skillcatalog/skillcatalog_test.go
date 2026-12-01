@@ -14,7 +14,7 @@ import (
 )
 
 var paths = []string{
-	".trailguide/config.yaml",
+	".trailguide/library.yaml",
 	"skills/src/skills/fix-bug/SKILL.md",
 	"skills/src/skills/fix-bug/README.md",
 	"skills/src/stacks/fk-stack/README.md",
@@ -56,19 +56,28 @@ func TestSkillReadme_ListsTheImagesInTheSkillsFolder(t *testing.T) {
 	}
 }
 
+// TestForks_NamesWhereEachForkedSkillCameFrom reads a library.yaml's forks, and the forks of a library of library
+// schema version 2, which its configuration's sources record.
 func TestForks_NamesWhereEachForkedSkillCameFrom(t *testing.T) {
-	manifest := "schemaVersion: 2\nsources:\n  pstack:\n    repository: https://github.com/acme/pstack\n    ref: main\n    skills:\n      forks:\n        skills/tdd:\n          as: skills/our-tdd\n          basedOn: 0123456789abcdef0123456789abcdef01234567\n          reason: We test differently.\nlibrary:\n  schemaVersion: 3\n  name: acme\n"
-	forks, err := skillcatalog.Forks([]byte(manifest))
-	if err != nil {
-		t.Fatal(err)
-	}
-	want := map[string]skillcatalog.Fork{"our-tdd": {Source: "pstack", Repository: "https://github.com/acme/pstack", ID: "skills/tdd", BasedOn: "0123456789abcdef0123456789abcdef01234567"}}
-	if !maps.Equal(forks, want) {
-		t.Errorf("got %+v, want %+v", forks, want)
+	want := map[string]skillcatalog.Fork{"our-tdd": {Source: "pstack", Repository: "https://github.com/acme/pstack", ID: "skills/tdd", BasedOn: "0123456789abcdef0123456789abcdef01234567", Reason: "We test differently."}}
+	for name, manifest := range map[string]string{
+		"library.yaml": "schemaVersion: 3\nname: acme\nsources:\n  pstack: {repository: https://github.com/acme/pstack, ref: main}\nskills:\n  forks:\n    skills/our-tdd:\n      from: pstack:skills/tdd\n      basedOn: \"0123456789abcdef0123456789abcdef01234567\"\n      reason: We test differently.\n",
+		"config.yaml":  "schemaVersion: 2\nsources:\n  pstack:\n    repository: https://github.com/acme/pstack\n    ref: main\n    skills:\n      forks:\n        skills/tdd:\n          as: skills/our-tdd\n          basedOn: 0123456789abcdef0123456789abcdef01234567\n          reason: We test differently.\nlibrary:\n  schemaVersion: 2\n  name: acme\n",
+	} {
+		forks, err := skillcatalog.Forks([]byte(manifest))
+		if err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		if !maps.Equal(forks, want) {
+			t.Errorf("%s: got %+v, want %+v", name, forks, want)
+		}
 	}
 	var validation *trailguide.ValidationError
 	if _, err := skillcatalog.Forks([]byte("schemaVersion: 2\nsources: 3\n")); !errors.As(err, &validation) {
-		t.Errorf("an invalid manifest failed with %v", err)
+		t.Errorf("an invalid configuration failed with %v", err)
+	}
+	if _, err := skillcatalog.Forks([]byte("schemaVersion: 3\nname: acme\nskills: {forks: {skills/a: {from: q:skills/a, reason: Ours.}}}\n")); !errors.As(err, &validation) {
+		t.Errorf("an invalid library.yaml failed with %v", err)
 	}
 }
 

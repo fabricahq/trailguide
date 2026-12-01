@@ -89,7 +89,7 @@ func TestBuild_WritesTheBuiltSkillsAndIndexThatCheckRequires(t *testing.T) {
 		}
 	}
 	index, err := os.ReadFile(filepath.Join(options.Directory, "skills/README.md"))
-	if err != nil || !strings.Contains(string(index), "## [FK stack](src/stacks/fk-stack/)") || !strings.Contains(string(index), "| [fk-build-ui](src/stacks/fk-stack/skills/fk-build-ui/) | offered | acme |") {
+	if err != nil || !strings.Contains(string(index), "## [FK stack](src/stacks/fk-stack/)") || !strings.Contains(string(index), "| [fk-build-ui](src/stacks/fk-stack/skills/fk-build-ui/) | available | acme |") {
 		t.Fatalf("index = %s, %v", index, err)
 	}
 	if _, err := Check(ctx, options); err != nil {

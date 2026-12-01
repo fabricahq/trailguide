@@ -95,31 +95,31 @@ func TestLicensePaths(t *testing.T) {
 // a configuration that isn't a library's.
 func TestPublishedManifest(t *testing.T) {
 	text := "# Comments stay in the repository.\nschemaVersion: 2\nsources:\n  upstream:\n    repository: https://github.com/acme/upstream.git\n    rules:\n      include: ['techs/*']\nlibrary:\n  schemaVersion: 2\n  name: library\n  license:\n    spdxExpression: MIT\n    file: LICENSE.md\n    notices: []\n"
-	published, err := rules.PublishedManifest([]byte(text), "config.yaml")
+	published, err := rules.PublishedManifest("config.yaml", []byte(text), "config.yaml")
 	want := `{"library":{"license":{"file":"LICENSE.md","notices":[],"spdxExpression":"MIT"},"name":"library","schemaVersion":2},"sources":{}}` + "\n"
 	if err != nil || string(published) != want {
 		t.Fatalf("got %s, %v; want %s", published, err, want)
 	}
-	if again, err := rules.PublishedManifest(published, "config.yaml"); err != nil || string(again) != want {
+	if again, err := rules.PublishedManifest("config.yaml", published, "config.yaml"); err != nil || string(again) != want {
 		t.Fatalf("republished %s, %v", again, err)
 	}
-	if none, err := rules.PublishedManifest([]byte("schemaVersion: 2\nsources: {}\n"), "config.yaml"); err != nil || none != nil {
+	if none, err := rules.PublishedManifest("config.yaml", []byte("schemaVersion: 2\nsources: {}\n"), "config.yaml"); err != nil || none != nil {
 		t.Fatalf("got %s, %v for a project's configuration", none, err)
 	}
 	curating := "schemaVersion: 2\nsources:\n  upstream:\n    repository: https://github.com/acme/upstream.git\n    rules:\n      include: ['techs/*']\n  mattpocock:\n    repository: https://github.com/mattpocock/skills.git\n    ref: v1.0.0\nlibrary:\n  schemaVersion: 2\n  name: library\n  skills:\n    recommended: [mattpocock:skills/to-spec]\n"
-	published, err = rules.PublishedManifest([]byte(curating), "config.yaml")
+	published, err = rules.PublishedManifest("config.yaml", []byte(curating), "config.yaml")
 	want = `{"library":{"name":"library","schemaVersion":2,"skills":{"recommended":["mattpocock:skills/to-spec"]}},"sources":{"mattpocock":{"ref":"v1.0.0","repository":"https://github.com/mattpocock/skills.git"}}}` + "\n"
 	if err != nil || string(published) != want {
 		t.Fatalf("got %s, %v; want only the curated source's repository and ref: %s", published, err, want)
 	}
-	if again, err := rules.PublishedManifest(published, "config.yaml"); err != nil || string(again) != want {
+	if again, err := rules.PublishedManifest("config.yaml", published, "config.yaml"); err != nil || string(again) != want {
 		t.Fatalf("republished %s, %v", again, err)
 	}
 	levels := "schemaVersion: 2\nsources: {}\nlibrary:\n  schemaVersion: 2\n  name: library\n  skills:\n    required: [skills/ship]\n"
-	if published, err := rules.PublishedManifest([]byte(levels), "config.yaml"); err != nil || string(published) != `{"library":{"name":"library","schemaVersion":2,"skills":{"required":["skills/ship"]}},"sources":{}}`+"\n" {
+	if published, err := rules.PublishedManifest("config.yaml", []byte(levels), "config.yaml"); err != nil || string(published) != `{"library":{"name":"library","schemaVersion":2,"skills":{"required":["skills/ship"]}},"sources":{}}`+"\n" {
 		t.Fatalf("got %s, %v; want the skill levels published", published, err)
 	}
-	if _, err := rules.PublishedManifest([]byte("schemaVersion: 2\nsources: {}\nlibrary:\n  schemaVersion: 2\n  name: library\n  skills: {required: skills/ship}\n"), "config.yaml"); err == nil {
+	if _, err := rules.PublishedManifest("config.yaml", []byte("schemaVersion: 2\nsources: {}\nlibrary:\n  schemaVersion: 2\n  name: library\n  skills: {required: skills/ship}\n"), "config.yaml"); err == nil {
 		t.Fatal("published invalid skill levels")
 	}
 }

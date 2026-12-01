@@ -17,7 +17,10 @@ import (
 // libraryFile returns where the library repository at dir keeps the file at library path name, in the layout its
 // manifest declares.
 func libraryFile(dir, name string) string {
-	manifest, _ := os.ReadFile(filepath.Join(dir, filepath.FromSlash(librarytree.RepositoryPath(librarytree.Manifest))))
+	manifest, err := os.ReadFile(filepath.Join(dir, filepath.FromSlash(librarytree.RepositoryPath(librarytree.LibraryFile))))
+	if err != nil {
+		manifest, _ = os.ReadFile(filepath.Join(dir, filepath.FromSlash(librarytree.RepositoryPath(librarytree.Manifest))))
+	}
 	return filepath.Join(dir, filepath.FromSlash(librarytree.ManifestLayout(manifest).RepositoryPath(name)))
 }
 

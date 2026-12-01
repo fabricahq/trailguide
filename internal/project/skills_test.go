@@ -129,13 +129,13 @@ func TestSync_InstallsSourceAndAuthoredSkillsIntoEverySkillTarget(t *testing.T) 
 		t.Errorf("RULES.md doesn't point to SKILLS.md:\n%s", rulesIndex)
 	}
 	index := readRepositoryFile(t, options, ".trailguide/_managed/generated/SKILLS.md")
-	for _, want := range []string{"### build-feature", "Build a feature from a spec.", "**Skill:** `team:skills/build-feature`, from release/1, commit `" + commit + "`", "**Level:** offered by `team`, release 1", "**Type:** playbook", "[.claude/skills/build-feature/SKILL.md](../../../.claude/skills/build-feature/SKILL.md)", "**Skill:** `skills/check-release`, authored in this project"} {
+	for _, want := range []string{"### build-feature", "Build a feature from a spec.", "**Skill:** `team:skills/build-feature`, from release/1, commit `" + commit + "`", "**Level:** available from `team`, release 1", "**Type:** playbook", "[.claude/skills/build-feature/SKILL.md](../../../.claude/skills/build-feature/SKILL.md)", "**Skill:** `skills/check-release`, authored in this project"} {
 		if !strings.Contains(index, want) {
 			t.Errorf("SKILLS.md lacks %q:\n%s", want, index)
 		}
 	}
 	record := lockedEntry(t, options, "team")
-	if record.Kind != "library" || !slices.Equal(record.Selectors.Skills, []string{"*"}) || len(record.Skills) != 2 || *record.Skills["skills/review"].Level != "offered" || !slices.Equal(record.Executable, []string{"skills/library/build-feature/scripts/run.sh"}) || record.Files["skills/library/build-feature/SKILL.md"] == "" {
+	if record.Kind != "library" || !slices.Equal(record.Selectors.Skills, []string{"*"}) || len(record.Skills) != 2 || *record.Skills["skills/review"].Level != "available" || !slices.Equal(record.Executable, []string{"skills/library/build-feature/scripts/run.sh"}) || record.Files["skills/library/build-feature/SKILL.md"] == "" {
 		t.Errorf("source record = %+v", record)
 	}
 	again, err := Build(ctx, options)

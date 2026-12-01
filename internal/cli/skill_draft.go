@@ -118,13 +118,19 @@ func skillCreatedReport(added, changed, warnings []string, name string, scope au
 	if built {
 		validate, then = []string{scope.command("build"), scope.command("check")}, "Then build and validate the library:"
 	}
+	// Before library schema version 3, which builds its skills, the levels are library.skills of config.yaml.
+	levels := "skills.required or skills.recommended in .trailguide/library.yaml.\n"
+	if !built {
+		levels = "library.skills. "
+	}
+	available := "The skill is available: projects install it only when they name it. To require or recommend it,\nadd skills/" + name + " to " + levels
 	switch {
 	case scope.library && changeNote:
 		steps = append(steps,
-			nextStep{Instruction: "The skill is offered: projects install it only when they name it. To require or recommend it,\nadd skills/" + name + " to library.skills. After the first library release, every new skill\nneeds a change note. After writing the steps, record it with a summary for project maintainers:", Commands: []string{scope.command("change skills/" + name + " --summary '<what the skill does>'")}},
+			nextStep{Instruction: available + "After the first library release, every new skill\nneeds a change note. After writing the steps, record it with a summary for project maintainers:", Commands: []string{scope.command("change skills/" + name + " --summary '<what the skill does>'")}},
 			nextStep{Instruction: then, Commands: validate})
 	case scope.library:
-		steps = append(steps, nextStep{Instruction: "The skill is offered: projects install it only when they name it. To require or recommend it,\nadd skills/" + name + " to library.skills. After writing the steps, run:", Commands: validate})
+		steps = append(steps, nextStep{Instruction: available + "After writing the steps, run:", Commands: validate})
 	default:
 		steps = append(steps, nextStep{Instruction: "Project skills are discovered automatically when you build; you don't need to list them in\nconfig.yaml. After writing the steps, to install the skill, run:", Commands: []string{scope.command("build"), scope.command("check")}})
 	}

@@ -205,7 +205,7 @@ func TestLibraryInitializationPreservesConflicts(t *testing.T) {
 
 // TestLibraryCheckRejectsConcurrentEdits covers files that the selected catalog does not reread.
 func TestLibraryCheckRejectsConcurrentEdits(t *testing.T) {
-	for _, name := range []string{"assets/guide.md", "assets/new.md", librarytree.Manifest, "LICENSE.md"} {
+	for _, name := range []string{"assets/guide.md", "assets/new.md", librarytree.LibraryFile, "LICENSE.md"} {
 		t.Run(name, func(t *testing.T) {
 			directory := t.TempDir()
 			ctx := context.Background()

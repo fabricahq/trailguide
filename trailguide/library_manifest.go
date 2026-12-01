@@ -1,10 +1,11 @@
-// Parse a library's manifest, the library section of its configuration and the sources it curates from, as its
-// consumers and its author read it.
+// Parse a library's manifest, as its consumers and its author read it: its .trailguide/library.yaml, or, in library
+// schema version 2, the library section of its configuration and the sources it curates from.
 
 package trailguide
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"maps"
 	"slices"
@@ -36,8 +37,8 @@ const LibrarySchemaVersion = 3
 // from it to LibrarySchemaVersion is readable.
 const OldestLibrarySchemaVersion = 2
 
-// Library is a library's manifest: the library section of its configuration, which makes the repository a library,
-// and the sources its skills curate from.
+// Library is a library's manifest, which makes the repository a library: its .trailguide/library.yaml, or, in library
+// schema version 2, the library section of its configuration and the sources its skills curate from.
 type Library struct {
 	// SchemaVersion is the library schema version the manifest declares, from OldestLibrarySchemaVersion to
 	// LibrarySchemaVersion, which decides where the library keeps its files, as Library.RepositoryPath places them
@@ -51,10 +52,28 @@ type Library struct {
 	License *LicenseDeclaration `json:"license"`
 	// Skills holds the levels the library gives its skills, its own and those it curates.
 	Skills SkillLevels `json:"skills"`
-	// Curated maps the name of each source that Skills curates from to the repository and ref the library declares
-	// for it. It is nil when the library curates nothing, and ParseLibrarySection, which reads no sources, leaves it
-	// nil.
+	// Curated maps the name of each source the library's skills can curate from to the repository and ref the
+	// library declares for it: in library schema version 2, each source that Skills curates from, and from version 3
+	// on, every source library.yaml declares, since the library's own skills can use a curated skill no level lists.
+	// It is nil when there are none, and ParseLibrarySection, which reads no sources, leaves it nil.
 	Curated map[string]CuratedSource `json:"curated,omitempty"`
+	// Forks maps the ID of each skill of the library's own that is a fork, skills/<name>, to where it comes from, as
+	// library.yaml's skills.forks records it from library schema version 3 on. It is nil when there are none, and
+	// in version 2, whose forks are part of the library's configuration as a project, not of its manifest.
+	Forks map[string]LibraryFork `json:"forks,omitempty"`
+}
+
+// LibraryFork records where a skill of a library's own came from: a skill of one of the sources the library declares.
+type LibraryFork struct {
+	// From is the forked skill, the name of a source in the library's sources, a colon, and the skill's ID in that
+	// source's repository, such as pstack:skills/build, as curated skills are named.
+	From string `json:"from"`
+	// BasedOn is the full commit SHA of the source's repository, or, for a skill the source's library curates, of
+	// the repository it curates the skill from, whose copy the fork was made from, or empty when the library doesn't
+	// record one, such as for a fork rewritten from scratch.
+	BasedOn string `json:"basedOn,omitempty"`
+	// Reason says why the library publishes its own skill in place of the source's.
+	Reason string `json:"reason"`
 }
 
 // CuratedSource is a source a library curates skills from, as its configuration's sources declare it: the
@@ -103,7 +122,10 @@ func (e *UnsupportedLibrarySchemaError) Error() string {
 
 // ParseLibraryManifest parses text, a library's whole .trailguide/config.yaml at the location that names it in
 // errors, such as acme/rules/.trailguide/config.yaml, as a library's consumers read it, and returns what the library
-// publishes, or nil when the configuration has no library section, which means the repository isn't a library.
+// publishes, or nil when the configuration has no library section, which means the repository isn't a library. A
+// library keeps its manifest in its configuration only in library schema version 2; from version 3 on, it keeps it
+// in .trailguide/library.yaml, which ParseLibraryFile reads, and a library section of a later version fails. Read
+// library.yaml when the repository has one, and the configuration otherwise.
 //
 // It reads only the library's published contract. The text must be one YAML mapping, without anchors, aliases,
 // explicit tags, or duplicate keys. The library section must declare schemaVersion first: a missing or malformed
@@ -140,14 +162,18 @@ func parseManifest(text []byte, location string) (*Library, error) {
 	if err != nil {
 		return nil, err
 	}
-	if _, err := librarySchema(sections, location+": library", false); err != nil {
+	version, err := librarySchema(sections, location+": library", false)
+	if err != nil {
 		return nil, err
+	}
+	if version >= skills.LibraryFileSchemaVersion {
+		return nil, inLibraryFile(location+": library.schemaVersion", version)
 	}
 	sources, err := curatedSourceFields(fields["sources"], section, location+": sources")
 	if err != nil {
 		return nil, err
 	}
-	library, err := parseLibrary(section, slices.Sorted(maps.Keys(sources)), location+": library", false)
+	library, err := parseLibrary(section, slices.Sorted(maps.Keys(sources)), location+": library", false, false)
 	if err != nil {
 		return nil, err
 	}
@@ -155,6 +181,250 @@ func parseManifest(text []byte, location string) (*Library, error) {
 		return nil, err
 	}
 	return library, nil
+}
+
+// inLibraryFile reports, at location, a library section of library schema version version, which keeps its manifest
+// in .trailguide/library.yaml instead.
+func inLibraryFile(location string, version int) error {
+	return invalid(location, fmt.Sprintf("library schema version %d keeps the library's manifest in .trailguide/library.yaml, not in the library section of .trailguide/config.yaml; move the section's fields to library.yaml, with the sources the library curates from and its forks, or run trailguide library migrate on a library of library schema version 2", version))
+}
+
+// ParseLibraryFile parses text, a library's .trailguide/library.yaml at the location that names it in errors, such
+// as acme/rules/.trailguide/library.yaml, as the library's consumers read it, and returns what the library publishes.
+// Every library from library schema version 3 on has one; a library of version 2 keeps its manifest in its
+// configuration, which ParseLibraryManifest reads.
+//
+// The text must be one YAML mapping, without anchors, aliases, explicit tags, or duplicate keys, that declares
+// schemaVersion first: a missing or malformed one is a *ValidationError, and a version outside 3 to
+// LibrarySchemaVersion is an *UnsupportedLibrarySchemaError, or a *ValidationError for version 2, which keeps its
+// manifest in config.yaml. It then holds:
+//
+//   - name: the library's name, which no source can have;
+//   - license: as in ParseLibrarySection;
+//   - sources: the sources the library curates skills from or forks them from, by name, each with a repository and
+//     an optional ref, no two with one repository; and
+//   - skills: required and recommended, the library's skills at each level, as in ParseLibrarySection, and forks,
+//     which maps the ID of each skill of the library's own that is a fork to the skill it forks, from, the commit it
+//     is based on, basedOn, and the reason, as LibraryFork describes.
+//
+// It can also name minTrailguideVersion, the oldest Trail Guide release its author's tools may use, which is no part
+// of what the library publishes, so this ignores it. Fields it doesn't know are ignored. It checks syntax only; callers read the declared license and notice files
+// themselves, and check the library's skills.
+func ParseLibraryFile(text []byte, location string) (*Library, error) {
+	library, err := parseLibraryFile(text, location, false)
+	return library, translate(err)
+}
+
+// CheckLibraryFile parses text, a library's .trailguide/library.yaml at location, as ParseLibraryFile does, but as
+// its author's tools validate it: fields it doesn't know fail, and a list of library schema version 2 that version 3
+// drops, offered or dependencies, fails with what takes its place.
+func CheckLibraryFile(text []byte, location string) (*Library, error) {
+	library, err := parseLibraryFile(text, location, true)
+	return library, translate(err)
+}
+
+// parseLibraryFile is ParseLibraryFile, or with strict CheckLibraryFile, with the errors of internal packages
+// untranslated.
+func parseLibraryFile(text []byte, file string, strict bool) (library *Library, err error) {
+	if !utf8.Valid(text) {
+		return nil, invalid(file, "expected UTF-8 text")
+	}
+	_, data, err := decode.YAML(text, file)
+	if err != nil {
+		return nil, err
+	}
+	// Fields are located from file plus a colon, as in acme/.trailguide/library.yaml: skills.forks, which
+	// fieldLocations writes once the parse fails.
+	location := file + ":"
+	defer func() { err = fieldLocations(translate(err), file) }()
+	fields, err := decode.Object(data, location)
+	if err != nil {
+		return nil, err
+	}
+	version, err := librarySchema(fields, location, strict)
+	if err != nil {
+		return nil, err
+	}
+	if version < skills.LibraryFileSchemaVersion {
+		return nil, invalid(location+".schemaVersion", fmt.Sprintf("library schema version %d keeps the library's manifest in the library section of .trailguide/config.yaml; library.yaml needs library schema version %d", version, LibrarySchemaVersion))
+	}
+	if strict {
+		if err := decode.KnownFields(fields, []string{"license", "minTrailguideVersion", "name", "schemaVersion", "skills", "sources"}, location); err != nil {
+			return nil, err
+		}
+	}
+	sources, err := librarySources(fields["sources"], location+".sources", strict)
+	if err != nil {
+		return nil, err
+	}
+	library, err = parseLibrary(data, slices.Sorted(maps.Keys(sources)), location, strict, true)
+	if err != nil {
+		return nil, err
+	}
+	if len(sources) > 0 {
+		library.Curated = sources
+	}
+	var skillFields map[string]json.RawMessage
+	if raw := fields["skills"]; raw != nil {
+		// parseLibrary validated skills as an object.
+		skillFields, _ = decode.Object(raw, location+".skills")
+	}
+	if library.Forks, err = parseLibraryForks(skillFields["forks"], location+".skills.forks", library.Curated, library.Skills, strict); err != nil {
+		return nil, err
+	}
+	return library, nil
+}
+
+// fieldLocations returns err, a translated error of parseLibraryFile, with its location, file plus a colon and the
+// field's path from the root, such as acme/.trailguide/library.yaml:.skills.forks, written as acme/.trailguide/library.yaml:
+// skills.forks, or as file alone for the root.
+func fieldLocations(err error, file string) error {
+	relocate := func(location string) string {
+		if location == file+":" {
+			return file
+		}
+		if field, ok := strings.CutPrefix(location, file+":."); ok {
+			return file + ": " + field
+		}
+		return location
+	}
+	var validation *ValidationError
+	var unsupported *UnsupportedLibrarySchemaError
+	switch {
+	case errors.As(err, &validation):
+		validation.Location = relocate(validation.Location)
+	case errors.As(err, &unsupported):
+		unsupported.Location = relocate(unsupported.Location)
+	}
+	return err
+}
+
+// librarySources validates sources, the sources of a library.yaml at location, and returns them by name: each a
+// valid source name with a valid repository and an optional valid ref, no two with one repository. With strict, a
+// source's unknown fields fail; otherwise they're ignored. A missing field declares none.
+func librarySources(input json.RawMessage, location string, strict bool) (map[string]CuratedSource, error) {
+	result := map[string]CuratedSource{}
+	if input == nil {
+		return result, nil
+	}
+	declared, err := decode.Object(input, location)
+	if err != nil {
+		return nil, invalid(location, "expected a mapping of source names to sources, such as pstack: {repository: https://github.com/cursor/plugins.git, ref: main}")
+	}
+	repositories := map[string]string{}
+	for _, name := range slices.Sorted(maps.Keys(declared)) {
+		where := location + "." + name
+		if !skills.ValidSourceName(name) || name == skills.LocalOrigin {
+			return nil, invalid(where, "expected a source name: a lowercase letter, then lowercase letters, digits, and hyphens, other than local")
+		}
+		fields, err := decode.Object(declared[name], where)
+		if err != nil {
+			return nil, err
+		}
+		if strict {
+			if err := decode.KnownFields(fields, []string{"ref", "repository"}, where); err != nil {
+				return nil, err
+			}
+		}
+		repository, err := decode.Text(fields["repository"], where+".repository")
+		if err != nil {
+			return nil, err
+		}
+		address, err := gitsource.ParseRepository(fields["repository"], where+".repository")
+		if err != nil {
+			return nil, err
+		}
+		if other, taken := repositories[address.Identity]; taken {
+			return nil, invalid(where, "repository "+repository+" is declared more than once: sources."+other+" names it too; declare each repository once")
+		}
+		repositories[address.Identity] = name
+		source := CuratedSource{Repository: repository}
+		if raw, ok := fields["ref"]; ok {
+			ref, err := gitsource.ParseRefField(raw, where+".ref")
+			if err != nil {
+				return nil, err
+			}
+			source.Ref = ref.String()
+		}
+		result[name] = source
+	}
+	return result, nil
+}
+
+// parseLibraryForks validates forks, the skills.forks of a library.yaml at location: a mapping of the IDs of the
+// library's own skills, skills/<name>, to their forks, each with the skill it forks, from, a curated skill ID whose
+// source is in sources, a non-blank reason, and optionally the full commit SHA, basedOn, of the copy it was made
+// from. No two forks can fork one skill, and levels can't list a forked skill, since the library publishes its fork
+// in the skill's place. With strict, a fork's unknown fields fail; otherwise they're ignored. It returns nil when
+// there are none.
+func parseLibraryForks(input json.RawMessage, location string, sources map[string]CuratedSource, levels SkillLevels, strict bool) (map[string]LibraryFork, error) {
+	if input == nil {
+		return nil, nil
+	}
+	entries, err := decode.Object(input, location)
+	if err != nil {
+		return nil, invalid(location, "expected a mapping of the library's skills to the skills they fork, such as skills/build: {from: pstack:skills/build, reason: ...}")
+	}
+	result := map[string]LibraryFork{}
+	forked := map[string]string{}
+	for _, id := range slices.Sorted(maps.Keys(entries)) {
+		where := location + "." + id
+		if name, own := strings.CutPrefix(id, skills.Directory+"/"); !own || !skills.ValidName(name) {
+			return nil, invalid(where, "expected the ID of one of the library's own skills, skills/<name>, such as skills/build, got "+decode.Quote(id))
+		}
+		fields, err := decode.Object(entries[id], where)
+		if err != nil {
+			return nil, err
+		}
+		if strict {
+			if err := decode.KnownFields(fields, []string{"basedOn", "from", "reason"}, where); err != nil {
+				return nil, err
+			}
+		}
+		var fork LibraryFork
+		if fields["from"] == nil {
+			return nil, invalid(where+".from", "expected the skill this one forks, the name of a source in sources, a colon, and the skill's ID in that source's repository, such as pstack:skills/build")
+		}
+		if fork.From, err = decode.Text(fields["from"], where+".from"); err != nil {
+			return nil, err
+		}
+		if err := validateCuratedSkill(fork.From, where+".from", slices.Sorted(maps.Keys(sources))); err != nil {
+			return nil, err
+		}
+		if other, taken := forked[fork.From]; taken {
+			return nil, invalid(where+".from", fork.From+" is already forked by "+other+"; fork each skill once")
+		}
+		forked[fork.From] = id
+		if slices.Contains(levels.Listed(), fork.From) {
+			return nil, invalid(where+".from", "skills."+levels.Level(fork.From)+" lists "+fork.From+" too, but the library publishes "+id+" in its place; list "+id+" instead")
+		}
+		if fork.Reason, err = decode.Text(fields["reason"], where+".reason"); err != nil {
+			return nil, err
+		}
+		if strings.TrimSpace(fork.Reason) == "" {
+			return nil, invalid(where+".reason", "say why the library publishes its own skill in place of "+fork.From)
+		}
+		if raw, ok := fields["basedOn"]; ok {
+			if fork.BasedOn, err = decode.Text(raw, where+".basedOn"); err != nil || !fullCommit(fork.BasedOn) {
+				return nil, invalid(where+".basedOn", `expected the full 40-character commit SHA, in quotes, of the copy the fork was made from, such as "699e1e7488c53c05ca13409f40da83cd37682091"`)
+			}
+		}
+		result[id] = fork
+	}
+	return result, nil
+}
+
+// fullCommit reports whether text is a full commit SHA: 40 lowercase hexadecimal digits.
+func fullCommit(text string) bool {
+	if len(text) != 40 {
+		return false
+	}
+	for _, r := range text {
+		if (r < '0' || r > '9') && (r < 'a' || r > 'f') {
+			return false
+		}
+	}
+	return true
 }
 
 // ParseLibrarySection parses section, a configuration's library section as JSON, as its author's tools validate it,
@@ -168,21 +438,26 @@ func parseManifest(text []byte, location string) (*Library, error) {
 //   - license: the SPDX expression of the library's terms, its license file, and its notice files, at paths
 //     relative to the repository root that must hold library-wide files, outside rules, their asset directories,
 //     and skills; and
-//   - skills: the library's skills at each level, required, recommended, and offered, each listed once, as the IDs
-//     of its own skills, skills/<name>, or of curated skills, <source>:<skill ID>, such as
-//     anthropic:skills/skill-creator.
+//   - skills: the library's skills at each level, required, recommended, and offered, which it reads as Available,
+//     and its dependencies, each listed once, as the IDs of its own skills, skills/<name>, or of curated skills,
+//     <source>:<skill ID>, such as anthropic:skills/skill-creator.
 //
-// Unknown fields are rejected, unlike in ParseLibraryManifest. It doesn't check that declared files or skills exist,
-// and leaves Curated nil.
+// It reads library schema version 2, whose manifest is this section; a later version fails, since it keeps its
+// manifest in .trailguide/library.yaml, which CheckLibraryFile validates. Unknown fields are rejected, unlike in
+// ParseLibraryManifest. It doesn't check that declared files or skills exist, and leaves Curated nil.
 func ParseLibrarySection(section json.RawMessage, sources []string, location string) (*Library, error) {
 	fields, err := decode.Object(section, location)
+	var version int
 	if err == nil {
-		_, err = librarySchema(fields, location, true)
+		version, err = librarySchema(fields, location, true)
+	}
+	if err == nil && version >= skills.LibraryFileSchemaVersion {
+		err = inLibraryFile(location+".schemaVersion", version)
 	}
 	if err != nil {
 		return nil, translate(err)
 	}
-	library, err := parseLibrary(section, sources, location, true)
+	library, err := parseLibrary(section, sources, location, true, false)
 	return library, translate(err)
 }
 
@@ -269,15 +544,15 @@ func parseCuratedSources(sources map[string]json.RawMessage, curated []string, l
 	return result, nil
 }
 
-// parseLibrary validates a library section at location, whose curated skills must curate from sources, after its
-// schema version: with strict, as its author's tools do, fields it doesn't know fail, and otherwise, as its consumers do,
-// they're ignored.
-func parseLibrary(input json.RawMessage, sources []string, location string, strict bool) (*Library, error) {
+// parseLibrary validates a library section, or with file a library.yaml, at location, whose curated skills must
+// curate from sources, after its schema version: with strict, as its author's tools do, fields it doesn't know fail,
+// and otherwise, as its consumers do, they're ignored. It leaves Curated and Forks to its callers.
+func parseLibrary(input json.RawMessage, sources []string, location string, strict, file bool) (*Library, error) {
 	fields, err := decode.Object(input, location)
 	if err != nil {
 		return nil, err
 	}
-	if strict {
+	if strict && !file {
 		if err := decode.KnownFields(fields, []string{"license", "name", "schemaVersion", "skills"}, location); err != nil {
 			return nil, err
 		}
@@ -287,7 +562,7 @@ func parseLibrary(input json.RawMessage, sources []string, location string, stri
 		return nil, err
 	}
 	layout := librarytree.LayoutFor(result.SchemaVersion)
-	if result.Name, err = libraryName(fields["name"], sources, location+".name"); err != nil {
+	if result.Name, err = libraryName(fields["name"], sources, location+".name", file); err != nil {
 		return nil, err
 	}
 	if raw, ok := fields["license"]; ok {
@@ -301,10 +576,14 @@ func parseLibrary(input json.RawMessage, sources []string, location string, stri
 	return result, nil
 }
 
-// libraryName validates input, a library section's name at location: a source name, which no source in sources has,
-// since a library's own skills and a source's forks each have a folder in skills/ named for them. A missing name
-// fails.
-func libraryName(input json.RawMessage, sources []string, location string) (string, error) {
+// libraryName validates input, a library section's name, or with file library.yaml's, at location: a source name,
+// which no source in sources has, since a library of library schema version 2 keeps its own skills and a source's
+// forks each in a folder of skills/ named for them, and a project names a library's curated skills by source. A
+// missing name fails.
+func libraryName(input json.RawMessage, sources []string, location string, file bool) (string, error) {
+	if input == nil && file {
+		return "", invalid(location, "missing; add the library's name, such as name: acme")
+	}
 	if input == nil {
 		return "", invalid(location, "missing; add the library's name, such as name: acme, which names the folder of its own skills, skills/<name>/")
 	}
@@ -314,6 +593,9 @@ func libraryName(input json.RawMessage, sources []string, location string) (stri
 	}
 	if !skills.ValidSourceName(name) || name == skills.LocalOrigin {
 		return "", invalid(location, "expected a lowercase letter, then lowercase letters, digits, and hyphens, other than local, such as acme; got "+decode.Quote(name))
+	}
+	if slices.Contains(sources, name) && file {
+		return "", invalid(location, "names the source "+name+" too; rename the library or the source")
 	}
 	if slices.Contains(sources, name) {
 		return "", invalid(location, "names the source "+name+" too, and a library's own skills and a source's forks each have their own folder in skills/; rename the library or the source")
@@ -390,12 +672,12 @@ func termsPath(input json.RawMessage, location string, layout librarytree.Layout
 		return "", err
 	}
 	path, ok := layout.LibraryPath(librarytree.Upgrade(declared))
-	if !ok || path == librarytree.Manifest || strings.HasPrefix(path, "changes/") || (path == declared && librarytree.InSnapshotNames(path)) {
+	if !ok || path == librarytree.Manifest || path == librarytree.LibraryFile || strings.HasPrefix(path, "changes/") || (path == declared && librarytree.InSnapshotNames(path)) {
 		outside := ".trailguide/"
 		if layout.AtRoot() {
 			outside = "rules/, skills/, and .trailguide/"
 		}
-		return "", invalid(location, decode.Quote(declared)+" can't hold a license or notice file; keep it outside "+outside+", such as LICENSE.md at the repository root, or in "+layout.AssetsFolder()+"/. At the repository root, _source.json, config.yaml, and the _repository/, assets/, curated/, changes/, practices/, rules/, skills/, and techs/ folders are reserved for the library's own files and a project's copy of the library")
+		return "", invalid(location, decode.Quote(declared)+" can't hold a license or notice file; keep it outside "+outside+", such as LICENSE.md at the repository root, or in "+layout.AssetsFolder()+"/. At the repository root, _source.json, config.yaml, library.yaml, and the _repository/, assets/, curated/, changes/, practices/, rules/, skills/, and techs/ folders are reserved for the library's own files and a project's copy of the library")
 	}
 	if librarytree.IsRuleContent(path) {
 		return "", invalid(location, decode.Quote(declared)+" belongs to a rule's version; keep license and notice files outside rules and their asset directories, such as LICENSE.md at the repository root")

@@ -73,7 +73,7 @@ func buildIn(ctx context.Context, root *os.Root, options gitexec.Options) (Build
 	if err != nil {
 		return BuildResult{}, err
 	}
-	manifest := files[librarytree.Manifest]
+	manifest := manifestIn(files)
 	if !librarytree.ManifestLayout(manifest).AtRoot() {
 		return BuildResult{}, failure("needs-schema-3", "library build builds skills/src/ into skills/dist/, which libraries of library schema version 3 have. This library uses version "+fmt.Sprint(librarytree.DeclaredSchemaVersion(manifest))+"; run trailguide library migrate first.", nil)
 	}
@@ -297,17 +297,22 @@ func requireCurrentBuild(built skillbuild.Library, current *filetxn.Tree, index,
 	return failure("stale-build", "the built skills aren't what skills/src/ builds:\n  - "+strings.Join(problems, "\n  - ")+"\nRun trailguide library build, then commit skills/dist/ and skills/README.md with the sources.", nil)
 }
 
-// renderIndex returns skills/README.md for built, the library's built skills, and manifest, its configuration: the
-// skills by stack, then the standalone skills, then the skills the library curates, each with its level and origin.
+// renderIndex returns skills/README.md for built, the library's built skills, and manifest, its library.yaml: the
+// skills by stack, then the standalone skills, then the skills the library curates, the ones a level lists and the
+// ones its skills use, each with its level and origin.
 func renderIndex(built skillbuild.Library, manifest []byte) ([]byte, error) {
-	config, err := rules.ParseConfigurationYAML(manifest)
+	config, err := rules.ParseLibraryConfiguration(manifest)
 	if err != nil {
 		return nil, err
 	}
 	if config.Library == nil {
-		return nil, failure("needs-init", manifestPath+" has no library section", nil)
+		return nil, failure("needs-init", manifestLocation(manifest)+" has no library section", nil)
 	}
-	levels := config.Library.Skills
+	found := map[string]skills.Skill[[]byte]{}
+	for name, skill := range built.Skills {
+		found[skills.AuthoredID(name)] = skills.Skill[[]byte]{Name: name, Files: skill.Files}
+	}
+	levels, _ := libraryLevels(config.Library, found)
 	forks := map[string]string{}
 	for _, source := range config.Sources {
 		for _, id := range slices.Sorted(maps.Keys(source.SkillForks)) {

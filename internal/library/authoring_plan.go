@@ -101,7 +101,7 @@ func planAuthoring(ctx context.Context, options Options, check func(*os.Root, li
 	if err != nil {
 		return Options{}, err
 	}
-	return options, check(root, librarytree.ManifestLayout(manifest[librarytree.Manifest]), options)
+	return options, check(root, librarytree.ManifestLayout(manifestIn(manifest)), options)
 }
 
 func checkNewGroup(ctx context.Context, root *os.Root, layout librarytree.Layout, id string) error {
@@ -208,7 +208,7 @@ func (p *SkillPlan) Commit(ctx context.Context, description, kind string) (Autho
 		if err != nil {
 			return nil, err
 		}
-		layout = librarytree.ManifestLayout(manifest[librarytree.Manifest])
+		layout = librarytree.ManifestLayout(manifestIn(manifest))
 		folder, err := newSkillFolder(ctx, root, layout, p.name, p.stack)
 		if err != nil {
 			return nil, err
@@ -274,14 +274,14 @@ func newSkillFolder(ctx context.Context, root *os.Root, layout librarytree.Layou
 // skillOrigins returns the skill origins of the library's configuration, which says which origin folder of skills/
 // each skill belongs in. It fails when the library has no manifest, or its configuration is invalid.
 func skillOrigins(ctx context.Context, root *os.Root) (skills.Origins, error) {
-	data, err := readOptionalBelow(ctx, root, manifestPath)
+	_, data, err := readManifest(ctx, root)
 	if err != nil {
 		return skills.Origins{}, err
 	}
 	if data == nil {
-		return skills.Origins{}, failure("needs-init", "missing "+manifestPath+"; run trailguide library init first", nil)
+		return skills.Origins{}, failure("needs-init", "missing "+libraryFilePath+"; run trailguide library init first", nil)
 	}
-	config, err := rules.ParseConfigurationYAML(data)
+	config, err := rules.ParseLibraryConfiguration(data)
 	if err != nil {
 		return skills.Origins{}, err
 	}

@@ -72,7 +72,7 @@ Choosing skills:
   Recommended:      --skills recommended
   Every skill:      --skills '*'
 
-A library marks each of its skills required, recommended, or offered. Its
+A library marks each of its skills required, recommended, or available. Its
 required skills install whatever you choose, so a source without --rules or
 --skills installs only those. A library's skill IDs name the skills it
 publishes, such as skills/build-feature. In another

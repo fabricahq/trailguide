@@ -27,26 +27,50 @@ const Wildcard = "*"
 const Recommended = "recommended"
 
 // The levels a library gives its skills. A project that uses the library installs its required skills whatever it
-// includes, its recommended skills when it includes Recommended, and an offered skill when it names it or includes
-// Wildcard.
+// includes, its recommended skills when it includes Recommended, and an available skill when it names it or includes
+// Wildcard. Every skill of the library's own that no level lists is available.
 const (
 	LevelRequired    = "required"
 	LevelRecommended = "recommended"
-	LevelOffered     = "offered"
+	LevelAvailable   = "available"
 )
 
-// Levels lists the levels from the strongest to the weakest.
-var Levels = []string{LevelRequired, LevelRecommended, LevelOffered}
+// LegacyAvailable is what library schema version 2 calls an available skill: the name of its library.skills list
+// of them, and the level the lockfile of a Trail Guide before v0.10.0 records for one, which reads as LevelAvailable.
+const LegacyAvailable = "offered"
 
-// LevelDependency is what a library's skill records in place of a level when the library lists it in
-// library.skills.dependencies: a project installs it only with the skills that use it, never by choosing it.
+// Levels lists the levels from the strongest to the weakest.
+var Levels = []string{LevelRequired, LevelRecommended, LevelAvailable}
+
+// LevelDependency is what a library's skill records in place of a level when projects install it only with the
+// skills that use it, never by choosing it: in library schema version 3, a curated skill that the library's own
+// skills use and no level lists, and in version 2, one library.skills.dependencies lists.
 const LevelDependency = "dependency"
 
-// Dependencies is the list of library.skills that names a library's dependencies, beside its Levels.
+// Dependencies is the list of library.skills, in library schema version 2, that names a library's dependencies.
 const Dependencies = "dependencies"
 
-// Lists names the lists of library.skills, the levels from the strongest to the weakest, then the dependencies.
-var Lists = append(slices.Clone(Levels), Dependencies)
+// Lists names the lists of library.skills in library schema version 2, the levels from the strongest to the weakest,
+// then the dependencies.
+var Lists = []string{LevelRequired, LevelRecommended, LegacyAvailable, Dependencies}
+
+// LevelLists names the lists of skills in a library's manifest from library schema version 3 on, the levels a
+// library endorses a skill at: every other skill of the library's own is available, and every curated skill its
+// own skills use is a dependency.
+var LevelLists = []string{LevelRequired, LevelRecommended}
+
+// LibraryFileSchemaVersion is the first library schema version whose libraries keep their manifest in
+// .trailguide/library.yaml, list only the levels in LevelLists, and record their forks there too.
+const LibraryFileSchemaVersion = 3
+
+// ListsFor returns the lists of skills a manifest of library schema version version has: LevelLists from
+// LibraryFileSchemaVersion on, and Lists before it.
+func ListsFor(version int) []string {
+	if version >= LibraryFileSchemaVersion {
+		return LevelLists
+	}
+	return Lists
+}
 
 // Directory is the folder, in a repository's Trail Guide directory, that holds the repository's authored skills,
 // and, in a library's vendor snapshot, the skills the library publishes.

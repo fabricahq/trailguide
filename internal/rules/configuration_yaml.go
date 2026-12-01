@@ -6,8 +6,6 @@ import (
 	"bytes"
 	"maps"
 	"slices"
-	"strconv"
-	"strings"
 
 	"go.yaml.in/yaml/v4"
 
@@ -147,30 +145,6 @@ func insertAfterSchemaVersion(root *yaml.Node, key string, value *yaml.Node) {
 	}
 	root.Content = slices.Insert(root.Content, at, &yaml.Node{Kind: yaml.ScalarNode, Tag: "!!str", Value: key}, value)
 	root.Style = 0
-}
-
-// AppendConfigurationLibrary adds a library section, the manifest, holding value, such as an empty map or one with
-// a license, without dropping existing comments or reordering entries. It fails when the configuration already has
-// a library section. The complete resulting configuration is validated before any bytes are returned.
-func AppendConfigurationLibrary(input []byte, value any) ([]byte, error) {
-	document, data, err := decode.YAML(input, "configuration")
-	if err != nil {
-		return nil, err
-	}
-	if _, err := ParseConfiguration(data); err != nil {
-		return nil, err
-	}
-	root := document.Content[0]
-	if mappingValue(root, "library") != nil {
-		return nil, invalid("library", "the configuration already has a library section")
-	}
-	var section yaml.Node
-	if err := section.Encode(value); err != nil {
-		return nil, err
-	}
-	root.Content = append(root.Content, &yaml.Node{Kind: yaml.ScalarNode, Tag: "!!str", Value: "library"}, &section)
-	root.Style = 0
-	return encodeConfiguration(document)
 }
 
 // SourceEdit lists pins and exclusions to add to one source, pins to remove from it, basedOn versions to set, and
@@ -515,20 +489,35 @@ func normalizeFoldedScalars(node *yaml.Node) {
 	}
 }
 
-// ReplaceLibrarySkill returns input, a library's configuration, with the entry of its library.skills levels that
-// names the skill from replaced by to, at the same level and position, or in the dependencies list, keeping comments and formatting elsewhere. It
-// fails when no level lists from. The complete resulting configuration is validated before any bytes are returned.
+// ReplaceLibrarySkill returns input, a library's manifest, its library.yaml or its configuration, as
+// librarytree.ManifestName tells them apart, with the entry of its skill levels that names the skill from replaced by
+// to, at the same level and position, or in a configuration's dependencies list, keeping comments and formatting
+// elsewhere. It fails when no level lists from. The complete resulting manifest is validated before any bytes are
+// returned.
 func ReplaceLibrarySkill(input []byte, from, to string) ([]byte, error) {
-	document, data, err := decode.YAML(input, "configuration")
+	file := librarytree.ManifestName(input) == librarytree.LibraryFile
+	document, _, err := decode.YAML(input, "configuration")
 	if err != nil {
 		return nil, err
 	}
-	if _, err := ParseConfiguration(data); err != nil {
+	validate := func(output []byte) error {
+		if file {
+			_, err := ParseLibraryFile(output, librarytree.RepositoryPath(librarytree.LibraryFile))
+			return err
+		}
+		_, err := ParseConfigurationYAML(output)
+		return err
+	}
+	if err := validate(input); err != nil {
 		return nil, err
 	}
 	levels := mappingValue(mappingValue(document.Content[0], "library"), "skills")
+	lists, field := skills.Lists, "library.skills"
+	if file {
+		levels, lists, field = mappingValue(document.Content[0], "skills"), skills.LevelLists, "skills"
+	}
 	replaced := false
-	for _, level := range skills.Lists {
+	for _, level := range lists {
 		list := mappingValue(levels, level)
 		if list == nil || list.Kind != yaml.SequenceNode {
 			continue
@@ -544,53 +533,59 @@ func ReplaceLibrarySkill(input []byte, from, to string) ([]byte, error) {
 		}
 	}
 	if !replaced {
-		return nil, invalid("library.skills", "no level lists "+from)
+		return nil, invalid(field, "no level lists "+from)
 	}
 	output, err := encodeConfiguration(document)
 	if err != nil {
 		return nil, err
 	}
-	if _, err := ParseConfigurationYAML(output); err != nil {
+	if err := validate(output); err != nil {
 		return nil, err
 	}
 	return output, nil
 }
 
-// MoveLibraryToRootLayout returns input, the configuration of a library of library schema version 2, with its
-// library.schemaVersion set to 3, the first that keeps a library's content at the repository root, and each license
-// or notice path in .trailguide/assets/ moved to rules/assets/, where version 3 keeps shared assets, keeping comments
-// and formatting elsewhere. It fails when the configuration declares another schema version. The complete resulting
-// configuration is validated before any bytes are returned.
-func MoveLibraryToRootLayout(input []byte) ([]byte, error) {
-	document, data, err := decode.YAML(input, "configuration")
+// AddLibraryFork returns input, a library's library.yaml, with an entry for its skill id, skills/<name>, in
+// skills.forks: from, the skill it forks, such as pstack:skills/build, basedOn, the commit it was copied at, when
+// nonzero, written quoted, and reason, creating skills and skills.forks when they're absent, and keeping comments and
+// formatting elsewhere. It fails when skills.forks already has id. The complete resulting manifest is validated
+// before any bytes are returned.
+func AddLibraryFork(input []byte, id, from string, basedOn GitRef, reason string) ([]byte, error) {
+	location := librarytree.RepositoryPath(librarytree.LibraryFile)
+	document, _, err := decode.YAML(input, location)
 	if err != nil {
 		return nil, err
 	}
-	if _, err := ParseConfiguration(data); err != nil {
+	if _, err := ParseLibraryFile(input, location); err != nil {
 		return nil, err
 	}
-	section := mappingValue(document.Content[0], "library")
-	version := mappingValue(section, "schemaVersion")
-	if version == nil || version.Value != "2" {
-		return nil, invalid("library.schemaVersion", "expected library schema version 2, the version this moves from")
+	root := document.Content[0]
+	skillFields := mappingValue(root, "skills")
+	if skillFields == nil {
+		skillFields = &yaml.Node{Kind: yaml.MappingNode, Tag: "!!map"}
+		root.Content = append(root.Content, &yaml.Node{Kind: yaml.ScalarNode, Tag: "!!str", Value: "skills"}, skillFields)
 	}
-	version.Value = strconv.Itoa(librarytree.RootLayoutSchema)
-	nested, root := librarytree.NestedLayout.AssetsFolder()+"/", librarytree.RootLayout.AssetsFolder()+"/"
-	license := mappingValue(section, "license")
-	paths := []*yaml.Node{mappingValue(license, "file")}
-	if notices := mappingValue(license, "notices"); notices != nil {
-		paths = append(paths, notices.Content...)
+	skillFields.Style = 0
+	entries := mappingValue(skillFields, "forks")
+	if entries == nil {
+		entries = &yaml.Node{Kind: yaml.MappingNode, Tag: "!!map"}
+		skillFields.Content = append(skillFields.Content, &yaml.Node{Kind: yaml.ScalarNode, Tag: "!!str", Value: "forks"}, entries)
 	}
-	for _, node := range paths {
-		if node != nil && node.Kind == yaml.ScalarNode && strings.HasPrefix(node.Value, nested) {
-			node.Value = root + strings.TrimPrefix(node.Value, nested)
-		}
+	entries.Style = 0
+	if mappingValue(entries, id) != nil {
+		return nil, invalid("skills.forks."+id, "the library already records this fork; remove the entry to fork the skill again")
 	}
+	node := &yaml.Node{Kind: yaml.MappingNode, Tag: "!!map", Content: []*yaml.Node{{Kind: yaml.ScalarNode, Tag: "!!str", Value: "from"}, textNode(from)}}
+	if !basedOn.IsZero() {
+		node.Content = append(node.Content, &yaml.Node{Kind: yaml.ScalarNode, Tag: "!!str", Value: "basedOn"}, &yaml.Node{Kind: yaml.ScalarNode, Tag: "!!str", Value: basedOn.Canonical(), Style: yaml.DoubleQuotedStyle})
+	}
+	node.Content = append(node.Content, &yaml.Node{Kind: yaml.ScalarNode, Tag: "!!str", Value: "reason"}, textNode(reason))
+	entries.Content = append(entries.Content, textNode(id), node)
 	output, err := encodeConfiguration(document)
 	if err != nil {
 		return nil, err
 	}
-	if _, err := ParseConfigurationYAML(output); err != nil {
+	if _, err := ParseLibraryFile(output, location); err != nil {
 		return nil, err
 	}
 	return output, nil

@@ -196,7 +196,7 @@ func libraryBuildCommand(options Options, output *commandOutput) *cobra.Command 
 // libraryMigrateCommand moves a library of library schema version 2 to version 3.
 func libraryMigrateCommand(options Options, output *commandOutput) *cobra.Command {
 	cmd, f := newLibraryCommand("migrate", "Move the library to library schema version 3, with its content at the repository root", cobra.NoArgs, options)
-	cmd.Long = cmd.Short + ".\n\nMoves .trailguide/rules/ to rules/, .trailguide/assets/ to rules/assets/, and\neach skill in .trailguide/skills/<origin>/<name>/ to skills/src/skills/<name>/,\nrewrites the links the moved files make to each other, sets\nlibrary.schemaVersion to 3, removes the old folders' guides, then runs library\nbuild. Rule and skill IDs don't change, and skills.forks stays as it is. A\nskill link the build can't keep, such as one to a rule or another file outside\nthe skill's folder, is listed: move what it points to into skills/src/shared/\nor link to a web address instead, then run library build. Projects need a\nTrail Guide that reads library schema version 3 before they update to the\nlibrary's first release in it. Use --dry-run to see the moves first." + documentationHelp
+	cmd.Long = cmd.Short + ".\n\nMoves .trailguide/rules/ to rules/, .trailguide/assets/ to rules/assets/, and\neach skill in .trailguide/skills/<origin>/<name>/ to skills/src/skills/<name>/,\nrewrites the links the moved files make to each other, and moves the library\nsection of .trailguide/config.yaml to .trailguide/library.yaml, with the\ncurated sources, skill levels, and forks, at library schema version 3. Removes\nconfig.yaml when nothing a project reads is left in it, and the old folders'\nguides, then runs library build. Rule and skill IDs don't change. Schema 3 has\nno offered or dependencies list: the library's own skills no level lists are\navailable, and curated dependencies follow from trailguide-skills-used, so a\ncurated skill the library only offered is listed for review. A\nskill link the build can't keep, such as one to a rule or another file outside\nthe skill's folder, is listed: move what it points to into skills/src/shared/\nor link to a web address instead, then run library build. Projects need a\nTrail Guide that reads library schema version 3 before they update to the\nlibrary's first release in it. Use --dry-run to see the moves first." + documentationHelp
 	dryRun := cmd.Flags().Bool("dry-run", false, "List what would move without changing anything")
 	cmd.RunE = func(cmd *cobra.Command, _ []string) error {
 		target, err := f.libraryOptions(cmd.Context(), false)
@@ -220,10 +220,10 @@ func libraryMigratedReport(result library.MigrateResult, scope authoringScope) c
 		fmt.Fprintf(&out, "The library is already in library schema version %d; nothing to migrate.\n", result.SchemaVersion)
 		return commandReport{value: result, human: out.String()}
 	}
-	moved, set, rewrote, removed := "Moved", "Set", "Rewrote", "Removed"
+	moved, rewrote, removed := "Moved", "Rewrote", "Removed"
 	if result.DryRun {
 		out.WriteString("Dry run: nothing was changed.\n")
-		moved, set, rewrote, removed = "Would move", "Would set", "Would rewrite", "Would remove"
+		moved, rewrote, removed = "Would move", "Would rewrite", "Would remove"
 	} else {
 		out.WriteString("Migrated the library to library schema version 3.\n")
 	}
@@ -233,7 +233,14 @@ func libraryMigratedReport(result library.MigrateResult, scope authoringScope) c
 			fmt.Fprintf(&out, "  %s -> %s (%d file(s))\n", move.From, move.To, move.Files)
 		}
 	}
-	fmt.Fprintf(&out, "%s library.schemaVersion to %d in .trailguide/config.yaml.\n", set, result.SchemaVersion)
+	if result.ConfigRemoved {
+		fmt.Fprintf(&out, "%s the library section of .trailguide/config.yaml to .trailguide/library.yaml, at library schema version %d, and %s config.yaml, which held nothing else a project reads.\n", moved, result.SchemaVersion, strings.ToLower(removed))
+	} else {
+		fmt.Fprintf(&out, "%s the library section of .trailguide/config.yaml to .trailguide/library.yaml, at library schema version %d. config.yaml keeps what the repository uses as a project.\n", moved, result.SchemaVersion)
+	}
+	if len(result.Notes) > 0 {
+		fmt.Fprintf(&out, "Review what projects get from the library now:\n  - %s\n", strings.Join(result.Notes, "\n  - "))
+	}
 	if len(result.Rewritten) > 0 {
 		fmt.Fprintf(&out, "%s links in:\n  %s\n", rewrote, strings.Join(result.Rewritten, "\n  "))
 	}

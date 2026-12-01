@@ -94,17 +94,20 @@ func SkillReadme(files map[string][]byte, source Source) (Readme, bool) {
 	return readme, true
 }
 
-// Fork is where a skill a library forked came from: Source, the name of the source in the library's configuration,
-// Repository, its repository as written, ID, the forked skill's ID in it, such as skills/tdd, and BasedOn, the commit
-// the fork was copied from, or empty when the configuration records none.
+// Fork is where a skill a library forked came from: Source, the name of the source in the library's manifest,
+// Repository, its repository as written, ID, the forked skill's ID in it, such as skills/tdd, BasedOn, the commit the
+// fork was copied from, or empty when the manifest records none, and Reason, why the library publishes its own
+// version.
 type Fork struct {
-	Source, Repository, ID, BasedOn string
+	Source, Repository, ID, BasedOn, Reason string
 }
 
-// Forks returns, by name, where each skill the library forked came from, as the skills.forks of the sources in
-// manifest, the library's .trailguide/config.yaml, record it. It fails when the configuration is invalid.
+// Forks returns, by name, where each skill the library forked came from, as manifest, the library's manifest,
+// records it: in library schema version 3, its .trailguide/library.yaml, whose skills.forks names each fork's
+// source, and in version 2, its .trailguide/config.yaml, whose sources' skills.forks do. It fails when the manifest
+// is invalid.
 func Forks(manifest []byte) (map[string]Fork, error) {
-	configuration, err := rules.ParseConfigurationYAML(manifest)
+	configuration, err := rules.ParseLibraryConfiguration(manifest)
 	if err != nil {
 		return nil, translate(err)
 	}
@@ -112,7 +115,7 @@ func Forks(manifest []byte) (map[string]Fork, error) {
 	for _, source := range configuration.Sources {
 		for _, id := range slices.Sorted(maps.Keys(source.SkillForks)) {
 			fork := source.SkillForks[id]
-			entry := Fork{Source: source.Name, Repository: source.Repository, ID: id}
+			entry := Fork{Source: source.Name, Repository: source.Repository, ID: id, Reason: fork.Reason}
 			if !fork.BasedOn.IsZero() {
 				entry.BasedOn = fork.BasedOn.String()
 			}

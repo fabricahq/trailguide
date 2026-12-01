@@ -5,7 +5,7 @@
 
 This project installs the agent skills below. Agents that load skills from a skill target folder find each one there. Any other agent can read a skill's `SKILL.md` at the path given and follow it when its description matches the task. These files are generated; edit the configuration or the authored skills in `.trailguide/skills/` and rebuild.
 
-A skill's level says how strongly the library that supplies it asks projects to use it: every project that uses the library installs its required skills, and the team chose to install its recommended and offered ones.
+A skill's level says how strongly the library that supplies it asks projects to use it: every project that uses the library installs its required skills, and the team chose to install its recommended and available ones.
 
 ### principle-attack-the-premise
 
@@ -117,7 +117,7 @@ Ratchet source file size so every file stays small enough for an agent to read w
 Keep a reviewable decision trail for long-running or unattended work: a TSV log with one row per decision \(what, why, evidence, result\). Local by default; commit it when a reviewer needs the trail to trust the result. Use for /show-me-your-work, autonomous or multi-phase runs, or work a human reviews after stepping away.
 
 - **Skill:** `fabrica:skills/show-me-your-work`, from release/9, commit `19c3ab93eddd3865b4c800915e8c0a5fb26a3f56`
-- **Level:** offered by `fabrica`, release 9
+- **Level:** available from `fabrica`, release 9
 - **Installed because:** used by `build`
 - **Installed at:** [.claude/skills/show-me-your-work/SKILL.md](../../../.claude/skills/show-me-your-work/SKILL.md)
 

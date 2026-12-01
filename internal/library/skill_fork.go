@@ -142,6 +142,12 @@ func PlanSkillFork(ctx context.Context, source, id string, options Options) (*Sk
 		}
 		plan.folder = folder
 		plan.listed = slices.Contains(config.Library.Skills.Listed(), source+":"+id)
+		// From library schema version 3 on, the fork can use any skill of a source the library declares, which
+		// projects then install with it, so no list limits what it names.
+		offered := config.Library.Skills.Listed()
+		if config.Library.SchemaVersion >= skills.LibraryFileSchemaVersion {
+			offered = nil
+		}
 		for _, name := range slices.Sorted(maps.Keys(plan.skill.Files)) {
 			content := plan.skill.Files[name]
 			if name == skills.File {
@@ -153,14 +159,14 @@ func PlanSkillFork(ctx context.Context, source, id string, options Options) (*Sk
 						}
 					}
 					var fixes []string
-					if content, fixes, err = forkedLibrarySkill(content, metadata, plan.name, declared, id, !plan.skill.NonLibrary, config.Library.Skills.Listed(), location); err != nil {
+					if content, fixes, err = forkedLibrarySkill(content, metadata, plan.name, declared, id, !plan.skill.NonLibrary, offered, location); err != nil {
 						return err
 					}
 					plan.fixes = append(plan.fixes, fixes...)
 				} else {
 					// Without the skill's own trailguide-skills-used, the fork can name only the skills the source's
 					// skills.uses adds for it, which the author must list beside the skill's own.
-					uses, fixes, err := forkCitations(declared.SkillUses[id], declared, config.Library.Skills.Listed(), location)
+					uses, fixes, err := forkCitations(declared.SkillUses[id], declared, offered, location)
 					if err != nil {
 						return err
 					}
@@ -187,19 +193,20 @@ func PlanSkillFork(ctx context.Context, source, id string, options Options) (*Sk
 	return plan, nil
 }
 
-// readLibraryConfiguration returns the library's .trailguide/config.yaml and its parsed configuration.
+// readLibraryConfiguration returns the library's manifest, its .trailguide/library.yaml, or, in library schema
+// version 2, its .trailguide/config.yaml, and the manifest as rules.ParseLibraryConfiguration parses it.
 func readLibraryConfiguration(ctx context.Context, root *os.Root) ([]byte, rules.Configuration, error) {
-	data, err := readOptionalBelow(ctx, root, manifestPath)
+	_, data, err := readManifest(ctx, root)
 	if err != nil {
 		return nil, rules.Configuration{}, err
 	}
-	config, err := rules.ParseConfigurationYAML(data)
+	config, err := rules.ParseLibraryConfiguration(data)
 	var validation errs.ValidationError
-	if errors.As(err, &validation) {
+	if errors.As(err, &validation) && librarytree.ManifestName(data) == librarytree.Manifest {
 		return nil, rules.Configuration{}, &ValidationError{Location: manifestPath + ": " + validation.ValidationLocation(), Problem: validation.ValidationProblem()}
 	}
 	if err == nil && config.Library == nil {
-		return nil, rules.Configuration{}, failure("needs-init", manifestPath+" has no library section, so this repository isn't a library; run trailguide library init to add one", nil)
+		return nil, rules.Configuration{}, failure("needs-init", "missing "+libraryFilePath+", so this repository isn't a library; run trailguide library init to make it one", nil)
 	}
 	return data, config, err
 }
@@ -210,7 +217,7 @@ func readLibraryConfiguration(ctx context.Context, root *os.Root) ([]byte, rules
 func forkSource(config rules.Configuration, name, id string) (rules.Source, error) {
 	index := slices.IndexFunc(config.Sources, func(source rules.Source) bool { return source.Name == name })
 	if index < 0 {
-		return rules.Source{}, &ValidationError{Location: "--from", Problem: "no source named " + name + " in " + manifestPath + "; add the repository the skill comes from to sources, then name it"}
+		return rules.Source{}, &ValidationError{Location: "--from", Problem: "the library declares no source named " + name + "; add the repository the skill comes from to sources, then name it"}
 	}
 	if _, _, curated := SplitCurated(id); curated {
 		return rules.Source{}, &ValidationError{Location: "--from", Problem: fmt.Sprintf("%s names a skill that source %s curates from another repository; declare that repository as a source of your own, and fork the skill from it", id, name)}
@@ -285,9 +292,10 @@ func forkedLibrarySkill(data []byte, metadata skills.Metadata, name string, sour
 // forkCitations returns how the library's fork names each of ids, skills of source that the forked skill uses: by
 // the library's own fork of it, when source's skills.forks has one, and otherwise with the source's name, such as
 // pstack:skills/tdd, since in the library a bare ID names the library's own skill; curated lists the skills the
-// library's levels list. An ID that names a skill source curates from another repository goes in fixes, for the
-// author to remove. It fails, at location, when a skill is one the library neither forked nor lists, which projects
-// couldn't install with the fork.
+// library's levels list, or is nil for a library of library schema version 3 or later, which offers projects every
+// skill of a source it declares that its own skills use. An ID that names a skill source curates from another
+// repository goes in fixes, for the author to remove. It fails, at location, when curated isn't nil and a skill is
+// one the library neither forked nor lists, which projects couldn't install with the fork.
 func forkCitations(ids []string, source rules.Source, curated []string, location string) (used, fixes []string, err error) {
 	used, fixes = []string{}, []string{}
 	for _, id := range ids {
@@ -298,7 +306,7 @@ func forkCitations(ids []string, source rules.Source, curated []string, location
 		citation := source.Name + ":" + id
 		if fork := source.SkillForks[id].As; fork != "" {
 			citation = fork
-		} else if !slices.Contains(curated, citation) {
+		} else if curated != nil && !slices.Contains(curated, citation) {
 			return nil, nil, &ValidationError{Location: location, Problem: fmt.Sprintf("the skill uses %s, which the library neither forked nor lists, so projects couldn't install it with the fork. List %s in library.skills, at a level or as a dependency, or fork it first, so this fork uses your fork", citation, citation)}
 		}
 		if !slices.Contains(used, citation) {
@@ -319,6 +327,10 @@ func (p *SkillForkPlan) Skill() SourceSkill { return p.skill }
 
 // Listed reports that the library listed the skill as one it curates, so the fork takes its place at its level.
 func (p *SkillForkPlan) Listed() bool { return p.listed }
+
+// Manifest returns the repository path of the manifest Commit records the fork in: .trailguide/library.yaml from
+// library schema version 3 on, and .trailguide/config.yaml before it.
+func (p *SkillForkPlan) Manifest() string { return manifestLocation(p.configBytes) }
 
 // Fixes says what the author must change in the fork's SKILL.md, which then carries the draft marker, or is empty
 // when the fork is complete.
@@ -365,22 +377,28 @@ func (p *SkillForkPlan) Commit(ctx context.Context, reason string) (AuthoringRes
 		if _, err := requireForkTarget(ctx, root, layout, config, p.source, p.name); err != nil {
 			return nil, err
 		}
-		// The library repository is a project too, and the fork records where the skill came from, as a project's
-		// fork does, so library check can compare it with the source's later copies.
-		edit := rules.SourceEdit{SkillForks: map[string]rules.SkillFork{p.id: {As: skills.AuthoredID(p.name), Reason: reason, BasedOn: basedOn}}}
-		if p.renamed {
-			edit.SkillUnrename = []string{p.id}
-		}
-		edited, err := rules.EditConfigurationSource(original, p.source, edit)
-		if err != nil {
-			return nil, err
-		}
+		// The fork records where the skill came from, so library check can compare it with the source's later copies:
+		// in library.yaml's skills.forks, or, in library schema version 2, in the source's skills.forks, as a
+		// project's fork does, since such a library repository is a project too.
+		edited := original
 		if p.listed {
 			if edited, err = rules.ReplaceLibrarySkill(edited, p.source+":"+p.id, skills.AuthoredID(p.name)); err != nil {
 				return nil, err
 			}
 		}
-		return withSkillsGuide(ctx, root, layout, append(slices.Clone(p.files), filetxn.File{Path: manifestPath, Content: edited, Previous: original}))
+		if librarytree.ManifestName(original) == librarytree.LibraryFile {
+			edited, err = rules.AddLibraryFork(edited, skills.AuthoredID(p.name), p.source+":"+p.id, basedOn, reason)
+		} else {
+			edit := rules.SourceEdit{SkillForks: map[string]rules.SkillFork{p.id: {As: skills.AuthoredID(p.name), Reason: reason, BasedOn: basedOn}}}
+			if p.renamed {
+				edit.SkillUnrename = []string{p.id}
+			}
+			edited, err = rules.EditConfigurationSource(edited, p.source, edit)
+		}
+		if err != nil {
+			return nil, err
+		}
+		return withSkillsGuide(ctx, root, layout, append(slices.Clone(p.files), filetxn.File{Path: manifestLocation(original), Content: edited, Previous: original}))
 	})
 	result, err := authoringResult(changes, err)
 	if err != nil || !layout.AtRoot() {
@@ -397,7 +415,7 @@ func forkedSkills(ctx context.Context, manifest []byte, forks ForkReader) ([]For
 	if forks == nil {
 		return rows, nil
 	}
-	config, err := rules.ParseConfigurationYAML(manifest)
+	config, err := rules.ParseLibraryConfiguration(manifest)
 	if err != nil {
 		return nil, err
 	}

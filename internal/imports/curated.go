@@ -48,10 +48,7 @@ type curatedSkill struct {
 // skills.exclude or skills.forks names a required one, since a project that uses the library can't diverge from it, and when an installed skill
 // of the library uses a curated skill the library doesn't list.
 func curatedSkills(manifest *rules.Library, source rules.Source, release int, used map[string][]string) (map[string][]curatedSkill, error) {
-	listed := trailguide.SkillLevels{}
-	if manifest != nil {
-		listed = manifest.Skills
-	}
+	listed := offeredLevels(manifest, used)
 	curated := listed.Curated()
 	for _, field := range []struct {
 		name string
@@ -101,7 +98,8 @@ func curateSkills(ctx context.Context, configuration rules.Configuration, source
 	if imported.Snapshot.NonLibrary {
 		return nil
 	}
-	manifest, err := rules.ParsePublishedManifest(imported.Snapshot.Files[librarytree.Manifest], source.Name+"/"+librarytree.RepositoryPath(librarytree.Manifest))
+	name, data := librarytree.ManifestOf(imported.Snapshot.Files)
+	manifest, err := rules.ParsePublishedManifest(name, data, source.Name+"/"+librarytree.RepositoryPath(name))
 	if err != nil {
 		return err
 	}
@@ -113,9 +111,11 @@ func curateSkills(ctx context.Context, configuration rules.Configuration, source
 	if err != nil {
 		return err
 	}
-	// The skills the library lists are what it offers of each curated repository, whether the project takes them or not.
-	for _, id := range manifest.Skills.Curated() {
-		imported.Snapshot.AvailableSkills[id] = library.ImportedSkill{Level: manifest.Skills.Level(id)}
+	// The skills the library offers of each curated repository, whether the project takes them or not: the ones it
+	// lists, and those the library's skills the project installs use.
+	levels := offeredLevels(manifest, used)
+	for _, id := range levels.Curated() {
+		imported.Snapshot.AvailableSkills[id] = library.ImportedSkill{Level: levels.Level(id)}
 	}
 	for _, name := range slices.Sorted(maps.Keys(selected)) {
 		origin := curatedSource{library: source.Name, name: name, declared: manifest.Curated[name], exclude: curatedExclusions(source, name), forks: curatedForks(source, name), aliases: manifest.Skills.Aliases}
@@ -131,6 +131,26 @@ func curateSkills(ctx context.Context, configuration rules.Configuration, source
 	}
 	slices.Sort(imported.Snapshot.Executable)
 	return nil
+}
+
+// offeredLevels returns the levels of manifest, a library's, or none for nil, with, from library schema version 3 on,
+// each curated skill of used, the curated skills the library's skills use, as curatedUses gives them, from a source
+// the manifest declares, added as a dependency, since such a library lists no dependencies.
+func offeredLevels(manifest *rules.Library, used map[string][]string) trailguide.SkillLevels {
+	if manifest == nil {
+		return trailguide.SkillLevels{}
+	}
+	if manifest.SchemaVersion < skills.LibraryFileSchemaVersion {
+		return manifest.Skills
+	}
+	ids := []string{}
+	for id := range used {
+		if name, _, curated := library.SplitCurated(id); curated && manifest.Curated[name].Repository != "" {
+			ids = append(ids, id)
+		}
+	}
+	slices.Sort(ids)
+	return manifest.Skills.WithDependencies(ids)
 }
 
 // overridingSource returns the project's source, other than the library source named library, that declares
@@ -294,7 +314,7 @@ func (l curatedSource) read(ctx context.Context, repo *repository, revision libr
 	for _, id := range slices.Sorted(maps.Keys(installed)) {
 		level, ok := levels[id]
 		if !ok {
-			level = skills.LevelOffered
+			level = skills.LevelAvailable
 		}
 		// A skill the library's own skills use, which the project's selection doesn't take, is installed for them.
 		result.skills[id] = library.ImportedSkill{Level: level, Included: installed[id].Included && !usedOnly[id], UsedBy: installed[id].UsedBy}
@@ -433,7 +453,7 @@ func (l curatedSource) missing(id string, revision library.CuratedSource, kept b
 }
 
 // planCurated plans the revision of each source a library curates skills from, given manifest, the library's
-// .trailguide/config.yaml at a revision the update can take source's skills from, used, the curated skills the
+// manifest, its .trailguide/library.yaml or .trailguide/config.yaml, at a revision the update can take source's skills from, used, the curated skills the
 // library's skills that the source installs there use, as curatedUses gives them, and recorded, the source's snapshot,
 // or nil. It resolves the ref the library names again, as an update of the whole source does, unless keep is set,
 // which keeps the recorded revision while the library still names its repository and ref, as sync does. A curated repository that
@@ -443,7 +463,8 @@ func (l curatedSource) missing(id string, revision library.CuratedSource, kept b
 // resolved, by curated source name, leaving out overridden ones, and a preview row for each curated source whose
 // commit or skills differ from those recorded, including one the project no longer takes any skills from.
 func planCurated(ctx context.Context, configuration rules.Configuration, source rules.Source, manifest []byte, used map[string][]string, recorded *library.Snapshot, keep bool, overridden map[string]library.Snapshot, only func(name string, override *rules.Source) bool, options Options) (map[string]library.CuratedSource, []CuratedUpdate, error) {
-	parsed, err := rules.ParsePublishedManifest(manifest, source.Name+"/"+librarytree.RepositoryPath(librarytree.Manifest))
+	name := librarytree.ManifestName(manifest)
+	parsed, err := rules.ParsePublishedManifest(name, manifest, source.Name+"/"+librarytree.RepositoryPath(name))
 	if err != nil {
 		return nil, nil, err
 	}
@@ -675,12 +696,13 @@ func curatedMove(name string, from, to library.CuratedSource, changes []SkillUpd
 	return row
 }
 
-// manifestAt returns the .trailguide/config.yaml of a fetched commit, or nil when it has none.
-func (r *repository) manifestAt(ctx context.Context, commit string) ([]byte, error) {
+// manifestAt returns the library path and contents of the manifest of a fetched commit, its .trailguide/library.yaml
+// or else its .trailguide/config.yaml, whose contents are nil when it has neither.
+func (r *repository) manifestAt(ctx context.Context, commit string) (string, []byte, error) {
 	tree, err := r.repositoryTree(ctx, commit)
 	if err != nil {
-		return nil, err
+		return "", nil, err
 	}
-	data, _, err := r.manifest(ctx, tree)
-	return data, err
+	name, data, _, err := r.manifest(ctx, tree)
+	return name, data, err
 }

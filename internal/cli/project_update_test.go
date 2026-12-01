@@ -785,7 +785,7 @@ func TestUpdate_PreviewsEachLevelChangeOnTheSkillsRow(t *testing.T) {
 		"            level: none -> required\n" +
 		"            New required skill: it installs whatever skills.include says.\n" +
 		"  removed   skills/review\n" +
-		"            level: recommended -> offered\n" +
+		"            level: recommended -> available\n" +
 		"            No longer recommended: it installs only when skills.include names it or has \"*\".\n"
 	if code != 0 || !strings.Contains(out, want) {
 		t.Fatalf("exit %d, stderr %q, stdout:\n%s\nwant it to contain:\n%s", code, diagnostic, out, want)

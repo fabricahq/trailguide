@@ -26,7 +26,7 @@ func librarySkills(tree *filetxn.Tree, manifest []byte, layout librarytree.Layou
 	if tree == nil {
 		return map[string]skills.Skill[[]byte]{}, nil
 	}
-	config, err := rules.ParseConfigurationYAML(manifest)
+	config, err := rules.ParseLibraryConfiguration(manifest)
 	if err != nil {
 		return nil, err
 	}
@@ -51,9 +51,11 @@ func librarySkills(tree *filetxn.Tree, manifest []byte, layout librarytree.Layou
 // it's about, in the folder locations gives its skill, by ID: frontmatter skills.ReadMetadata or skills.Check rejects, a
 // SKILL.md that still has the draft marker, and a cited rule that isn't one of current, the library's rules, naming
 // the replacement when the library's release history or a pending change note retired it, and a skill a skill uses
-// that isn't one of found or, when the line names a source, one of curated, the curated skills the library's levels
-// list. skills.Read has already rejected every problem with the skills' folders.
-func skillProblems(found map[string]skills.Skill[[]byte], locations map[string]string, current, curated []string, changes libraryChanges) []string {
+// that isn't one of found or, when the line names a source, one of curated, the curated skills the library offers.
+// sources names the sources a library of library schema version 3 or later declares, whose skills its own skills can
+// use without a level listing them, or is nil for an earlier version. skills.Read has already rejected every problem
+// with the skills' folders.
+func skillProblems(found map[string]skills.Skill[[]byte], locations map[string]string, current, curated, sources []string, changes libraryChanges) []string {
 	problems := []string{}
 	_, retiring := changes.namedRules()
 	for _, id := range slices.Sorted(maps.Keys(found)) {
@@ -84,7 +86,7 @@ func skillProblems(found map[string]skills.Skill[[]byte], locations map[string]s
 			}
 			if citation := skills.ParseCitation(id); citation.Source != "" && !slices.Contains(curated, id) {
 				missing = append(missing, id)
-				problems = append(problems, fmt.Sprintf("%s: %s names %s, %s", location, skills.SkillsUsedKey, id, uncuratedProblem(citation, curated)))
+				problems = append(problems, fmt.Sprintf("%s: %s names %s, %s", location, skills.SkillsUsedKey, id, uncuratedProblem(citation, curated, sources)))
 			} else if _, ok := found[id]; citation.Source == "" && !ok {
 				missing = append(missing, id)
 				problem := fmt.Sprintf("%s: %s names %s, which isn't a skill in this library", location, skills.SkillsUsedKey, id)
@@ -176,9 +178,16 @@ func interfaceFileWarnings(found map[string]skills.Skill[[]byte], locations map[
 }
 
 // uncuratedProblem explains why citation, a line of trailguide-skills-used that names a source, isn't one of curated,
-// the curated skills the library's levels list: no listed skill comes from its source, which is then misspelled or
-// curates nothing, or the library hasn't listed the skill.
-func uncuratedProblem(citation skills.Citation, curated []string) string {
+// the curated skills the library offers: from library schema version 3 on, when declared holds the sources the
+// library declares, its source isn't one of them; before it, no listed skill comes from its source, which is then
+// misspelled or curates nothing, or the library hasn't listed the skill.
+func uncuratedProblem(citation skills.Citation, curated, declared []string) string {
+	if declared != nil {
+		if len(declared) == 0 {
+			return "but " + libraryFilePath + " declares no sources; add sources." + citation.Source + " with the repository the skill comes from, or name a skill of this library as skills/<name>"
+		}
+		return fmt.Sprintf("but %s declares no source named %s; add sources.%s with the repository the skill comes from, or correct the source name: the library declares %s", libraryFilePath, citation.Source, citation.Source, strings.Join(declared, ", "))
+	}
 	sources := []string{}
 	for _, id := range curated {
 		if source, _, _ := SplitCurated(id); !slices.Contains(sources, source) {

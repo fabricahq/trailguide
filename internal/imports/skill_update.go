@@ -88,7 +88,7 @@ func (r *repository) previewSkills(ctx context.Context, source rules.Source, rec
 		}
 		var manifest []byte
 		if !plan.nonLibrary {
-			if manifest, err = r.manifestAt(ctx, plan.commit); err != nil {
+			if _, manifest, err = r.manifestAt(ctx, plan.commit); err != nil {
 				return nil, err
 			}
 		}

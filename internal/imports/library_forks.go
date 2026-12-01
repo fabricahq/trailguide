@@ -28,11 +28,11 @@ func ReadSourceSkill(ctx context.Context, name string, declared rules.CuratedSou
 			return &ValidationError{Location: "--from", Problem: fmt.Sprintf("source %s has no skill %s at %s; name a skill folder's path in its repository, such as skills/fix-bug", name, id, at)}
 		}
 		if !nonLibrary {
-			manifest, err := repo.manifestAt(ctx, revision)
+			manifestName, manifest, err := repo.manifestAt(ctx, revision)
 			if err != nil {
 				return err
 			}
-			declaration, err := rules.ParsePublishedManifest(manifest, "sources."+name)
+			declaration, err := rules.ParsePublishedManifest(manifestName, manifest, "sources."+name)
 			if err != nil {
 				return err
 			}

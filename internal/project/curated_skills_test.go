@@ -94,6 +94,11 @@ func newCuratedIn(t *testing.T, schema int, ref, listed string, authored map[str
 		"techs/go/_group.yaml": []byte(projectMetadata),
 		"techs/go/errors.md":   []byte(projectRule),
 	}
+	if schema >= 3 {
+		// From library schema version 3 on, library.yaml holds the manifest, with skills at its top level.
+		delete(files, "config.yaml")
+		files["library.yaml"] = []byte("schemaVersion: " + strconv.Itoa(schema) + "\nname: library\nsources:\n  pocock:\n    repository: git@fixture.invalid:pocock\n    ref: " + ref + "\nskills:\n" + strings.ReplaceAll("\n"+listed, "\n  ", "\n")[1:])
+	}
 	maps.Copy(files, authored)
 	place := gitfixture.Library
 	if schema >= 3 {
@@ -179,7 +184,7 @@ func TestSync_InstallsCuratedSkillsFromTheRepositoryTheyComeFrom(t *testing.T) {
 		}
 	}
 	skillsIndex := readRepositoryFile(t, b.options, ".trailguide/_managed/generated/SKILLS.md")
-	for _, want := range []string{"`team:pocock:skills/ops/deploy`, curated by `team` from git@fixture.invalid:pocock, commit `" + b.pocock.FirstCommit + "`", "**Level:** required by `team`, release 1", "**Level:** offered by `team`, release 1"} {
+	for _, want := range []string{"`team:pocock:skills/ops/deploy`, curated by `team` from git@fixture.invalid:pocock, commit `" + b.pocock.FirstCommit + "`", "**Level:** required by `team`, release 1", "**Level:** available from `team`, release 1"} {
 		if !strings.Contains(skillsIndex, want) {
 			t.Errorf("SKILLS.md lacks %q:\n%s", want, skillsIndex)
 		}
@@ -191,7 +196,7 @@ func TestSync_InstallsCuratedSkillsFromTheRepositoryTheyComeFrom(t *testing.T) {
 
 func TestSync_InstallsACuratedSkillUnderItsLibrarysAlias(t *testing.T) {
 	ctx := context.Background()
-	listed := "    required: [{id: pocock:skills/ops/deploy, alias: fab-deploy}]\n    offered: [pocock:skills/productivity/grilling]\n"
+	listed := "    required: [pocock:skills/ops/deploy]\n    aliases: {pocock:skills/ops/deploy: fab-deploy}\n"
 	b := newCuratedIn(t, 3, "stable", listed, nil, `{"schemaVersion":2,"skillTargets":["claude"],"sources":{"team":{"repository":TEAM,"rules":{"include":["techs/go/*"]}}}}`)
 	if _, err := Sync(ctx, b.options, b.git); err != nil {
 		t.Fatal(err)
@@ -241,7 +246,7 @@ func TestSync_IncludesRecommendedCuratedSkillsWithTheSkillsTheyUse(t *testing.T)
 	pocock, _ := curated["pocock"].(map[string]any)
 	skills, _ := pocock["skills"].(map[string]any)
 	interview, _ := skills["skills/engineering/interview"].(map[string]any)
-	if interview["level"] != "offered" || interview["included"] != false || len(interview["usedBy"].([]any)) != 1 || interview["usedBy"].([]any)[0] != "skills/engineering/to-spec" {
+	if interview["level"] != "available" || interview["included"] != false || len(interview["usedBy"].([]any)) != 1 || interview["usedBy"].([]any)[0] != "skills/engineering/to-spec" {
 		t.Fatalf("interview's record = %v; want a skill installed because to-spec uses it", interview)
 	}
 	if _, err := Check(ctx, b.options); err != nil {
@@ -271,7 +276,7 @@ func TestSync_InstallsTheCuratedSkillsALibrarysSkillUses(t *testing.T) {
 	curated, _ := b.teamRecord(t)["curated"].(map[string]any)
 	pocock, _ := curated["pocock"].(map[string]any)
 	grilling, _ := pocock["skills"].(map[string]any)["skills/productivity/grilling"].(map[string]any)
-	if grilling["level"] != "offered" || grilling["included"] != false || len(grilling["usedBy"].([]any)) != 0 || !reflect.DeepEqual(grilling["usedByLibrary"], []any{"skills/add-skill"}) {
+	if grilling["level"] != "available" || grilling["included"] != false || len(grilling["usedBy"].([]any)) != 0 || !reflect.DeepEqual(grilling["usedByLibrary"], []any{"skills/add-skill"}) {
 		t.Fatalf("grilling's record = %v; want a skill installed because the library's add-skill uses it", grilling)
 	}
 	skillsIndex := readRepositoryFile(t, b.options, ".trailguide/_managed/generated/SKILLS.md")
@@ -736,7 +741,7 @@ func TestCheck_RejectsACuratedSkillInTheLibrarysOwnRecord(t *testing.T) {
 		pocock := record.Curated["pocock"]
 		record.Skills["pocock:skills/ops/deploy"] = pocock.Skills["skills/ops/deploy"]
 		delete(pocock.Skills, "skills/ops/deploy")
-		pocock.Skills["skills/ops/other"] = recordSkill{Level: nullableLevel("offered"), Included: true, UsedBy: []string{}}
+		pocock.Skills["skills/ops/other"] = recordSkill{Level: nullableLevel("available"), Included: true, UsedBy: []string{}}
 	})
 	if _, err := Check(ctx, b.options); err == nil || !strings.Contains(err.Error(), "a curated skill is recorded in its curated source's skills") {
 		t.Fatalf("check = %v; want the curated skill in the library's own skills refused", err)

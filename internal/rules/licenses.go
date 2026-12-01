@@ -6,12 +6,15 @@ package rules
 import (
 	"encoding/json"
 	"errors"
+	"maps"
 	"slices"
+	"strings"
 	"unicode/utf16"
 	"unicode/utf8"
 
 	"github.com/fabricahq/trailguide/internal/decode"
 	"github.com/fabricahq/trailguide/internal/errs"
+	"github.com/fabricahq/trailguide/internal/librarytree"
 	"github.com/fabricahq/trailguide/internal/skills"
 	"github.com/fabricahq/trailguide/trailguide"
 )
@@ -53,16 +56,82 @@ func ParseLibraryManifest(text []byte, location string) (*Library, error) {
 	return config.Library, nil
 }
 
-// ParsePublishedManifest reads text, a library's .trailguide/config.yaml or a snapshot's copy of what it publishes,
-// at location, as the library's consumers do, with trailguide.ParseLibraryManifest: only the library section and the
-// repository and ref of each source it curates from, ignoring the configuration's schemaVersion and project
-// settings. It returns nil for a configuration without a library section, and fails with a validation error or a
-// *trailguide.UnsupportedLibrarySchemaError.
-func ParsePublishedManifest(text []byte, location string) (*Library, error) {
-	parsed, err := trailguide.ParseLibraryManifest(text, location)
-	if err != nil || parsed == nil {
+// ParseLibraryFile validates text, a library's .trailguide/library.yaml at location, as trailguide.CheckLibraryFile
+// does, for the library's author, and returns its manifest with each source's ref parsed.
+func ParseLibraryFile(text []byte, location string) (*Library, error) {
+	parsed, err := trailguide.CheckLibraryFile(text, location)
+	if err != nil {
 		return nil, err
 	}
+	_, data, err := decode.YAML(text, location)
+	if err != nil {
+		return nil, err
+	}
+	var fields map[string]json.RawMessage
+	if err := json.Unmarshal(data, &fields); err != nil {
+		return nil, err
+	}
+	if _, err := parseMinimumVersion(fields[MinimumVersionField]); err != nil {
+		var validation errs.ValidationError
+		if errors.As(err, &validation) {
+			return nil, invalid(location+": "+validation.ValidationLocation(), validation.ValidationProblem())
+		}
+		return nil, err
+	}
+	return withParsedRefs(parsed, location)
+}
+
+// ParseAuthoredManifest validates text, a library's manifest, as its author's tools do: library.yaml with
+// ParseLibraryFile, or else a configuration with ParseLibraryManifest, whose result is nil when the configuration has
+// no library section. librarytree.ManifestName tells the two apart, and location names the file, such as
+// .trailguide/config.yaml, for a configuration; library.yaml's errors name .trailguide/library.yaml.
+func ParseAuthoredManifest(text []byte, location string) (*Library, error) {
+	if librarytree.ManifestName(text) == librarytree.LibraryFile {
+		return ParseLibraryFile(text, librarytree.RepositoryPath(librarytree.LibraryFile))
+	}
+	return ParseLibraryManifest(text, location)
+}
+
+// ParseLibraryConfiguration validates text, a library's manifest, which librarytree.ManifestName tells library.yaml
+// from a configuration, as its author's tools do, and returns it as a configuration whose Library is the manifest
+// and whose Sources are the sources the library declares, with each source's forks keyed by the ID of the forked
+// skill, as a project's configuration records them, so the library's commands read forks the same way in every
+// library schema version. For library.yaml, the sources have only a name, repository, ref, and forks; for a
+// configuration, it's ParseConfigurationYAML's result, whose Library is nil when the repository isn't a library.
+func ParseLibraryConfiguration(text []byte) (Configuration, error) {
+	if librarytree.ManifestName(text) != librarytree.LibraryFile {
+		return ParseConfigurationYAML(text)
+	}
+	location := librarytree.RepositoryPath(librarytree.LibraryFile)
+	library, err := ParseLibraryFile(text, location)
+	if err != nil {
+		return Configuration{}, err
+	}
+	result := Configuration{Sources: []Source{}, SkillTargets: []string{}, Library: library}
+	for _, sourceName := range slices.Sorted(maps.Keys(library.Curated)) {
+		declared := library.Curated[sourceName]
+		source := Source{Name: sourceName, Repository: declared.Repository, Ref: declared.Ref, Groups: GroupSelection{}, Rules: []string{}, Pins: map[string]Pin{}, Exclude: map[string]Exclusion{}, Skills: []string{}, SkillUses: map[string][]string{}, SkillExclude: map[string]SkillExclusion{}, SkillForks: map[string]SkillFork{}, SkillExcludeLevels: map[string]string{}}
+		for id, fork := range library.Forks {
+			from, skill, _ := strings.Cut(fork.From, ":")
+			if from != sourceName {
+				continue
+			}
+			forked := SkillFork{As: id, Reason: fork.Reason}
+			if fork.BasedOn != "" {
+				if forked.BasedOn, err = ParseGitRef(fork.BasedOn, location+": skills.forks."+id+".basedOn"); err != nil {
+					return Configuration{}, err
+				}
+			}
+			source.SkillForks[skill] = forked
+		}
+		result.Sources = append(result.Sources, source)
+	}
+	return result, nil
+}
+
+// withParsedRefs returns parsed, a manifest that trailguide's parsers validated at location, with each of its
+// sources' refs parsed.
+func withParsedRefs(parsed *trailguide.Library, location string) (*Library, error) {
 	result := &Library{Library: *parsed}
 	result.Library.Curated = nil
 	for name, source := range parsed.Curated {
@@ -71,7 +140,8 @@ func ParsePublishedManifest(text []byte, location string) (*Library, error) {
 		}
 		curated := CuratedSource{Repository: source.Repository}
 		if source.Ref != "" {
-			// trailguide.ParseLibraryManifest validated the ref with the same parser.
+			var err error
+			// trailguide's parsers validated the ref with the same parser.
 			if curated.Ref, err = ParseGitRef(source.Ref, location+": sources."+name+".ref"); err != nil {
 				return nil, err
 			}
@@ -81,18 +151,49 @@ func ParsePublishedManifest(text []byte, location string) (*Library, error) {
 	return result, nil
 }
 
-// PublishedManifest returns what a library publishes of text, its .trailguide/config.yaml at location, when it
-// validates as ParsePublishedManifest reads it: the canonical manifest PublishedManifestOf gives, so the
-// configuration's project settings, comments, and formatting stay in the repository. It returns nil for a
+// ParsePublishedManifest reads text, a library's manifest at library path name or a snapshot's copy of what it
+// publishes, at location, as the library's consumers do: library.yaml with trailguide.ParseLibraryFile, or, for a
+// library of library schema version 2, its .trailguide/config.yaml with trailguide.ParseLibraryManifest, only the
+// library section and the repository and ref of each source it curates from, ignoring the configuration's
+// schemaVersion and project
+// settings. It returns nil for a configuration without a library section, and fails with a validation error or a
+// *trailguide.UnsupportedLibrarySchemaError.
+func ParsePublishedManifest(name string, text []byte, location string) (*Library, error) {
+	parse := trailguide.ParseLibraryManifest
+	if name == librarytree.LibraryFile {
+		parse = trailguide.ParseLibraryFile
+	}
+	parsed, err := parse(text, location)
+	if err != nil || parsed == nil {
+		return nil, err
+	}
+	return withParsedRefs(parsed, location)
+}
+
+// PublishedManifest returns what a library publishes of text, its manifest at library path name and location, when
+// it validates as ParsePublishedManifest reads it: for library.yaml, the file as canonical JSON, with sorted object
+// keys, and for a configuration, the canonical manifest PublishedManifestOf gives, so the configuration's project
+// settings stay in the repository. Comments and formatting stay in the repository either way. It returns nil for a
 // configuration without a library section.
-func PublishedManifest(text []byte, location string) ([]byte, error) {
-	declaration, err := ParsePublishedManifest(text, location)
+func PublishedManifest(name string, text []byte, location string) ([]byte, error) {
+	declaration, err := ParsePublishedManifest(name, text, location)
 	if err != nil || declaration == nil {
 		return nil, err
 	}
 	_, data, err := decode.YAML(text, location)
 	if err != nil {
 		return nil, err
+	}
+	if name == librarytree.LibraryFile {
+		var value any
+		if err := json.Unmarshal(data, &value); err != nil {
+			return nil, err
+		}
+		encoded, err := json.Marshal(value)
+		if err != nil {
+			return nil, err
+		}
+		return append(encoded, '\n'), nil
 	}
 	var fields map[string]json.RawMessage
 	if err := json.Unmarshal(data, &fields); err != nil {
@@ -162,4 +263,15 @@ func LicensePaths(license *trailguide.LicenseDeclaration) []string {
 // compareText matches the pinned reference's deterministic UTF-16 ordering for Unicode paths.
 func compareText(a, b string) int {
 	return slices.Compare(utf16.Encode([]rune(a)), utf16.Encode([]rune(b)))
+}
+
+// Field returns the field of the library's manifest that gives skill id its level, as SkillLevels.Field names it in
+// library schema version 2, such as library.skills.required, and without its library. prefix from version 3 on,
+// whose levels are top-level in library.yaml, such as skills.required.
+func (l *Library) Field(id string) string {
+	field := l.Skills.Field(id)
+	if l.SchemaVersion >= skills.LibraryFileSchemaVersion {
+		return strings.TrimPrefix(field, "library.")
+	}
+	return field
 }

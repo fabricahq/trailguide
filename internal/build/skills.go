@@ -468,7 +468,7 @@ func folderDigest(folder SkillFiles) string {
 func skillsIndex(resolved []resolvedSkill, excluded []excludedSkill) string {
 	sections := []string{"# Skills", "This project installs the agent skills below. Agents that load skills from a skill target folder find each one there. Any other agent can read a skill's `SKILL.md` at the path given and follow it when its description matches the task. These files are generated; edit the configuration or the authored skills in `.trailguide/skills/` and rebuild."}
 	if slices.ContainsFunc(resolved, func(skill resolvedSkill) bool { return skill.Level != "" && skill.Level != skills.LevelDependency }) {
-		sections = append(sections, "A skill's level says how strongly the library that supplies it asks projects to use it: every project that uses the library installs its required skills, and the team chose to install its recommended and offered ones.")
+		sections = append(sections, "A skill's level says how strongly the library that supplies it asks projects to use it: every project that uses the library installs its required skills, and the team chose to install its recommended and available ones.")
 	}
 	for _, skill := range resolved {
 		lines := []string{"### " + skill.Name}
@@ -498,9 +498,12 @@ func skillsIndex(resolved []resolvedSkill, excluded []excludedSkill) string {
 			if skill.LevelRelease != 0 {
 				setBy += fmt.Sprintf(", release %d", skill.LevelRelease)
 			}
-			if skill.Level == skills.LevelDependency {
+			switch skill.Level {
+			case skills.LevelDependency:
 				facts = append(facts, "- **Level:** dependency by "+setBy+", which installs it only with the skills that use it")
-			} else {
+			case skills.LevelAvailable:
+				facts = append(facts, "- **Level:** available from "+setBy+"")
+			default:
 				facts = append(facts, "- **Level:** "+skill.Level+" by "+setBy)
 			}
 		}

@@ -168,9 +168,10 @@ func editIn(ctx context.Context, writer, root *os.Root, version string, prepare 
 }
 
 // requireToolVersion fails with upgrade-required when rules.UpgradeRequired refuses version, this build's version, for
-// the library's configuration, before anything else reads the configuration, whose fields this version may not know.
+// the library's manifest, its library.yaml or its configuration, before anything else reads the manifest, whose
+// fields this version may not know.
 func requireToolVersion(ctx context.Context, root *os.Root, version string) error {
-	data, err := filetxn.ReadOptional(ctx, root, manifestPath)
+	_, data, err := readManifest(ctx, root)
 	if err != nil {
 		return err
 	}
@@ -180,21 +181,28 @@ func requireToolVersion(ctx context.Context, root *os.Root, version string) erro
 	return nil
 }
 
-// manifestPath is where the manifest lives in the library's repository.
+// manifestPath is where the configuration lives in the library's repository, which is the manifest of a library of
+// library schema version 2; a later version keeps its manifest at libraryFilePath.
 var manifestPath = librarytree.RepositoryPath(librarytree.Manifest)
 
-// declaredTerms validates the configuration in manifest, which must have a library section, before reading the
-// contained term files it declares, using planned bytes, by library path, during initialization. The returned
-// inventory holds the manifest and terms by library path.
+// manifestLocation returns the repository path of manifest, a library's manifest, for messages: libraryFilePath for
+// library.yaml, and manifestPath for a configuration, as librarytree.ManifestName tells them apart.
+func manifestLocation(manifest []byte) string {
+	return librarytree.RepositoryPath(librarytree.ManifestName(manifest))
+}
+
+// declaredTerms validates manifest, the library's library.yaml, or a configuration, which must have a library
+// section, before reading the contained term files it declares, using planned bytes, by library path, during
+// initialization. The returned inventory holds the manifest and terms by library path.
 func declaredTerms(ctx context.Context, root *os.Root, manifest []byte, planned map[string][]byte) (map[string][]byte, *trailguide.LicenseDeclaration, error) {
-	declaration, err := rules.ParseLibraryManifest(manifest, manifestPath)
+	declaration, err := rules.ParseAuthoredManifest(manifest, manifestPath)
 	if err != nil {
 		return nil, nil, err
 	}
 	if declaration == nil {
-		return nil, nil, failure("needs-init", manifestPath+" has no library section, so this repository isn't a library; run trailguide library init to add one", nil)
+		return nil, nil, failure("needs-init", manifestPath+" has no library section and there's no "+libraryFilePath+", so this repository isn't a library; run trailguide library init to make it one", nil)
 	}
-	inventory := map[string][]byte{librarytree.Manifest: manifest}
+	inventory := map[string][]byte{librarytree.ManifestName(manifest): manifest}
 	for _, name := range rules.LicensePaths(declaration.License) {
 		data, ok := planned[name]
 		if !ok {
@@ -233,12 +241,12 @@ func checkParents(root *os.Root, name string) error {
 
 // libraryManifest requires an initialized manifest and valid declared terms.
 func libraryManifest(ctx context.Context, root *os.Root) (map[string][]byte, *trailguide.LicenseDeclaration, error) {
-	data, err := readOptionalBelow(ctx, root, manifestPath)
+	_, data, err := readManifest(ctx, root)
 	if err != nil {
 		return nil, nil, err
 	}
 	if data == nil {
-		return nil, nil, failure("needs-init", "missing "+manifestPath+"; run trailguide library init first", nil)
+		return nil, nil, failure("needs-init", "missing "+libraryFilePath+"; run trailguide library init first", nil)
 	}
 	return declaredTerms(ctx, root, data, nil)
 }
@@ -265,12 +273,12 @@ func defaultLibraryName(folder string) string {
 }
 
 // Initialize creates missing scaffolding and explicit terms without overwriting existing terms, README, or check
-// workflow. It adds a library section to .trailguide/config.yaml, creating the configuration when it's missing and
-// keeping an existing one's sources and comments; an existing library section stays unchanged. The new section's
-// name is name, or, when name is empty, the library folder's name when that is a valid library name. A new
-// configuration from a release build records options.ToolVersion as its minTrailguideVersion. The workflow installs
-// the release that minTrailguideVersion names when it runs, so it follows the raises project update makes, or the
-// latest release when the configuration names none, as one a development build wrote doesn't.
+// workflow. It writes .trailguide/library.yaml, the manifest of a library of the newest library schema version,
+// leaving the repository's configuration, if any, as it is; an existing manifest, library.yaml or the library
+// section of a library of library schema version 2, stays unchanged. The new manifest's name is name, or, when name
+// is empty, the library folder's name when that is a valid library name. A manifest from a release build records
+// options.ToolVersion as its minTrailguideVersion. The workflow installs the release that minTrailguideVersion names
+// when it runs, or the latest release when the manifest names none, as one a development build wrote doesn't.
 func Initialize(ctx context.Context, options Options, name string, terms *Terms) (AuthoringResult, error) {
 	if err := requireCompleteVersion(options.ToolVersion); err != nil {
 		return AuthoringResult{}, err
@@ -286,68 +294,59 @@ func Initialize(ctx context.Context, options Options, name string, terms *Terms)
 	}
 	defer dir.Close()
 	var license *trailguide.LicenseDeclaration
-	// created reports that the configuration had no library section, so the repository becomes a library now.
+	// created reports that the repository had no manifest, so it becomes a library now.
 	created := false
 	changes, err := editIn(ctx, dir, root, options.ToolVersion, func() ([]filetxn.File, error) {
 		var files []filetxn.File
-		existing, err := filetxn.ReadOptional(ctx, root, manifestPath)
+		path, existing, err := readManifest(ctx, root)
 		if err != nil {
 			return nil, err
 		}
 		manifest := existing
 		var declared *rules.Library
 		if existing != nil {
-			if declared, err = rules.ParseLibraryManifest(existing, manifestPath); err != nil {
+			if declared, err = rules.ParseAuthoredManifest(existing, manifestPath); err != nil {
 				return nil, err
 			}
 		}
 		if declared != nil && terms != nil {
-			return nil, failure("already-initialized", manifestPath+" already has a library section; edit its license declaration there", nil)
+			return nil, failure("already-initialized", path+" already declares the library; edit its license declaration there", nil)
 		}
 		planned := map[string][]byte{}
 		created = declared == nil
 		if created && requireNoNestedContent(root) != nil {
 			// Planning the move of the project's own content first keeps a move that can't happen from writing a
-			// library section that would leave that content behind.
+			// manifest that would leave that content behind.
 			if _, err := planMigration(ctx, root); err != nil {
 				return nil, err
 			}
 		}
 		if declared == nil {
-			// A struct keeps schemaVersion first in the section, where a map would sort it after license.
+			// A struct keeps schemaVersion first in the manifest, where a map would sort it after license.
 			if name == "" {
 				name = defaultLibraryName(filepath.Base(root.Name()))
 			}
-			section := struct {
-				SchemaVersion int            `yaml:"schemaVersion"`
-				Name          string         `yaml:"name"`
-				License       map[string]any `yaml:"license,omitempty"`
-			}{SchemaVersion: trailguide.LibrarySchemaVersion, Name: name}
+			minimum := ""
+			if version, release := rules.ReleaseVersion(options.ToolVersion); release {
+				minimum = version.String()
+			}
+			fresh := struct {
+				SchemaVersion  int            `yaml:"schemaVersion"`
+				MinimumVersion string         `yaml:"minTrailguideVersion,omitempty"`
+				Name           string         `yaml:"name"`
+				License        map[string]any `yaml:"license,omitempty"`
+			}{SchemaVersion: trailguide.LibrarySchemaVersion, MinimumVersion: minimum, Name: name}
 			if terms != nil {
 				notices := []string{}
 				if terms.Notice != nil {
 					notices = append(notices, "NOTICE.md")
 				}
-				section.License = map[string]any{"spdxExpression": terms.SPDXExpression, "file": "LICENSE.md", "notices": notices}
+				fresh.License = map[string]any{"spdxExpression": terms.SPDXExpression, "file": "LICENSE.md", "notices": notices}
 			}
-			if existing == nil {
-				minimum := ""
-				if version, release := rules.ReleaseVersion(options.ToolVersion); release {
-					minimum = version.String()
-				}
-				manifest, err = yamlText(struct {
-					SchemaVersion  int            `yaml:"schemaVersion"`
-					MinimumVersion string         `yaml:"minTrailguideVersion,omitempty"`
-					Sources        map[string]any `yaml:"sources"`
-					Library        any            `yaml:"library"`
-				}{2, minimum, map[string]any{}, section})
-			} else {
-				manifest, err = rules.AppendConfigurationLibrary(existing, section)
-			}
-			if err != nil {
+			if manifest, err = yamlText(fresh); err != nil {
 				return nil, err
 			}
-			files = append(files, filetxn.File{Path: manifestPath, Content: manifest, Previous: existing})
+			files = append(files, filetxn.File{Path: libraryFilePath, Content: manifest})
 		}
 		if terms != nil {
 			planned["LICENSE.md"] = []byte(terms.License)
@@ -418,9 +417,9 @@ func Initialize(ctx context.Context, options Options, name string, terms *Terms)
 }
 
 // unfinishedMove returns err, which stopped library init moving a project's own rules and skills after it wrote the
-// library section, saying what init left and how to finish, with err's code.
+// library's manifest, saying what init left and how to finish, with err's code.
 func unfinishedMove(err error) error {
-	const left = "library init wrote the library section, then couldn't move the project's own rules and skills: "
+	const left = "library init wrote .trailguide/library.yaml, then couldn't move the project's own rules and skills: "
 	const finish = ". Finish the move by hand, as trailguide library check explains"
 	var coded *filetxn.Error
 	if errors.As(err, &coded) {
@@ -467,7 +466,7 @@ func editLibrary(ctx context.Context, options Options, group string, prepare fun
 		if err != nil {
 			return nil, err
 		}
-		layout := librarytree.ManifestLayout(manifest[librarytree.Manifest])
+		layout := librarytree.ManifestLayout(manifestIn(manifest))
 		if _, err := filetxn.ReadTree(ctx, root, layout.RepositoryPath(strings.Split(group, "/")[0])); err != nil {
 			return nil, err
 		}
@@ -558,4 +557,25 @@ func groupFiles(layout librarytree.Layout, id string, metadata []byte) []filetxn
 	directory := layout.RepositoryPath(id)
 	instructions := fmt.Sprintf("## Add or edit rules\n\nRun commands from the repository root, %s directories above this folder.\nUse `trailguide library add rule %s/<rule-name>` to add a rule; run `trailguide library add rule --help` for metadata and body options.\nEdit existing rule files directly, then run `trailguide library check`. Resolve errors before committing or publishing the library.\n\nA consuming project selects this group in its configuration and runs sync. Its .trailguide/_managed/generated/RULES.md identifies the adopted rules after exclusions and replacements.\n", depthWords[strings.Count(directory, "/")+1], id)
 	return []filetxn.File{{Path: path.Join(directory, "_group.yaml"), Content: metadata}, {Path: path.Join(directory, "README.md"), Content: rules.GroupGuide(id, instructions)}}
+}
+
+// manifestIn returns the library's manifest among files, a library's files by library path: library.yaml, or, in
+// library schema version 2, its configuration, as librarytree.ManifestOf chooses it, or nil when files has neither.
+func manifestIn(files map[string][]byte) []byte {
+	_, data := librarytree.ManifestOf(files)
+	return data
+}
+
+// libraryFilePath is where a library of library schema version 3 or later keeps its manifest in its repository.
+var libraryFilePath = librarytree.RepositoryPath(librarytree.LibraryFile)
+
+// readManifest returns the repository path and contents of the manifest of the library at root: its library.yaml
+// when it has one, and its configuration otherwise, whose contents are nil when it's missing too.
+func readManifest(ctx context.Context, root *os.Root) (string, []byte, error) {
+	data, err := readOptionalBelow(ctx, root, libraryFilePath)
+	if err != nil || data != nil {
+		return libraryFilePath, data, err
+	}
+	data, err = readOptionalBelow(ctx, root, manifestPath)
+	return manifestPath, data, err
 }

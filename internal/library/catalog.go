@@ -61,6 +61,9 @@ type reader struct {
 	directories map[string][]fs.DirEntry
 	// layout is the layout the library's manifest declares, which places its files for resolving their links.
 	layout librarytree.Layout
+	// manifest is the library path of the library's manifest: library.yaml, or, in library schema version 2, its
+	// configuration.
+	manifest string
 }
 
 var sourceAlias = regexp.MustCompile(`^[a-z][a-z0-9-]*$`)
@@ -103,12 +106,13 @@ func LoadSource(ctx context.Context, input FileSource, source string, selection 
 		return Catalog{}, err
 	}
 	r := reader{ctx: ctx, input: input, files: make(map[string][]byte)}
-	if _, err := r.read(librarytree.Manifest); err != nil {
+	r.manifest = librarytree.ManifestIn(func(file string) bool { _, err := input.Lstat(file); return err == nil })
+	if _, err := r.read(r.manifest); err != nil {
 		return Catalog{}, err
 	}
 	// Every rule version a library release or commit holds resolves its links in the layout its manifest declares,
 	// since library check validated that commit's files in it and an unchanged version keeps its published bytes.
-	r.layout = librarytree.ManifestLayout(r.files[librarytree.Manifest])
+	r.layout = librarytree.ManifestLayout(r.files[r.manifest])
 	license, err := r.license(source)
 	if err != nil {
 		return Catalog{}, err
@@ -192,8 +196,8 @@ func (r *reader) read(path string) ([]byte, error) {
 		info, err := r.input.Lstat(prefix)
 		if err != nil {
 			if errors.Is(err, fs.ErrNotExist) {
-				if path == librarytree.Manifest {
-					return nil, bad(manifestPath, "missing library manifest; the library section of this configuration makes the repository a library and declares its optional license")
+				if path == librarytree.Manifest || path == librarytree.LibraryFile {
+					return nil, bad(manifestPath, "missing library manifest; .trailguide/library.yaml, or, in library schema version 2, the library section of this configuration, makes the repository a library and declares its optional license")
 				}
 				return nil, bad(path, "missing required file")
 			}
@@ -230,8 +234,8 @@ func (r *reader) read(path string) ([]byte, error) {
 // license validates the manifest's library section and its license declaration before reading the declared files;
 // bytes stay unchanged. A configuration without a library section fails: the repository isn't a library.
 func (r *reader) license(source string) (*trailguide.LicenseDeclaration, error) {
-	location := source + "/" + manifestPath
-	declaration, err := rules.ParsePublishedManifest(r.files[librarytree.Manifest], location)
+	location := source + "/" + librarytree.RepositoryPath(r.manifest)
+	declaration, err := rules.ParsePublishedManifest(r.manifest, r.files[r.manifest], location)
 	if err != nil {
 		return nil, err
 	}
