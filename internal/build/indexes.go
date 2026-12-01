@@ -168,7 +168,7 @@ func indexDocument(header string, entries []string, footer string) string {
 }
 
 // renderIndexes selects complete inline groups when both budgets permit, otherwise paginates summaries. It returns
-// the group pages by path in generated/, and RULES.md, with any numbered pages, by path in the Trail Guide directory,
+// the group pages by path in generated/, and RULES.md, with any numbered pages, by path in the Trailguide directory,
 // where RULES.md sits beside the configuration and its numbered pages in generated/.
 func renderIndexes(resolved resolution, maxLines, inlineMaxBytes int) (map[string]string, map[string]string, error) {
 	if maxLines <= 0 {
@@ -269,8 +269,8 @@ func groupTitle(group resolvedGroup) string {
 // installs skills, points to SKILLS.md.
 func indexHeader(groups []resolvedGroup, installsSkills bool) string {
 	blocks := []string{
-		"# Trail Guide",
-		"This project uses [Fabrica Trail Guide](https://trailguide.fabricahq.com) to declare its adopted engineering practices.",
+		"# Trailguide",
+		"This project uses [Fabrica Trailguide](https://trailguide.fabricahq.com) to declare its adopted engineering practices.",
 	}
 	if installsSkills {
 		blocks = append(blocks, "This project also installs agent skills. See [SKILLS.md](SKILLS.md) for what each one does and where it's installed.")
@@ -283,7 +283,7 @@ func indexHeader(groups []resolvedGroup, installsSkills bool) string {
 		}
 	}
 	if !hasRules {
-		blocks = append(blocks, "**No active rules are selected for this project.**", "There is no Trail Guide guidance to load. Continue using the project’s other instructions.")
+		blocks = append(blocks, "**No active rules are selected for this project.**", "There is no Trailguide guidance to load. Continue using the project’s other instructions.")
 		if len(groups) > 0 {
 			blocks = append(blocks, "## Technology and practice group indexes", "The selected groups below contain no active rules.")
 		}

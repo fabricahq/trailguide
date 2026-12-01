@@ -588,7 +588,7 @@ func TestImport_RejectsAReleaseTagWithoutARecord(t *testing.T) {
 }
 
 // TestImport_AsksToUpgradeForANewerReleaseRecordSchema refuses a release record written in a later schema version
-// with its own code, telling the user to upgrade Trail Guide, and reads a record with fields it doesn't know.
+// with its own code, telling the user to upgrade Trailguide, and reads a record with fields it doesn't know.
 func TestImport_AsksToUpgradeForANewerReleaseRecordSchema(t *testing.T) {
 	h := newHistory(t)
 	record := "release: 4\nrules:\n  techs/go/a: 2.0.0\n  techs/go/d: 1.0.0\n  practices/testing/c: 1.0.0\nsignedBy: {name: A later field}\n"
@@ -599,7 +599,7 @@ func TestImport_AsksToUpgradeForANewerReleaseRecordSchema(t *testing.T) {
 	h.release(t, 5, nil, "schemaVersion: 2\n"+strings.Replace(record, "release: 4", "release: 5", 1))
 	_, err := h.sync(t, h.source(t, `"rules":{"include":["techs/go/*"]}`), nil)
 	requireCode(t, err, "unsupported-release-record")
-	if !strings.Contains(err.Error(), "release/5 uses release record schema version 2") || !strings.Contains(err.Error(), "Upgrade Trail Guide") {
+	if !strings.Contains(err.Error(), "release/5 uses release record schema version 2") || !strings.Contains(err.Error(), "Upgrade Trailguide") {
 		t.Fatalf("got %v", err)
 	}
 }

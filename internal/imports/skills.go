@@ -107,7 +107,7 @@ func (r *repository) installableSkillFolders(ctx context.Context, tree map[strin
 		for _, problem := range problems {
 			listed = append(listed, problem.Location+": "+problem.Problem)
 		}
-		return nil, fail("unsupported-content", fmt.Sprintf("%s: the library's skills at %s don't have the layout library check requires, so Trail Guide can't tell which skills it offers:\n  - %s\nAsk the library's maintainer to fix them; trailguide library check reports them.", location, revision, strings.Join(listed, "\n  - ")), nil)
+		return nil, fail("unsupported-content", fmt.Sprintf("%s: the library's skills at %s don't have the layout library check requires, so Trailguide can't tell which skills it offers:\n  - %s\nAsk the library's maintainer to fix them; trailguide library check reports them.", location, revision, strings.Join(listed, "\n  - ")), nil)
 	}
 	placed := skills.Layout{}
 	for _, skill := range found {
@@ -137,7 +137,7 @@ func (r *repository) treeLayout(ctx context.Context, tree map[string]treeEntry) 
 
 // librarySkillFolders returns skillFolders' result for inSkills, the entries of a library's .trailguide/skills/ by
 // path relative to it, whose skills layout places: each skill by its ID, skills/<name>, with its files at their paths
-// in the library's Trail Guide directory, in the skill's origin folder, so the snapshot mirrors that directory and
+// in the library's Trailguide directory, in the skill's origin folder, so the snapshot mirrors that directory and
 // the skill's relative links resolve in it as they do in the library.
 func librarySkillFolders(layout skills.Layout, inSkills map[string]treeEntry) map[string]map[string]treeEntry {
 	result := map[string]map[string]treeEntry{}
@@ -307,9 +307,9 @@ func installedSkills(source rules.Source, plan sourcePlan, chosen []string, uses
 		if missing.Via != missing.Skill {
 			installing = fmt.Sprintf("%s, which %s uses", missing.Skill, missing.Via)
 		}
-		return nil, &ValidationError{Location: location, Problem: fmt.Sprintf("%s uses %s, which isn't a skill in %s: %s names it in trailguide-skills-used. Trail Guide installs every skill an installed skill uses, so it can't install %s. Ask the source's maintainer to correct trailguide-skills-used, or stop including %s", missing.Skill, missing.Missing, revisionName(plan.release, plan.commit), missing.Skill, installing, missing.Via)}
+		return nil, &ValidationError{Location: location, Problem: fmt.Sprintf("%s uses %s, which isn't a skill in %s: %s names it in trailguide-skills-used. Trailguide installs every skill an installed skill uses, so it can't install %s. Ask the source's maintainer to correct trailguide-skills-used, or stop including %s", missing.Skill, missing.Missing, revisionName(plan.release, plan.commit), missing.Skill, installing, missing.Via)}
 	case errors.As(err, &cycle):
-		return nil, &ValidationError{Location: location, Problem: fmt.Sprintf("the skills the source installs use each other in a cycle: %s. Trail Guide installs every skill an installed skill uses, so uses can't form a cycle. Ask the source's maintainer to correct trailguide-skills-used, or remove the use from %s.uses", strings.Join(cycle.Cycle, " -> "), location)}
+		return nil, &ValidationError{Location: location, Problem: fmt.Sprintf("the skills the source installs use each other in a cycle: %s. Trailguide installs every skill an installed skill uses, so uses can't form a cycle. Ask the source's maintainer to correct trailguide-skills-used, or remove the use from %s.uses", strings.Join(cycle.Cycle, " -> "), location)}
 	case err != nil:
 		return nil, err
 	}
@@ -576,13 +576,13 @@ func (r *repository) readSkills(ctx context.Context, source rules.Source, plan s
 
 // readFiles reads the skill files entries lists, by snapshot path, for the source named source, returning their
 // bytes and, sorted, the paths of the executable ones. retained is the bytes the source's import already read, which
-// count toward the same retained limit. It fails for a symbolic link or submodule, which Trail Guide doesn't install.
+// count toward the same retained limit. It fails for a symbolic link or submodule, which Trailguide doesn't install.
 func (r *repository) readFiles(ctx context.Context, source string, entries map[string]treeEntry, retained int) (map[string][]byte, []string, error) {
 	files, executable := map[string][]byte{}, []string{}
 	prefetch := []treeEntry{}
 	for _, name := range slices.Sorted(maps.Keys(entries)) {
 		if !entries[name].mode.IsRegular() {
-			return nil, nil, fail("unsupported-content", fmt.Sprintf("sources.%s: skill file %s is a symbolic link or submodule, which Trail Guide doesn't install. Ask the skill's maintainer to replace it with a file.", source, name), nil)
+			return nil, nil, fail("unsupported-content", fmt.Sprintf("sources.%s: skill file %s is a symbolic link or submodule, which Trailguide doesn't install. Ask the skill's maintainer to replace it with a file.", source, name), nil)
 		}
 		prefetch = append(prefetch, entries[name])
 	}

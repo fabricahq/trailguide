@@ -234,7 +234,7 @@ func TestBuild_RecordsEachSkillsProvenanceThatCheckRequires(t *testing.T) {
 		"build": func() error { _, err := Build(ctx, options); return err },
 		"check": func() error { _, err := Check(ctx, options); return err },
 	} {
-		if err := run(); failureCode(err) != "invalid-skill" || !strings.Contains(err.Error(), "skills/src/skills/plain/SKILL.md: metadata.trailguide-stack is written by Trail Guide into the copies of a skill it builds and installs; remove it from the skill's source") {
+		if err := run(); failureCode(err) != "invalid-skill" || !strings.Contains(err.Error(), "skills/src/skills/plain/SKILL.md: metadata.trailguide-stack is written by Trailguide into the copies of a skill it builds and installs; remove it from the skill's source") {
 			t.Errorf("%s accepted a source with provenance: %v", name, err)
 		}
 	}

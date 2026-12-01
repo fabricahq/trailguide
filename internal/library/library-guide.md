@@ -1,6 +1,6 @@
 # Rule library
 
-This repository contains a [Fabrica Trail Guide](https://trailguide.fabricahq.com) library: a collection of engineering rules and skills that projects can adopt from a Git repository.
+This repository contains a [Fabrica Trailguide](https://trailguide.fabricahq.com) library: a collection of engineering rules and skills that projects can adopt from a Git repository.
 The manifest, `.trailguide/library.yaml`, makes the repository a library: it names the library, declares its license, sets each skill's level, and lists the repositories it takes curated and forked skills from. Its groups and rules live in `rules/`, shared rule assets in `rules/assets/`, and change notes in `.trailguide/changes/`. You write skills in `skills/src/`; `trailguide library build` builds the skills the library publishes into `skills/dist/` and lists them in `skills/README.md`.
 Use this README to author and maintain the library.
 
@@ -74,7 +74,7 @@ An undeclared license produces a warning. Confirm the publisher's license terms 
 Use one license declaration for the library in the `license` section of `.trailguide/library.yaml`, with the actual license text and any notice files.
 The result previews the next library release: each rule's change, and its current and next version.
 
-`.github/workflows/trailguide.yml` runs the same check on every pull request, with the Trail Guide release that `minTrailguideVersion` in `.trailguide/library.yaml` names, which `trailguide library init` set to the release that ran it. Commit it with the library. To move CI to a newer release, raise `minTrailguideVersion` by hand; nothing raises it for you.
+`.github/workflows/trailguide.yml` runs the same check on every pull request, with the Trailguide release that `minTrailguideVersion` in `.trailguide/library.yaml` names, which `trailguide library init` set to the release that ran it. Commit it with the library. To move CI to a newer release, raise `minTrailguideVersion` by hand; nothing raises it for you.
 
 Review the diff, commit the library, and push it to the remote's default branch. Then publish a library release with `trailguide library release`, which tags that commit, pushes the tag, and gives each changed rule its new version. On GitHub.com it also creates a GitHub Release page with the signed-in GitHub CLI, `gh`, unless you pass `--no-github-release`. The first library release gives every rule version `1.0.0`.
 Give consumers the repository address and group IDs.

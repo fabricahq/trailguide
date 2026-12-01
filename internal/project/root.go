@@ -1,4 +1,4 @@
-// Locate and validate the fixed Trail Guide directory for every project operation.
+// Locate and validate the fixed Trailguide directory for every project operation.
 
 package project
 
@@ -32,7 +32,7 @@ func openProject(ctx context.Context, options Options, create bool) (*os.Root, e
 		root, err = filetxn.Open(ctx, directory)
 	}
 	if errors.Is(err, os.ErrNotExist) && !create {
-		return nil, failure("needs-init", fmt.Sprintf(".trailguide: missing Trail Guide directory; run trailguide project init first from %s", options.Directory), err)
+		return nil, failure("needs-init", fmt.Sprintf(".trailguide: missing Trailguide directory; run trailguide project init first from %s", options.Directory), err)
 	}
 	if err != nil {
 		return nil, err
@@ -84,7 +84,7 @@ func requireToolVersion(ctx context.Context, root *os.Root, version string) erro
 	return nil
 }
 
-// Directory returns the path of the Trail Guide directory of the project at root: .trailguide/, or .code-rules/ when
+// Directory returns the path of the Trailguide directory of the project at root: .trailguide/, or .code-rules/ when
 // UsesLegacyDirectory reports the project still keeps its files there.
 func Directory(root string) string {
 	if UsesLegacyDirectory(root) {
@@ -93,14 +93,14 @@ func Directory(root string) string {
 	return filepath.Join(root, librarytree.Directory)
 }
 
-// Initialized reports whether the project at root has a configuration in its Trail Guide directory; it reports
+// Initialized reports whether the project at root has a configuration in its Trailguide directory; it reports
 // false when the configuration can't be read, as when it is missing.
 func Initialized(root string) bool {
 	_, err := os.Stat(filepath.Join(Directory(root), configurationFile))
 	return err == nil
 }
 
-// UsesLegacyDirectory reports whether the project at root has no Trail Guide directory but has a directory under the
+// UsesLegacyDirectory reports whether the project at root has no Trailguide directory but has a directory under the
 // name Code Rules used, .code-rules/, which project commands then read and update in its place.
 func UsesLegacyDirectory(root string) bool {
 	if _, err := os.Lstat(filepath.Join(root, librarytree.Directory)); !errors.Is(err, fs.ErrNotExist) {
@@ -113,10 +113,10 @@ func UsesLegacyDirectory(root string) bool {
 // localFolderMoves is how many of local/'s files the refusal lists before it counts the rest.
 const localFolderMoves = 20
 
-// localFolderProblem tells a project that still keeps the files at paths, each relative to the Trail Guide directory
+// localFolderProblem tells a project that still keeps the files at paths, each relative to the Trailguide directory
 // and below local/, where each of the first localFolderMoves belongs now, and how many more there are.
 func localFolderProblem(paths []string) string {
-	const reads = "this version of Trail Guide reads authored rules and groups from .trailguide/rules/, and shared assets from .trailguide/assets/. It no longer reads .trailguide/local/"
+	const reads = "this version of Trailguide reads authored rules and groups from .trailguide/rules/, and shared assets from .trailguide/assets/. It no longer reads .trailguide/local/"
 	if len(paths) == 0 {
 		return reads + ", which holds no files: delete it, then run trailguide project build."
 	}
@@ -154,7 +154,7 @@ func moveList(moves [][2]string, more int) string {
 	return strings.Join(lines, "\n")
 }
 
-// requireNoLocalFolder fails, writing nothing, when the Trail Guide directory has an entry named local, whatever its
+// requireNoLocalFolder fails, writing nothing, when the Trailguide directory has an entry named local, whatever its
 // kind, listing where each file in it belongs now in rules/ and assets/.
 func requireNoLocalFolder(ctx context.Context, root *os.Root) error {
 	info, err := root.Lstat("local")
@@ -210,7 +210,7 @@ func configuration(ctx context.Context, root *os.Root) ([]byte, rules.Configurat
 // configMigrationNeeded is the failure of every command but migrate in a project whose configuration is of schema
 // version 2.
 func configMigrationNeeded() error {
-	return failure("config-migration-needed", fmt.Sprintf(".trailguide/config.yaml: schemaVersion: the configuration is of version 2, which Trail Guide 0.10 and earlier wrote. Run trailguide project migrate once to move it to version %d, which moves each source's rules and skills to the top-level rules and skills sections, and commit the result; if you changed the configuration since the last sync, run trailguide project sync instead, which moves it too", rules.CurrentSchema), nil)
+	return failure("config-migration-needed", fmt.Sprintf(".trailguide/config.yaml: schemaVersion: the configuration is of version 2, which Trailguide 0.10 and earlier wrote. Run trailguide project migrate once to move it to version %d, which moves each source's rules and skills to the top-level rules and skills sections, and commit the result; if you changed the configuration since the last sync, run trailguide project sync instead, which moves it too", rules.CurrentSchema), nil)
 }
 
 // migratableConfiguration reads the configuration as configuration does, except that for a project's configuration
@@ -231,8 +231,8 @@ func migratableConfiguration(ctx context.Context, root *os.Root) (data []byte, c
 		_, config, err = withLibraryFile(ctx, root, migrated)
 	}
 	if err != nil {
-		// The problem is in a document Trail Guide built and never wrote, so say so, under a code of its own.
-		return nil, rules.Configuration{}, nil, failure("config-migration-failed", fmt.Sprintf(".trailguide/config.yaml is of version 2, which Trail Guide 0.10 and earlier wrote, and couldn't be moved to version %d: %v. Fix it in config.yaml, or rewrite config.yaml in the version %d shape, as https://trailguide.fabricahq.com/reference/configuration/#move-from-version-2 describes", rules.CurrentSchema, err, rules.CurrentSchema), nil)
+		// The problem is in a document Trailguide built and never wrote, so say so, under a code of its own.
+		return nil, rules.Configuration{}, nil, failure("config-migration-failed", fmt.Sprintf(".trailguide/config.yaml is of version 2, which Trailguide 0.10 and earlier wrote, and couldn't be moved to version %d: %v. Fix it in config.yaml, or rewrite config.yaml in the version %d shape, as https://trailguide.fabricahq.com/reference/configuration/#move-from-version-2 describes", rules.CurrentSchema, err, rules.CurrentSchema), nil)
 	}
 	return data, config, migrated, nil
 }
@@ -275,7 +275,7 @@ func withLibraryFile(ctx context.Context, root *os.Root, data []byte) ([]byte, r
 
 // contentLayout returns the layout of the project's authored rules, shared assets, and skills: the layout its library
 // section declares when the repository is a library, whose own rules and skills are the ones it publishes, and
-// otherwise the nested layout, in the Trail Guide directory.
+// otherwise the nested layout, in the Trailguide directory.
 func contentLayout(config rules.Configuration) librarytree.Layout {
 	if config.Library != nil {
 		return librarytree.LayoutFor(config.Library.SchemaVersion)
@@ -284,7 +284,7 @@ func contentLayout(config rules.Configuration) librarytree.Layout {
 }
 
 // readRootContent reads into state the authored content of a library in the root layout, from its repository root,
-// the parent of the Trail Guide directory: its rules/ folder as local, rules/assets/ as assets, and its built skills,
+// the parent of the Trailguide directory: its rules/ folder as local, rules/assets/ as assets, and its built skills,
 // skills/dist/, as skills.
 func readRootContent(ctx context.Context, state *projectState) error {
 	repository, err := filetxn.Open(ctx, filepath.Dir(state.directory))

@@ -1,4 +1,4 @@
-// Keep every published copy of the AGENTS.md section identical to the section Trail Guide writes.
+// Keep every published copy of the AGENTS.md section identical to the section Trailguide writes.
 
 package project
 
@@ -12,7 +12,7 @@ import (
 // agentInstructions matches the fenced "Skills and Rules" section that pages quote from AGENTS.md.
 var agentInstructions = regexp.MustCompile("(?ms)^```markdown\\n(## Skills and Rules\\n.*?)^```$")
 
-// TestAgentInstructions_MatchTheSection fails when the docs drift from the section Trail Guide writes.
+// TestAgentInstructions_MatchTheSection fails when the docs drift from the section Trailguide writes.
 func TestAgentInstructions_MatchTheSection(t *testing.T) {
 	section := renderAgentsSection(".trailguide", "")
 	lines := strings.SplitAfter(section, "\n")

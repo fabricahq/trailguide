@@ -27,8 +27,8 @@ import (
 // skills.Read finds them in the origin folders config's skill origins give them: the library's name for the
 // library's own skills and the source's name for a fork, or, in a project, directly in skills/. It fails for the first
 // problem skills.Read reports that no move fixes. Otherwise, a library whose skill folders sit directly in skills/, as
-// Trail Guide 0.8 and earlier kept them, fails with skillFolderMoves, and a project whose skills sit in origin
-// folders, as Trail Guide 0.9 kept them, fails with skillsMigrationNeeded. A nil tree has none. In a library
+// Trailguide 0.8 and earlier kept them, fails with skillFolderMoves, and a project whose skills sit in origin
+// folders, as Trailguide 0.9 kept them, fails with skillsMigrationNeeded. A nil tree has none. In a library
 // of library schema version 3, tree is skills/dist/, whose skills skills.ReadBuilt reads.
 func authoredSkills(config rules.Configuration, tree *filetxn.Tree) (map[string]skills.Skill[[]byte], error) {
 	if tree == nil {
@@ -66,7 +66,7 @@ func authoredSkills(config rules.Configuration, tree *filetxn.Tree) (map[string]
 // origin, own for the project's own skills, listing each of moves, a folder and where it belongs, from the
 // repository root, and what to do once they're moved.
 func skillFolderMoves(own string, moves [][2]string) string {
-	return fmt.Sprintf("this version of Trail Guide reads each skill in .trailguide/skills/ from a folder for its origin: %s/ for this project's own skills, and a source's name for a fork of that source's skill. It doesn't move skills itself, so move each folder below, then run the command again:\n\n", own) +
+	return fmt.Sprintf("this version of Trailguide reads each skill in .trailguide/skills/ from a folder for its origin: %s/ for this project's own skills, and a source's name for a fork of that source's skill. It doesn't move skills itself, so move each folder below, then run the command again:\n\n", own) +
 		moveList(moves, 0) +
 		"\n\nA skill's ID, such as skills/review, doesn't change, so config.yaml needs no edits. A moved skill sits one folder deeper, so check each link from it to a file outside its folder:\n\n" +
 		"  - A link to a file that doesn't move needs one more ../, such as ../../../assets/checklist.md.\n" +
@@ -75,13 +75,13 @@ func skillFolderMoves(own string, moves [][2]string) string {
 		"Then trailguide project build names any link left broken."
 }
 
-// skillFolderPath returns the path, in the Trail Guide directory, of the folder of skill name in the origin folder
+// skillFolderPath returns the path, in the Trailguide directory, of the folder of skill name in the origin folder
 // origin, or directly in skills/ when origin is empty, as in a project: skills/release-checklist.
 func skillFolderPath(origin, name string) string {
 	return path.Join(skills.Directory, skills.Folder(origin, name))
 }
 
-// requireNoSkillNamed fails when the Trail Guide directory has the folder of skill name in the origin folder origin,
+// requireNoSkillNamed fails when the Trailguide directory has the folder of skill name in the origin folder origin,
 // or a skill named name in any origin folder, since a skill's name is its ID. With no origin, as in a project, it also
 // fails while any skill still sits in an origin folder, until migrate moves it.
 func requireNoSkillNamed(ctx context.Context, root *os.Root, origin, name string) error {
@@ -129,10 +129,10 @@ type skillFolderChange struct {
 }
 
 // planSkillFolders plans the installed skill folders of output, given generated, the generated tree before the
-// write, whose installed-skills.json lists the folders Trail Guide installed. It replaces each folder output
-// installs whose files differ, and removes each folder Trail Guide installed that output no longer installs. root is
-// the project's Trail Guide directory, whose parent is the repository root. It fails with skill-folder-not-managed
-// when a folder output installs already exists and Trail Guide didn't install it, and with unsafe-path when a skill
+// write, whose installed-skills.json lists the folders Trailguide installed. It replaces each folder output
+// installs whose files differ, and removes each folder Trailguide installed that output no longer installs. root is
+// the project's Trailguide directory, whose parent is the repository root. It fails with skill-folder-not-managed
+// when a folder output installs already exists and Trailguide didn't install it, and with unsafe-path when a skill
 // target's folder is a symbolic link.
 func planSkillFolders(ctx context.Context, root *os.Root, generated *filetxn.Tree, output build.Output) (skillInstall, error) {
 	plan := skillInstall{targets: map[filetxn.Target]map[string][]byte{}, executable: map[filetxn.Target][]string{}, read: map[string]*filetxn.Tree{}}
@@ -161,7 +161,7 @@ func planSkillFolders(ctx context.Context, root *os.Root, generated *filetxn.Tre
 		current := read[folder]
 		want, installs := output.Skills[folder]
 		if current != nil && !slices.Contains(owned, folder) {
-			return skillInstall{}, failure("skill-folder-not-managed", fmt.Sprintf("%s already exists, and Trail Guide didn't install it, so it won't replace it. Move or delete the folder, or stop including the skill that installs there, then run the command again.", folder), nil)
+			return skillInstall{}, failure("skill-folder-not-managed", fmt.Sprintf("%s already exists, and Trailguide didn't install it, so it won't replace it. Move or delete the folder, or stop including the skill that installs there, then run the command again.", folder), nil)
 		}
 		if current != nil {
 			for name, data := range current.Files {
@@ -323,16 +323,18 @@ func withSkillsGuide(ctx context.Context, root *os.Root, files []filetxn.File) (
 	return append(files, *refresh), nil
 }
 
-// previousSkillsGuides are the SHA-256 digests of the skills/README.md texts that Trail Guide 0.8 and 0.9
+// previousSkillsGuides are the SHA-256 digests of the skills/README.md texts that Trailguide 0.8 and 0.9
 // wrote, which point to folders under _managed/, the text development builds wrote before skills left their origin
 // folders, which describes those folders, the text 0.10 wrote, which names the version 2 configuration's fields, and
-// the text development builds wrote before project create skill and project fork skill, which names add skill --from.
+// the text development builds wrote before project create skill and project fork skill, which names add skill --from,
+// and the text 0.11 and 0.12 wrote, which spells the product's name as two words.
 var previousSkillsGuides = []string{
 	"8a0e54f34148a1f419615dc47027a6c6e72844025abc8699fea94e3bc6026ed8",
 	"2d53a747fc9ff06df002ada45f9be5d23a6e2921bf18a9fd3031bc35c50ad773",
 	"8bfc97c286f064560e30de12550b1bd7f5e4589680681123b79972b60916a0bf",
 	"8f286077241f6bfc8a0474df5d6f84ed590b6202f47cae88894c3d40827ae038",
 	"0ec19ef9ab5fc419285c1f7a55a50fe5be66bb0873c7b37fede67d3013f48597",
+	"34ed731df62a4051d6238fef41dcbcb10641b7e87a4612feeacd6beb795937b9",
 }
 
 // skillsGuideRefresh returns the write that gives the project the current skills/README.md: when it has none, or

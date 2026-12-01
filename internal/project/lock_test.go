@@ -98,7 +98,7 @@ func editRecord(t *testing.T, files map[string][]byte, name string, edit func(*s
 	return edited, nil
 }
 
-// legacyStored returns what Trail Guide 0.5 stored for snapshots: each vendored file by its path in vendor/, and each
+// legacyStored returns what Trailguide 0.5 stored for snapshots: each vendored file by its path in vendor/, and each
 // source's record, in format 3, at <source>/_source.json, with no lockfile.
 func legacyStored(t *testing.T, config rules.Configuration, snapshots map[string]snapshot) map[string][]byte {
 	t.Helper()
@@ -188,7 +188,7 @@ func entryText(t *testing.T, options Options, name string) string {
 	return lock[start : start+end+6]
 }
 
-// toLegacy rewrites the synced project of options as Trail Guide 0.5 left it: no lockfile, and each source's record
+// toLegacy rewrites the synced project of options as Trailguide 0.5 left it: no lockfile, and each source's record
 // in format 3 at vendor/<source>/_source.json. It returns the lockfile it removed.
 func toLegacy(t *testing.T, options Options) []byte {
 	t.Helper()
@@ -228,7 +228,7 @@ func toLegacy(t *testing.T, options Options) []byte {
 	return lock
 }
 
-// toLegacyLayout moves RULES.md of the project at root into generated/, where Trail Guide 0.7 and earlier kept it
+// toLegacyLayout moves RULES.md of the project at root into generated/, where Trailguide 0.7 and earlier kept it
 // beside the vendor/ folder that the current layout keeps there too, and drops the files those versions didn't write.
 func toLegacyLayout(t *testing.T, root *os.Root) {
 	t.Helper()
@@ -242,7 +242,7 @@ func toLegacyLayout(t *testing.T, root *os.Root) {
 	}
 }
 
-// legacyProject returns a project of team at latest-release, synced at library release 1 and left as Trail Guide
+// legacyProject returns a project of team at latest-release, synced at library release 1 and left as Trailguide
 // 0.5 wrote it, after the library published release 2, so a migration that moved the source would show. It also
 // returns the lockfile sync wrote at release 1.
 func legacyProject(t *testing.T) (Options, imports.Options, []byte) {
@@ -257,7 +257,7 @@ func legacyProject(t *testing.T) (Options, imports.Options, []byte) {
 	return options, git, lock
 }
 
-// TestSync_MigratesPerSourceRecordsWithoutMovingASource: every other command asks to migrate a project Trail Guide
+// TestSync_MigratesPerSourceRecordsWithoutMovingASource: every other command asks to migrate a project Trailguide
 // 0.5 synced, writing nothing, and sync migrates it in one transaction: it writes the lockfile a sync at the same
 // revision writes, removes the records, keeps every vendored file, and moves no source, though a newer release
 // exists. The migrated project is current offline.

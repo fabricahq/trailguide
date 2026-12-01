@@ -227,7 +227,7 @@ func schemaChange(previous, next int) string {
 	if previous == 0 {
 		sentence = "This library release declares library schema version " + version + "; the previous library release declared none."
 	}
-	return sentence + " Before running `trailguide project update`, ensure your Trail Guide version supports library schema version " + version + ". See [Library schema](" + schemaDocs + ")."
+	return sentence + " Before running `trailguide project update`, ensure your Trailguide version supports library schema version " + version + ". See [Library schema](" + schemaDocs + ")."
 }
 
 // schemaDocs is the documentation of library schema versions that release notes link to.

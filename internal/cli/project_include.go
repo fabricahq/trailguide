@@ -114,7 +114,7 @@ func includedReport(kind string, result project.IncludeResult, root, workdir str
 	report := projectChangesReport("sync", result.FileChanges, root, workdir)
 	var out strings.Builder
 	if result.Initialized {
-		out.WriteString("Initialized Trail Guide in .trailguide/.\n")
+		out.WriteString("Initialized Trailguide in .trailguide/.\n")
 	}
 	for _, name := range slices.Sorted(maps.Keys(result.AddedSources)) {
 		fmt.Fprintf(&out, "Added the source %s at ref %s.\n", name, result.AddedSources[name])

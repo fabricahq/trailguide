@@ -169,9 +169,9 @@ type RuleUpdate struct {
 	ReplacementRetired bool   `json:"replacementRetired,omitempty"`
 	CurrentReplacement string `json:"currentReplacement,omitempty"`
 	// ReplacementLocalRule is the project's local rule that already replaces ReplacedBy, when the project replaced
-	// it, relative to the Trail Guide directory, so the row doesn't recommend a rule agents don't read.
+	// it, relative to the Trailguide directory, so the row doesn't recommend a rule agents don't read.
 	ReplacementLocalRule string `json:"replacementLocalRule,omitempty"`
-	// LocalRule is the project's local rule that replaces a replaced rule, relative to the Trail Guide directory.
+	// LocalRule is the project's local rule that replaces a replaced rule, relative to the Trailguide directory.
 	LocalRule string `json:"localRule,omitempty"`
 	// BasedOn is the version of a replaced rule that its local rule incorporates, as the exclusion records it; the
 	// row then lists the changes after it, From being the imported version. It is nil otherwise.
@@ -185,7 +185,7 @@ type RuleUpdate struct {
 	Reason   string `json:"reason,omitempty"`
 	// Overwrites and Removes list, for an update-fork decision, the local files that replacing the fork writes again
 	// and deletes: of the local rule and the files in its asset directory, those the new fork has and those it
-	// doesn't, relative to the Trail Guide directory. The project's preview leaves both empty, never nil, for other
+	// doesn't, relative to the Trailguide directory. The project's preview leaves both empty, never nil, for other
 	// rows; planning leaves them nil.
 	Overwrites []string `json:"overwrites"`
 	Removes    []string `json:"removes"`

@@ -1,4 +1,4 @@
-// Check how Trail Guide writes and reads a skill's provenance in SKILL.md metadata.
+// Check how Trailguide writes and reads a skill's provenance in SKILL.md metadata.
 
 package skills_test
 
@@ -65,7 +65,7 @@ func TestCheck_RejectsProvenanceInASource(t *testing.T) {
 		t.Fatal(err)
 	}
 	problems := skills.Check("tdd", metadata, false)
-	if len(problems) != 2 || !strings.Contains(problems[0], "trailguide-forked-from is written by Trail Guide") || !strings.Contains(problems[1], "trailguide-stack is written by Trail Guide") {
+	if len(problems) != 2 || !strings.Contains(problems[0], "trailguide-forked-from is written by Trailguide") || !strings.Contains(problems[1], "trailguide-stack is written by Trailguide") {
 		t.Fatalf("problems = %q", problems)
 	}
 }

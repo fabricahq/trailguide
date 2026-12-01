@@ -69,7 +69,7 @@ cmd_new() {
 	(cd "$checkout" && go build -o "$lab/bin/trailguide" ./cmd/trailguide) || fail "go build failed in $checkout"
 	cat >"$lab/home/.gitconfig" <<EOF
 [user]
-	name = Trail Guide Verify
+	name = Trailguide Verify
 	email = verify@example.invalid
 [init]
 	defaultBranch = main

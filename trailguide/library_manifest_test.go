@@ -55,7 +55,7 @@ library:
 
 // TestParseLibraryManifest_IgnoresTheProjectsConfiguration reads none of the fields that configure the repository as
 // a project, including schemaVersion and the sources the library doesn't curate from, so a consumer reads a library
-// whatever project settings or project schema its author's Trail Guide uses.
+// whatever project settings or project schema its author's Trailguide uses.
 func TestParseLibraryManifest_IgnoresTheProjectsConfiguration(t *testing.T) {
 	const library = "library: {schemaVersion: 2, name: library}\n"
 	for name, config := range map[string]string{
@@ -230,14 +230,14 @@ func TestCheckLibraryFile_RefusesAnInvalidFile(t *testing.T) {
 			}
 		})
 	}
-	// Consumers read what a later Trail Guide may add, and lists a newer author's tools reject.
+	// Consumers read what a later Trailguide may add, and lists a newer author's tools reject.
 	library, err := trailguide.ParseLibraryFile([]byte("schemaVersion: 3\nname: library\ndescription: Shared.\nskills: {required: [skills/a], featured: [skills/a]}\n"), at)
 	if err != nil || !reflect.DeepEqual(library.Skills.Required, []string{"skills/a"}) {
 		t.Fatalf("ParseLibraryFile got %+v, %v; want unknown fields ignored", library, err)
 	}
 }
 
-// TestParseLibraryManifest_IgnoresUnknownFieldsInTheLibrarySection accepts fields a later Trail Guide may add to the
+// TestParseLibraryManifest_IgnoresUnknownFieldsInTheLibrarySection accepts fields a later Trailguide may add to the
 // manifest without a new schema version, at every level of the library section, and still validates the fields it knows.
 func TestParseLibraryManifest_IgnoresUnknownFieldsInTheLibrarySection(t *testing.T) {
 	config := `schemaVersion: 2
@@ -300,7 +300,7 @@ func TestParseLibraryManifest_ReportsAnUnsupportedSchema(t *testing.T) {
 	if *unsupported != want {
 		t.Fatalf("got %+v; want %+v", *unsupported, want)
 	}
-	if text := err.Error(); !strings.Contains(text, "library schema version 4") || !strings.Contains(text, "reads library schema versions 2 to 3") || !strings.Contains(text, "upgrade Trail Guide") {
+	if text := err.Error(); !strings.Contains(text, "library schema version 4") || !strings.Contains(text, "reads library schema versions 2 to 3") || !strings.Contains(text, "upgrade Trailguide") {
 		t.Fatalf("got %q; want both schema versions and what to upgrade", text)
 	}
 	var validation *trailguide.ValidationError

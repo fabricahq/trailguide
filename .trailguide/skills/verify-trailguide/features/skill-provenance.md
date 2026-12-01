@@ -11,7 +11,7 @@ A library records a fork once, in `skills.forks` in `.trailguide/library.yaml`, 
 - `prov-project-show` shows "Forked from" and "Stack" in `SKILLS.md`, a STACK column and a Forks list in `project list skills`, and `stack` and `forkedFrom` in its `--json` and in `installed-skills.json`.
 - `prov-project-fork` forks a stamped skill without its stamps, installs the fork with its own `trailguide-forked-from`, and lists it under Forks.
 - `prov-own-key` fails project build when a project's own skill carries either key.
-- `prov-compat` lets Trail Guide 0.11.0 install a stamped skill and pass check.
+- `prov-compat` lets Trailguide 0.11.0 install a stamped skill and pass check.
 - `prov-raise` has a release build that writes provenance raise `minTrailguideVersion` once, while it names a release before 0.13.0: in `library.yaml` by `library build`, and in `config.yaml` by `project fork skill`, `project build`, and `project sync` in a project that forks a skill. A later release raises it no further.
 - `prov-no-note` asks for no change note when only provenance changed since the latest library release.
 - `prov-non-library` shows no provenance for a skill from a repository that isn't a library, even when its metadata has the keys.

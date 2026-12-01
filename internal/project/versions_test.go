@@ -524,8 +524,8 @@ func TestSync_RefusesAFormatOneRecord(t *testing.T) {
 	}
 }
 
-// TestProject_TellsWhetherToUpgradeOrMigrateForAnotherFormat asks to upgrade Trail Guide for a lockfile a newer
-// Trail Guide wrote, in offline build and check as in sync and update. For an older per-source record, sync, which
+// TestProject_TellsWhetherToUpgradeOrMigrateForAnotherFormat asks to upgrade Trailguide for a lockfile a newer
+// Trailguide wrote, in offline build and check as in sync and update. For an older per-source record, sync, which
 // migrates, asks to delete vendor/ and sync, and every other command asks to migrate with sync first.
 func TestProject_TellsWhetherToUpgradeOrMigrateForAnotherFormat(t *testing.T) {
 	operations := map[string]func(Options, imports.Options) error{
@@ -567,7 +567,7 @@ func TestProject_TellsWhetherToUpgradeOrMigrateForAnotherFormat(t *testing.T) {
 				var failure *filetxn.Error
 				var invalid errs.ValidationError
 				switch {
-				case layout == "newer lock" && (!errors.As(err, &failure) || failure.Code != "unsupported-lock" || !strings.Contains(err.Error(), "upgrade Trail Guide") || strings.Contains(err.Error(), "delete")):
+				case layout == "newer lock" && (!errors.As(err, &failure) || failure.Code != "unsupported-lock" || !strings.Contains(err.Error(), "upgrade Trailguide") || strings.Contains(err.Error(), "delete")):
 					t.Fatalf("got %v; want unsupported-lock asking to upgrade", err)
 				case layout == "older record" && name == "sync" && (!errors.As(err, &invalid) || !strings.Contains(err.Error(), "delete .trailguide/vendor/ and run trailguide project sync")):
 					t.Fatalf("got %v; want the advice to delete vendor/ and sync", err)
@@ -658,7 +658,7 @@ func TestBuild_AnEquivalentRefSpellingLeavesTheSourceRecordUnchanged(t *testing.
 	requireCurrent(t, options)
 }
 
-// requireEditedRecord requires offline build and check to refuse team's lock entry as changed outside Trail Guide,
+// requireEditedRecord requires offline build and check to refuse team's lock entry as changed outside Trailguide,
 // with the ways out, never build.
 func requireEditedRecord(t *testing.T, options Options) {
 	t.Helper()
@@ -751,12 +751,12 @@ func editLockEntry(t *testing.T, options Options, edit func(entry map[string]any
 	writeFixture(t, root, lockFile, string(encoded)+"\n")
 }
 
-// requireRefusedRecord requires err to refuse team's lock entry as changed outside Trail Guide, naming both ways out.
+// requireRefusedRecord requires err to refuse team's lock entry as changed outside Trailguide, naming both ways out.
 func requireRefusedRecord(t *testing.T, err error) {
 	t.Helper()
 	var invalid errs.ValidationError
-	if !errors.As(err, &invalid) || invalid.ValidationLocation() != "lock.json.sources.team.integrity" || !strings.Contains(invalid.ValidationProblem(), "changed outside Trail Guide") ||
-		!strings.Contains(invalid.ValidationProblem(), "restore the entry Trail Guide wrote") || !strings.Contains(invalid.ValidationProblem(), "trailguide project sync --retake team") || strings.Contains(invalid.ValidationProblem(), "project build") {
+	if !errors.As(err, &invalid) || invalid.ValidationLocation() != "lock.json.sources.team.integrity" || !strings.Contains(invalid.ValidationProblem(), "changed outside Trailguide") ||
+		!strings.Contains(invalid.ValidationProblem(), "restore the entry Trailguide wrote") || !strings.Contains(invalid.ValidationProblem(), "trailguide project sync --retake team") || strings.Contains(invalid.ValidationProblem(), "project build") {
 		t.Fatalf("got %v", err)
 	}
 }

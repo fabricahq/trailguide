@@ -29,7 +29,7 @@ type commandOutput struct {
 	json   bool
 	report commandReport
 	text   bytes.Buffer // Cobra help, version, and license output, rendered only after command completion.
-	// warnings are about how the command found the project, such as a Trail Guide directory under its old name, and
+	// warnings are about how the command found the project, such as a Trailguide directory under its old name, and
 	// accompany any outcome.
 	warnings []string
 }

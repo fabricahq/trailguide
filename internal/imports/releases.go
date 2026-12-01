@@ -185,7 +185,7 @@ func (r *repository) loadHistory(ctx context.Context) (releaseHistory, error) {
 	var unsupported *trailguide.UnsupportedReleaseRecordError
 	switch {
 	case errors.As(err, &invalid) && errors.As(invalid.Err, &unsupported):
-		return releaseHistory{}, fail("unsupported-release-record", fmt.Sprintf("Library release tag %s uses release record schema version %d, which this version of Trail Guide can't read. Upgrade Trail Guide, then run the command again.", invalid.Tag, unsupported.SchemaVersion), nil)
+		return releaseHistory{}, fail("unsupported-release-record", fmt.Sprintf("Library release tag %s uses release record schema version %d, which this version of Trailguide can't read. Upgrade Trailguide, then run the command again.", invalid.Tag, unsupported.SchemaVersion), nil)
 	case invalid != nil:
 		return releaseHistory{}, fail("invalid-release-tag", "Invalid release record: "+invalid.Problem()+". Don't create or move release tags by hand.", invalid.Err)
 	}
@@ -248,7 +248,7 @@ func (r *repository) fetchedReleases(ctx context.Context, advertised []libraryRe
 		name := "release/" + strconv.Itoa(release.number)
 		tag, ok := fetched[release.number]
 		if !ok || tag.Type != "tag" || tag.Object != release.tag || tag.Target != release.commit {
-			return nil, fail("invalid-release-tag", fmt.Sprintf("Library release tag %s changed while Trail Guide read it; retry. Don't create or move release tags by hand.", name), nil)
+			return nil, fail("invalid-release-tag", fmt.Sprintf("Library release tag %s changed while Trailguide read it; retry. Don't create or move release tags by hand.", name), nil)
 		}
 		if tag.TargetType != "commit" {
 			return nil, fail("invalid-release-tag", fmt.Sprintf("Library release tag %s tags a %s, not a commit. Don't create or move release tags by hand.", name, tag.TargetType), nil)

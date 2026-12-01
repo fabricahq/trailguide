@@ -284,7 +284,7 @@ func (r *repository) tree(ctx context.Context, commit string) (map[string]treeEn
 
 // repositoryTree returns the parsed file tree of a fetched commit by repository path, listing it once; for a source
 // with a path, it lists only that folder, by paths in it, so the folder reads as a repository of its own. A commit that
-// keeps its Trail Guide directory under the name from before the rename lists it as .trailguide/, as librarytree.Upgrade
+// keeps its Trailguide directory under the name from before the rename lists it as .trailguide/, as librarytree.Upgrade
 // spells it.
 func (r *repository) repositoryTree(ctx context.Context, commit string) (map[string]treeEntry, error) {
 	if entries, ok := r.raw[commit]; ok {

@@ -10,7 +10,7 @@ A change is breaking when it changes any of these in a way that forces users to 
 - JSON output from `--json`, which scripts parse
 - Project and library configuration files and their keys
 - The rule library format: rule, group, and library files, and the IDs other projects reference
-- Library releases: change notes in `changes/`, `release/<number>` tags, and the release record in their tag messages, which other Trail Guide versions read
+- Library releases: change notes in `changes/`, `release/<number>` tags, and the release record in their tag messages, which other Trailguide versions read
 - The exported API of the `github.com/fabricahq/trailguide/trailguide` Go package, which other tools import to read libraries
 - The lockfile (`lock.json`), which projects commit
 - Generated files
@@ -59,7 +59,7 @@ The notes present changes in this order, leaving out any with nothing to say:
 - Only open the notes of a major release with one plain sentence on what the release is about and who it matters to most, such as "v2.0.0 is mostly for library authors: it replaces rule groups with tags." Start the notes of every other release with the first heading.
 - Always give each new feature its own `###` heading that names what changed for the reader, such as "Sources can follow branches", then summarize it in one bullet. When it helps, start with what was hard before and why it was a problem, using a real example such as Rulemart, then say what readers can now do. End with a link to the feature's docs, and add a short code block when the feature is a command readers will run.
 - Always say what readers can now do, with "now", such as "You can now fork a skill into your library" or "`project update --help` now explains how skills update".
-- Always give migration steps for a breaking change, with the commands or before-and-after examples readers need. Give each breaking change its own `###` heading that names the change. Until Trail Guide is publicly announced, summarize each breaking change in a sentence instead of migration steps, and say that upgrade instructions are omitted because Trail Guide is in initial development.
+- Always give migration steps for a breaking change, with the commands or before-and-after examples readers need. Give each breaking change its own `###` heading that names the change. Until Trailguide is publicly announced, summarize each breaking change in a sentence instead of migration steps, and say that upgrade instructions are omitted because Trailguide is in initial development.
 - Always credit external contributors by GitHub handle.
 - Never present internal refactors, CI changes, or website-only changes as new CLI features.
 - Never mention dependency updates unless they fix a security issue.
@@ -68,6 +68,6 @@ The notes present changes in this order, leaving out any with nothing to say:
 
 [build-release.yml](../.github/workflows/build-release.yml) builds the release files on the release pull request, and fails when their names differ from the ones the contract above lists.
 
-After a stable release publishes, the `downstream` job runs **Update Trail Guide** (`update-trailguide.yml`) in [fabricahq/homebrew-tap](https://github.com/fabricahq/homebrew-tap). Prereleases don't update the formula. The job authenticates through **Fabrica Homebrew Releaser**, a shared App installed only on the tap with Actions write and Metadata read permissions. Its credentials are the `DOWNSTREAM_APP_CLIENT_ID` variable and `DOWNSTREAM_APP_PRIVATE_KEY` secret in this repository's `downstream` environment. The tap's own publishing App key never leaves the tap. [CR-7](https://linear.app/ohmygoshjosh/issue/CR-7/replace-shared-homebrew-trigger-keys-with-an-oidc-dispatch-service) tracks replacing shared keys with an OIDC dispatch service.
+After a stable release publishes, the `downstream` job runs **Update Trailguide** (`update-trailguide.yml`) in [fabricahq/homebrew-tap](https://github.com/fabricahq/homebrew-tap). Prereleases don't update the formula. The job authenticates through **Fabrica Homebrew Releaser**, a shared App installed only on the tap with Actions write and Metadata read permissions. Its credentials are the `DOWNSTREAM_APP_CLIENT_ID` variable and `DOWNSTREAM_APP_PRIVATE_KEY` secret in this repository's `downstream` environment. The tap's own publishing App key never leaves the tap. [CR-7](https://linear.app/ohmygoshjosh/issue/CR-7/replace-shared-homebrew-trigger-keys-with-an-oidc-dispatch-service) tracks replacing shared keys with an OIDC dispatch service.
 
-If the dispatch fails, use **Re-run failed jobs** on the Release run. If the tap update fails, fix the reported problem and run the tap's **Update Trail Guide** workflow manually. A tap failure doesn't change the published release.
+If the dispatch fails, use **Re-run failed jobs** on the Release run. If the tap update fails, fix the reported problem and run the tap's **Update Trailguide** workflow manually. A tap failure doesn't change the published release.

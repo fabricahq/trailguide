@@ -17,7 +17,7 @@ func TestProjectInitGuidance(t *testing.T) {
 		directory := t.TempDir()
 		args := []string{"project", "init"}
 		out, diagnostic, code := runCLI(t, binary, directory, args...)
-		if code != 0 || diagnostic != "" || !strings.HasPrefix(out, "Trail Guide initialized!\n") {
+		if code != 0 || diagnostic != "" || !strings.HasPrefix(out, "Trailguide initialized!\n") {
 			t.Fatal(code, out, diagnostic)
 		}
 		if strings.Contains(out, "Updated files:") || strings.Contains(out, directory) {
@@ -61,11 +61,11 @@ func TestProjectInitGuidance(t *testing.T) {
 			t.Fatal("missing project-only examples", out)
 		}
 		out, diagnostic, code = runCLI(t, binary, directory, args...)
-		if code != 0 || diagnostic != "" || !strings.HasPrefix(out, "Trail Guide is already initialized.\nNo files changed.\n") || strings.Contains(out, "my-rule") {
+		if code != 0 || diagnostic != "" || !strings.HasPrefix(out, "Trailguide is already initialized.\nNo files changed.\n") || strings.Contains(out, "my-rule") {
 			t.Fatal("repeat init should report existing setup", code, out, diagnostic)
 		}
 		location := ".trailguide/config.yaml"
-		if !strings.Contains(out, "Project configuration: "+location+"\n") || !strings.Contains(out, "Trail Guide directory: "+".trailguide"+"\n") {
+		if !strings.Contains(out, "Project configuration: "+location+"\n") || !strings.Contains(out, "Trailguide directory: "+".trailguide"+"\n") {
 			t.Fatal("repeat init should show the configuration path", out)
 		}
 		out, diagnostic, code = runCLI(t, binary, directory, append(args, "--json")...)

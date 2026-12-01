@@ -432,7 +432,7 @@ func TestUpdate_PreviewsALevelChangeThatRemovesASkillOnItsRow(t *testing.T) {
 }
 
 // TestReadRecordSkillLevels_ReadsOfferedAsAvailable reads the level offered, which source records written before
-// Trail Guide called it available name, as available.
+// Trailguide called it available name, as available.
 func TestReadRecordSkillLevels_ReadsOfferedAsAvailable(t *testing.T) {
 	offered := "offered"
 	got, err := readRecordSkillLevels(map[string]*string{"skills/deploy": &offered}, "skills", false, nil, false)

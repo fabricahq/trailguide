@@ -1,4 +1,4 @@
-// Verify the command contract when a project's minTrailguideVersion is newer than the running Trail Guide.
+// Verify the command contract when a project's minTrailguideVersion is newer than the running Trailguide.
 
 package cli
 

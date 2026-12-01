@@ -282,7 +282,7 @@ func (g *libraryGit) compare(ctx context.Context, files map[string][]byte, curre
 			changes.changedSkills[id] = changed[folders[i]]
 		}
 		if base.number != latest.number {
-			warnings = append(warnings, latest.tagName()+" has no skills field, because a Trail Guide without skill support published it. Skill versions come from "+base.tagName()+". Raise the Trail Guide version this library's CI uses before publishing skills.")
+			warnings = append(warnings, latest.tagName()+" has no skills field, because a Trailguide without skill support published it. Skill versions come from "+base.tagName()+". Raise the Trailguide version this library's CI uses before publishing skills.")
 		}
 	}
 	hashes, err := g.hashFiles(ctx, releasedNotes, layout)

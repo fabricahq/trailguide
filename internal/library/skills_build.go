@@ -45,7 +45,7 @@ func unbuilt() BuildResult {
 }
 
 // Build builds the skills of the library in options.Directory from skills/src/ into skills/dist/, and regenerates
-// skills/README.md. It replaces only output that differs, under the writer of the library's Trail Guide directory.
+// skills/README.md. It replaces only output that differs, under the writer of the library's Trailguide directory.
 // It fails with needs-schema-3 for a library of an earlier library schema version, which keeps no skill sources,
 // and with invalid-skill, listing every problem, when the sources don't build.
 func Build(ctx context.Context, options Options) (BuildResult, error) {
@@ -70,7 +70,7 @@ func Build(ctx context.Context, options Options) (BuildResult, error) {
 	return result, err
 }
 
-// buildIn is Build for the library at root, whose Trail Guide directory's writer the caller holds. It builds only
+// buildIn is Build for the library at root, whose Trailguide directory's writer the caller holds. It builds only
 // the sources Git doesn't ignore, as library check does, running Git as options says, and raises the library's
 // minTrailguideVersion to version, this build's version, as planMinimumRaise says.
 func buildIn(ctx context.Context, root *os.Root, options gitexec.Options, version string) (BuildResult, error) {

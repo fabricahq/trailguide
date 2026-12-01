@@ -1,4 +1,4 @@
-// Verify that library init records minTrailguideVersion and library commands refuse an older Trail Guide.
+// Verify that library init records minTrailguideVersion and library commands refuse an older Trailguide.
 
 package library
 

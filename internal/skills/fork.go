@@ -11,7 +11,7 @@ import (
 // Fork returns data, a SKILL.md whose metadata is metadata, with frontmatter that names the skill name, which a
 // SKILL.md from a repository that isn't a library can lack, with skillsUsed and rulesUsed as its
 // trailguide-skills-used and trailguide-rules-used, and without the provenance of the copy it was made from, its
-// trailguide-forked-from and trailguide-stack, since Trail Guide writes the fork's own into the copies it builds and
+// trailguide-forked-from and trailguide-stack, since Trailguide writes the fork's own into the copies it builds and
 // installs. It rewrites only what
 // differs, replacing a list it changes with a block string. It reports false when the result doesn't read back as
 // exactly that, with the description, type, and reserved keys unchanged, such as for a list inside a flow mapping,

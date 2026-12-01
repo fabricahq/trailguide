@@ -28,7 +28,7 @@ type SplitLibrary struct {
 }
 
 // SplitLibraryConfiguration splits input, a configuration whose library section declares library schema version 2,
-// or 3 as Trail Guide wrote it before library.yaml, as SplitLibrary describes. library.yaml takes the section's name
+// or 3 as Trailguide wrote it before library.yaml, as SplitLibrary describes. library.yaml takes the section's name
 // and license, moving a license path in .trailguide/assets/ to rules/assets/, minTrailguideVersion, the repository
 // and ref of each source the library's
 // skills curate from or fork, and the skill levels: required and recommended as they are, with an alias an entry
@@ -38,7 +38,7 @@ type SplitLibrary struct {
 // own skill it listed as a dependency, gets a note. A curated or forked source with nothing else a project selects
 // leaves the configuration, which moves to schema version 3 and keeps its own minTrailguideVersion, unless running is a
 // newer release, which raises it, since older releases can't read version 3. library.yaml's minTrailguideVersion is running,
-// the Trail Guide that splits it, when that's a release, since an older one can't read library.yaml; a development or
+// the Trailguide that splits it, when that's a release, since an older one can't read library.yaml; a development or
 // prerelease build leaves it out, so the library's check workflow installs the latest release. It fails when input
 // has no library section, or declares another version.
 func SplitLibraryConfiguration(input []byte, running string) (SplitLibrary, error) {
@@ -239,7 +239,7 @@ func SplitLibraryConfiguration(input []byte, running string) (SplitLibrary, erro
 }
 
 // validateLibraryConfiguration validates input, a configuration with a library section, as ParseConfigurationYAML
-// does. A section of library schema version 3, which Trail Guide reads only from library.yaml now, is checked for
+// does. A section of library schema version 3, which Trailguide reads only from library.yaml now, is checked for
 // fields the split doesn't know instead, and the rest of the configuration as ParseConfigurationYAML checks it.
 func validateLibraryConfiguration(input []byte, three bool) error {
 	if !three {
@@ -344,7 +344,7 @@ func onlyAddress(source *yaml.Node) bool {
 }
 
 // projectSettings reports whether top, a configuration's top-level mapping, holds anything a project reads besides
-// its schema version and minimum Trail Guide version: a source, skill targets, or manageAgentsFile.
+// its schema version and minimum Trailguide version: a source, skill targets, or manageAgentsFile.
 func projectSettings(top *yaml.Node) bool {
 	for i := 0; i+1 < len(top.Content); i += 2 {
 		key, value := top.Content[i].Value, top.Content[i+1]

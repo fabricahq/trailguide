@@ -19,7 +19,7 @@ import (
 	"github.com/fabricahq/trailguide/internal/skills"
 )
 
-// LibrarySchemaVersion is the newest library schema version this version of Trail Guide reads, and the one it writes,
+// LibrarySchemaVersion is the newest library schema version this version of Trailguide reads, and the one it writes,
 // which every library declares in its manifest's library.schemaVersion. The library schema covers everything a
 // library publishes: the manifest, the repository and ref of each source it curates from, rule files, group metadata,
 // and the library's layout. Version 2 added library.name and keeps each skill in the folder of its origin, as
@@ -28,12 +28,12 @@ import (
 // skills/src/, and lets a curated skill's entry in library.skills name the alias projects install it under. Release
 // records have their own schema version, ReleaseRecordSchemaVersion.
 //
-// Consumers ignore fields they don't know in the manifest, so a later Trail Guide can add a field without a new
+// Consumers ignore fields they don't know in the manifest, so a later Trailguide can add a field without a new
 // schema version when ignoring it keeps every reader correct. A change that readers must interpret, even an optional
 // field, needs a new schema version.
 const LibrarySchemaVersion = 3
 
-// OldestLibrarySchemaVersion is the oldest library schema version this version of Trail Guide reads. Every version
+// OldestLibrarySchemaVersion is the oldest library schema version this version of Trailguide reads. Every version
 // from it to LibrarySchemaVersion is readable.
 const OldestLibrarySchemaVersion = 2
 
@@ -122,7 +122,7 @@ type LicenseDeclaration struct {
 }
 
 // UnsupportedLibrarySchemaError reports a library whose library.schemaVersion is a schema version this version of
-// Trail Guide doesn't read. Check for it with errors.As. A missing or malformed schemaVersion is a *ValidationError
+// Trailguide doesn't read. Check for it with errors.As. A missing or malformed schemaVersion is a *ValidationError
 // instead.
 type UnsupportedLibrarySchemaError struct {
 	// Location is the manifest's schemaVersion field, such as acme/rules/.trailguide/config.yaml: library.schemaVersion.
@@ -136,7 +136,7 @@ type UnsupportedLibrarySchemaError struct {
 
 // Error names both schema versions and says what to upgrade.
 func (e *UnsupportedLibrarySchemaError) Error() string {
-	advice := "upgrade Trail Guide, or the tool that reads the library, to a version that reads library schema version " + strconv.Itoa(e.SchemaVersion)
+	advice := "upgrade Trailguide, or the tool that reads the library, to a version that reads library schema version " + strconv.Itoa(e.SchemaVersion)
 	if e.SchemaVersion < e.Supported {
 		advice = "the library must move to library schema version " + strconv.Itoa(e.Supported) + " and publish a new library release"
 	}
@@ -234,7 +234,7 @@ func inLibraryFile(location string, version int) error {
 //     which maps the ID of each skill of the library's own that is a fork to the skill it forks, from, the commit it
 //     is based on, basedOn, and the reason, as LibraryFork describes.
 //
-// It can also name minTrailguideVersion, the oldest Trail Guide release its author's tools may use, which is no part
+// It can also name minTrailguideVersion, the oldest Trailguide release its author's tools may use, which is no part
 // of what the library publishes, so this ignores it. Fields it doesn't know are ignored. It checks syntax only; callers read the declared license and notice files
 // themselves, and check the library's skills.
 func ParseLibraryFile(text []byte, location string) (*Library, error) {
@@ -705,7 +705,7 @@ func parseLicense(input json.RawMessage, location string, strict bool, layout li
 // returns its library path. The file must be library-wide: outside .trailguide/ and, in the root layout, rules/ and
 // skills/, or among the shared rule assets, or in a group's folder. A rule's Markdown file or a file in an asset
 // directory inside a group belongs to that rule's version, so declaring it would let a library release replace a rule
-// version's content. A path in .code-rules/, which a library declared before Code Rules was renamed Trail Guide, reads
+// version's content. A path in .code-rules/, which a library declared before Code Rules was renamed Trailguide, reads
 // as the same path in .trailguide/, where tree upgrades and git mv put its file. A file outside the library's content
 // keeps its repository path in a project's snapshot of the library, so it can't start with a name the snapshot keeps
 // for the library's other files.

@@ -86,7 +86,9 @@ func TestSync_RejectsAnExclusionOfASkillTheSourceDoesNotInstall(t *testing.T) {
 func TestPlanSkillFork_InstallsTheForkInPlaceOfTheSkill(t *testing.T) {
 	ctx := context.Background()
 	f, commit := skillLibrary(t)
-	options, git := skillProject(t, f, skillConfig(""))
+	// The minimum is the running release's, as init records it, so the fork doesn't raise it, which a later sync
+	// would follow by rewriting vendor/.gitattributes.
+	options, git := skillProject(t, f, strings.Replace(skillConfig(""), "\n", "\nminTrailguideVersion: 1.2.3\n", 1))
 	if _, err := Sync(ctx, options, git); err != nil {
 		t.Fatal(err)
 	}

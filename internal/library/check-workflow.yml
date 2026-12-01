@@ -1,4 +1,4 @@
-name: Trail Guide
+name: Trailguide
 on: pull_request
 permissions:
   contents: read
@@ -10,8 +10,8 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      # Download and verify Trail Guide, then add it to PATH.
-      - name: Install Trail Guide
+      # Download and verify Trailguide, then add it to PATH.
+      - name: Install Trailguide
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -36,7 +36,7 @@ jobs:
           checksum=$(sha256sum "$archive")
           grep -qxF "$checksum" SHA256SUMS
           tar -xzf "$archive" trailguide
-          installed="Installed Trail Guide $("$dir/trailguide" --version)."
+          installed="Installed Trailguide $("$dir/trailguide" --version)."
           echo "$installed" && echo "$installed" >> "$GITHUB_STEP_SUMMARY"
           echo "$dir" >> "$GITHUB_PATH"
       - run: trailguide library check

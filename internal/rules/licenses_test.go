@@ -56,7 +56,7 @@ func TestLicenseFixtures(t *testing.T) {
 				t.Fatalf("got library %+v; want a library: %v", library, !test.Expected.NotLibrary)
 			}
 			// The public parser, which reads only what a library publishes, reads the same section from every
-			// configuration Trail Guide accepts.
+			// configuration Trailguide accepts.
 			published, err := trailguide.ParseLibraryManifest([]byte(test.Input.Manifest), test.Location)
 			if err != nil || (published == nil) != (library == nil) || (library != nil && !reflect.DeepEqual(*published, library.Library)) {
 				t.Fatalf("trailguide.ParseLibraryManifest got %+v, %v; want %+v", published, err, library)
@@ -184,7 +184,7 @@ func sectionAndSources(t *testing.T, text string) (json.RawMessage, json.RawMess
 }
 
 // TestLicenseDeclaredInTheLegacyDirectory reads a license file declared in .code-rules/assets/, as a library release
-// from before Code Rules was renamed Trail Guide declares it, as the shared asset it is.
+// from before Code Rules was renamed Trailguide declares it, as the shared asset it is.
 func TestLicenseDeclaredInTheLegacyDirectory(t *testing.T) {
 	text := "schemaVersion: 2\nsources: {}\nlibrary:\n  schemaVersion: 2\n  name: library\n  license:\n    spdxExpression: MIT\n    file: .code-rules/assets/LICENSE.md\n    notices: [.code-rules/assets/NOTICE.md]\n"
 	library, err := rules.ParseLibraryManifest([]byte(text), "config.yaml")

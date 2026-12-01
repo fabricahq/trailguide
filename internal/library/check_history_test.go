@@ -537,7 +537,7 @@ func TestCheck_RejectsTermsInsideARulesVersion(t *testing.T) {
 }
 
 // TestCheck_ReadsAReleaseRecordThatSpellsTheFieldFormatVersion reads the history of a library whose release/1 was
-// published before Trail Guide 0.8.0, whose record spells its schema version formatVersion.
+// published before Trailguide 0.8.0, whose record spells its schema version formatVersion.
 func TestCheck_ReadsAReleaseRecordThatSpellsTheFieldFormatVersion(t *testing.T) {
 	ctx := context.Background()
 	fixture, options := authorClone(t, libraryFiles(), strings.Replace(releaseOne, "schemaVersion: 1", "formatVersion: 1", 1))
@@ -553,12 +553,12 @@ func TestCheck_ReadsAReleaseRecordThatSpellsTheFieldFormatVersion(t *testing.T) 
 	}
 }
 
-// TestCheck_AsksToUpgradeForANewerReleaseRecordSchema refuses a library release whose record a later Trail Guide
+// TestCheck_AsksToUpgradeForANewerReleaseRecordSchema refuses a library release whose record a later Trailguide
 // wrote, with its own code.
 func TestCheck_AsksToUpgradeForANewerReleaseRecordSchema(t *testing.T) {
 	_, options := authorClone(t, libraryFiles(), strings.Replace(releaseOne, "schemaVersion: 1", "schemaVersion: 2", 1))
 	_, err := Check(context.Background(), options)
-	if errorCode(err) != "unsupported-release-record" || !strings.Contains(err.Error(), "Upgrade Trail Guide") {
+	if errorCode(err) != "unsupported-release-record" || !strings.Contains(err.Error(), "Upgrade Trailguide") {
 		t.Fatalf("got %v", err)
 	}
 }

@@ -139,11 +139,11 @@ func librarySkillForkedReport(result library.AuthoringResult, from project.Skill
 	return authoredReport(&out, result.Added, result.Changed, result.Warnings, steps)
 }
 
-// forkFixesInstruction asks the author to make fixes, the changes a fork's SKILL.md needs that Trail Guide couldn't
+// forkFixesInstruction asks the author to make fixes, the changes a fork's SKILL.md needs that Trailguide couldn't
 // make, and then remove the draft marker; consequence says what the marker blocks until then.
 func forkFixesInstruction(fixes []string, consequence string) string {
 	var out strings.Builder
-	fmt.Fprintf(&out, "Finish the fork: Trail Guide couldn't finish adapting the skill, so it marked the fork's\nSKILL.md as a draft. Until you finish it, %s.\nIn the fork:\n", consequence)
+	fmt.Fprintf(&out, "Finish the fork: Trailguide couldn't finish adapting the skill, so it marked the fork's\nSKILL.md as a draft. Until you finish it, %s.\nIn the fork:\n", consequence)
 	for _, fix := range fixes {
 		fmt.Fprintf(&out, "  - %s\n", fix)
 	}

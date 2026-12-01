@@ -1,4 +1,4 @@
-// Exercise installing, replacing, and removing skill folders outside the Trail Guide directory together with managed
+// Exercise installing, replacing, and removing skill folders outside the Trailguide directory together with managed
 // trees: executable files, process death, edits, links, and refused targets.
 
 package filetxn
@@ -14,7 +14,7 @@ import (
 	"testing"
 )
 
-// openSkillProject returns the repository root and its Trail Guide directory, which holds the previous managed
+// openSkillProject returns the repository root and its Trailguide directory, which holds the previous managed
 // trees; .claude/skills holds the previous copy of the installed skill review and another tool's skill.
 func openSkillProject(t *testing.T) (repository, root *os.Root) {
 	t.Helper()
@@ -27,7 +27,7 @@ func openSkillProject(t *testing.T) (repository, root *os.Root) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = root.Close() })
-	// The writer finds the repository root by the Trail Guide directory's name.
+	// The writer finds the repository root by the Trailguide directory's name.
 	if root.Name() != filepath.Join(repository.Name(), ".trailguide") {
 		t.Fatalf("root name %s", root.Name())
 	}
@@ -102,7 +102,7 @@ var (
 	}
 )
 
-// TestApply_InstallsSkillFoldersWithTheirExecutableFiles writes each skill folder outside the Trail Guide directory,
+// TestApply_InstallsSkillFoldersWithTheirExecutableFiles writes each skill folder outside the Trailguide directory,
 // creating .agents/skills, replaces the existing folder, keeps the executable bit of the files listed, and leaves
 // another tool's skill alone.
 func TestApply_InstallsSkillFoldersWithTheirExecutableFiles(t *testing.T) {

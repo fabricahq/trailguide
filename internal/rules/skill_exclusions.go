@@ -160,7 +160,7 @@ func parseSkillRenames(input json.RawMessage, location string) (map[string]strin
 // doesn't install.
 type SkillFork struct {
 	// As is the ID of the authored skill installed in the forked skill's place, skills/<name>, which is also its
-	// folder's path in the Trail Guide directory.
+	// folder's path in the Trailguide directory.
 	As     string `json:"as"`
 	Reason string `json:"reason"`
 	// BasedOn is the commit of the source's repository, or, for a skill the source's library curates, of the

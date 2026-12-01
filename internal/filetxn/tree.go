@@ -301,7 +301,7 @@ func digest(data []byte) string { sum := sha256.Sum256(data); return hex.EncodeT
 
 // ReplaceTree replaces the folder at name in root with one that holds exactly files, by path in it, making those
 // executable lists executable. It writes the new folder beside the old one, then swaps the two with renames, so a
-// reader sees either one or, after an interruption between the renames, neither. It's for a folder Trail Guide
+// reader sees either one or, after an interruption between the renames, neither. It's for a folder Trailguide
 // regenerates from other files, such as a library's built skills, which running the same command again restores; it
 // first deletes what an interrupted run left. The caller holds writer ownership.
 func ReplaceTree(ctx context.Context, root *os.Root, name string, files map[string][]byte, executable []string) error {
@@ -341,7 +341,7 @@ func ReplaceTree(ctx context.Context, root *os.Root, name string, files map[stri
 }
 
 // ReplaceFile replaces the file at name in root with data, writing it beside the old one and renaming it into
-// place, so a reader sees either the old bytes or the new ones. Like ReplaceTree, it's for a file Trail Guide
+// place, so a reader sees either the old bytes or the new ones. Like ReplaceTree, it's for a file Trailguide
 // regenerates. The caller holds writer ownership.
 func ReplaceFile(ctx context.Context, root *os.Root, name string, data []byte) error {
 	if err := ctx.Err(); err != nil {

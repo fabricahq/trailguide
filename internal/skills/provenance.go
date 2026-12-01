@@ -72,7 +72,7 @@ func ReadProvenance(metadata Metadata) Provenance {
 	return provenance
 }
 
-// Provenance is what Trail Guide writes into the metadata of the copies of a skill it builds and installs, and
+// Provenance is what Trailguide writes into the metadata of the copies of a skill it builds and installs, and
 // never into a skill's source: where a fork came from, as trailguide-forked-from, and the stack of a library's skill,
 // as trailguide-stack. The zero Provenance writes nothing.
 type Provenance struct {
@@ -103,7 +103,7 @@ func (metadata Metadata) Unstamped() Metadata {
 
 // ProvenanceProblem explains that key, ForkedFromKey or StackKey, doesn't belong in a skill's source.
 func ProvenanceProblem(key string) string {
-	return "metadata." + key + " is written by Trail Guide into the copies of a skill it builds and installs; remove it from the skill's source"
+	return "metadata." + key + " is written by Trailguide into the copies of a skill it builds and installs; remove it from the skill's source"
 }
 
 // IsZero reports whether p records nothing.

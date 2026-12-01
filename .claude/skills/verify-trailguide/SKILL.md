@@ -8,7 +8,7 @@ metadata:
 
 # Verify trailguide
 
-Trail Guide's surface is one short-lived Go CLI, `trailguide`, with two command trees: `trailguide project ...` for projects that adopt rules and skills, and `trailguide library ...` for libraries that publish them. A user runs it in a Git repository and points it at other Git repositories, its sources. There is no server to keep alive.
+Trailguide's surface is one short-lived Go CLI, `trailguide`, with two command trees: `trailguide project ...` for projects that adopt rules and skills, and `trailguide library ...` for libraries that publish them. A user runs it in a Git repository and points it at other Git repositories, its sources. There is no server to keep alive.
 
 `scripts/tg-lab`, beside this file, is the harness. It builds the CLI from a checkout into a lab with a private `HOME` and Git configuration, so the user's own Git settings, credentials, and signing never apply. In the lab, `https://verify.invalid/NAME` resolves to a local repository that `tg-lab remote NAME` creates, so sources, sync, update, and fetches work offline against repositories you author. Each lab is its own directory, so any number of runs can share a machine.
 

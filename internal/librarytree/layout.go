@@ -1,5 +1,5 @@
 // Place a library's files in its repository: each file's library path, which rule IDs, release records, and vendor
-// snapshots use, and where the file lives in the repository's Trail Guide directory.
+// snapshots use, and where the file lives in the repository's Trailguide directory.
 
 package librarytree
 
@@ -12,15 +12,15 @@ import (
 	"github.com/fabricahq/trailguide/internal/decode"
 )
 
-// Directory is the Trail Guide directory at the repository root. It holds a library's manifest, rules, shared
+// Directory is the Trailguide directory at the repository root. It holds a library's manifest, rules, shared
 // assets, and change notes, beside the project files of the same repository.
 const Directory = ".trailguide"
 
-// LegacyDirectory is the Trail Guide directory's name from before Code Rules was renamed Trail Guide. Projects that
+// LegacyDirectory is the Trailguide directory's name from before Code Rules was renamed Trailguide. Projects that
 // haven't renamed it, and every library release published before the rename, keep their files there.
 const LegacyDirectory = ".code-rules"
 
-// UsesLegacyDirectory reports whether a tree, given by its repository paths, keeps its Trail Guide directory under
+// UsesLegacyDirectory reports whether a tree, given by its repository paths, keeps its Trailguide directory under
 // LegacyDirectory: it has a file there and none in Directory.
 func UsesLegacyDirectory(paths iter.Seq[string]) bool {
 	legacy := false
@@ -33,7 +33,7 @@ func UsesLegacyDirectory(paths iter.Seq[string]) bool {
 	return legacy
 }
 
-// Upgrade returns the repository path file of a tree that keeps its Trail Guide directory under LegacyDirectory with
+// Upgrade returns the repository path file of a tree that keeps its Trailguide directory under LegacyDirectory with
 // that directory spelled as Directory, so the tree reads like one made after the rename.
 func Upgrade(file string) string {
 	if inside, found := strings.CutPrefix(file, LegacyDirectory+"/"); found {
@@ -95,33 +95,33 @@ func ManifestOf(files map[string][]byte) (string, []byte) {
 // kept its groups, shared assets, and change notes at the repository root.
 const LegacyManifest = "rule-library.yaml"
 
-// Vendor is the folder, relative to the Trail Guide directory, of a project's vendor snapshots, one folder per
-// source, as fetched; Generated is the folder of the output Trail Guide builds from the configuration, which agents
+// Vendor is the folder, relative to the Trailguide directory, of a project's vendor snapshots, one folder per
+// source, as fetched; Generated is the folder of the output Trailguide builds from the configuration, which agents
 // read. A library never publishes either.
 const (
 	Vendor    = "vendor"
 	Generated = "generated"
 )
 
-// RulesIndex and SkillsIndex are the files, relative to the Trail Guide directory, that list the rules agents read
-// and the skills the project installs. Trail Guide writes them beside the configuration rather than in Generated,
+// RulesIndex and SkillsIndex are the files, relative to the Trailguide directory, that list the rules agents read
+// and the skills the project installs. Trailguide writes them beside the configuration rather than in Generated,
 // because they're what the AGENTS.md section names.
 const (
 	RulesIndex  = "RULES.md"
 	SkillsIndex = "SKILLS.md"
 )
 
-// Managed is the folder of the Trail Guide directory where Trail Guide 0.8 and 0.9 kept Vendor and Generated, as
+// Managed is the folder of the Trailguide directory where Trailguide 0.8 and 0.9 kept Vendor and Generated, as
 // PreviousVendor and PreviousGenerated. Sync and migrate move them out of it.
 const Managed = "_managed"
 
-// PreviousVendor and PreviousGenerated are where Trail Guide 0.8 and 0.9 kept Vendor and Generated.
+// PreviousVendor and PreviousGenerated are where Trailguide 0.8 and 0.9 kept Vendor and Generated.
 const (
 	PreviousVendor    = Managed + "/vendor"
 	PreviousGenerated = Managed + "/generated"
 )
 
-// Written reports whether file, a repository path, is one Trail Guide writes in a project's Trail Guide directory,
+// Written reports whether file, a repository path, is one Trailguide writes in a project's Trailguide directory,
 // which a library never publishes: in Vendor or Generated, RULES.md or SKILLS.md, or anything under Managed.
 func Written(file string) bool {
 	inside, found := strings.CutPrefix(file, Directory+"/")
@@ -185,7 +185,7 @@ func ManifestLayout(manifest []byte) Layout {
 
 // DeclaredSchemaVersion returns the library schema version manifest declares, without validating anything else, so
 // it reads the manifest of a library release in any library schema version: library.yaml's schemaVersion, or a
-// configuration's library.schemaVersion, or library.formatVersion, its name before Trail Guide v0.8.0, as
+// configuration's library.schemaVersion, or library.formatVersion, its name before Trailguide v0.8.0, as
 // ManifestName tells the two apart. It returns 0 when manifest declares none, or doesn't parse.
 func DeclaredSchemaVersion(manifest []byte) int {
 	name := ManifestName(manifest)
@@ -316,26 +316,26 @@ func (l Layout) LibraryPath(file string) (string, bool) {
 }
 
 // SnapshotPath returns where the library file at library path file is stored in a project's snapshot of the
-// library, vendor/<source>/: its path relative to the library's Trail Guide directory, as RepositoryPath places it,
+// library, vendor/<source>/: its path relative to the library's Trailguide directory, as RepositoryPath places it,
 // so a rule at rules/techs/go/x.md keeps its relative links to shared assets at assets/. A license or notice file
-// outside the Trail Guide directory keeps its path relative to the repository root.
+// outside the Trailguide directory keeps its path relative to the repository root.
 func SnapshotPath(file string) string {
 	return strings.TrimPrefix(NestedLayout.RepositoryPath(file), Directory+"/")
 }
 
 // snapshotNames are the top-level names in a project's snapshot of a library that SnapshotPath gives the files of
-// its Trail Guide directory, or that the project keeps for its records of the source: _source.json, curated/ for
+// its Trailguide directory, or that the project keeps for its records of the source: _source.json, curated/ for
 // the skills the library curates, and RepositoryFolder for the files its skills link to.
 var snapshotNames = []string{"_source.json", RepositoryFolder, "assets", "curated", "changes", Manifest, LibraryFile, "rules", "skills"}
 
 // RepositoryFolder is the folder of a project's snapshot of a library that holds the files the project keeps from
-// outside the library's Trail Guide directory because installed skills link to them, each at its path from the
+// outside the library's Trailguide directory because installed skills link to them, each at its path from the
 // repository root, so that no such file, wherever it is in the repository, takes the place of one of the library's
 // own. A license or notice file can't be declared under it.
 const RepositoryFolder = "_repository"
 
-// InSnapshotNames reports whether file, the library path of a file outside the Trail Guide directory, such as a
-// license file, starts with one of the names a snapshot keeps for the library's Trail Guide directory or the project's
+// InSnapshotNames reports whether file, the library path of a file outside the Trailguide directory, such as a
+// license file, starts with one of the names a snapshot keeps for the library's Trailguide directory or the project's
 // records of the source, in any letter case. Stored at its repository path, such a file could take the place of one
 // of theirs, as rules/techs/go/errors.md at the repository root would take rule techs/go/errors's.
 func InSnapshotNames(file string) bool {

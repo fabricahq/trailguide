@@ -549,7 +549,7 @@ func TestBuild_AsksForAnExplicitSyncWhenAnOlderSnapshotLacksLinkedFiles(t *testi
 	if _, err := Sync(ctx, options, git); err != nil {
 		t.Fatal(err)
 	}
-	// Take the project back to what a Trail Guide that kept only the installed skills' folders recorded.
+	// Take the project back to what a Trailguide that kept only the installed skills' folders recorded.
 	lockPath := filepath.Join(options.Directory, ".trailguide", lockFile)
 	data, err := os.ReadFile(lockPath)
 	if err != nil {
@@ -714,7 +714,7 @@ func TestSync_RefusesAnAuthoredLinkToAnInstalledCopyItWouldRemove(t *testing.T) 
 	writeFixture(t, root, "config.yaml", `{"schemaVersion":3,"skills":{"installFor":["claude-code"]},"sources":{}}`)
 	before := projectBytes(t, options)
 	_, err = Sync(ctx, options, git)
-	requireReferenceFailure(t, options, err, skillrefs.Missing, before, ".trailguide/skills/ours/SKILL.md: links to ../../../.claude/skills/principle-build-the-lever/SKILL.md", "among the files Trail Guide installs and generates")
+	requireReferenceFailure(t, options, err, skillrefs.Missing, before, ".trailguide/skills/ours/SKILL.md: links to ../../../.claude/skills/principle-build-the-lever/SKILL.md", "among the files Trailguide installs and generates")
 }
 
 func TestSync_KeepsAnAuthoredLinkToTheSkillsIndexWithoutSkillTargets(t *testing.T) {

@@ -1,6 +1,6 @@
-# Trail Guide
+# Trailguide
 
-This guide explains how to manage this project's [Fabrica Trail Guide](https://trailguide.fabricahq.com) configuration and the engineering rules that guide agent work.
+This guide explains how to manage this project's [Fabrica Trailguide](https://trailguide.fabricahq.com) configuration and the engineering rules that guide agent work.
 
 ## Core concepts
 
@@ -10,11 +10,11 @@ This guide explains how to manage this project's [Fabrica Trail Guide](https://t
 
 ## Connect your coding agent
 
-Trail Guide generates the rules, but your coding agent reads them only when its instructions say to. So `trailguide project init`, `build`, `sync`, and `update` keep a section in the repository's `AGENTS.md`, between `<!-- trailguide:begin -->` and `<!-- trailguide:end -->` markers, that tells agents to read `.trailguide/RULES.md` and use the skills `.trailguide/SKILLS.md` lists. They create `AGENTS.md` when it's missing and never change your text outside the markers. Don't edit the section: those commands refuse to replace an edited one, and `trailguide project check` fails when it's missing or outdated.
+Trailguide generates the rules, but your coding agent reads them only when its instructions say to. So `trailguide project init`, `build`, `sync`, and `update` keep a section in the repository's `AGENTS.md`, between `<!-- trailguide:begin -->` and `<!-- trailguide:end -->` markers, that tells agents to read `.trailguide/RULES.md` and use the skills `.trailguide/SKILLS.md` lists. They create `AGENTS.md` when it's missing and never change your text outside the markers. Don't edit the section: those commands refuse to replace an edited one, and `trailguide project check` fails when it's missing or outdated.
 
 If your agent reads another instruction file, such as Claude Code's `CLAUDE.md`, have that file import or link `AGENTS.md`. A `CLAUDE.md` containing the line `@AGENTS.md` imports it.
 
-If `AGENTS.md` already points to `.trailguide/RULES.md` outside the markers, Trail Guide leaves the file alone. To have Trail Guide maintain it instead, delete that section and run `trailguide project build`. A pointer to `.trailguide/generated/RULES.md` or `.trailguide/_managed/generated/RULES.md`, where Trail Guide 0.9 and earlier kept the rules, makes commands fail until you change its path or delete that section.
+If `AGENTS.md` already points to `.trailguide/RULES.md` outside the markers, Trailguide leaves the file alone. To have Trailguide maintain it instead, delete that section and run `trailguide project build`. A pointer to `.trailguide/generated/RULES.md` or `.trailguide/_managed/generated/RULES.md`, where Trailguide 0.9 and earlier kept the rules, makes commands fail until you change its path or delete that section.
 
 To manage `AGENTS.md` yourself, set `manageAgentsFile: false` in `.trailguide/config.yaml`; commands then neither write nor check it.
 
@@ -91,7 +91,7 @@ Repeat `--rules` for each rule selector: a group prefix such as `techs/go/*`, wh
 
 #### Install skills
 
-Sync and build install each included skill, and each skill you author or fork from a source in `.trailguide/skills/<name>/SKILL.md`, into the folder of each agent that `skills.installFor` in `.trailguide/config.yaml` names: `.claude/skills/` for `claude-code`, and `.agents/skills/` for `codex` and the other agents that read it. Commit the installed copies with the rest of the project. Don't edit them: sync and build replace them, and they never replace a folder in a skill target that Trail Guide didn't install. `.trailguide/SKILLS.md` lists every skill, what it does, and where it's installed.
+Sync and build install each included skill, and each skill you author or fork from a source in `.trailguide/skills/<name>/SKILL.md`, into the folder of each agent that `skills.installFor` in `.trailguide/config.yaml` names: `.claude/skills/` for `claude-code`, and `.agents/skills/` for `codex` and the other agents that read it. Commit the installed copies with the rest of the project. Don't edit them: sync and build replace them, and they never replace a folder in a skill target that Trailguide didn't install. `.trailguide/SKILLS.md` lists every skill, what it does, and where it's installed.
 
 #### Keep a rule at its current version
 
@@ -132,7 +132,7 @@ To keep a rule at its current version, add `--keep team:<rule-id> --reason '<why
 
 #### Keep this guide current
 
-Trail Guide owns this guide. After upgrading the CLI, refresh it from the project root:
+Trailguide owns this guide. After upgrading the CLI, refresh it from the project root:
 
 ```sh
 trailguide project build
@@ -141,4 +141,4 @@ trailguide project check
 
 `trailguide project build` and `trailguide project sync` rewrite this guide with the rest of `generated/`, and refresh the landing `README.md` and the `AGENTS.md` section. Edits to this guide are lost on the next build; keep project-specific notes in a separate file. `trailguide project init` refreshes only the landing `README.md`, the section, and setup files. These commands preserve valid configuration and authored rules. If the landing `README.md` has manual edits or an unrecognized format, they stop and ask you to save those notes in a separate file and move it aside before rerunning.
 
-Include `trailguide project check` in CI after installing the pinned CLI version. It verifies generated guidance, this guide, the landing `README.md`, and the section without writing files. It fails if generated output is stale, or any of them is missing or differs from what that version writes. Run `trailguide project build` to refresh them. Trail Guide's own tests execute the command examples above against the real CLI on every change.
+Include `trailguide project check` in CI after installing the pinned CLI version. It verifies generated guidance, this guide, the landing `README.md`, and the section without writing files. It fails if generated output is stale, or any of them is missing or differs from what that version writes. Run `trailguide project build` to refresh them. Trailguide's own tests execute the command examples above against the real CLI on every change.

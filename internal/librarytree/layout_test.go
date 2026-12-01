@@ -11,7 +11,7 @@ import (
 )
 
 // TestRepositoryPath_PlacesLibraryFilesInTheTrailGuideDirectory covers rules, shared assets, change notes, the
-// manifest, and files outside the Trail Guide directory, such as license files.
+// manifest, and files outside the Trailguide directory, such as license files.
 func TestRepositoryPath_PlacesLibraryFilesInTheTrailGuideDirectory(t *testing.T) {
 	for file, want := range map[string]string{
 		"config.yaml":                           ".trailguide/config.yaml",
@@ -36,7 +36,7 @@ func TestRepositoryPath_PlacesLibraryFilesInTheTrailGuideDirectory(t *testing.T)
 }
 
 // TestLibraryPath_LeavesOutFilesTheLibraryDoesNotPublish covers the project's vendor/ and generated/ folders, other
-// files in the Trail Guide directory, and repository-root paths that library paths of the library's own files hide.
+// files in the Trailguide directory, and repository-root paths that library paths of the library's own files hide.
 func TestLibraryPath_LeavesOutFilesTheLibraryDoesNotPublish(t *testing.T) {
 	for _, file := range []string{
 		".trailguide",
@@ -58,7 +58,7 @@ func TestLibraryPath_LeavesOutFilesTheLibraryDoesNotPublish(t *testing.T) {
 	}
 }
 
-// TestUpgrade_ReadsATreeFromBeforeTheRename spells the Trail Guide directory of a tree that keeps it under the name Code
+// TestUpgrade_ReadsATreeFromBeforeTheRename spells the Trailguide directory of a tree that keeps it under the name Code
 // Rules used as .trailguide/, and leaves a tree that already has .trailguide/ alone.
 func TestUpgrade_ReadsATreeFromBeforeTheRename(t *testing.T) {
 	for _, test := range []struct {
@@ -89,7 +89,7 @@ func TestUpgrade_ReadsATreeFromBeforeTheRename(t *testing.T) {
 }
 
 // TestSnapshotPath_MirrorsTheTrailGuideDirectory stores rules under rules/, beside shared assets and the manifest, and
-// keeps files outside the Trail Guide directory, such as license files, at their repository paths.
+// keeps files outside the Trailguide directory, such as license files, at their repository paths.
 func TestSnapshotPath_MirrorsTheTrailGuideDirectory(t *testing.T) {
 	for file, want := range map[string]string{
 		"config.yaml":                        "config.yaml",

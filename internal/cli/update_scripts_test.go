@@ -89,7 +89,7 @@ const scriptUpdatePreview = "team\n" +
 	"  Shared files: release 1 -> 2\n" +
 	"  Sets sources.team.ref to release/2 in .trailguide/config.yaml.\n" +
 	"\n" +
-	"Warning: some skills in this update add or change scripts. Trail Guide never runs them, but your agents may; read them before you confirm.\n"
+	"Warning: some skills in this update add or change scripts. Trailguide never runs them, but your agents may; read them before you confirm.\n"
 
 func TestUpdate_PreviewFlagsEachScriptAndWarns(t *testing.T) {
 	u := newScriptUpdateFixture(t)
@@ -110,8 +110,8 @@ func TestUpdate_JSONReportsEachScriptAndTheWarning(t *testing.T) {
 		applied bool
 		warning string
 	}{
-		{[]string{"project", "update", "--json"}, false, "some skills in this update add or change scripts. Trail Guide never runs them, but your agents may; read them before you confirm."},
-		{[]string{"project", "update", "--json", "--yes"}, true, "some skills in this update added or changed scripts. Trail Guide never runs them, but your agents may; read them before you commit the update."},
+		{[]string{"project", "update", "--json"}, false, "some skills in this update add or change scripts. Trailguide never runs them, but your agents may; read them before you confirm."},
+		{[]string{"project", "update", "--json", "--yes"}, true, "some skills in this update added or changed scripts. Trailguide never runs them, but your agents may; read them before you commit the update."},
 	} {
 		out, diagnostic, code := u.run(t, run.args...)
 		var result struct {
@@ -228,7 +228,7 @@ func TestUpdate_ShowsTheScriptsAnswersChooseBeforeConfirming(t *testing.T) {
 		"            Changed: scripts/setup.sh\n" +
 		"            script added: scripts/setup.sh\n" +
 		"\n" +
-		"Warning: some skills in this update add or change scripts. Trail Guide never runs them, but your agents may; read them before you confirm.\n" +
+		"Warning: some skills in this update add or change scripts. Trailguide never runs them, but your agents may; read them before you confirm.\n" +
 		"\n"
 	keepNaming := "\nYour answers:\n" +
 		"  Keep team:techs/go/naming at 1.0.0.\n" +

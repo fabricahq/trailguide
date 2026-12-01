@@ -137,9 +137,9 @@ func (r UpdateResult) ScriptsWarning() string {
 				continue
 			}
 			if r.Applied {
-				return "some skills in this update added or changed scripts. Trail Guide never runs them, but your agents may; read them before you commit the update."
+				return "some skills in this update added or changed scripts. Trailguide never runs them, but your agents may; read them before you commit the update."
 			}
-			return "some skills in this update add or change scripts. Trail Guide never runs them, but your agents may; read them before you confirm."
+			return "some skills in this update add or change scripts. Trailguide never runs them, but your agents may; read them before you confirm."
 		}
 	}
 	return ""
@@ -286,7 +286,7 @@ func (p *UpdatePlan) Apply(ctx context.Context, decisions []UpdateDecision) (Upd
 			return err
 		}
 		if !sameProject(p.planned, before) || (guide.Previous == nil) != (p.guide == nil) || !bytes.Equal(guide.Previous, p.guide) {
-			return failure("concurrent-change", "the project's configuration, local rules, imported files, generated output, or Trail Guide guide changed after the update preview; run trailguide project update again", nil)
+			return failure("concurrent-change", "the project's configuration, local rules, imported files, generated output, or Trailguide guide changed after the update preview; run trailguide project update again", nil)
 		}
 		stored, err := before.records()
 		if err != nil {
@@ -467,7 +467,7 @@ func (p *UpdatePlan) decide(decisions []UpdateDecision) ([]imports.SourceUpdate,
 
 // ReplacedFiles returns the authored files that replacing the fork at localRule, a replaced row's local rule,
 // overwrites or removes, as the project was when planned: the rule and every file in its asset directory, relative
-// to the Trail Guide directory and sorted. It is empty when none of them exist.
+// to the Trailguide directory and sorted. It is empty when none of them exist.
 func (p *UpdatePlan) ReplacedFiles(localRule string) []string {
 	overwritten := slices.Sorted(maps.Keys(rulesPaths(forkPaths(treeFiles(p.planned.local), strings.TrimPrefix(localRule, "rules/")))))
 	if overwritten == nil {
@@ -539,7 +539,7 @@ func forkDecisionRefusal(configuration rules.Configuration, decision UpdateDecis
 	case !forked:
 		return invalidArguments(where + "skills.forks has no entry for this skill, so no skill of yours replaces it; to fork it, run trailguide project fork skill " + decision.Source + ":" + decision.Rule)
 	case fork.BasedOn.IsZero():
-		return invalidArguments(where + source.SkillForkLocation(decision.Rule) + " records no basedOn, the commit your fork was copied from, so Trail Guide can't tell your fork's edits from the source's changes. Set basedOn to that commit, or merge the changes into " + fork.As + " by hand")
+		return invalidArguments(where + source.SkillForkLocation(decision.Rule) + " records no basedOn, the commit your fork was copied from, so Trailguide can't tell your fork's edits from the source's changes. Set basedOn to that commit, or merge the changes into " + fork.As + " by hand")
 	}
 	return nil
 }

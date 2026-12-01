@@ -26,7 +26,7 @@ func TestBuildThenCheckAfterGuideUpgrade(t *testing.T) {
 				guideName := "README.md"
 				guidePath := filepath.Join(directory, ".trailguide", guideName)
 				// Simulate an untouched guide from an earlier release using its ownership marker.
-				body := []byte("# Trail Guide\n\nProject guide from an earlier release.\n")
+				body := []byte("# Trailguide\n\nProject guide from an earlier release.\n")
 				guide := []byte(fmt.Sprintf("<!-- trailguide:project-guide sha256:%x -->\n%s", sha256.Sum256(body), body))
 				if err := os.WriteFile(guidePath, guide, 0600); err != nil {
 					t.Fatal(err)
@@ -41,10 +41,10 @@ func TestBuildThenCheckAfterGuideUpgrade(t *testing.T) {
 					if code != 0 {
 						t.Fatalf("project %s after guide upgrade: exit %d\n%s%s", action, code, out, diagnostic)
 					}
-					if i == 0 && !strings.Contains(out, "Trail Guide guide ") {
+					if i == 0 && !strings.Contains(out, "Trailguide guide ") {
 						t.Fatal("guide update not reported", out)
 					}
-					if i == 1 && strings.Contains(out, "Trail Guide guide ") {
+					if i == 1 && strings.Contains(out, "Trailguide guide ") {
 						t.Fatal("guide updated twice", out)
 					}
 					if action == "check" && !strings.Contains(out, "Status: up to date.") {

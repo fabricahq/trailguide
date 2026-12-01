@@ -22,14 +22,14 @@ const (
 	// Missing is a destination the source's revision doesn't have.
 	Missing = "reference-missing"
 	// NotRetained is a destination the project's retained copy of a source lacks, which an explicit sync restores
-	// from the revision the lockfile records, as when a snapshot was taken by a Trail Guide that didn't retain files
+	// from the revision the lockfile records, as when a snapshot was taken by a Trailguide that didn't retain files
 	// for reading.
 	NotRetained = "reference-not-retained"
 	// ReplacementMissing is a destination in a skill the project forks whose fork has no file at that path.
 	ReplacementMissing = "reference-replacement-missing"
 	// Escapes is a destination outside the repository that supplied the file, or an absolute path.
 	Escapes = "reference-escapes"
-	// Unsupported is a destination Trail Guide can't retain: a folder, a symbolic link or submodule, or a file it
+	// Unsupported is a destination Trailguide can't retain: a folder, a symbolic link or submodule, or a file it
 	// can't store beside a library's own files.
 	Unsupported = "reference-unsupported"
 )
@@ -90,7 +90,7 @@ type Link struct {
 	Target, Suffix string
 }
 
-// IsMarkdown reports whether file is a Markdown file, whose links Trail Guide follows.
+// IsMarkdown reports whether file is a Markdown file, whose links Trailguide follows.
 func IsMarkdown(file string) bool {
 	extension := strings.ToLower(path.Ext(file))
 	return extension == ".md" || extension == ".markdown"
@@ -182,7 +182,7 @@ func Rewrite(data []byte, links []Link, to func(Link) string) []byte {
 
 // Origin says how a repository's paths map to the paths of the files a project keeps from it in a source's vendor
 // snapshot. A library's snapshot keeps the skills it publishes, in Layout's skills folder, under skills/, and its
-// shared rule assets under assets/; a file outside its content and Trail Guide directory is kept under
+// shared rule assets under assets/; a file outside its content and Trailguide directory is kept under
 // librarytree.RepositoryFolder at its path from the repository root. Any other repository's files keep their
 // paths. Prefix is the folder of the snapshot that holds the repository's files: empty for the source's own
 // repository, and curated/<name>/ for one a library curates skills from. Layout is the layout the library's
@@ -194,7 +194,7 @@ type Origin struct {
 }
 
 // Key returns the path, in the source's snapshot, of the file at repository path file, and false when a library's
-// snapshot can't hold it: a file of the library's content or Trail Guide directory other than a published skill's or
+// snapshot can't hold it: a file of the library's content or Trailguide directory other than a published skill's or
 // a shared asset, such as a rule, which installed skills cite instead of linking.
 func (o Origin) Key(file string) (string, bool) {
 	if !o.Library {
@@ -293,9 +293,9 @@ func (r Retention) Retain() ([]string, error) {
 			if within(r.Folders, link.Target) {
 				return false, nil
 			}
-			return false, &Error{Reason: Unsupported, Problem: "is a folder. Trail Guide keeps the files that links name, so link to a file in it."}
+			return false, &Error{Reason: Unsupported, Problem: "is a folder. Trailguide keeps the files that links name, so link to a file in it."}
 		case Other:
-			return false, &Error{Reason: Unsupported, Problem: "is a symbolic link or submodule, which Trail Guide doesn't install. Replace it with a file."}
+			return false, &Error{Reason: Unsupported, Problem: "is a symbolic link or submodule, which Trailguide doesn't install. Replace it with a file."}
 		}
 		if within(r.Folders, link.Target) {
 			return within(r.Reading, link.Target) && IsMarkdown(link.Target), nil

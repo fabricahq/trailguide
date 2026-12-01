@@ -120,7 +120,7 @@ func TestLibraryMigrate_RemovesAConfigurationThatHeldOnlyTheLibrary(t *testing.T
 	}
 }
 
-// TestLibraryMigrate_PointsTheCheckWorkflowAtLibraryYAML updates the line of a check workflow an earlier Trail Guide
+// TestLibraryMigrate_PointsTheCheckWorkflowAtLibraryYAML updates the line of a check workflow an earlier Trailguide
 // wrote that reads minTrailguideVersion from config.yaml, and warns about a workflow that pins a release, which can't
 // read library.yaml.
 func TestLibraryMigrate_PointsTheCheckWorkflowAtLibraryYAML(t *testing.T) {

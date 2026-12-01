@@ -1,4 +1,4 @@
-// Validate the frontmatter of a skill a repository authors: its name, and the metadata keys Trail Guide defines.
+// Validate the frontmatter of a skill a repository authors: its name, and the metadata keys Trailguide defines.
 
 package skills
 
@@ -11,8 +11,8 @@ import (
 	"github.com/fabricahq/trailguide/internal/librarytree"
 )
 
-// The metadata keys Trail Guide defines. Every other key that starts with trailguide- is reserved. Authors write the
-// first three; Trail Guide writes ForkedFromKey and StackKey, a skill's Provenance, into the copies it builds and
+// The metadata keys Trailguide defines. Every other key that starts with trailguide- is reserved. Authors write the
+// first three; Trailguide writes ForkedFromKey and StackKey, a skill's Provenance, into the copies it builds and
 // installs, never into a skill's source.
 const (
 	TypeKey       = "trailguide-skill-type"
@@ -22,7 +22,7 @@ const (
 	StackKey      = "trailguide-stack"
 )
 
-// Types lists the values trailguide-skill-type accepts. A type is a label only: Trail Guide shows it and treats every skill
+// Types lists the values trailguide-skill-type accepts. A type is a label only: Trailguide shows it and treats every skill
 // the same way.
 var Types = []string{"playbook", "review"}
 
@@ -53,7 +53,7 @@ func (c Citation) String() string {
 
 // Check returns every problem in the frontmatter of the skill a repository authors in skills/<folder>/, in a fixed
 // order, or none: frontmatter that is missing, a name other than folder, a type that isn't in Types, a reserved trailguide-
-// key, a trailguide-forked-from or trailguide-stack, which only Trail Guide writes, and trailguide-rules-used or trailguide-skills-used lines that aren't IDs, repeat an ID, or name the skill itself. qualified
+// key, a trailguide-forked-from or trailguide-stack, which only Trailguide writes, and trailguide-rules-used or trailguide-skills-used lines that aren't IDs, repeat an ID, or name the skill itself. qualified
 // allows rule IDs that name a source, as a project's skills may; a library's skills cite only its own rules. Skill IDs
 // may name a source either way: a project's skills use its sources' skills, and a library's use the skills it curates.
 // It checks the IDs' form only, not that the rules and skills they name exist. Each problem is a sentence about
@@ -73,7 +73,7 @@ func Check(folder string, metadata Metadata, qualified bool) []string {
 		problems = append(problems, fmt.Sprintf("%s is %s; use %s, or leave it out", TypeKey, decode.Quote(metadata.Type), strings.Join(Types, " or ")))
 	}
 	for _, key := range metadata.ReservedKeys {
-		problems = append(problems, fmt.Sprintf("metadata.%s isn't a Trail Guide key; use %s, %s, or %s", decode.Quote(key), TypeKey, RulesUsedKey, SkillsUsedKey))
+		problems = append(problems, fmt.Sprintf("metadata.%s isn't a Trailguide key; use %s, %s, or %s", decode.Quote(key), TypeKey, RulesUsedKey, SkillsUsedKey))
 	}
 	for _, key := range metadata.ProvenanceKeys() {
 		problems = append(problems, ProvenanceProblem(key))

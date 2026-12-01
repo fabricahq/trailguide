@@ -4,11 +4,11 @@ package trailguide
 
 import "github.com/fabricahq/trailguide/internal/librarytree"
 
-// Directory is the Trail Guide directory at the repository root. It holds a library's manifest and change notes,
+// Directory is the Trailguide directory at the repository root. It holds a library's manifest and change notes,
 // beside the project files of the same repository, and in library schema version 2 its rules and shared assets too.
 const Directory = librarytree.Directory
 
-// LegacyDirectory is the Trail Guide directory's name from before Code Rules was renamed Trail Guide. Every library
+// LegacyDirectory is the Trailguide directory's name from before Code Rules was renamed Trailguide. Every library
 // release published before the rename keeps its files there.
 const LegacyDirectory = librarytree.LegacyDirectory
 

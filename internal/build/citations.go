@@ -97,7 +97,7 @@ func citeRules(resolved *resolution, config rules.Configuration, libraries map[s
 	return retired, nil
 }
 
-// skillLocation returns where a skill's SKILL.md is, relative to the Trail Guide directory, for diagnostics.
+// skillLocation returns where a skill's SKILL.md is, relative to the Trailguide directory, for diagnostics.
 func skillLocation(skill resolvedSkill) string {
 	if skill.Source == "" {
 		return skill.Folder + "/" + skills.File

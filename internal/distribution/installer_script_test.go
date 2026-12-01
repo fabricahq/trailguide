@@ -106,7 +106,7 @@ func TestStandaloneInstaller(t *testing.T) {
 		output := f.success("--version", "0.3.0")
 		f.content(filepath.Join(f.destination, "code-rules"), f.binary)
 		f.absent(filepath.Join(f.destination, "trailguide"))
-		if !strings.Contains(output, "Installed Trail Guide 0.3.0 to "+f.destination+"/code-rules\n") {
+		if !strings.Contains(output, "Installed Trailguide 0.3.0 to "+f.destination+"/code-rules\n") {
 			t.Fatal(output)
 		}
 	})

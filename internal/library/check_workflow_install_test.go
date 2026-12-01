@@ -19,7 +19,7 @@ import (
 
 // fakeGitHubCLI stands in for gh. release view prints FAKE_LATEST, as the --jq filter would. release download
 // copies the files of FAKE_ASSETS/<tag> matching each --pattern, as a glob, and fails when none match. attestation
-// verify passes only for Trail Guide's release workflow on main and FAKE_ATTESTATION=pass, whatever SHA256SUMS holds,
+// verify passes only for Trailguide's release workflow on main and FAKE_ATTESTATION=pass, whatever SHA256SUMS holds,
 // as for an older release's legitimately attested file. Each call is logged to FAKE_LOG.
 const fakeGitHubCLI = `echo "gh $*" >> "$FAKE_LOG"
 case "$1 $2" in
@@ -94,7 +94,7 @@ func publish(t *testing.T, assets, tag string, files, sums map[string][]byte) {
 }
 
 // TestCheckWorkflow_InstallsOnlyTheVerifiedRequestedVersion runs the install step with bash -e, as GitHub Actions
-// does: it adds Trail Guide to PATH only when the attested checksums list exactly the requested version's archive
+// does: it adds Trailguide to PATH only when the attested checksums list exactly the requested version's archive
 // with its bytes, so a release whose assets were replaced with an older release's fails instead of installing it,
 // and it prints the installed version to the log and the job summary.
 func TestCheckWorkflow_InstallsOnlyTheVerifiedRequestedVersion(t *testing.T) {
@@ -205,7 +205,7 @@ func TestCheckWorkflow_InstallsOnlyTheVerifiedRequestedVersion(t *testing.T) {
 			}
 			// The log and the job summary say which version the check runs.
 			reported, _ := os.ReadFile(summary)
-			if want := "Installed Trail Guide " + test.installed + ".\n"; !strings.Contains(string(output), want) || string(reported) != want {
+			if want := "Installed Trailguide " + test.installed + ".\n"; !strings.Contains(string(output), want) || string(reported) != want {
 				t.Fatalf("log %q, step summary %q; want each to report %q", output, reported, want)
 			}
 		})

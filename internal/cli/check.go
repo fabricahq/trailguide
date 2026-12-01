@@ -30,7 +30,7 @@ type checkProblem struct {
 
 // rebuild is the repair of every problem project check reports about generated files, the managed guide, and the
 // AGENTS.md section: regenerating them.
-var rebuild = nextStep{Instruction: "Regenerate the project's generated files, Trail Guide guide, and AGENTS.md section:", Commands: []string{"trailguide project build"}}
+var rebuild = nextStep{Instruction: "Regenerate the project's generated files, Trailguide guide, and AGENTS.md section:", Commands: []string{"trailguide project build"}}
 
 // reinstallSkills is the repair of every problem project check reports about an installed skill folder: installing
 // fresh copies from each skill's source.
@@ -55,9 +55,9 @@ func checkProject(ctx context.Context, options project.Options) (projectCheckRes
 		case project.UnexpectedFile:
 			message = "Unexpected generated file"
 		case project.OutdatedGuide:
-			message = "Trail Guide guide is missing or outdated; preserve any manual edits before refreshing"
+			message = "Trailguide guide is missing or outdated; preserve any manual edits before refreshing"
 		case project.OutdatedAgents:
-			message = "AGENTS.md is missing the Trail Guide section, or holds an outdated one"
+			message = "AGENTS.md is missing the Trailguide section, or holds an outdated one"
 		case project.MissingSkill:
 			message, repair = "Installed skill "+problem.Skill+" is missing", reinstallSkills
 		case project.ModifiedSkill:

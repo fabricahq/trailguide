@@ -32,7 +32,7 @@ func failingCommitFetch(t *testing.T, f *gitfixture.Fixture, text string) string
 }
 
 // TestImport_ExplainsAFailedCommitFetchFromWhatGitReports: a recorded commit whose fetch fails because the
-// connection dropped, or for a reason Trail Guide doesn't recognize, is never reported as missing, which would
+// connection dropped, or for a reason Trailguide doesn't recognize, is never reported as missing, which would
 // suggest choosing versions again; only a server that says it doesn't have the commit makes it missing, and then
 // the advice keeps the project's versions before it mentions deleting vendor/.
 func TestImport_ExplainsAFailedCommitFetchFromWhatGitReports(t *testing.T) {

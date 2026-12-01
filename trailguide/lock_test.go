@@ -68,7 +68,7 @@ func encodeFixture(t *testing.T) string {
 	return string(data)
 }
 
-// TestParseLock_ReadsAnOfferedSkillAsAvailable reads the level a Trail Guide before v0.10.0 wrote for a skill no level
+// TestParseLock_ReadsAnOfferedSkillAsAvailable reads the level a Trailguide before v0.10.0 wrote for a skill no level
 // lists, offered, as available, the level's name since, and still verifies the integrity computed with the old name.
 func TestParseLock_ReadsAnOfferedSkillAsAvailable(t *testing.T) {
 	legacy := lockFixture()
@@ -176,7 +176,7 @@ func TestLock_RefusesAnEntryChangedOutsideTrailGuide(t *testing.T) {
 			}
 			for source, err := range refused {
 				var invalid *trailguide.ValidationError
-				if !errors.As(err, &invalid) || invalid.Location != "lock.json.sources."+source+".integrity" || !strings.Contains(invalid.Problem, "changed outside Trail Guide") {
+				if !errors.As(err, &invalid) || invalid.Location != "lock.json.sources."+source+".integrity" || !strings.Contains(invalid.Problem, "changed outside Trailguide") {
 					t.Fatalf("%s: %v", source, err)
 				}
 			}
@@ -223,7 +223,7 @@ func TestLock_RefusesDuplicateKeysAndNewerFormats(t *testing.T) {
 	}
 	newer := strings.Replace(text, `"lockVersion": 1`, `"lockVersion": 2`, 1)
 	var unsupported *trailguide.UnsupportedLockError
-	if _, err := trailguide.ParseLock([]byte(newer)); !errors.As(err, &unsupported) || unsupported.Version != 2 || !strings.Contains(err.Error(), "upgrade Trail Guide") {
+	if _, err := trailguide.ParseLock([]byte(newer)); !errors.As(err, &unsupported) || unsupported.Version != 2 || !strings.Contains(err.Error(), "upgrade Trailguide") {
 		t.Fatalf("newer format: %v", err)
 	}
 	if _, err := trailguide.ParseLock([]byte(strings.Replace(text, `"lockVersion": 1`, `"lockVersion": 0`, 1))); err == nil {
@@ -271,7 +271,7 @@ func TestLock_ReportsEachConflictedSource(t *testing.T) {
 	}
 }
 
-// TestLock_ParseLockEntriesKeepsTheOthers accepts every entry but one changed outside Trail Guide.
+// TestLock_ParseLockEntriesKeepsTheOthers accepts every entry but one changed outside Trailguide.
 func TestLock_ParseLockEntriesKeepsTheOthers(t *testing.T) {
 	text := encodeFixture(t)
 	start := strings.Index(text, `    "tools": {`)

@@ -28,7 +28,7 @@ const legacyLayoutMoves = 20
 // repository root, where each of the first legacyLayoutMoves belongs now, and how many more there are. A manifest,
 // rule-library.yaml, must come first in paths. Empty paths mean only empty rule folders, to delete.
 func legacyLayoutProblem(paths []string) string {
-	const reads = "this version of Trail Guide reads a library's manifest from the library section of .trailguide/config.yaml, and its groups, shared assets, and change notes from .trailguide/. It no longer reads rule-library.yaml or rule folders at the repository root"
+	const reads = "this version of Trailguide reads a library's manifest from the library section of .trailguide/config.yaml, and its groups, shared assets, and change notes from .trailguide/. It no longer reads rule-library.yaml or rule folders at the repository root"
 	if len(paths) == 0 {
 		return reads + ". The rule folders there hold no files: delete them, then run trailguide library check."
 	}
@@ -160,7 +160,7 @@ func listFiles(ctx context.Context, files fs.FS, directory string) ([]string, er
 	return paths, err
 }
 
-// openTrailGuideDirectory opens the Trail Guide directory of the library repository at root, whose writer the
+// openTrailGuideDirectory opens the Trailguide directory of the library repository at root, whose writer the
 // repository's project and library commands share. create makes a missing directory; otherwise a missing one fails
 // with needs-init. The caller closes the returned root.
 func openTrailGuideDirectory(ctx context.Context, root *os.Root, create bool) (*os.Root, error) {
@@ -176,7 +176,7 @@ func openTrailGuideDirectory(ctx context.Context, root *os.Root, create bool) (*
 	return dir, err
 }
 
-// requireCurrentDirectory fails, writing nothing, when the repository at root has no Trail Guide directory but has one
+// requireCurrentDirectory fails, writing nothing, when the repository at root has no Trailguide directory but has one
 // under the name Code Rules used, explaining how to rename it.
 func requireCurrentDirectory(root *os.Root) error {
 	if _, err := root.Lstat(librarytree.Directory); !errors.Is(err, fs.ErrNotExist) {
@@ -189,7 +189,7 @@ func requireCurrentDirectory(root *os.Root) error {
 }
 
 // legacyDirectoryProblem tells a library that still keeps its files in the directory Code Rules used to move them.
-const legacyDirectoryProblem = `Code Rules is now Trail Guide, and library commands read a library's files from .trailguide/. Rename the directory, keeping everything in it, then run the command again:
+const legacyDirectoryProblem = `Code Rules is now Trailguide, and library commands read a library's files from .trailguide/. Rename the directory, keeping everything in it, then run the command again:
 
   git mv .code-rules .trailguide
 
@@ -259,7 +259,7 @@ func readLayout(ctx context.Context, root *os.Root) (librarytree.Layout, error) 
 	return librarytree.ManifestLayout(data), err
 }
 
-// requireIdle fails with busy while a writer holds, or a pending recovery waits in, the Trail Guide directory of the
+// requireIdle fails with busy while a writer holds, or a pending recovery waits in, the Trailguide directory of the
 // library repository at root, so a read-only command never reads a half-published edit.
 func requireIdle(ctx context.Context, root *os.Root) error {
 	dir, err := openTrailGuideDirectory(ctx, root, false)

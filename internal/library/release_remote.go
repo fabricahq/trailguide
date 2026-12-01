@@ -210,7 +210,7 @@ func parseRemoteListing(listing string, u upstream) (remoteState, error) {
 				return remoteState{}, failure("limit-exceeded", u.remote+"'s listing of release tags exceeds 20,000 records", nil)
 			}
 		}
-		// Trail Guide ignores other tags under release/, such as release/01, and peeled ^{} entries.
+		// Trailguide ignores other tags under release/, such as release/01, and peeled ^{} entries.
 		if number, err := trailguide.ParseReleaseTag(strings.TrimPrefix(name, "refs/tags/")); err == nil && strings.HasPrefix(name, "refs/tags/") {
 			state.tags[number] = value
 		}
@@ -699,8 +699,8 @@ func (g *libraryGit) createTag(ctx context.Context, name, commit string, message
 	return object, nil
 }
 
-// noExternalText ends each failure that Git's or a server's messages would explain, which Trail Guide never shows.
-const noExternalText = "Trail Guide doesn't show messages from Git or the server; to read them, "
+// noExternalText ends each failure that Git's or a server's messages would explain, which Trailguide never shows.
+const noExternalText = "Trailguide doesn't show messages from Git or the server; to read them, "
 
 // ruleRefusals are the texts servers print when a repository rule or tag protection refuses a tag, such as
 // GitHub's rulesets and GitLab's protected tags.
@@ -733,7 +733,7 @@ func pushRefusal(name, remote string, diagnostics []byte) string {
 	case slices.Contains(gitHubRuleCodes, code):
 		problem += ": a repository rule refused the tag (GitHub error " + code + "). Check the repository's rulesets and tag protection rules, and that they let you create release/<number> tags"
 	case code != "":
-		problem += ": the server refused the tag for a reason Trail Guide doesn't recognize (GitHub error " + code + "). Check the repository's rules for tags and its server-side hooks"
+		problem += ": the server refused the tag for a reason Trailguide doesn't recognize (GitHub error " + code + "). Check the repository's rules for tags and its server-side hooks"
 	case gitexec.Mentions(diagnostics, ruleRefusals...):
 		problem += ": a repository rule or tag protection refused the tag. Check the repository's rulesets and tag protection rules, and that they let you create release/<number> tags"
 	case !refused && gitexec.Mentions(diagnostics, gitexec.HTTPSCertificateFailures...):
@@ -747,7 +747,7 @@ func pushRefusal(name, remote string, diagnostics []byte) string {
 	case gitexec.Mentions(diagnostics, "hook declined"):
 		problem += ": a hook on the server declined the tag. Check the repository's server-side hooks, such as pre-receive and update hooks, or ask its administrator"
 	case refused:
-		problem += ": the server refused the tag for a reason Trail Guide doesn't recognize. Check the repository's rules for tags and its server-side hooks"
+		problem += ": the server refused the tag for a reason Trailguide doesn't recognize. Check the repository's rules for tags and its server-side hooks"
 	default:
 		problem += ". Check your network connection, your access to the repository, and any pre-push hook"
 	}

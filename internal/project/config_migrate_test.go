@@ -13,7 +13,7 @@ import (
 	"github.com/fabricahq/trailguide/internal/rules"
 )
 
-// version2Configuration is the sync fixture's configuration as Trail Guide 0.10 wrote it, with a comment migrate
+// version2Configuration is the sync fixture's configuration as Trailguide 0.10 wrote it, with a comment migrate
 // keeps.
 const version2Configuration = "schemaVersion: 2\nskillTargets: [claude]\nsources:\n  # The team's library.\n  team:\n    repository: REPOSITORY\n    ref: release/1\n    rules:\n      include:\n        - techs/go/*\n      exclude:\n        - id: techs/go/errors\n          reason: Ours.\n          replacedBy: techs/go/our-errors\n          basedOn: \"1.0.0\"\n"
 
@@ -96,7 +96,7 @@ func TestSync_MovesAVersion2ConfigurationChangedSinceTheLastSync(t *testing.T) {
 	if _, err := Sync(ctx, options, git); err != nil {
 		t.Fatal(err)
 	}
-	// On Trail Guide 0.10, someone includes the team's Go rules and doesn't sync before upgrading.
+	// On Trailguide 0.10, someone includes the team's Go rules and doesn't sync before upgrading.
 	writeFixture(t, root, configurationFile, strings.ReplaceAll(version2Configuration, "REPOSITORY", f.Repository))
 	writeFixture(t, root, "rules/techs/go/our-errors.md", forkedRule("Our own rule."))
 	older, err := os.ReadFile(filepath.Join("testdata", "skills-guide-0.10.md"))
@@ -145,7 +145,7 @@ func TestMigrate_ReportsALibraryConfiguration(t *testing.T) {
 	}
 }
 
-// TestMigrate_RefreshesTheSkillsGuideOf0Point10: the skills/README.md that Trail Guide 0.10 wrote names version 2
+// TestMigrate_RefreshesTheSkillsGuideOf0Point10: the skills/README.md that Trailguide 0.10 wrote names version 2
 // fields, so migrating its configuration replaces the guide too, when nobody edited it.
 func TestMigrate_RefreshesTheSkillsGuideOf0Point10(t *testing.T) {
 	ctx := context.Background()

@@ -23,7 +23,7 @@ type installerFixture struct {
 	root, home, commands, releases, destination string
 	binary                                      []byte
 	// executable names the release's archive and the executable in it: trailguide, or code-rules for releases made
-	// before Code Rules was renamed Trail Guide.
+	// before Code Rules was renamed Trailguide.
 	executable                 string
 	platform, arch             string
 	shell, zdotdir, configHome string
@@ -71,7 +71,7 @@ func (f *installerFixture) read(path string) []byte {
 func (f *installerFixture) release(version, target string, members []installerMember) string {
 	f.t.Helper()
 	if members == nil {
-		members = []installerMember{{f.executable, f.binary, false}, {"LICENSE.md", []byte("MIT license"), false}, {"README.txt", []byte("Trail Guide"), false}}
+		members = []installerMember{{f.executable, f.binary, false}, {"LICENSE.md", []byte("MIT license"), false}, {"README.txt", []byte("Trailguide"), false}}
 	}
 	var data bytes.Buffer
 	compressed := gzip.NewWriter(&data)

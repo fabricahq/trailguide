@@ -37,7 +37,7 @@ func TestRenderAgentsSection(t *testing.T) {
 // markers byte for byte.
 func TestPlanAgentsSection(t *testing.T) {
 	current := renderAgentsSection(".trailguide", "")
-	// Trail Guide 0.8 and earlier recorded their version in the begin marker, which a refresh keeps.
+	// Trailguide 0.8 and earlier recorded their version in the begin marker, which a refresh keeps.
 	versioned := strings.Replace(current, "trailguide:begin sha256:", "trailguide:begin 0.8.0 sha256:", 1)
 	for name, test := range map[string]struct {
 		existing *string
@@ -111,7 +111,7 @@ func TestPlanAgentsSectionRefuses(t *testing.T) {
 }
 
 // TestPlanAgentsSection_NamesTheVersionUntilAMinimumShutsOutOlderReleases writes the running version in a new
-// section's begin marker, as Trail Guide 0.8, which rejects a marker without one, reads it, while the configuration
+// section's begin marker, as Trailguide 0.8, which rejects a marker without one, reads it, while the configuration
 // has no minTrailguideVersion, and no version once it has one, which those releases refuse.
 func TestPlanAgentsSection_NamesTheVersionUntilAMinimumShutsOutOlderReleases(t *testing.T) {
 	minimum, err := rules.ParseToolVersion("1.2.3", "test")
@@ -152,7 +152,7 @@ func TestBuildAgentsSection(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// A section that Trail Guide 0.8 wrote records its version, which build keeps, because 0.8 requires one.
+	// A section that Trailguide 0.8 wrote records its version, which build keeps, because 0.8 requires one.
 	versioned := strings.Replace(string(data), "trailguide:begin sha256:", "trailguide:begin 0.8.0 sha256:", 1)
 	if err := os.WriteFile(agents, []byte(own+versioned), 0644); err != nil {
 		t.Fatal(err)
@@ -231,7 +231,7 @@ func TestCheckAcceptsAPastedSection(t *testing.T) {
 	}
 }
 
-// agentsProject returns the Trail Guide directory of a repository whose AGENTS.md holds existing, or has none when nil.
+// agentsProject returns the Trailguide directory of a repository whose AGENTS.md holds existing, or has none when nil.
 func agentsProject(t *testing.T, existing *string) *os.Root {
 	t.Helper()
 	repository := t.TempDir()

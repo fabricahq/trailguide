@@ -36,7 +36,7 @@ const (
 )
 
 // LegacyAvailable is what library schema version 2 calls an available skill: the name of its library.skills list
-// of them, and the level the lockfile of a Trail Guide before v0.10.0 records for one, which reads as LevelAvailable.
+// of them, and the level the lockfile of a Trailguide before v0.10.0 records for one, which reads as LevelAvailable.
 const LegacyAvailable = "offered"
 
 // Levels lists the levels from the strongest to the weakest.
@@ -72,7 +72,7 @@ func ListsFor(version int) []string {
 	return Lists
 }
 
-// Directory is the folder, in a repository's Trail Guide directory, that holds the repository's authored skills,
+// Directory is the folder, in a repository's Trailguide directory, that holds the repository's authored skills,
 // and, in a library's vendor snapshot, the skills the library publishes.
 const Directory = "skills"
 
@@ -136,7 +136,7 @@ type Metadata struct {
 	// provenanceKeys records which of the two provenance keys the frontmatter has, whatever their values, so Check
 	// rejects them in a skill's source even when a value isn't a string, which reading leaves out.
 	forkedFromKey, stackKey bool
-	// ReservedKeys lists, sorted, the metadata keys that start with trailguide- but aren't one of the five Trail Guide
+	// ReservedKeys lists, sorted, the metadata keys that start with trailguide- but aren't one of the five Trailguide
 	// defines, which only Check rejects; nil when there are none.
 	ReservedKeys []string
 	// Interface is the text the skill's metadata gives agents' interfaces to show; zero when it declares none.
@@ -253,7 +253,7 @@ func InstallName(id string, metadata Metadata, location string) (string, error) 
 		name = id[strings.LastIndex(id, "/")+1:]
 	}
 	if !ValidName(name) {
-		return "", invalid(location, "the skill's name "+decode.Quote(name)+" doesn't follow the Agent Skills name grammar: 1 to 64 lowercase letters, digits, and hyphens, without a hyphen at either end or two in a row. Agents find skills by name, so Trail Guide can't install it")
+		return "", invalid(location, "the skill's name "+decode.Quote(name)+" doesn't follow the Agent Skills name grammar: 1 to 64 lowercase letters, digits, and hyphens, without a hyphen at either end or two in a row. Agents find skills by name, so Trailguide can't install it")
 	}
 	return name, nil
 }

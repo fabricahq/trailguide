@@ -1,4 +1,4 @@
-// Test moving a project's managed trees out of _managed/, where Trail Guide 0.8 and 0.9 kept them, and the skills/
+// Test moving a project's managed trees out of _managed/, where Trailguide 0.8 and 0.9 kept them, and the skills/
 // guide.
 
 package project
@@ -20,7 +20,7 @@ import (
 	"github.com/fabricahq/trailguide/internal/rules"
 )
 
-// toPreviousLayout moves the managed trees of the project at root under _managed/, where Trail Guide 0.8 and 0.9
+// toPreviousLayout moves the managed trees of the project at root under _managed/, where Trailguide 0.8 and 0.9
 // kept them, with RULES.md and SKILLS.md in generated/, and drops the files those versions didn't write.
 func toPreviousLayout(t *testing.T, root *os.Root) {
 	t.Helper()
@@ -42,7 +42,7 @@ func toPreviousLayout(t *testing.T, root *os.Root) {
 			t.Fatal(err)
 		}
 	}
-	// The AGENTS.md section Trail Guide 0.9 wrote points into _managed/.
+	// The AGENTS.md section Trailguide 0.9 wrote points into _managed/.
 	agents := filepath.Join(filepath.Dir(root.Name()), agentsFile)
 	data, err := os.ReadFile(agents)
 	if errors.Is(err, fs.ErrNotExist) {
@@ -65,8 +65,8 @@ func toPreviousLayout(t *testing.T, root *os.Root) {
 }
 
 // TestMigrate_MovesTheManagedTreesOutOfManaged: every other command but sync refuses a project whose vendor/ and
-// generated/ are under _managed/, where Trail Guide 0.8 and 0.9 kept them, writing nothing; a dry run reports the
-// move without writing; and migrate moves them to the top of the Trail Guide directory, with RULES.md and SKILLS.md
+// generated/ are under _managed/, where Trailguide 0.8 and 0.9 kept them, writing nothing; a dry run reports the
+// move without writing; and migrate moves them to the top of the Trailguide directory, with RULES.md and SKILLS.md
 // beside the configuration, in one transaction, offline, keeping the lockfile and every vendored file. The moved
 // project is current offline, and a second migrate changes nothing.
 func TestMigrate_MovesTheManagedTreesOutOfManaged(t *testing.T) {
@@ -156,7 +156,7 @@ func TestSync_MovesTheManagedTreesOutOfManaged(t *testing.T) {
 }
 
 // TestProject_RefusesAMixedLayout fails, writing nothing, when a tree under _managed/ and a tree at the top of the
-// Trail Guide directory are both present, as a merge of a moved branch with one that wasn't leaves them.
+// Trailguide directory are both present, as a merge of a moved branch with one that wasn't leaves them.
 func TestProject_RefusesAMixedLayout(t *testing.T) {
 	ctx := context.Background()
 	_, options, git := syncProject(t)
@@ -297,8 +297,9 @@ func TestMigrate_RaisesTheMinimumVersion(t *testing.T) {
 	if err != nil || !strings.Contains(string(config), "minTrailguideVersion: 0.11.0") {
 		t.Fatalf("config.yaml:\n%s\n%v", config, err)
 	}
-	if attributes, err := root.ReadFile("vendor/.gitattributes"); err != nil || string(attributes) != vendorAttributes {
-		t.Fatalf("vendor/.gitattributes = %q, %v; want %q", attributes, err, vendorAttributes)
+	// 0.11.0 and 0.11.1 still work on the project, and reject any other attributes.
+	if attributes, err := root.ReadFile("vendor/.gitattributes"); err != nil || string(attributes) != previousVendorAttributes {
+		t.Fatalf("vendor/.gitattributes = %q, %v; want %q", attributes, err, previousVendorAttributes)
 	}
 	requireCurrent(t, options)
 }
@@ -328,7 +329,7 @@ func TestSync_RaisesTheMinimumVersionWhenItMovesTheLayout(t *testing.T) {
 	requireCurrent(t, options)
 }
 
-// TestMigrate_RefreshesAnOlderSkillsGuide replaces the skills/README.md that Trail Guide 0.9 wrote, which points to
+// TestMigrate_RefreshesAnOlderSkillsGuide replaces the skills/README.md that Trailguide 0.9 wrote, which points to
 // _managed/, and keeps one someone edited.
 func TestMigrate_RefreshesAnOlderSkillsGuide(t *testing.T) {
 	older, err := os.ReadFile(filepath.Join("testdata", "skills-guide-0.9.md"))
@@ -436,7 +437,7 @@ func TestVendorAttributes_AnEditIsNamedAndSyncRestoresIt(t *testing.T) {
 	if _, err := Sync(ctx, options, git); err != nil {
 		t.Fatal(err)
 	}
-	if data, err := root.ReadFile("vendor/.gitattributes"); err != nil || string(data) != vendorAttributes {
+	if data, err := root.ReadFile("vendor/.gitattributes"); err != nil || string(data) != previousVendorAttributes {
 		t.Fatalf("vendor/.gitattributes = %q, %v; want it restored", data, err)
 	}
 	if err := root.Remove("vendor/.gitattributes"); err != nil {
@@ -444,5 +445,67 @@ func TestVendorAttributes_AnEditIsNamedAndSyncRestoresIt(t *testing.T) {
 	}
 	if _, err := Build(ctx, options); err != nil {
 		t.Fatalf("build without the attributes file: %v", err)
+	}
+}
+
+// TestVendorAttributes_FollowTheMinimumVersion: sync writes the vendor/.gitattributes that Trailguide 0.10 through
+// 0.12 wrote, which spells the product's name as two words, while minTrailguideVersion allows those releases, which
+// reject any other contents, and the current text once it shuts them out. Either text keeps the project current.
+func TestVendorAttributes_FollowTheMinimumVersion(t *testing.T) {
+	ctx := context.Background()
+	f, options, git := syncProject(t)
+	if _, err := Sync(ctx, options, git); err != nil {
+		t.Fatal(err)
+	}
+	root, err := openProject(ctx, options, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer root.Close()
+	config := "schemaVersion: 3\nsources:\n  team:\n    repository: " + f.Repository + "\n    ref: release/1\n"
+	for _, c := range []struct {
+		minimum string
+		want    string
+	}{
+		{"", previousVendorAttributes},
+		{"minTrailguideVersion: 0.12.0\n", previousVendorAttributes},
+		{"minTrailguideVersion: 0.13.0\n", vendorAttributes},
+		{"minTrailguideVersion: 0.12.0\n", previousVendorAttributes},
+	} {
+		writeFixture(t, root, configurationFile, strings.Replace(config, "\n", "\n"+c.minimum, 1))
+		if _, err := Sync(ctx, options, git); err != nil {
+			t.Fatalf("%q: %v", c.minimum, err)
+		}
+		if data, err := root.ReadFile("vendor/.gitattributes"); err != nil || string(data) != c.want {
+			t.Fatalf("%q: vendor/.gitattributes = %q, %v; want %q", c.minimum, data, err, c.want)
+		}
+		requireCurrent(t, options)
+	}
+}
+
+// TestSync_RefreshesTheSkillsGuideOf0Point11 replaces the skills/README.md that Trailguide 0.11 and 0.12 wrote,
+// which spells the product's name as two words, when nobody edited it.
+func TestSync_RefreshesTheSkillsGuideOf0Point11(t *testing.T) {
+	ctx := context.Background()
+	older, err := os.ReadFile(filepath.Join("testdata", "skills-guide-0.11.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, options, git := syncProject(t)
+	if _, err := Sync(ctx, options, git); err != nil {
+		t.Fatal(err)
+	}
+	root, err := openProject(ctx, options, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer root.Close()
+	writeFixture(t, root, "skills/README.md", string(older))
+	changes, err := Sync(ctx, options, git)
+	if err != nil || !slices.Contains(changes.Changed, "skills/README.md") {
+		t.Fatalf("sync: %+v, %v; want skills/README.md refreshed", changes.Changed, err)
+	}
+	if data, err := root.ReadFile("skills/README.md"); err != nil || string(data) != skillsGuide {
+		t.Fatalf("skills/README.md:\n%s\n%v", data, err)
 	}
 }

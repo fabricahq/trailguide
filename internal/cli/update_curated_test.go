@@ -78,7 +78,7 @@ func TestUpdate_PreviewsCuratedSkillsAndTheirScripts(t *testing.T) {
 		"            Changed: scripts/deploy.sh\n" +
 		"            script changed: scripts/deploy.sh\n" +
 		"\n" +
-		"Warning: some skills in this update add or change scripts. Trail Guide never runs them, but your agents may; read them before you confirm.\n"
+		"Warning: some skills in this update add or change scripts. Trailguide never runs them, but your agents may; read them before you confirm.\n"
 	if code != 0 || diagnostic != "" || !strings.HasPrefix(out, want) {
 		t.Fatalf("exit %d, stderr %q, stdout:\n%s\nwant it to start:\n%s", code, diagnostic, out, want)
 	}
@@ -103,7 +103,7 @@ func TestUpdate_JSONReportsCuratedSkillsAndTheirScripts(t *testing.T) {
 	if got := compactJSON(t, result.Value.Sources[0].Curated[0]); got != want {
 		t.Fatalf("curated row:\n%s\nwant:\n%s", got, want)
 	}
-	if wantWarnings := []string{"some skills in this update add or change scripts. Trail Guide never runs them, but your agents may; read them before you confirm."}; !reflect.DeepEqual(result.Value.Warnings, wantWarnings) {
+	if wantWarnings := []string{"some skills in this update add or change scripts. Trailguide never runs them, but your agents may; read them before you confirm."}; !reflect.DeepEqual(result.Value.Warnings, wantWarnings) {
 		t.Fatalf("warnings %q", result.Value.Warnings)
 	}
 }

@@ -87,7 +87,7 @@ type SkillForkPlan struct {
 	// folder is the repository path of the fork's folder, and files holds the fork's files, by path in the repository.
 	folder string
 	files  []filetxn.File
-	// fixes says what the author must change in the fork's SKILL.md that Trail Guide couldn't, in which case the
+	// fixes says what the author must change in the fork's SKILL.md that Trailguide couldn't, in which case the
 	// fork copies the source's SKILL.md with the draft marker, so library check fails until the author fixes it.
 	fixes []string
 	// followsReleases reports that the library declares the source without a ref, so it takes the source's newest
@@ -99,7 +99,7 @@ type SkillForkPlan struct {
 // source, copied at the revision options.ReadSkill reads, into .trailguide/skills/<name>/, where name is the skill's
 // install name, the one the source's skills.rename gives it when it has one, without writing. The fork's SKILL.md
 // names the skill name, and its trailguide-skills-used names each skill of the source it uses as forkedLibrarySkill
-// does. When Trail Guide can't make the fork's SKILL.md what the library needs, because its frontmatter can't be
+// does. When Trailguide can't make the fork's SKILL.md what the library needs, because its frontmatter can't be
 // read or rewritten, it cites what the library can't, or the result would fail the checks library check applies to
 // the library's skills, the fork copies the source's SKILL.md with the draft marker, and Fixes says what the author
 // must change. It fails when the library doesn't declare the source, already excludes or forks the skill, or already
@@ -266,7 +266,7 @@ func requireForkTarget(ctx context.Context, root *os.Root, layout librarytree.La
 // of it, when source's skills.forks has one, and otherwise with the source's name, such as
 // pstack:skills/tdd, since in the library a bare ID names the library's own skill. library reports that the source
 // is a library, whose rules the fork can't cite, and curated lists the skills the library's levels list. When the
-// skill cites such rules, names a skill its source curates from another repository, has frontmatter Trail Guide
+// skill cites such rules, names a skill its source curates from another repository, has frontmatter Trailguide
 // can't rewrite, or would fail the checks library check applies to the library's skills, it returns data, rewritten
 // as far as it could be, with fixes, what the author must change. It fails when the skill uses a skill the library
 // neither forked nor lists, which projects couldn't install with the fork.
@@ -283,9 +283,9 @@ func forkedLibrarySkill(data []byte, metadata skills.Metadata, name string, sour
 	fixes = append(fixes, citationFixes...)
 	text, ok := skills.Fork(data, metadata, name, used, metadata.RulesUsed)
 	if !ok {
-		fix := fmt.Sprintf("Name the skill %s, and list the skills it uses in %s, one per line in a block string: %s; Trail Guide edits only frontmatter written as block mappings.", name, skills.SkillsUsedKey, strings.Join(used, ", "))
+		fix := fmt.Sprintf("Name the skill %s, and list the skills it uses in %s, one per line in a block string: %s; Trailguide edits only frontmatter written as block mappings.", name, skills.SkillsUsedKey, strings.Join(used, ", "))
 		if len(used) == 0 {
-			fix = fmt.Sprintf("Name the skill %s, and leave %s empty; Trail Guide edits only frontmatter written as block mappings.", name, skills.SkillsUsedKey)
+			fix = fmt.Sprintf("Name the skill %s, and leave %s empty; Trailguide edits only frontmatter written as block mappings.", name, skills.SkillsUsedKey)
 		}
 		return data, append(fixes, fix), nil
 	}

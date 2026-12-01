@@ -1,5 +1,5 @@
-// Package projectview combines a Trail Guide project's configuration and lockfile into the rules the project holds
-// and uses, so tools that read a project, such as a catalog that reads it from GitHub, and Trail Guide's own
+// Package projectview combines a Trailguide project's configuration and lockfile into the rules the project holds
+// and uses, so tools that read a project, such as a catalog that reads it from GitHub, and Trailguide's own
 // listing, agree on what each rule's state is.
 //
 // Read takes the bytes of .trailguide/config.yaml and .trailguide/lock.json and needs no other file, and no Git,
@@ -12,8 +12,8 @@
 // rules live only in the project's files, so a view doesn't list them.
 //
 // Invalid input fails with a *trailguide.ValidationError; a lockfile in a newer format fails with
-// *trailguide.UnsupportedLockError. This is a public API that follows Trail Guide's own version, and may change
-// before Trail Guide 1.0.0.
+// *trailguide.UnsupportedLockError. This is a public API that follows Trailguide's own version, and may change
+// before Trailguide 1.0.0.
 package projectview
 
 import (

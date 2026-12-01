@@ -1,4 +1,4 @@
-// Parse and compare the Trail Guide versions that a configuration's minTrailguideVersion requires.
+// Parse and compare the Trailguide versions that a configuration's minTrailguideVersion requires.
 
 package rules
 
@@ -13,11 +13,11 @@ import (
 	"github.com/fabricahq/trailguide/trailguide"
 )
 
-// MinimumVersionField is the configuration field that names the oldest Trail Guide release that may work on the
+// MinimumVersionField is the configuration field that names the oldest Trailguide release that may work on the
 // project.
 const MinimumVersionField = "minTrailguideVersion"
 
-// ToolVersion is a Trail Guide release version, such as 0.9.0: plain major.minor.patch, as release tags spell it
+// ToolVersion is a Trailguide release version, such as 0.9.0: plain major.minor.patch, as release tags spell it
 // without their v. Versions are comparable with ==; use Compare to order them.
 type ToolVersion struct {
 	version trailguide.RuleVersion
@@ -27,7 +27,7 @@ type ToolVersion struct {
 func ParseToolVersion(text, location string) (ToolVersion, error) {
 	version, err := trailguide.ParseRuleVersion(text, location)
 	if err != nil {
-		return ToolVersion{}, invalid(location, "expected a Trail Guide release version, such as 0.9.0, got "+decode.Quote(text))
+		return ToolVersion{}, invalid(location, "expected a Trailguide release version, such as 0.9.0, got "+decode.Quote(text))
 	}
 	return ToolVersion{version}, nil
 }
@@ -66,7 +66,7 @@ func parseMinimumVersion(input json.RawMessage) (*ToolVersion, error) {
 	}
 	var text string
 	if json.Unmarshal(input, &text) != nil {
-		return nil, invalid(MinimumVersionField, "expected a Trail Guide release version, such as 0.9.0")
+		return nil, invalid(MinimumVersionField, "expected a Trailguide release version, such as 0.9.0")
 	}
 	version, err := ParseToolVersion(text, MinimumVersionField)
 	if err != nil {
@@ -76,7 +76,7 @@ func parseMinimumVersion(input json.RawMessage) (*ToolVersion, error) {
 }
 
 // MinimumVersion returns the minTrailguideVersion of the configuration in input, interpreting no other value, so a
-// configuration that a newer Trail Guide wrote, with fields or values this version doesn't know, still says which
+// configuration that a newer Trailguide wrote, with fields or values this version doesn't know, still says which
 // version it needs. It reports false when the configuration has none, or when input or the field can't be read, which
 // ParseConfigurationYAML then reports.
 func MinimumVersion(input []byte) (ToolVersion, bool) {

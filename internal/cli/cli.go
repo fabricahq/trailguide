@@ -73,7 +73,7 @@ func Run(ctx context.Context, args []string, streams Streams, options Options) i
 	root.SetVersionTemplate("{{.Version}}\n")
 	root.SetUsageFunc(commandUsage)
 	var showLicense bool
-	root.Flags().BoolVar(&showLicense, "license", false, "Print the Trail Guide license and copyright notice")
+	root.Flags().BoolVar(&showLicense, "license", false, "Print the Trailguide license and copyright notice")
 	root.RunE = func(cmd *cobra.Command, _ []string) error {
 		if showLicense {
 			_, err := io.WriteString(cmd.OutOrStdout(), license.License())

@@ -161,7 +161,7 @@ func TestForkSkill_InstallsTheForkInPlaceOfTheSkill(t *testing.T) {
 	}
 }
 
-// TestForkSkill_ForksASkillItCantAdaptAsADraftToFinish forks a skill whose frontmatter Trail Guide can't rewrite,
+// TestForkSkill_ForksASkillItCantAdaptAsADraftToFinish forks a skill whose frontmatter Trailguide can't rewrite,
 // marks the fork as a draft, lists what to fix, and build refuses the fork until the author finishes it.
 func TestForkSkill_ForksASkillItCantAdaptAsADraftToFinish(t *testing.T) {
 	ship := "---\nname: ship\ndescription: Ship a feature.\nmetadata: {trailguide-skills-used: \"skills/build-feature\"}\n---\n# Ship\n"
@@ -362,10 +362,10 @@ func TestForkSkill_ShowsAndDropsTheProvenanceItsLibraryRecorded(t *testing.T) {
 	if out, diagnostic, code := u.run(t, "project", "check"); code != 0 {
 		t.Fatal(code, out, diagnostic)
 	}
-	// Only Trail Guide writes provenance, so build refuses the project's own skill when its author adds it.
+	// Only Trailguide writes provenance, so build refuses the project's own skill when its author adds it.
 	u.write(t, "skills/stacked/SKILL.md", "---\nname: stacked\ndescription: Build in a stack.\nmetadata:\n  trailguide-stack: fk\n---\n# Stacked\n")
 	out, diagnostic, code = u.run(t, "project", "build", "--json")
-	if code != 1 || !strings.Contains(out, "metadata.trailguide-stack is written by Trail Guide") {
+	if code != 1 || !strings.Contains(out, "metadata.trailguide-stack is written by Trailguide") {
 		t.Fatalf("exit %d, stderr %q, stdout:\n%s", code, diagnostic, out)
 	}
 }

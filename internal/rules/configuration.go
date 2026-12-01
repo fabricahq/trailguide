@@ -18,7 +18,7 @@ import (
 
 // Configuration contains sources in alias order; an empty list is a local-only project.
 type Configuration struct {
-	// Schema is the configuration's schemaVersion: CurrentSchema, or 2 for a configuration Trail Guide 0.10 or
+	// Schema is the configuration's schemaVersion: CurrentSchema, or 2 for a configuration Trailguide 0.10 or
 	// earlier wrote, which a library of library schema version 2 still has, and which a project moves from with
 	// trailguide project migrate.
 	Schema  int      `json:"schemaVersion"`
@@ -30,11 +30,11 @@ type Configuration struct {
 	// is empty, never nil, when the configuration has none, which records skills without installing them.
 	SkillTargets []string `json:"skillTargets"`
 	// SkipAgentsFile is true when manageAgentsFile is false, so project commands leave the repository's AGENTS.md
-	// alone; by default they maintain a Trail Guide section in it.
+	// alone; by default they maintain a Trailguide section in it.
 	SkipAgentsFile bool `json:"skipAgentsFile,omitempty"`
 	// Library is the library section, the manifest, or nil when the repository isn't a library.
 	Library *Library `json:"library,omitempty"`
-	// MinimumVersion is minTrailguideVersion, the oldest Trail Guide release that may work on the project, which
+	// MinimumVersion is minTrailguideVersion, the oldest Trailguide release that may work on the project, which
 	// project init records and project update raises; it is nil when the configuration doesn't name one.
 	MinimumVersion *ToolVersion `json:"minTrailguideVersion,omitempty"`
 }
@@ -53,7 +53,7 @@ type Source struct {
 	Path string `json:"path,omitempty"`
 	// Ref is the library release, such as release/4, or latest-release, or the branch, tag, or full commit SHA the source
 	// imports, keeping its authored text. Every source needs one; the zero GitRef, which configuration from before
-	// Trail Guide required it can leave, fails sync, check, and build with code ref-required.
+	// Trailguide required it can leave, fails sync, check, and build with code ref-required.
 	Ref GitRef `json:"ref,omitzero"`
 	// Groups holds the wildcard and group selectors of rules.include, such as techs/go/*; it is empty when the
 	// source selects only individual rules.
@@ -153,7 +153,7 @@ func (s Source) Exclusion(id string) (Exclusion, bool) {
 	return Exclusion{}, false
 }
 
-// ReplacementFile returns the path, relative to the Trail Guide directory, of the authored rule that replaces the
+// ReplacementFile returns the path, relative to the Trailguide directory, of the authored rule that replaces the
 // excluded rule, such as rules/techs/go/wrap-errors.md for ReplacedBy techs/go/wrap-errors, or "" when nothing
 // replaces it.
 func (e Exclusion) ReplacementFile() string {
@@ -163,8 +163,8 @@ func (e Exclusion) ReplacementFile() string {
 	return "rules/" + e.ReplacedBy + ".md"
 }
 
-// versionOneProblem explains how to rewrite a version 1 configuration, which Trail Guide no longer reads, as version 2.
-const versionOneProblem = `version 1 configuration is no longer supported, and Trail Guide doesn't convert it. Rewrite .trailguide/config.yaml as version 2, as in the example below: in each source, move groups and rules into rules.include, writing each group as its selector, such as techs/go/*, and keeping wildcards such as "*"; then move exclude and pins under rules as lists of entries with an id, writing each replacedBy as the ID of the authored rule it names, such as techs/go/our-errors for local/techs/go/our-errors.md. Move authored rules and groups from .trailguide/local/ to .trailguide/rules/, and shared assets from .trailguide/local/assets/ to .trailguide/assets/.
+// versionOneProblem explains how to rewrite a version 1 configuration, which Trailguide no longer reads, as version 2.
+const versionOneProblem = `version 1 configuration is no longer supported, and Trailguide doesn't convert it. Rewrite .trailguide/config.yaml as version 2, as in the example below: in each source, move groups and rules into rules.include, writing each group as its selector, such as techs/go/*, and keeping wildcards such as "*"; then move exclude and pins under rules as lists of entries with an id, writing each replacedBy as the ID of the authored rule it names, such as techs/go/our-errors for local/techs/go/our-errors.md. Move authored rules and groups from .trailguide/local/ to .trailguide/rules/, and shared assets from .trailguide/local/assets/ to .trailguide/assets/.
 
 schemaVersion: 2
 sources:
@@ -183,7 +183,7 @@ sources:
 
 After rewriting it, run trailguide project migrate, which moves it to version 3.`
 
-// ParseConfiguration validates schema version 3, CurrentSchema, and version 2, which Trail Guide 0.10 and earlier
+// ParseConfiguration validates schema version 3, CurrentSchema, and version 2, which Trailguide 0.10 and earlier
 // wrote, rejecting unknown fields and contradictory source declarations, a version 1 configuration with an example of
 // the version 2 shape, a missing or other version, and version 3's top-level skills or rules sections at version 2. A
 // library section, the manifest of a library of library schema version 2, is accepted only at version 2. Errors return no partial configuration. Strings retain authored spacing.
@@ -205,7 +205,7 @@ func ParseConfiguration(input json.RawMessage) (Configuration, error) {
 		return parseConfigurationV3(fields)
 	}
 	if !versioned || schema != 2 {
-		return Configuration{}, invalid("schemaVersion", "expected version 3, or version 2, which Trail Guide 0.10 and earlier wrote")
+		return Configuration{}, invalid("schemaVersion", "expected version 3, or version 2, which Trailguide 0.10 and earlier wrote")
 	}
 	// Top-level skills and rules sections are version 3's, so a file in that shape is most likely missing the version.
 	for _, field := range []string{"skills", "rules"} {

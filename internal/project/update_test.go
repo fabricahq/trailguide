@@ -43,7 +43,7 @@ func syncedProject(t *testing.T) (Options, imports.Options, func(*testing.T)) {
 	return options, git, thirdRelease
 }
 
-// projectTree reads every file of the project's Trail Guide directory.
+// projectTree reads every file of the project's Trailguide directory.
 func projectTree(t *testing.T, options Options) *filetxn.Tree {
 	t.Helper()
 	root, err := openProject(context.Background(), options, false)
