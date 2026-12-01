@@ -11,8 +11,6 @@ import (
 	"strings"
 	"testing"
 
-	"go.yaml.in/yaml/v4"
-
 	"github.com/fabricahq/trailguide/internal/test/terminalfixture"
 )
 
@@ -88,11 +86,7 @@ func TestSourceAnswerRetry(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var config struct{ Sources map[string]map[string]any }
-	if err := yaml.Unmarshal(data, &config); err != nil {
-		t.Fatal(err)
-	}
-	source := config.Sources["team"]
+	source := sourceView(t, data, "team")
 	if source["repository"] != "https://github.com/acme/rules" || source["ref"] != "release/3" || source["rules"] != nil || !reflect.DeepEqual(source["skills"], map[string]any{"include": []any{"*"}}) {
 		t.Fatal(string(data))
 	}

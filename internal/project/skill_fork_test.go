@@ -70,10 +70,10 @@ func TestSync_LeavesOutAnExcludedSkill(t *testing.T) {
 // TestSync_RejectsAnExclusionOfASkillTheSourceDoesNotInstall fails before writing, naming the entry.
 func TestSync_RejectsAnExclusionOfASkillTheSourceDoesNotInstall(t *testing.T) {
 	f, _ := skillLibrary(t)
-	options, git := skillProject(t, f, "schemaVersion: 2\nskillTargets: [claude]\nsources:\n  team:\n    repository: REPOSITORY\n    skills:\n      include: [skills/review]\n      exclude:\n        - id: skills/build-feature\n          reason: Not ours.\n")
+	options, git := skillProject(t, f, "schemaVersion: 3\nsources:\n  team:\n    repository: REPOSITORY\nskills:\n  installFor: [claude-code]\n  include:\n    - team:skills/review\n  exclude:\n    - id: team:skills/build-feature\n      reason: Not ours.\n")
 	_, err := Sync(context.Background(), options, git)
 	var invalid errs.ValidationError
-	if !errors.As(err, &invalid) || invalid.ValidationLocation() != "sources.team.skills.exclude.skills/build-feature" || !strings.Contains(invalid.ValidationProblem(), "the source doesn't install skill skills/build-feature") {
+	if !errors.As(err, &invalid) || invalid.ValidationLocation() != "skills.exclude.team:skills/build-feature" || !strings.Contains(invalid.ValidationProblem(), "the source doesn't install skill team:skills/build-feature") {
 		t.Fatalf("got %v; want a validation error naming the exclusion", err)
 	}
 	if exists(t, options, ".claude/skills/review") {
@@ -105,7 +105,7 @@ func TestPlanSkillFork_InstallsTheForkInPlaceOfTheSkill(t *testing.T) {
 		t.Fatalf("the fork's script isn't executable: %v %v", info, err)
 	}
 	data := []byte(readRepositoryFile(t, options, ".trailguide/config.yaml"))
-	if want := "      forks:\n        skills/build-feature:\n          as: skills/build-feature\n          basedOn: \"" + commit + "\"\n          reason: We build with make.\n"; !strings.Contains(string(data), want) {
+	if want := "  forks:\n    skills/build-feature:\n      from: team:skills/build-feature\n      basedOn: \"" + commit + "\"\n      reason: We build with make.\n"; !strings.Contains(string(data), want) {
 		t.Fatalf("config.yaml:\n%s\nwant:\n%s", data, want)
 	}
 	if _, err := Build(ctx, options); err != nil {
@@ -151,7 +151,7 @@ func TestPlanSkillFork_RefusesWhatItCannotFork(t *testing.T) {
 	}{
 		{"other:skills/review", "--from", "no source named other in .trailguide/config.yaml"},
 		{"team:skills/missing", "--from", "source team doesn't install skill skills/missing, as its last sync recorded"},
-		{"team:skills/review", "sources.team.skills.exclude.skills/review", "the source already excludes this skill"},
+		{"team:skills/review", "skills.exclude.team:skills/review", "the source already excludes this skill"},
 	} {
 		source, err := ParseSkillForkSource(test.from)
 		if err != nil {
@@ -188,7 +188,7 @@ func TestPlanSkillFork_ForksARenamedSkillUnderItsInstallName(t *testing.T) {
 		t.Fatalf("fork's SKILL.md:\n%s", fork)
 	}
 	config := readRepositoryFile(t, options, ".trailguide/config.yaml")
-	if strings.Contains(config, "rename") || !strings.Contains(config, "as: skills/team-review") {
+	if strings.Contains(config, "rename") || !strings.Contains(config, "    skills/team-review:\n      from: team:skills/review\n") {
 		t.Fatalf("config.yaml:\n%s", config)
 	}
 	changes, err := Build(ctx, options)
@@ -227,7 +227,7 @@ func TestPlanSkillFork_CommitRefusesABlankReasonAndAConcurrentChange(t *testing.
 		t.Fatal(err)
 	}
 	defer root.Close()
-	writeFixture(t, root, configurationFile, strings.ReplaceAll("# Edited.\n"+skillConfig(""), "REPOSITORY", quoteJSON(f.Repository)))
+	writeFixture(t, root, configurationFile, inVersion3(t, strings.ReplaceAll("# Edited.\n"+skillConfig(""), "REPOSITORY", quoteJSON(f.Repository))))
 	_, err = plan.Commit(ctx, "Ours.")
 	projectCode(t, err, "concurrent-change")
 	if exists(t, options, ".trailguide/skills/review") {
@@ -308,7 +308,7 @@ func TestUpdate_ListsChangesToAReplacedSkill(t *testing.T) {
 					t.Fatal(err)
 				}
 				config := readRepositoryFile(t, options, ".trailguide/config.yaml")
-				writeFixture(t, root, configurationFile, strings.Replace(config, "          basedOn: \""+commit+"\"\n", "", 1))
+				writeFixture(t, root, configurationFile, strings.Replace(config, "      basedOn: \""+commit+"\"\n", "", 1))
 				root.Close()
 				basedOn = ""
 			}
@@ -324,7 +324,7 @@ func TestUpdate_ListsChangesToAReplacedSkill(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			want := []imports.ReplacedSkillUpdate{{ID: "skills/build-feature", LocalSkill: "skills/build-feature", BasedOn: basedOn, From: commit, To: later, Files: []string{"SKILL.md", "scripts/check.sh"}}}
+			want := []imports.ReplacedSkillUpdate{{ID: "skills/build-feature", LocalSkill: "skills/build-feature", BasedOn: basedOn, BasedOnField: "skills.forks.skills/build-feature.basedOn", From: commit, To: later, Files: []string{"SKILL.md", "scripts/check.sh"}}}
 			// Only a fork with basedOn has an unedited copy to merge the source's changes into.
 			if recorded {
 				want[0].Merge = imports.SkillMergeNoConflicts
@@ -364,13 +364,13 @@ func TestSync_ChecksTheCommitAForkIsBasedOn(t *testing.T) {
 	}{
 		{"missing commit", strings.Repeat("a", 40), func(t *testing.T, err error) {
 			var failure *imports.Error
-			if !errors.As(err, &failure) || failure.Code != "version-not-found" || !strings.Contains(err.Error(), "sources.team.skills.forks.skills/build-feature.basedOn: the repository has no commit "+strings.Repeat("a", 40)) {
+			if !errors.As(err, &failure) || failure.Code != "version-not-found" || !strings.Contains(err.Error(), "skills.forks.skills/build-feature.basedOn: the repository has no commit "+strings.Repeat("a", 40)) {
 				t.Fatalf("got %v; want version-not-found naming basedOn", err)
 			}
 		}},
 		{"commit without the skill", without, func(t *testing.T, err error) {
 			var invalid errs.ValidationError
-			if !errors.As(err, &invalid) || invalid.ValidationLocation() != "sources.team.skills.forks.skills/build-feature.basedOn" || !strings.Contains(invalid.ValidationProblem(), "commit "+without+" has no skill skills/build-feature") {
+			if !errors.As(err, &invalid) || invalid.ValidationLocation() != "skills.forks.skills/build-feature.basedOn" || !strings.Contains(invalid.ValidationProblem(), "commit "+without+" has no skill skills/build-feature") {
 				t.Fatalf("got %v; want a validation error naming basedOn", err)
 			}
 		}},
@@ -459,7 +459,7 @@ func TestPlanSkillFork_ForksASkillWithoutFrontmatter(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = f.Close() })
-	options, git := skillProject(t, f, `{"schemaVersion":2,"skillTargets":["claude"],"sources":{"tools":{"repository":REPOSITORY,"ref":"v1.0.0","skills":{"include":["*"]}}}}`)
+	options, git := skillProject(t, f, `{"schemaVersion":3,"skills":{"include":["tools:*"],"installFor":["claude-code"]},"sources":{"tools":{"ref":"v1.0.0","repository":REPOSITORY}}}`)
 	if _, err := Sync(ctx, options, git); err != nil {
 		t.Fatal(err)
 	}
@@ -480,7 +480,7 @@ func TestPlanSkillFork_ForksASkillWithoutFrontmatter(t *testing.T) {
 func TestPlanSkillFork_KeepsTheSkillsThatSkillsUsesAdds(t *testing.T) {
 	ctx := context.Background()
 	f, _ := skillLibrary(t)
-	options, git := skillProject(t, f, `{"schemaVersion":2,"skillTargets":["claude"],"sources":{"team":{"repository":REPOSITORY,"skills":{"include":["skills/build-feature"],"uses":{"skills/build-feature":["skills/review"]}}}}}`)
+	options, git := skillProject(t, f, `{"schemaVersion":3,"skills":{"include":["team:skills/build-feature"],"installFor":["claude-code"],"uses":{"team:skills/build-feature":["team:skills/review"]}},"sources":{"team":{"repository":REPOSITORY}}}`)
 	if _, err := Sync(ctx, options, git); err != nil {
 		t.Fatal(err)
 	}
@@ -502,7 +502,7 @@ func TestPlanSkillFork_KeepsTheSkillsThatSkillsUsesAdds(t *testing.T) {
 func TestUpdate_ListsAReplacedSkillOnlyAtTheRevisionTheDecisionsChoose(t *testing.T) {
 	ctx := context.Background()
 	f := scriptLibrary(t)
-	options, git := skillProject(t, f, `{"schemaVersion":2,"skillTargets":["claude"],"sources":{"team":{"repository":REPOSITORY,"rules":{"include":["techs/go/*"]},"skills":{"include":["skills/build-feature"]}}}}`)
+	options, git := skillProject(t, f, `{"rules":{"include":["team:techs/go/*"]},"schemaVersion":3,"skills":{"include":["team:skills/build-feature"],"installFor":["claude-code"]},"sources":{"team":{"repository":REPOSITORY}}}`)
 	if _, err := Sync(ctx, options, git); err != nil {
 		t.Fatal(err)
 	}
@@ -574,7 +574,7 @@ func TestUpdate_KeepsAForkOfASkillItsSourceDeletes(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			want := []imports.ReplacedSkillUpdate{{ID: "skills/build-feature", LocalSkill: "skills/build-feature", BasedOn: commit, From: commit, To: later, Files: []string{}, Removed: true}}
+			want := []imports.ReplacedSkillUpdate{{ID: "skills/build-feature", LocalSkill: "skills/build-feature", BasedOn: commit, BasedOnField: "skills.forks.skills/build-feature.basedOn", From: commit, To: later, Files: []string{}, Removed: true}}
 			if len(applied.Sources) != 1 || !reflect.DeepEqual(applied.Sources[0].ReplacedSkills, want) {
 				t.Fatalf("update = %+v\nwant replaced skills %+v", applied.Sources, want)
 			}

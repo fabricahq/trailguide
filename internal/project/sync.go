@@ -42,7 +42,9 @@ func Sync(ctx context.Context, options Options, git imports.Options, retake ...s
 	var changes FileChanges
 	err = withWriter(ctx, root, options.ToolVersion, func(w *filetxn.Writer) (err error) {
 		recovered = w.Recovered()
-		before, err := readProject(ctx, root)
+		// Sync moves a configuration of schema version 2 to version 3, as migrate does, so a project whose
+		// configuration changed since its last sync, which migrate can't build offline, still has a way forward.
+		before, err := readProjectState(ctx, root, true)
 		if err != nil {
 			return err
 		}
@@ -70,7 +72,7 @@ func Sync(ctx context.Context, options Options, git imports.Options, retake ...s
 		if err != nil {
 			return err
 		}
-		in := installation{guide: guide, config: before.config, stored: stored, imported: imported, options: options}
+		in := installation{guide: guide, config: before.config, stored: stored, imported: imported, options: options, edited: before.configMigration}
 		raised, raiseWarnings, err := raiseForLayoutMove(ctx, root, before, &in)
 		if err != nil {
 			return err
@@ -86,6 +88,16 @@ func Sync(ctx context.Context, options Options, git imports.Options, retake ...s
 	})
 	if err != nil {
 		return FileChanges{}, unchanged(err, recovered)
+	}
+	// An unedited skills/README.md from an older release names the previous configuration or layout; it's authored
+	// content, outside the transaction's targets, so a second step replaces it, as migrate does.
+	refreshed, err := refreshSkillsGuide(ctx, root, options.ToolVersion, false)
+	if err != nil {
+		return FileChanges{}, err
+	}
+	if refreshed != "" {
+		changes.Changed = append(changes.Changed, refreshed)
+		slices.Sort(changes.Changed)
 	}
 	changes.Recovered = recovered
 	return changes, nil
@@ -488,12 +500,13 @@ func includeIndexes(targets map[filetxn.Target]map[string][]byte, output build.O
 }
 
 // raiseForLayoutMove sets in's configuration's minTrailguideVersion to this build's version, from a release build,
-// when before has the previous layout, under _managed/, and the field names no release or an older one: the releases
-// that wrote that layout would take the moved trees for an older layout still and move them back, so the move shuts
-// them out. It returns the version it set, or empty, and the warning that the repository's library check workflow
-// installs an older release, which then refuses the repository, or none.
+// when before has the previous layout, under _managed/, or a configuration of schema version 2, and the field names
+// no release or an older one: the releases that wrote that layout would take the moved trees for an older layout
+// still and move them back, and those that wrote version 2 can't read version 3, so the move shuts them out with a
+// message naming the release to install. It returns the version it set, or empty, and the warning that the
+// repository's library check workflow installs an older release, which then refuses the repository, or none.
 func raiseForLayoutMove(ctx context.Context, root *os.Root, before projectState, in *installation) (string, []string, error) {
-	if !before.previousLayout() {
+	if !before.previousLayout() && before.configMigration == nil {
 		return "", nil, nil
 	}
 	version, ok := minimumRaise(in.config, in.options.ToolVersion)
@@ -505,7 +518,7 @@ func raiseForLayoutMove(ctx context.Context, root *os.Root, before projectState,
 		current = in.edited
 	}
 	var err error
-	if in.edited, in.config, err = setMinimumVersion(current, version); err != nil {
+	if in.edited, in.config, err = setMinimumVersion(current, in.config.Library, version); err != nil {
 		return "", nil, err
 	}
 	workflow, err := checkWorkflowRelease(ctx, root)
@@ -519,7 +532,7 @@ func raiseForLayoutMove(ctx context.Context, root *os.Root, before projectState,
 	return version.String(), warnings, nil
 }
 
-// layoutRaiseWarning says that a move out of the previous layout set minTrailguideVersion to raised.
+// layoutRaiseWarning says that a move out of the previous configuration or layout set minTrailguideVersion to raised.
 func layoutRaiseWarning(raised string) string {
-	return fmt.Sprintf("Set minTrailguideVersion to %s, so the older releases that wrote the _managed/ layout refuse the project instead of moving it back. Teammates need trailguide %s or newer.", raised, raised)
+	return fmt.Sprintf("Set minTrailguideVersion to %s, so the older releases that wrote the previous configuration or layout refuse the project instead of misreading it or moving it back. Teammates need trailguide %s or newer.", raised, raised)
 }

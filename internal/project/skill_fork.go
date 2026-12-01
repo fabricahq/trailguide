@@ -103,10 +103,10 @@ func PlanSkillFork(ctx context.Context, from SkillForkSource, options Options) (
 		}
 		source := config.Sources[index]
 		if _, excluded := source.SkillExclude[from.Skill]; excluded {
-			return &ValidationError{Location: "sources." + source.Name + ".skills.exclude." + from.Skill, Problem: "the source already excludes this skill, and a fork never replaces an existing exclusion; delete the entry to fork the skill"}
+			return &ValidationError{Location: source.SkillExcludeLocation(from.Skill), Problem: "the source already excludes this skill, and a fork never replaces an existing exclusion; delete the entry to fork the skill"}
 		}
 		if _, forked := source.SkillForks[from.Skill]; forked {
-			return &ValidationError{Location: "sources." + source.Name + ".skills.forks." + from.Skill, Problem: "the project already forks this skill, and a fork never replaces an existing one; delete the entry and the fork's folder to fork the skill again"}
+			return &ValidationError{Location: source.SkillForkLocation(from.Skill), Problem: "the project already forks this skill, and a fork never replaces an existing one; delete the entry and the fork's folder to fork the skill again"}
 		}
 		stored, vendor, lock, err := readStored(ctx, root, config)
 		if err != nil {
@@ -219,7 +219,7 @@ func requireSkillForkTarget(ctx context.Context, root *os.Root, config rules.Con
 	for _, declared := range config.Sources {
 		for _, forked := range slices.Sorted(maps.Keys(declared.SkillForks)) {
 			if declared.SkillForks[forked].As == id {
-				return &ValidationError{Location: "sources." + declared.Name + ".skills.forks." + forked + ".as", Problem: fmt.Sprintf("already names %s, the new fork, and each authored skill replaces one skill; remove that fork first", id)}
+				return &ValidationError{Location: declared.SkillForkAsLocation(forked), Problem: fmt.Sprintf("already names %s, the new fork, and each authored skill replaces one skill; remove that fork first", id)}
 			}
 		}
 	}

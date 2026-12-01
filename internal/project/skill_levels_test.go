@@ -107,7 +107,7 @@ func TestSync_InstallsSkillsByLevel(t *testing.T) {
 
 func TestSync_RecordsWhichLibrarySetEachLevel(t *testing.T) {
 	f := leveledLibrary(t)
-	options, git := skillProject(t, f, `{"schemaVersion":2,"skillTargets":["claude"],"sources":{"team":{"repository":REPOSITORY,"skills":{"include":["recommended","skills/deploy"]}}}}`)
+	options, git := skillProject(t, f, `{"schemaVersion":3,"skills":{"include":["team:recommended","team:skills/deploy"],"installFor":["claude-code"]},"sources":{"team":{"repository":REPOSITORY}}}`)
 	if _, err := Sync(context.Background(), options, git); err != nil {
 		t.Fatal(err)
 	}
@@ -126,13 +126,13 @@ func TestSync_RecordsWhichLibrarySetEachLevel(t *testing.T) {
 func TestSyncAndBuild_RefuseToExcludeOrForkARequiredSkill(t *testing.T) {
 	const want = "team's library requires skills/ship in release 1, so every project that uses the library installs it, and the project can't exclude or fork it. To diverge from it, stop using sources.team"
 	f := leveledLibrary(t)
-	excluded := `{"schemaVersion":2,"skillTargets":["claude"],"sources":{"team":{"repository":REPOSITORY,"skills":{"include":["recommended"],"exclude":[{"id":"skills/ship","reason":"We ship by hand."}]}}}}`
+	excluded := `{"schemaVersion":3,"skills":{"exclude":[{"id":"team:skills/ship","reason":"We ship by hand."}],"include":["team:recommended"],"installFor":["claude-code"]},"sources":{"team":{"repository":REPOSITORY}}}`
 	options, git := skillProject(t, f, excluded)
 	before := projectTree(t, options)
 	_, err := Sync(context.Background(), options, git)
 	var validation *imports.ValidationError
-	if !errors.As(err, &validation) || validation.Location != "sources.team.skills.exclude.skills/ship" || !strings.Contains(validation.Problem, want) {
-		t.Fatalf("sync: got %v; want %q at sources.team.skills.exclude.skills/ship", err, want)
+	if !errors.As(err, &validation) || validation.Location != "skills.exclude.team:skills/ship" || !strings.Contains(validation.Problem, want) {
+		t.Fatalf("sync: got %v; want %q at skills.exclude.team:skills/ship", err, want)
 	}
 	if after := projectTree(t, options); after.Digest() != before.Digest() {
 		t.Fatal("a refused sync wrote files")
@@ -167,7 +167,7 @@ func TestSync_RefusesRecommendedFromARepositoryThatIsNotALibrary(t *testing.T) {
 	}
 	ref := quoteJSON(strings.TrimSpace(commit))
 	for name, test := range map[string]struct{ fields, location, problem string }{
-		"recommended":      {`,"skills":{"include":["recommended"]}`, "sources.tools.skills.include", "so it recommends no skills"},
+		"recommended":      {`,"skills":{"include":["recommended"]}`, "skills.include", "so it recommends no skills"},
 		"nothing included": {``, "sources.tools", "so it isn't a library and requires no skills"},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -183,7 +183,7 @@ func TestSync_RefusesRecommendedFromARepositoryThatIsNotALibrary(t *testing.T) {
 
 func TestListSkills_ShowsEveryInstalledAndAvailableSkillWithItsLevel(t *testing.T) {
 	f := leveledLibrary(t)
-	options, git := skillProject(t, f, `{"schemaVersion":2,"skillTargets":["claude"],"sources":{"team":{"repository":REPOSITORY,"skills":{"include":["recommended","skills/deploy"],"exclude":[{"id":"skills/deploy","reason":"We deploy by hand."}]}}}}`)
+	options, git := skillProject(t, f, `{"schemaVersion":3,"skills":{"exclude":[{"id":"team:skills/deploy","reason":"We deploy by hand."}],"include":["team:recommended","team:skills/deploy"],"installFor":["claude-code"]},"sources":{"team":{"repository":REPOSITORY}}}`)
 	root, err := openProject(context.Background(), options, false)
 	if err != nil {
 		t.Fatal(err)
@@ -223,7 +223,7 @@ func TestListSkills_ShowsEveryInstalledAndAvailableSkillWithItsLevel(t *testing.
 func TestUpdate_PreviewsLevelChangesAndInstallsNewRequiredSkills(t *testing.T) {
 	ctx := context.Background()
 	f := leveledLibrary(t)
-	options, git := skillProject(t, f, `{"schemaVersion":2,"skillTargets":["claude"],"sources":{"team":{"repository":REPOSITORY}}}`)
+	options, git := skillProject(t, f, `{"schemaVersion":3,"skills":{"installFor":["claude-code"]},"sources":{"team":{"repository":REPOSITORY}}}`)
 	if _, err := Sync(ctx, options, git); err != nil {
 		t.Fatal(err)
 	}
@@ -262,7 +262,7 @@ func TestUpdate_PreviewsLevelChangesAndInstallsNewRequiredSkills(t *testing.T) {
 func TestUpdate_PreviewsLevelChangesOfALibraryOnABranch(t *testing.T) {
 	ctx := context.Background()
 	f := leveledLibrary(t)
-	options, git := skillProject(t, f, `{"schemaVersion":2,"skillTargets":["claude"],"sources":{"team":{"repository":REPOSITORY,"ref":"main"}}}`)
+	options, git := skillProject(t, f, `{"schemaVersion":3,"skills":{"installFor":["claude-code"]},"sources":{"team":{"ref":"main","repository":REPOSITORY}}}`)
 	if _, err := Sync(ctx, options, git); err != nil {
 		t.Fatal(err)
 	}
@@ -292,7 +292,7 @@ func TestUpdate_PreviewsLevelChangesOfALibraryOnABranch(t *testing.T) {
 func TestUpdate_TakesLevelChangesFromTheRevisionTheDecisionsChoose(t *testing.T) {
 	ctx := context.Background()
 	f := leveledLibrary(t)
-	options, git := skillProject(t, f, `{"schemaVersion":2,"skillTargets":["claude"],"sources":{"team":{"repository":REPOSITORY,"rules":{"include":["techs/go/*"]}}}}`)
+	options, git := skillProject(t, f, `{"rules":{"include":["team:techs/go/*"]},"schemaVersion":3,"skills":{"installFor":["claude-code"]},"sources":{"team":{"repository":REPOSITORY}}}`)
 	if _, err := Sync(ctx, options, git); err != nil {
 		t.Fatal(err)
 	}
@@ -329,7 +329,7 @@ func TestUpdate_TakesLevelChangesFromTheRevisionTheDecisionsChoose(t *testing.T)
 
 func TestSync_RenamesARequiredSkill(t *testing.T) {
 	f := leveledLibrary(t)
-	options, git := skillProject(t, f, `{"schemaVersion":2,"skillTargets":["claude"],"sources":{"team":{"repository":REPOSITORY,"skills":{"rename":{"skills/ship":"team-ship"}}}}}`)
+	options, git := skillProject(t, f, `{"schemaVersion":3,"skills":{"aliases":{"team:skills/ship":"team-ship"},"installFor":["claude-code"]},"sources":{"team":{"repository":REPOSITORY}}}`)
 	changes, err := Sync(context.Background(), options, git)
 	if err != nil {
 		t.Fatal(err)
@@ -344,7 +344,7 @@ func TestSync_RenamesARequiredSkill(t *testing.T) {
 
 func TestSyncBuildAndList_LeaveOutTheExcludedLevels(t *testing.T) {
 	f := leveledLibrary(t)
-	options, git := skillProject(t, f, `{"schemaVersion":2,"skillTargets":["claude"],"sources":{"team":{"repository":REPOSITORY,"skills":{"include":["recommended"]}}}}`)
+	options, git := skillProject(t, f, `{"schemaVersion":3,"skills":{"include":["team:recommended"],"installFor":["claude-code"]},"sources":{"team":{"repository":REPOSITORY}}}`)
 	if _, err := Sync(context.Background(), options, git); err != nil {
 		t.Fatal(err)
 	}
@@ -378,7 +378,7 @@ func TestSyncBuildAndList_LeaveOutTheExcludedLevels(t *testing.T) {
 
 func TestSync_ForksASkillItAlsoExcludesByLevel(t *testing.T) {
 	f := leveledLibrary(t)
-	options, git := skillProject(t, f, `{"schemaVersion":2,"skillTargets":["claude"],"sources":{"team":{"repository":REPOSITORY,"skills":{"include":["*"],"exclude":[{"id":"*","reason":"Only what the library requires."}],"forks":{"skills/deploy":{"as":"skills/our-deploy","reason":"Ours."}}}}}}`)
+	options, git := skillProject(t, f, `{"schemaVersion":3,"skills":{"exclude":[{"id":"team:*","reason":"Only what the library requires."}],"forks":{"skills/our-deploy":{"from":"team:skills/deploy","reason":"Ours."}},"include":["team:*"],"installFor":["claude-code"]},"sources":{"team":{"repository":REPOSITORY}}}`)
 	root, err := openProject(context.Background(), options, false)
 	if err != nil {
 		t.Fatal(err)
@@ -401,7 +401,7 @@ func TestSync_ForksASkillItAlsoExcludesByLevel(t *testing.T) {
 func TestUpdate_PreviewsALevelChangeThatRemovesASkillOnItsRow(t *testing.T) {
 	ctx := context.Background()
 	f := leveledLibrary(t)
-	options, git := skillProject(t, f, `{"schemaVersion":2,"skillTargets":["claude"],"sources":{"team":{"repository":REPOSITORY,"skills":{"include":["recommended"]}}}}`)
+	options, git := skillProject(t, f, `{"schemaVersion":3,"skills":{"include":["team:recommended"],"installFor":["claude-code"]},"sources":{"team":{"repository":REPOSITORY}}}`)
 	if _, err := Sync(ctx, options, git); err != nil {
 		t.Fatal(err)
 	}

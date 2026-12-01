@@ -152,7 +152,7 @@ func authoredUseProblem(citation skills.Citation, sources map[string]rules.Sourc
 		// The ID names a skill the source's library curates, which the project takes only through its lists.
 		return fmt.Sprintf("%s names %s, which library %s doesn't curate at the revision the project installs; remove it, or declare the skill's repository as a source of your own and name the skill with that source's name", skills.SkillsUsedKey, citation, source.Name)
 	}
-	return fmt.Sprintf("%s names %s, which the project doesn't install; add %s to sources.%s.skills.include, then run trailguide project sync", skills.SkillsUsedKey, citation, citation.ID, source.Name)
+	return fmt.Sprintf("%s names %s, which the project doesn't install; add %s to %s, then run trailguide project sync", skills.SkillsUsedKey, citation, source.Qualified(citation.ID), source.SkillIncludeLocation())
 }
 
 // useFacts returns the SKILLS.md lines that say which installed skills skill uses, and, for a source's skill, why it

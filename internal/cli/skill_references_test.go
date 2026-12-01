@@ -35,7 +35,7 @@ func TestSkillReferences_BuildAndCheckOfflineAndReportBrokenLinks(t *testing.T) 
 		t.Fatal(code, out, diagnostic)
 	}
 	configure := func(skill string) {
-		config := `{"schemaVersion":2,"skillTargets":["claude"],"sources":{"team":{"repository":"` + f.Repository + `","ref":"release/1","skills":{"include":["skills/` + skill + `"]}}}}`
+		config := `{"schemaVersion":3,"skills":{"include":["team:skills/` + skill + `"],"installFor":["claude-code"]},"sources":{"team":{"ref":"release/1","repository":"` + f.Repository + `"}}}`
 		if err := os.WriteFile(filepath.Join(directory, ".trailguide", "config.yaml"), []byte(config), 0o600); err != nil {
 			t.Fatal(err)
 		}
@@ -92,7 +92,7 @@ func TestSkillReferences_WarnAboutAnExcludedSkillInHumanAndJSONOutput(t *testing
 	if out, diagnostic, code := runCLI(t, binary, directory, "project", "init"); code != 0 {
 		t.Fatal(code, out, diagnostic)
 	}
-	config := `{"schemaVersion":2,"skillTargets":["claude"],"sources":{"team":{"repository":"` + f.Repository + `","ref":"release/1","skills":{"include":["*"],"exclude":[{"id":"skills/redesign","reason":"Ours."}]}}}}`
+	config := `{"schemaVersion":3,"skills":{"exclude":[{"id":"team:skills/redesign","reason":"Ours."}],"include":["team:*"],"installFor":["claude-code"]},"sources":{"team":{"ref":"release/1","repository":"` + f.Repository + `"}}}`
 	if err := os.WriteFile(filepath.Join(directory, ".trailguide", "config.yaml"), []byte(config), 0o600); err != nil {
 		t.Fatal(err)
 	}

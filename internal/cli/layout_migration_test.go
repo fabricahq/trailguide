@@ -172,3 +172,102 @@ func TestProjectMigrate_MovesSkillsOutOfTheirOriginFolders(t *testing.T) {
 		t.Fatalf("skills/local: %v, want it removed", err)
 	}
 }
+
+// TestProjectMigrate_MovesAVersion2Configuration: build refuses a configuration of schema version 2, naming
+// migrate; migrate moves it to version 3 and says so; and the project is then current.
+func TestProjectMigrate_MovesAVersion2Configuration(t *testing.T) {
+	binary := buildCLI(t)
+	directory := t.TempDir()
+	for _, args := range [][]string{{"project", "init"}, {"project", "build"}} {
+		if out, diagnostic, code := runCLI(t, binary, directory, args...); code != 0 {
+			t.Fatalf("%v: exit %d\n%s%s", args, code, out, diagnostic)
+		}
+	}
+	config := filepath.Join(directory, ".trailguide", "config.yaml")
+	if err := os.WriteFile(config, []byte("schemaVersion: 2\n# Where skills install.\nskillTargets: [claude, agents]\nsources: {}\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	out, diagnostic, code := runCLI(t, binary, directory, "project", "build")
+	if code != 1 || !strings.Contains(diagnostic, "the configuration is of version 2, which Trail Guide 0.10 and earlier wrote. Run trailguide project migrate once") {
+		t.Fatalf("build: exit %d\n%s%s", code, out, diagnostic)
+	}
+	out, diagnostic, code = runCLI(t, binary, directory, "project", "build", "--json")
+	var refused struct {
+		OK    bool `json:"ok"`
+		Error struct {
+			Code string `json:"code"`
+			Kind string `json:"kind"`
+		} `json:"error"`
+	}
+	if code != 1 || json.Unmarshal([]byte(out), &refused) != nil || refused.OK || refused.Error.Code != "config-migration-needed" || refused.Error.Kind != "operation" {
+		t.Fatalf("build --json: exit %d\n%s%s", code, out, diagnostic)
+	}
+	for _, args := range [][]string{{"project", "init"}, {"project", "init", "--skill-targets", "claude"}} {
+		if out, diagnostic, code := runCLI(t, binary, directory, args...); code != 1 || !strings.Contains(diagnostic, "Run trailguide project migrate once") {
+			t.Fatalf("%v: exit %d\n%s%s", args, code, out, diagnostic)
+		}
+	}
+	if data, err := os.ReadFile(config); err != nil || !strings.HasPrefix(string(data), "schemaVersion: 2\n") {
+		t.Fatalf("a refused init changed config.yaml:\n%s\n%v", data, err)
+	}
+	out, diagnostic, code = runCLI(t, binary, directory, "project", "migrate")
+	if code != 0 || diagnostic != "" || !strings.Contains(out, "  Change: config.yaml\n") || !strings.Contains(out, "Next: Review the diff and commit .trailguide/.\n") {
+		t.Fatalf("migrate: exit %d\n%s%s", code, out, diagnostic)
+	}
+	data, err := os.ReadFile(config)
+	if err != nil || string(data) != "schemaVersion: 3\nsources: {}\nskills:\n  # Where skills install.\n  installFor: [claude-code, codex]\n" {
+		t.Fatalf("config.yaml:\n%s\n%v", data, err)
+	}
+	if out, diagnostic, code := runCLI(t, binary, directory, "project", "check"); code != 0 {
+		t.Fatalf("check: exit %d\n%s%s", code, out, diagnostic)
+	}
+}
+
+// TestProjectMigrate_ExplainsWhatItCantMove: a configuration with a library section stays at version 2 until library
+// migrate moves its manifest out, which project migrate says in each output mode, and a version 2 configuration that
+// version 3 can't hold fails with config-migration-failed, writing nothing.
+func TestProjectMigrate_ExplainsWhatItCantMove(t *testing.T) {
+	binary := buildCLI(t)
+	directory := t.TempDir()
+	if out, diagnostic, code := runCLI(t, binary, directory, "project", "init"); code != 0 {
+		t.Fatalf("init: exit %d\n%s%s", code, out, diagnostic)
+	}
+	config := filepath.Join(directory, ".trailguide", "config.yaml")
+	if err := os.WriteFile(config, []byte("schemaVersion: 2\nsources: {}\nlibrary: {schemaVersion: 2, name: library}\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	out, diagnostic, code := runCLI(t, binary, directory, "project", "migrate")
+	if code != 0 || !strings.Contains(out, "Run trailguide library migrate.") {
+		t.Fatalf("migrate: exit %d\n%s%s", code, out, diagnostic)
+	}
+	out, diagnostic, code = runCLI(t, binary, directory, "project", "migrate", "--json")
+	var library struct {
+		OK    bool `json:"ok"`
+		Value struct {
+			Migrated             bool `json:"migrated"`
+			LibraryConfiguration bool `json:"libraryConfiguration"`
+		} `json:"value"`
+	}
+	if code != 0 || json.Unmarshal([]byte(out), &library) != nil || !library.OK || library.Value.Migrated || !library.Value.LibraryConfiguration {
+		t.Fatalf("migrate --json: exit %d\n%s%s", code, out, diagnostic)
+	}
+	conflicting := "schemaVersion: 2\nskillTargets: [claude]\nsources:\n  a:\n    repository: https://example.com/a.git\n    ref: main\n    rules: {include: [techs/go/*], exclude: [{id: techs/go/x, reason: R., replacedBy: techs/go/ours}]}\n  b:\n    repository: https://example.com/b.git\n    ref: main\n    rules: {include: [techs/go/*], exclude: [{id: techs/go/x, reason: R., replacedBy: techs/go/ours}]}\n"
+	if err := os.WriteFile(config, []byte(conflicting), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	out, diagnostic, code = runCLI(t, binary, directory, "project", "migrate", "--json")
+	var failed struct {
+		OK    bool `json:"ok"`
+		Error struct {
+			Code    string `json:"code"`
+			Kind    string `json:"kind"`
+			Message string `json:"message"`
+		} `json:"error"`
+	}
+	if code != 1 || json.Unmarshal([]byte(out), &failed) != nil || failed.OK || failed.Error.Code != "config-migration-failed" || failed.Error.Kind != "operation" || !strings.Contains(failed.Error.Message, "sources.b.rules.exclude[0].replacedBy") {
+		t.Fatalf("migrate --json: exit %d\n%s%s", code, out, diagnostic)
+	}
+	if data, err := os.ReadFile(config); err != nil || string(data) != conflicting {
+		t.Fatalf("a failed migrate changed config.yaml:\n%s\n%v", data, err)
+	}
+}

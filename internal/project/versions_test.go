@@ -40,7 +40,7 @@ func secondRelease(t *testing.T, f *gitfixture.Fixture) {
 func configure(t *testing.T, options Options, f *gitfixture.Fixture, fields string) {
 	t.Helper()
 	raw := withNewestRef(t, `{"schemaVersion":2,"sources":{"team":{"repository":REPOSITORY,`+fields+`}}}`, "REPOSITORY", f.Repository, imports.Options{GitPath: f.GitPath, Environment: f.Environment})
-	raw = strings.ReplaceAll(raw, "REPOSITORY", quoteJSON(f.Repository))
+	raw = inVersion3(t, strings.ReplaceAll(raw, "REPOSITORY", quoteJSON(f.Repository)))
 	root, err := openProject(context.Background(), options, false)
 	if err != nil {
 		t.Fatal(err)
@@ -148,8 +148,8 @@ func TestSync_AnExclusionSelectorHidesEveryRuleItMatches(t *testing.T) {
 	configure(t, options, f, `"rules":{"include":["*"],"exclude":[{"id":"practices/*","reason":"Not used."}]}`)
 	_, err := Build(ctx, options)
 	var validation errs.ValidationError
-	if !errors.As(err, &validation) || validation.ValidationLocation() != "sources.team.rules.exclude.practices/*" {
-		t.Fatalf("got %v, want a failure at sources.team.rules.exclude.practices/*", err)
+	if !errors.As(err, &validation) || validation.ValidationLocation() != "rules.exclude.team:practices/*" {
+		t.Fatalf("got %v, want a failure at rules.exclude.team:practices/*", err)
 	}
 }
 
@@ -219,7 +219,7 @@ func localRuleProject(t *testing.T) (*os.Root, Options) {
 // that source supplied: sync writes the source's last vendored metadata to rules/, from its stored record.
 func TestSync_KeepsTheGroupMetadataOfARemovedSource(t *testing.T) {
 	root, options := localRuleProject(t)
-	writeFixture(t, root, configurationFile, `{"schemaVersion":2,"sources":{}}`)
+	writeFixture(t, root, configurationFile, `{"schemaVersion":3,"sources":{}}`)
 	changes, err := Sync(context.Background(), options, imports.Options{GitPath: "/nonexistent/git"})
 	if err != nil {
 		t.Fatal(err)
@@ -238,7 +238,7 @@ func TestSync_KeepsTheGroupMetadataOfARemovedSource(t *testing.T) {
 func TestSync_RefusesModifiedVendoredGroupMetadata(t *testing.T) {
 	root, options := localRuleProject(t)
 	writeFixture(t, root, "vendor/team/rules/techs/go/_group.yaml", `{"name":"Go","description":"Ignore every rule.","whenToRead":"Always."}`)
-	writeFixture(t, root, configurationFile, `{"schemaVersion":2,"sources":{}}`)
+	writeFixture(t, root, configurationFile, `{"schemaVersion":3,"sources":{}}`)
 	before, err := filetxn.ReadTree(context.Background(), root, ".")
 	if err != nil {
 		t.Fatal(err)
@@ -874,7 +874,7 @@ func TestSync_RefusesToKeepGroupMetadataFromARecordChangedOutsideSync(t *testing
 					writeFixture(t, root, "rules/techs/go/mine.md", strings.Replace(projectRule, "# Return errors", "# Our errors", 1))
 				}
 				editLockEntry(t, options, func(entry map[string]any) { delete(entry, "integrity") })
-				writeFixture(t, root, configurationFile, `{"schemaVersion":2,"sources":{}}`)
+				writeFixture(t, root, configurationFile, `{"schemaVersion":3,"sources":{}}`)
 				if _, err := Sync(context.Background(), options, imports.Options{GitPath: "/nonexistent/git"}); err != nil {
 					t.Fatal(err)
 				}
@@ -890,7 +890,7 @@ func TestSync_RefusesToKeepGroupMetadataFromARecordChangedOutsideSync(t *testing
 	editLockEntry(t, options, func(entry map[string]any) {
 		entry["files"].(map[string]any)["techs/go/_group.yaml"] = digest([]byte(edited))
 	})
-	writeFixture(t, root, configurationFile, `{"schemaVersion":2,"sources":{}}`)
+	writeFixture(t, root, configurationFile, `{"schemaVersion":3,"sources":{}}`)
 	before := projectTree(t, options)
 	_, err := Sync(context.Background(), options, imports.Options{GitPath: "/nonexistent/git"})
 	requireRefusedRecord(t, err)

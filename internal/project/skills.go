@@ -275,7 +275,7 @@ func noSkillTargetsWarning(output build.Output, targets []string) string {
 	if len(targets) > 0 || len(output.SkillIDs) == 0 {
 		return ""
 	}
-	return fmt.Sprintf("The project has no skill targets, so no copy of its %d skill(s) was installed. Agents can find them through .trailguide/SKILLS.md. To install copies, set skillTargets in .trailguide/config.yaml, such as [claude, agents], then run trailguide project build.", len(output.SkillIDs))
+	return fmt.Sprintf("The project has no skill targets, so no copy of its %d skill(s) was installed. Agents can find them through .trailguide/SKILLS.md. To install copies, list the agents to install them for in skills.installFor in .trailguide/config.yaml, such as [claude-code, codex], then run trailguide project build.", len(output.SkillIDs))
 }
 
 // renameWarnings returns one warning for each skill output installs under the name skills.rename gives it, saying
@@ -324,12 +324,13 @@ func withSkillsGuide(ctx context.Context, root *os.Root, files []filetxn.File) (
 }
 
 // previousSkillsGuides are the SHA-256 digests of the skills/README.md texts that Trail Guide 0.8 and 0.9
-// wrote, which point to folders under _managed/, and the text development builds wrote before skills left their
-// origin folders, which describes those folders.
+// wrote, which point to folders under _managed/, the text development builds wrote before skills left their origin
+// folders, which describes those folders, and the text 0.10 wrote, which names the version 2 configuration's fields.
 var previousSkillsGuides = []string{
 	"8a0e54f34148a1f419615dc47027a6c6e72844025abc8699fea94e3bc6026ed8",
 	"2d53a747fc9ff06df002ada45f9be5d23a6e2921bf18a9fd3031bc35c50ad773",
 	"8bfc97c286f064560e30de12550b1bd7f5e4589680681123b79972b60916a0bf",
+	"8f286077241f6bfc8a0474df5d6f84ed590b6202f47cae88894c3d40827ae038",
 }
 
 // skillsGuideRefresh returns the write that gives the project the current skills/README.md: when it has none, or

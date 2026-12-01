@@ -107,7 +107,7 @@ func TestRepository_IsBothAProjectAndALibrary(t *testing.T) {
 	if out, diagnostic, code := runCLI(t, binary, consumer, "project", "init"); code != 0 {
 		t.Fatal(code, out, diagnostic)
 	}
-	if err := os.WriteFile(filepath.Join(consumer, ".trailguide", "config.yaml"), []byte("schemaVersion: 2\nsources:\n  team:\n    repository: git@fixture.invalid:team\n    ref: release/1\n    rules:\n      include: [practices/testing/*]\n"), 0600); err != nil {
+	if err := os.WriteFile(filepath.Join(consumer, ".trailguide", "config.yaml"), []byte("schemaVersion: 3\nsources:\n  team:\n    repository: git@fixture.invalid:team\n    ref: release/1\nrules:\n  include:\n    - team:practices/testing/*\n"), 0600); err != nil {
 		t.Fatal(err)
 	}
 	if out, diagnostic, code := runCLIWithEnvironment(t, binary, consumer, environment, "project", "sync"); code != 0 {

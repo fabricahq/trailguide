@@ -40,19 +40,19 @@ func skillReplacements(config rules.Configuration, libraries map[string]Library,
 		snapshot := libraries[source.Name].Snapshot
 		for _, id := range slices.Sorted(maps.Keys(source.SkillExclude)) {
 			if _, installs := snapshot.Skills[id]; !installs {
-				return nil, invalid("sources."+source.Name+".skills.exclude."+id, fmt.Sprintf("the source doesn't install skill %s, so there's nothing to exclude; name a skill its skills.include selects, or remove the entry", id))
+				return nil, invalid(source.SkillExcludeLocation(id), fmt.Sprintf("the source doesn't install skill %s, so there's nothing to exclude; name a skill skills.include selects, or remove the entry", source.Qualified(id)))
 			}
 		}
 		for _, id := range slices.Sorted(maps.Keys(source.SkillForks)) {
 			fork := source.SkillForks[id]
-			where := "sources." + source.Name + ".skills.forks." + id + ".as"
+			where := source.SkillForkAsLocation(id)
 			if _, authored := local[fork.As]; !authored {
 				return nil, invalid(where, fmt.Sprintf("the project has no authored skill %s; add .trailguide/%s/%s/SKILL.md, or remove the fork", fork.As, skills.Directory, skills.Folder(config.SkillOrigins().ForkOf(source.Name), strings.TrimPrefix(fork.As, skills.Directory+"/"))))
 			}
 			if other, taken := replaces[fork.As]; taken {
 				return nil, invalid(where, fmt.Sprintf("%s already replaces the skill %s names; each authored skill replaces one skill", fork.As, other))
 			}
-			replaces[fork.As] = "sources." + source.Name + ".skills.forks." + id
+			replaces[fork.As] = source.SkillForkLocation(id)
 			result[fork.As] = skillReplacement{Upstream: sourceSkill(source, snapshot, id), Reason: fork.Reason, BasedOn: fork.BasedOn}
 		}
 	}

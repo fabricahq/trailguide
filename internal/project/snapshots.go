@@ -838,14 +838,14 @@ func matchSnapshotSource(source rules.Source, record parsedRecord) error {
 	selected := slices.DeleteFunc(slices.Concat(record.SelectedSkills(source.Skills, source.ExcludesLevel), source.LibraryRequires), forked)
 	slices.Sort(selected)
 	if !slices.Equal(slices.Compact(selected), included) {
-		return invalidSnapshot(where, "recorded skills differ from what sources."+source.Name+".skills.include, skills.exclude, and skills.forks select with the library's required skills; run trailguide project sync")
+		return invalidSnapshot(where, "recorded skills differ from what the configuration's skills.include, skills.exclude, and skills.forks select for "+source.Name+" with the library's required skills; run trailguide project sync")
 	}
 	for _, id := range slices.Sorted(maps.Keys(source.Pins)) {
 		pin := source.Pins[id]
 		// A pin of a rule the library retired keeps nothing, so any version passes; sync warns about it.
 		rule, imported := record.Rules[id]
 		if imported && (rule.Version == nil || *rule.Version != pin.Version) || !imported && !slices.Contains(record.RetiredRules, id) {
-			return invalidSnapshot(where, "sources."+source.Name+".rules.pins."+id+" names a version the snapshot doesn't import; run trailguide project sync")
+			return invalidSnapshot(where, source.RulePinLocation(id)+" names a version the snapshot doesn't import; run trailguide project sync")
 		}
 	}
 	// An exclusion matching neither an imported rule nor a retired one could be a typo that leaves the intended rule
@@ -853,7 +853,7 @@ func matchSnapshotSource(source rules.Source, record parsedRecord) error {
 	for _, id := range slices.Sorted(maps.Keys(source.Exclude)) {
 		matches := func(rule string) bool { return rules.SelectorMatches(id, rule) }
 		if !slices.ContainsFunc(slices.Collect(maps.Keys(record.Rules)), matches) && !slices.ContainsFunc(record.RetiredRules, matches) {
-			return invalidSnapshot("sources."+source.Name+".rules.exclude."+id, "names no rule the library supplies to this source; run trailguide project sync to check it against the library")
+			return invalidSnapshot(source.RuleExcludeLocation(id), "names no rule the library supplies to this source; run trailguide project sync to check it against the library")
 		}
 	}
 	for _, group := range source.Groups.Groups {
@@ -928,19 +928,19 @@ func matchSkillUses(source rules.Source, snapshot library.Snapshot) error {
 	}
 	for _, id := range slices.Sorted(maps.Keys(source.SkillUses)) {
 		if _, ok := snapshot.Skills[id]; !ok {
-			return invalidSnapshot("sources."+source.Name+".skills.uses."+id, "names a skill the snapshot doesn't install; run trailguide project sync to check it against the source")
+			return invalidSnapshot(source.SkillUsesLocation(id), "names a skill the snapshot doesn't install; run trailguide project sync to check it against the source")
 		}
 	}
 	installed, err := skills.ResolveUses(included, uses)
 	if err != nil {
-		return invalidSnapshot(where, "the recorded skills don't install every skill they use, by trailguide-skills-used and sources."+source.Name+".skills.uses; run trailguide project sync")
+		return invalidSnapshot(where, "the recorded skills don't install every skill they use, by trailguide-skills-used and "+source.SkillsLocation()+".uses; run trailguide project sync")
 	}
 	if len(installed) != len(snapshot.Skills) {
-		return invalidSnapshot(where, "the recorded skills differ from those sources."+source.Name+".skills.include selects and the skills they use; run trailguide project sync")
+		return invalidSnapshot(where, "the recorded skills differ from those "+source.SkillIncludeLocation()+" selects and the skills they use; run trailguide project sync")
 	}
 	for id, why := range installed {
 		if !slices.Equal(why.UsedBy, snapshot.Skills[id].UsedBy) {
-			return invalidSnapshot(where+".skills."+id, "the skills recorded as using it differ from trailguide-skills-used and sources."+source.Name+".skills.uses; run trailguide project sync")
+			return invalidSnapshot(where+".skills."+id, "the skills recorded as using it differ from trailguide-skills-used and "+source.SkillsLocation()+".uses; run trailguide project sync")
 		}
 	}
 	return nil

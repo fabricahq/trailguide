@@ -14,7 +14,7 @@ This page shows where the records live, how Trail Guide creates them, and how to
 | File | What it tells you |
 | --- | --- |
 | `lock.json` | Which revision, rule and skill versions, and original files each source's vendor snapshot holds: the project's **lockfile**. See [Inspect the lockfile](#inspect-the-lockfile). |
-| `config.yaml` | Which sources, rules, and skills you include, and your pins, exclusions, replacements, renames, and the reason for each. See [Configuration](/reference/configuration/). |
+| `config.yaml` | Which sources, rules, and skills you include, and your pins, exclusions, forks, aliases, and the reason for each. See [Configuration](/reference/configuration/). |
 | `generated/rules/<source-name>/…` and `generated/rules/local/…` | Each active rule's ID, version, the rule it replaces and why, a link to its original file, and its declared license and credits. |
 | `SKILLS.md` | Each installed skill's source, release and commit, level and the library that set it, why it's installed, the skill it replaces and why, and where it's installed. |
 | `generated/libraries/<source-name>/README.md` | The source's declared license, with links to the retained license and notice files. |
@@ -26,7 +26,7 @@ Trail Guide writes the lockfile and the generated files. To change what they des
 
 ## How the records are created
 
-1. **You include rules and skills.** Configuration records the sources, the rules and skills you include from each, pins, exclusions, replacements, and renames.
+1. **You include rules and skills.** Configuration records the sources, the rules and skills you include from each, pins, exclusions, forks, and aliases.
 2. **Sync and update record what they take.** `trailguide project update` moves each source along its `ref` and writes its entry in `lock.json` with the exact Git commit, rule versions, skill levels, and file digests. `trailguide project sync` restores exactly what that entry says, and never moves a source.
 3. **Generation shows the result.** Sync, update, or build combines the vendored and authored rules and skills, then writes the guidance your agents read, with each rule's and skill's source on its page.
 
@@ -46,7 +46,7 @@ Below its title, the page shows:
 | --- | --- |
 | `Rule ID` | The rule's project ID. |
 | `Version` | The rule's version, such as `1.3.0`, for a rule from a source that's a published version. The rule's entry in `lock.json` also records the library release that published it. A rule with unreleased changes, and an authored rule, has no version. |
-| `Replaces` and `Reason` | For an authored rule that replaces a library rule, the replaced rule's ID, the library version your rule is based on, as the exclusion's [`basedOn`](/reference/configuration/#exclude-or-replace-a-rule) records it, and your configured reason. |
+| `Replaces` and `Reason` | For an authored rule that replaces a library rule, the replaced rule's ID, the library version your rule is based on, as the `rules.forks` entry's [`basedOn`](/reference/configuration/#fork-a-rule) records it, and your configured reason. |
 
 Under **Source and attribution**, the page links to the original rule: for a rule from a source, the file at the exact commit that supplied it, and for an authored rule, its file in `.trailguide/rules/`, or in `rules/` in a library of library schema version 3. The same section lists the declared license and source credits, explained [below](#find-declared-licenses-and-source-credits).
 
@@ -86,7 +86,7 @@ Write the test first.
 | Line | What it tells you |
 | --- | --- |
 | `Skill` | The skill's project ID and where it came from: the library release and commit, the commit of a non-library source, the curating library and the original repository for a [curated skill](/reference/configuration/#curated-skills), or "authored in this project". |
-| `Renamed from` | The skill's own `name` when your configuration [renames](/reference/configuration/#rename-a-skill) it. |
+| `Renamed from` | The skill's own `name` when your configuration gives it an [alias](/reference/configuration/#give-a-skill-another-name). |
 | `Replaces` and `Reason` | For a [fork](/reference/configuration/#fork-a-skill), the skill it replaces, the commit your copy is based on, and your configured reason. |
 | `Level` | The skill's [level](/reference/configuration/#skill-levels), the library that set it, and the library release whose manifest set it. A [dependency](/reference/configuration/#dependencies) installs only with the skills that use it. Authored skills and skills from non-library sources have no level. |
 | `Type` | Its `trailguide-skill-type`, `playbook` or `review`. |
@@ -254,7 +254,7 @@ When a library's manifest lists [curated skills](/reference/configuration/#curat
 }
 ```
 
-`ref` is the ref the library's manifest names, from the library release your project locked, and `commit` the commit your project resolved it to at its last update; `level` is the level the library sets. A skill's `usedBy` names the skills of the curated repository that use it, by their IDs there, and `usedByLibrary`, present only when the library's own skills use it, names those, sorted, by their IDs in the library. `alias`, present only when the library offers the skill under an [alias](/reference/library-schema/#aliases), is the name it installs under unless your project's `skills.rename` names another. A curated library has a `release` too. When your project declares the curated repository as its own source, the entry still records the library's curated skills, from your source's commit: `source` names your source, and `ref` and `commit` are your source's. The library entry's `integrity` covers `curated`.
+`ref` is the ref the library's manifest names, from the library release your project locked, and `commit` the commit your project resolved it to at its last update; `level` is the level the library sets. A skill's `usedBy` names the skills of the curated repository that use it, by their IDs there, and `usedByLibrary`, present only when the library's own skills use it, names those, sorted, by their IDs in the library. `alias`, present only when the library offers the skill under an [alias](/reference/library-schema/#aliases), is the name it installs under unless your project's `skills.aliases` names another. A curated library has a `release` too. When your project declares the curated repository as its own source, the entry still records the library's curated skills, from your source's commit: `source` names your source, and `ref` and `commit` are your source's. The library entry's `integrity` covers `curated`.
 
 ### Resolve a merge conflict in the lockfile
 
@@ -296,7 +296,7 @@ A record changed outside Trail Guide 0.5 is refused as an edited lock entry is, 
 
 ### Migrate from Trail Guide 0.9
 
-Trail Guide 0.8 and 0.9 kept vendor snapshots and generated guidance under `.trailguide/_managed/`, with `RULES.md` and `SKILLS.md` in `_managed/generated/`. They now live at the top of the Trail Guide directory, in `vendor/` and `generated/`, with `RULES.md` and `SKILLS.md` beside `config.yaml`, where the `AGENTS.md` section points agents. `README.md` becomes a short page that says what each file and folder is, and the full guide moves to `generated/GUIDE.md`. Trail Guide 0.9 also kept the project's skills in origin folders, `skills/local/<name>/` and `skills/<source>/<name>/`; each now sits in `skills/<name>/`, and a fork's `skills.forks` entry alone records its source. Every command but sync and migrate, including init, build, check, and update, refuses a project in the old layout with `layout-migration-needed`. Move it once, and commit the result:
+Trail Guide 0.8 and 0.9 kept vendor snapshots and generated guidance under `.trailguide/_managed/`, with `RULES.md` and `SKILLS.md` in `_managed/generated/`. They now live at the top of the Trail Guide directory, in `vendor/` and `generated/`, with `RULES.md` and `SKILLS.md` beside `config.yaml`, where the `AGENTS.md` section points agents. `README.md` becomes a short page that says what each file and folder is, and the full guide moves to `generated/GUIDE.md`. Trail Guide 0.9 also kept the project's skills in origin folders, `skills/local/<name>/` and `skills/<source>/<name>/`; each now sits in `skills/<name>/`, and a fork's `skills.forks` entry alone records its source. Every command but sync and migrate, including init, build, check, and update, refuses a project in the old layout with `layout-migration-needed`, or first with `config-migration-needed`, since 0.8 and 0.9 also wrote a version 2 configuration. Move it once, and commit the result:
 
 ```sh
 trailguide project migrate

@@ -25,6 +25,8 @@ type ReplacedSkillUpdate struct {
 	// BasedOn is the commit the fork was copied from, as skills.forks records it, or empty when it records none; the
 	// row then compares with From.
 	BasedOn string `json:"basedOn,omitempty"`
+	// BasedOnField is the configuration field that records BasedOn, such as skills.forks.skills/review.basedOn.
+	BasedOnField string `json:"basedOnField"`
 	// From is the commit the source record locks, and To the commit the update takes the source's skills from.
 	From string `json:"from"`
 	To   string `json:"to"`
@@ -63,7 +65,7 @@ const (
 // when it isn't. A fork of a skill the source's library curates is based on a commit of the repository the
 // library curates it from, which curatedSource.requireBasedOn checks.
 func (r *repository) requireSkillBasedOn(ctx context.Context, source rules.Source) error {
-	return r.requireBasedOn(ctx, ownForks(source), basedOnField(source.Name, ""))
+	return r.requireBasedOn(ctx, ownForks(source), basedOnField(source, ""))
 }
 
 // requireBasedOn checks forks, by skill ID in the repository, as requireSkillBasedOn does. where names the basedOn
@@ -119,12 +121,12 @@ func curatedExclusions(source rules.Source, name string) map[string]rules.SkillE
 // basedOnField returns a function that names the basedOn field of the fork, in the source named source, of a
 // skill by its ID in the repository: a skill the source publishes when curated is empty, and otherwise one its
 // library curates from the curated source named curated.
-func basedOnField(source, curated string) func(string) string {
+func basedOnField(source rules.Source, curated string) func(string) string {
 	return func(id string) string {
 		if curated != "" {
 			id = curated + ":" + id
 		}
-		return "sources." + source + ".skills.forks." + id + ".basedOn"
+		return source.SkillForkBasedOnLocation(id)
 	}
 }
 
@@ -183,7 +185,7 @@ func (r *repository) replacedSkills(ctx context.Context, source rules.Source, re
 	if recorded != nil {
 		from = recorded.Commit
 	}
-	return r.replacedRows(ctx, source.Name, ownForks(source), basedOnField(source.Name, ""), "", from, commit)
+	return r.replacedRows(ctx, source.Name, ownForks(source), basedOnField(source, ""), "", from, commit)
 }
 
 // replacedRows returns the preview rows of replacements, by skill ID in the repository, which the source named source
@@ -208,7 +210,7 @@ func (r *repository) replacedRows(ctx context.Context, source string, forks map[
 		if err != nil {
 			return nil, err
 		}
-		row := ReplacedSkillUpdate{ID: prefix + id, LocalSkill: fork.As, BasedOn: fork.BasedOn.Canonical(), From: from, To: commit, Files: []string{}}
+		row := ReplacedSkillUpdate{ID: prefix + id, LocalSkill: fork.As, BasedOn: fork.BasedOn.Canonical(), BasedOnField: where(id), From: from, To: commit, Files: []string{}}
 		switch {
 		case found:
 			row.Files = differentEntries(before, after)

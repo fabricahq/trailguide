@@ -74,7 +74,7 @@ func (p *UpdatePlan) mergeSkillForks(ctx context.Context, sources []imports.Sour
 		row := previewSkillRow(sources, forks[i].source, forks[i].id)
 		result := p.skillMerges[forks[i].source+":"+row.ID+"@"+row.To]
 		if len(result.conflicts) > 0 {
-			return invalidArguments(fmt.Sprintf("--merge-fork %s:%s: your fork's edits and the source's changes since commit %s touch the same lines of %s, so Trail Guide can't merge them. Merge the source's changes into %s by hand, then set sources.%s.skills.forks.%s.basedOn to %q", forks[i].source, forks[i].id, shortSHA(row.BasedOn), strings.Join(result.conflicts, ", "), row.LocalSkill, forks[i].source, forks[i].id, row.To))
+			return invalidArguments(fmt.Sprintf("--merge-fork %s:%s: your fork's edits and the source's changes since commit %s touch the same lines of %s, so Trail Guide can't merge them. Merge the source's changes into %s by hand, then set %s to %q", forks[i].source, forks[i].id, shortSHA(row.BasedOn), strings.Join(result.conflicts, ", "), row.LocalSkill, row.BasedOnField, row.To))
 		}
 		forks[i].files = result.merged
 	}
@@ -119,7 +119,7 @@ func forkedSkillCopy(source rules.Source, row imports.ReplacedSkillUpdate, copy 
 	if !ok {
 		return copy, nil
 	}
-	location := "sources." + source.Name + ".skills.forks." + row.ID
+	location := source.SkillForkLocation(row.ID)
 	id, prefix, qualifyRules, uses := row.ID, source.Name, row.Library, source.SkillUses[row.ID]
 	if curatedFrom, curatedID, curated := library.SplitCurated(row.ID); curated {
 		id, prefix, qualifyRules, uses = curatedID, source.Name+":"+curatedFrom, false, nil

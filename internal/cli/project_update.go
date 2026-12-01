@@ -715,7 +715,7 @@ func replacedSkillDetails(source string, row imports.ReplacedSkillUpdate) []stri
 	for _, file := range row.Files {
 		lines = append(lines, "  "+file)
 	}
-	field := "sources." + source + ".skills.forks." + row.ID + ".basedOn"
+	field := row.BasedOnField
 	switch {
 	case row.Decision == "merge-fork":
 		return append(lines, "The update merges these changes into your skill, keeping your edits, and sets", field+" to commit "+shortCommit(row.To)+".", "Review the merged skill: changes to different lines can still contradict each other.")

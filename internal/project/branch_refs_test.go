@@ -30,7 +30,7 @@ func branchSkills(t *testing.T) *gitfixture.Fixture {
 // branchProject syncs a project that installs every skill of f from its branch ref, such as main.
 func branchProject(t *testing.T, f *gitfixture.Fixture, ref string) (Options, imports.Options) {
 	t.Helper()
-	options, git := skillProject(t, f, `{"schemaVersion":2,"skillTargets":["claude"],"sources":{"skills":{"repository":REPOSITORY,"ref":"`+ref+`","skills":{"include":["*"]}}}}`)
+	options, git := skillProject(t, f, `{"schemaVersion":3,"skills":{"include":["skills:*"],"installFor":["claude-code"]},"sources":{"skills":{"ref":"`+ref+`","repository":REPOSITORY}}}`)
 	if _, err := Sync(context.Background(), options, git); err != nil {
 		t.Fatal(err)
 	}
@@ -188,7 +188,7 @@ func TestSync_ABareReleaseNameOfABranchAndATagIsAmbiguous(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	options, git := skillProject(t, f, `{"schemaVersion":2,"skillTargets":["claude"],"sources":{"skills":{"repository":REPOSITORY,"ref":"release/5","skills":{"include":["*"]}}}}`)
+	options, git := skillProject(t, f, `{"schemaVersion":3,"skills":{"include":["skills:*"],"installFor":["claude-code"]},"sources":{"skills":{"ref":"release/5","repository":REPOSITORY}}}`)
 	_, err := Sync(ctx, options, git)
 	requireFailure(t, err, "ambiguous-ref", "the repository has both a branch and a tag named release/5.")
 }
@@ -196,7 +196,7 @@ func TestSync_ABareReleaseNameOfABranchAndATagIsAmbiguous(t *testing.T) {
 func TestUpdate_ATargetedBranchSourceThatSyncHasNotRecordedTakesTheBranch(t *testing.T) {
 	ctx := context.Background()
 	f := branchSkills(t)
-	options, git := skillProject(t, f, `{"schemaVersion":2,"skillTargets":["claude"],"sources":{"skills":{"repository":REPOSITORY,"ref":"main","skills":{"include":["*"]}}}}`)
+	options, git := skillProject(t, f, `{"schemaVersion":3,"skills":{"include":["skills:*"],"installFor":["claude-code"]},"sources":{"skills":{"ref":"main","repository":REPOSITORY}}}`)
 	plan, err := PlanUpdate(ctx, options, git, []imports.UpdateTarget{{Source: "skills"}}, nil)
 	if err != nil {
 		t.Fatal(err)
@@ -215,7 +215,7 @@ func TestUpdate_ATargetedBranchSourceThatSyncHasNotRecordedTakesTheBranch(t *tes
 func TestUpdate_ALibrarySourceOnABranchMovesToItsNewestCommitAndWarns(t *testing.T) {
 	ctx := context.Background()
 	f, _ := skillLibrary(t)
-	options, git := skillProject(t, f, `{"schemaVersion":2,"skillTargets":["claude"],"sources":{"skills":{"repository":REPOSITORY,"ref":"main","rules":{"include":["techs/go/*"]},"skills":{"include":["*"]}}}}`)
+	options, git := skillProject(t, f, `{"rules":{"include":["skills:techs/go/*"]},"schemaVersion":3,"skills":{"include":["skills:*"],"installFor":["claude-code"]},"sources":{"skills":{"ref":"main","repository":REPOSITORY}}}`)
 	synced, err := Sync(ctx, options, git)
 	if err != nil {
 		t.Fatal(err)
@@ -275,7 +275,7 @@ func TestUpdate_ALibrarySourceOnABranchMovesToItsNewestCommitAndWarns(t *testing
 func TestSync_ALibraryBranchThatLostItsCommitNamesUpdate(t *testing.T) {
 	ctx := context.Background()
 	f, _ := skillLibrary(t)
-	options, git := skillProject(t, f, `{"schemaVersion":2,"skillTargets":["claude"],"sources":{"skills":{"repository":REPOSITORY,"ref":"main","rules":{"include":["techs/go/*"]},"skills":{"include":["*"]}}}}`)
+	options, git := skillProject(t, f, `{"rules":{"include":["skills:techs/go/*"]},"schemaVersion":3,"skills":{"include":["skills:*"],"installFor":["claude-code"]},"sources":{"skills":{"ref":"main","repository":REPOSITORY}}}`)
 	if _, err := Sync(ctx, options, git); err != nil {
 		t.Fatal(err)
 	}
@@ -297,7 +297,7 @@ func TestUpdate_ALibrarySourceOnABareTagStaysWhereSyncKeepsIt(t *testing.T) {
 		t.Fatal(err)
 	}
 	tagged := headCommit(t, f)
-	options, git := skillProject(t, f, `{"schemaVersion":2,"skillTargets":["claude"],"sources":{"skills":{"repository":REPOSITORY,"ref":"v1","rules":{"include":["techs/go/*"]},"skills":{"include":["*"]}}}}`)
+	options, git := skillProject(t, f, `{"rules":{"include":["skills:techs/go/*"]},"schemaVersion":3,"skills":{"include":["skills:*"],"installFor":["claude-code"]},"sources":{"skills":{"ref":"v1","repository":REPOSITORY}}}`)
 	if _, err := Sync(ctx, options, git); err != nil {
 		t.Fatal(err)
 	}

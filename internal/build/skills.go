@@ -35,7 +35,7 @@ type ClashError struct {
 
 // Error names the skills and the next steps.
 func (e *ClashError) Error() string {
-	return fmt.Sprintf("%s and %s both install as %s. Rename one with skills.rename, or exclude one.", e.IDs[0], e.IDs[1], e.Name)
+	return fmt.Sprintf("%s and %s both install as %s. Give one another name in skills.aliases, or exclude one.", e.IDs[0], e.IDs[1], e.Name)
 }
 
 // resolvedSkill is one skill the project installs.
@@ -143,7 +143,7 @@ func resolveSkills(config rules.Configuration, libraries map[string]Library, loc
 		}
 		for _, id := range slices.Sorted(maps.Keys(source.SkillRename)) {
 			if _, installs := snapshot.Skills[id]; !installs {
-				return skillResolution{}, invalid("sources."+source.Name+".skills.rename."+id, fmt.Sprintf("the source doesn't install skill %s, so there's nothing to rename; name a skill its skills.include selects, or remove the entry", id))
+				return skillResolution{}, invalid(source.SkillAliasLocation(id), fmt.Sprintf("the source doesn't install skill %s, so there's nothing to give another name; name a skill skills.include selects, or remove the entry", source.Qualified(id)))
 			}
 		}
 	}

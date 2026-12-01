@@ -18,8 +18,8 @@ import (
 // for a development build.
 func TestInitialize_RecordsTheReleaseVersion(t *testing.T) {
 	for version, want := range map[string]string{
-		"1.2.3":             "schemaVersion: 2\nminTrailguideVersion: 1.2.3\nskillTargets: [claude, agents]\nsources: {}\n",
-		"0.0.0-development": "schemaVersion: 2\nskillTargets: [claude, agents]\nsources: {}\n",
+		"1.2.3":             "schemaVersion: 3\nminTrailguideVersion: 1.2.3\nsources: {}\nskills:\n  installFor: [claude-code, codex]\n",
+		"0.0.0-development": "schemaVersion: 3\nsources: {}\nskills:\n  installFor: [claude-code, codex]\n",
 	} {
 		t.Run(version, func(t *testing.T) {
 			options := Options{Directory: filepath.Dir(openTestProject(t).Name()), ToolVersion: version}
@@ -54,7 +54,7 @@ func TestUpdate_RaisesTheMinimumVersion(t *testing.T) {
 			defer root.Close()
 			if test.minimum != "" {
 				config := readRepositoryFile(t, options, ".trailguide/config.yaml")
-				writeFixture(t, root, configurationFile, strings.Replace(config, `{"schemaVersion":2,`, `{"schemaVersion":2,"minTrailguideVersion":"`+test.minimum+`",`, 1))
+				writeFixture(t, root, configurationFile, strings.Replace(config, `"schemaVersion":3,`, `"schemaVersion":3,"minTrailguideVersion":"`+test.minimum+`",`, 1))
 			}
 			plan, err := PlanUpdate(context.Background(), options, git, nil, nil)
 			if err != nil {
@@ -108,7 +108,7 @@ func TestCommands_RefuseAnOlderTrailguide(t *testing.T) {
 	if after := projectTree(t, Options{Directory: options.Directory}); after.Digest() != before.Digest() {
 		t.Fatal("a refused command wrote files")
 	}
-	writeFixture(t, root, configurationFile, "schemaVersion: 2\nminTrailguideVersion: 1.2.3\nsources: {}\n")
+	writeFixture(t, root, configurationFile, "schemaVersion: 3\nminTrailguideVersion: 1.2.3\nsources: {}\n")
 	if _, err := Build(ctx, options); err != nil {
 		t.Fatalf("a build of the minimum version: %v", err)
 	}
@@ -120,12 +120,12 @@ func TestCommands_RefuseAnOlderTrailguide(t *testing.T) {
 func TestBuild_ChecksTheConfigurationThatRecoveryRestores(t *testing.T) {
 	ctx := context.Background()
 	root, options := localProject(t)
-	writeFixture(t, root, configurationFile, "schemaVersion: 2\nminTrailguideVersion: 1.10.0\nsources: {}\n")
+	writeFixture(t, root, configurationFile, "schemaVersion: 3\nminTrailguideVersion: 1.10.0\nsources: {}\n")
 	writeFixture(t, root, string(filetxn.Lock), `{"lockVersion": 1, "sources": {}}`)
 	// The interrupted command replaced config.yaml with one that requires no release, then stopped before lock.json.
 	blocker := filepath.Join(".trailguide-transaction", "old-"+string(filetxn.Lock))
 	output := map[filetxn.Target]map[string][]byte{
-		filetxn.Config: {configurationFile: []byte("schemaVersion: 2\nsources: {}\n")},
+		filetxn.Config: {configurationFile: []byte("schemaVersion: 3\nsources: {}\n")},
 		filetxn.Lock:   {string(filetxn.Lock): []byte(`{"lockVersion": 1, "notice": "", "sources": {}}`)},
 	}
 	err := filetxn.WithWriter(ctx, root, func(w *filetxn.Writer) error {
@@ -150,7 +150,7 @@ func TestBuild_ChecksTheConfigurationThatRecoveryRestores(t *testing.T) {
 func TestUpdate_AMinimumRaiseAloneIsAnUpdate(t *testing.T) {
 	ctx := context.Background()
 	root, options := localProject(t)
-	writeFixture(t, root, configurationFile, "schemaVersion: 2\nminTrailguideVersion: 1.0.0\nsources: {}\n")
+	writeFixture(t, root, configurationFile, "schemaVersion: 3\nminTrailguideVersion: 1.0.0\nsources: {}\n")
 	plan, err := PlanUpdate(ctx, options, imports.Options{}, nil, nil)
 	if err != nil {
 		t.Fatal(err)
@@ -181,7 +181,7 @@ func TestUpdate_WarnsWhenTheCheckWorkflowPinsAnOlderRelease(t *testing.T) {
 		"name: Custom\n":                    false,
 	} {
 		root, options := localProject(t)
-		writeFixture(t, root, configurationFile, "schemaVersion: 2\nminTrailguideVersion: 1.0.0\nsources: {}\n")
+		writeFixture(t, root, configurationFile, "schemaVersion: 3\nminTrailguideVersion: 1.0.0\nsources: {}\n")
 		path := filepath.Join(options.Directory, ".github", "workflows", "trailguide.yml")
 		if err := os.MkdirAll(filepath.Dir(path), 0700); err != nil {
 			t.Fatal(err)

@@ -76,7 +76,7 @@ Do not put edited material in `vendor/` and label it an unchanged vendor snapsho
 
 Review the definition against the authoring rubric and the original source.
 `trailguide library check` validates the library against its schema.
-Publish the compatible library to a Git repository and add it to the consuming project's `sources`, with `techs/javascript/*` in `rules.include`.
+Publish the compatible library to a Git repository and add it to the consuming project's `sources`, with `<source>:techs/javascript/*` in `rules.include`, naming the source you gave it.
 Sync fetches the included rules, generates resolved rules and license links, and applies those files to the consuming project.
 See [Configuration](/reference/configuration/) for adding a source and choosing rules.
 

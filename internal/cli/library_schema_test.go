@@ -43,7 +43,7 @@ func consumingProject(t *testing.T, f *gitfixture.Fixture) (string, func(args ..
 	if out, diagnostic, code := runCLI(t, binary, directory, "project", "init"); code != 0 {
 		t.Fatal(code, out, diagnostic)
 	}
-	config := "schemaVersion: 2\nsources:\n  team:\n    repository: " + f.Repository + "\n    ref: release/1\n    rules:\n      include: [techs/go/*]\n"
+	config := "schemaVersion: 3\nsources:\n  team:\n    repository: " + f.Repository + "\n    ref: release/1\nrules:\n  include:\n    - team:techs/go/*\n"
 	if err := os.WriteFile(filepath.Join(directory, ".trailguide", "config.yaml"), []byte(config), 0600); err != nil {
 		t.Fatal(err)
 	}

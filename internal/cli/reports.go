@@ -213,8 +213,7 @@ func withExcludedLinkWarnings(changes project.FileChanges) project.FileChanges {
 		if len(link.Chain) > 2 {
 			warning += " The reference goes through these files of the source's repository: " + strings.Join(link.Chain, " -> ") + "."
 		}
-		source, id, _ := strings.Cut(link.Skill, ":")
-		warning += fmt.Sprintf(" To leave them out too, add %s to sources.%s.skills.exclude, or fork it without the link.", id, source)
+		warning += fmt.Sprintf(" To leave them out too, add %s to skills.exclude, or fork it without the link.", link.Skill)
 		changes.Warnings = append(changes.Warnings, warning)
 	}
 	return changes
@@ -327,14 +326,14 @@ func formatForkedSkills(out *strings.Builder, rows []library.ForkedSkill) {
 		fmt.Fprintf(out, "  %s, forked from %s:%s at commit %s\n", row.Skill, row.Source, row.ID, shortCommit(row.BasedOn))
 		if row.Removed {
 			fmt.Fprintf(out, "    %s no longer has the skill at %s, commit %s.\n", row.Source, row.Revision, shortCommit(row.Commit))
-			fmt.Fprintf(out, "    Your fork stays the library's own skill. To stop comparing it with the source, remove\n    sources.%s.skills.forks.%s.basedOn.\n", row.Source, row.ID)
+			fmt.Fprintf(out, "    Your fork stays the library's own skill. To stop comparing it with the source, remove\n    %s.\n", row.BasedOnField)
 			continue
 		}
 		fmt.Fprintf(out, "    Changed at %s, commit %s:\n", row.Revision, shortCommit(row.Commit))
 		for _, file := range row.Files {
 			fmt.Fprintf(out, "      %s\n", file)
 		}
-		fmt.Fprintf(out, "    Once your fork has the changes you want, set sources.%s.skills.forks.%s.basedOn\n    to %q.\n", row.Source, row.ID, row.Commit)
+		fmt.Fprintf(out, "    Once your fork has the changes you want, set %s\n    to %q.\n", row.BasedOnField, row.Commit)
 	}
 	out.WriteString("  Compare them with your forks, which check leaves as they are.\n")
 }

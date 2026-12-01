@@ -26,35 +26,35 @@ Agents choose which rule groups apply to each task using the [rule-loading proce
 
 ## Include rules from each source
 
-In `.trailguide/config.yaml`, each library you take rules from gets a named entry under `sources`, such as `fabrica`. For each source, choose:
+In `.trailguide/config.yaml`, each library you take rules from gets a named entry under `sources`, such as `fabrica`, with `repository`, the library's Git URL, and `ref`, the library release the project takes. The top-level `rules` section then chooses from every source, naming each rule by its source, such as `fabrica:techs/go/wrap-errors-with-operation`:
 
-- **Where to get it:** `repository` is the library's Git URL.
-- **Which rules to include:** `rules.include` lists [selectors](/reference/configuration/#rule-selectors). A rule group prefix, such as `practices/testing/*`, includes every rule in the rule group, including rules the library adds to it later. A rule ID, such as `techs/go/wrap-errors-with-operation`, includes that rule without the rest of its rule group.
+- **Which rules to include:** `rules.include` lists [selectors](/reference/configuration/#rule-selectors). A rule group prefix, such as `fabrica:practices/testing/*`, includes every rule in the rule group, including rules the library adds to it later. A rule ID, such as `fabrica:techs/go/wrap-errors-with-operation`, includes that rule without the rest of its rule group.
 - **Which versions to use:** by default, each rule moves to its newest version when you update. Add `rules.pins` to keep individual rules at exact versions. See [Choose versions](/reference/configuration/#choose-versions).
-- **Which skills to install:** optionally, `skills.include` names skills from the source. Including rules never installs a skill. See [Install skills](/guides/install-skills/).
+- **Which skills to install:** optionally, `skills.include` names skills from your sources. Including rules never installs a skill. See [Install skills](/guides/install-skills/).
 
 ```yaml
-schemaVersion: 2
-skillTargets: [claude, agents]
+schemaVersion: 3
 sources:
   fabrica:
     repository: https://github.com/fabricahq/.trailguide.git
     ref: release/4
-    rules:
-      include:
-        - techs/typescript/*
-        - practices/testing/*
-        - practices/observability/*
-        - practices/error-handling/*
+skills:
+  installFor: [claude-code, codex]
+rules:
+  include:
+    - fabrica:techs/typescript/*
+    - fabrica:practices/testing/*
+    - fabrica:practices/observability/*
+    - fabrica:practices/error-handling/*
 ```
 
-You can also use `rules.exclude` to leave out individual rules, optionally replacing them with your own. We'll cover both below.
+You can also use `rules.exclude` to leave out individual rules, and `rules.forks` to replace them with your own. We'll cover both below.
 
 See the [complete configuration example](/reference/configuration/#complete-example) for how these fields fit together.
 
-To include every rule a library publishes, use `"*"`.
-Use `practices/*` for every practice group, or `techs/*` for every technology group.
-Exclusions and replacements still apply.
+To include every rule a library publishes, use `fabrica:*`.
+Use `fabrica:practices/*` for every practice group, or `fabrica:techs/*` for every technology group.
+Exclusions and forks still apply.
 When a library adds rule groups or rules that your selectors reach, `trailguide project update` adds them. Review them as part of that update.
 
 If two sources supply `practices/testing`, their rules combine into one generated testing page, with full rules or summaries and links to individual resolved rules.
@@ -89,41 +89,35 @@ Rule groups from sources retain source-labeled metadata from every contributing 
 
 ### Exclude a rule
 
-Add its source-relative ID and a reason to `sources.<name>.rules.exclude`:
+Add its ID and a reason to `rules.exclude`:
 
 ```yaml
-sources:
-  acme:
-    rules:
-      exclude:
-        - id: practices/testing/avoid-snapshot-tests
-          reason: Contract snapshots follow our separate review policy.
+rules:
+  exclude:
+    - id: acme:practices/testing/avoid-snapshot-tests
+      reason: Contract snapshots follow our separate review policy.
 ```
 
-These are partial snippets, not complete source definitions.
-Merge them into the `acme` and `fabrica` sources from the [configuration example](/reference/configuration/), retaining their repository, pins, and `include`.
-Rule IDs are illustrative and must name rules the source's `include` reaches. An `id` can also be a prefix, such as `practices/observability/*`, to leave out a whole rule group that a wider `include` brings in.
+Rule IDs are illustrative and must name rules that `include` reaches. An `id` can also be a prefix, such as `acme:practices/observability/*`, to leave out a whole rule group that a wider `include` brings in.
 An exclusion removes only the named source's rule, without introducing a replacement.
 The same rule path in another source remains active.
 The exclusion reason stays in project configuration; the generated files contain only active rules.
 
 ### Replace a rule
 
-Write a complete rule of your own, then exclude the library's rule and name your rule's ID as its `replacedBy`:
+Write a complete rule of your own, then record it in `rules.forks`, keyed by your rule's ID, with the library's rule it replaces as `from`:
 
 ```yaml
-sources:
-  fabrica:
-    rules:
-      exclude:
-        - id: techs/typescript/prefer-type-aliases
-          reason: Our public extension API relies on declaration merging.
-          replacedBy: techs/typescript/prefer-interfaces
+rules:
+  forks:
+    techs/typescript/prefer-interfaces:
+      from: fabrica:techs/typescript/prefer-type-aliases
+      reason: Our public extension API relies on declaration merging.
 ```
 
 Your rule lives at `.trailguide/rules/techs/typescript/prefer-interfaces.md`.
 
-To start from the library's text instead of writing your own, [fork the rule](/reference/cli/#fork-a-library-rule), which copies it into `.trailguide/rules/` and writes the exclusion for you, with the forked version as `basedOn`. With `basedOn`, `trailguide project update` lists the library's changes after that version, so you can decide whether your rule needs them; see [Exclude or replace a rule](/reference/configuration/#exclude-or-replace-a-rule).
+To start from the library's text instead of writing your own, [fork the rule](/reference/cli/#fork-a-library-rule), which copies it into `.trailguide/rules/` and writes the `rules.forks` entry for you, with the forked version as `basedOn`. With `basedOn`, `trailguide project update` lists the library's changes after that version, so you can decide whether your rule needs them; see [Fork a rule](/reference/configuration/#fork-a-rule).
 
 The resolved rule uses your complete definition, including its ID, title, reading cue, impact, body, attribution, and asset references.
 In this example, the generated ID is `techs/typescript/prefer-interfaces`.
@@ -139,10 +133,10 @@ When sources, selectors, or pins change, run `trailguide project sync`. Sync tak
 For changes limited to your own rules or exceptions, run `trailguide project build` against the existing vendor snapshots.
 Review and commit the updated generated files with their inputs.
 
-Trail Guide rejects exclusions of rules the source's `include` doesn't reach, missing replacement rules, and a rule of yours that replaces more than one rule.
+Trail Guide rejects exclusions of rules `rules.include` doesn't reach, missing replacement rules, and a rule of yours that replaces more than one rule.
 It does not infer overrides from similar wording.
 Rules from different sources remain active even when their paths or titles match.
-If one of your rules or another source contradicts an obligation from a source, explicitly replace or exclude the affected rule inside its owning source.
+If one of your rules or another source contradicts an obligation from a source, explicitly fork or exclude the affected rule.
 Source order never resolves the conflict.
 Use [Resolve conflicting rules](/guides/conflicting-guidance/) to review the combined rules and resolve competing instructions.
 

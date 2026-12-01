@@ -59,7 +59,7 @@ func newSkillForkFixtureWith(t *testing.T, extra map[string][]byte) (updateFixtu
 	if out, diagnostic, code := runCLI(t, u.binary, u.directory, "project", "init", "--skill-targets", "claude"); code != 0 {
 		t.Fatal(code, out, diagnostic)
 	}
-	u.write(t, "config.yaml", "schemaVersion: 2\nskillTargets: [claude]\nsources:\n  team:\n    repository: "+f.Repository+"\n    ref: release/1\n    skills:\n      include: ['*']\n")
+	u.write(t, "config.yaml", "schemaVersion: 3\nsources:\n  team:\n    repository: "+f.Repository+"\n    ref: release/1\nskills:\n  installFor: [claude-code]\n  include:\n    - team:*\n")
 	if out, diagnostic, code := u.run(t, "project", "sync"); code != 0 {
 		t.Fatal(code, out, diagnostic)
 	}
@@ -120,7 +120,7 @@ func TestForkSkill_InstallsTheForkInPlaceOfTheSkill(t *testing.T) {
 			}
 		}
 	}
-	wantRow := map[string]any{"id": "skills/build-feature", "localSkill": "skills/build-feature", "basedOn": commit, "from": commit, "to": later, "files": []any{"SKILL.md"}, "merge": "no-conflicts"}
+	wantRow := map[string]any{"id": "skills/build-feature", "localSkill": "skills/build-feature", "basedOn": commit, "basedOnField": "skills.forks.skills/build-feature.basedOn", "from": commit, "to": later, "files": []any{"SKILL.md"}, "merge": "no-conflicts"}
 	if err := json.Unmarshal([]byte(out), &preview); err != nil || code != 0 || len(preview.Value.Sources) != 1 || !reflect.DeepEqual(preview.Value.Sources[0].ReplacedSkills, []map[string]any{wantRow}) {
 		t.Fatalf("exit %d, %v:\n%s", code, err, out)
 	}
@@ -130,7 +130,7 @@ func TestForkSkill_InstallsTheForkInPlaceOfTheSkill(t *testing.T) {
 		t.Fatalf("exit %d, stderr %q, stdout:\n%s", code, diagnostic, out)
 	}
 	out, diagnostic, code = u.run(t, "project", "update", "--yes", "--merge-fork", "team:skills/build-feature")
-	if code != 0 || diagnostic != "" || !strings.Contains(out, "The update merges these changes into your skill, keeping your edits, and sets\n            sources.team.skills.forks.skills/build-feature.basedOn to commit "+later[:12]+".\n") || !strings.Contains(out, "  Change: skills/build-feature/SKILL.md\n") {
+	if code != 0 || diagnostic != "" || !strings.Contains(out, "The update merges these changes into your skill, keeping your edits, and sets\n            skills.forks.skills/build-feature.basedOn to commit "+later[:12]+".\n") || !strings.Contains(out, "  Change: skills/build-feature/SKILL.md\n") {
 		t.Fatalf("exit %d, stderr %q, stdout:\n%s", code, diagnostic, out)
 	}
 	if fork, err := os.ReadFile(filepath.Join(u.directory, ".trailguide/skills/build-feature/SKILL.md")); err != nil || !strings.Contains(string(fork), "Run make.") {
@@ -260,7 +260,7 @@ func TestForkSkill_ListsLinksToSiblingSkillsWithoutSkillTargets(t *testing.T) {
 	u, _ := newSkillForkFixtureWith(t, map[string][]byte{
 		".trailguide/skills/library/review/SKILL.md": []byte("---\nname: review\ndescription: Review a change.\n---\n# Review\n\nCompare with [build](../build-feature/SKILL.md).\n"),
 	})
-	u.write(t, "config.yaml", "schemaVersion: 2\nskillTargets: []\nsources:\n  team:\n    repository: "+u.fixture.Repository+"\n    ref: release/1\n    skills:\n      include: ['*']\n")
+	u.write(t, "config.yaml", "schemaVersion: 3\nsources:\n  team:\n    repository: "+u.fixture.Repository+"\n    ref: release/1\nskills:\n  installFor: []\n  include:\n    - team:*\n")
 	if out, diagnostic, code := u.run(t, "project", "sync"); code != 0 {
 		t.Fatal(code, out, diagnostic)
 	}
@@ -275,7 +275,7 @@ func TestForkSkill_ListsLinksToSiblingSkillsWithoutSkillTargets(t *testing.T) {
 // fork: every step reads skills/build-feature as the fork's folder.
 func TestForkSkill_MergesUpdatesIntoAForkOfASourceWhoseNameHasADoubledHyphen(t *testing.T) {
 	u, _ := newSkillForkFixture(t)
-	u.write(t, "config.yaml", "schemaVersion: 2\nskillTargets: [claude]\nsources:\n  team--tools:\n    repository: "+u.fixture.Repository+"\n    ref: release/1\n    skills:\n      include: ['*']\n")
+	u.write(t, "config.yaml", "schemaVersion: 3\nsources:\n  team--tools:\n    repository: "+u.fixture.Repository+"\n    ref: release/1\nskills:\n  installFor: [claude-code]\n  include:\n    - team--tools:*\n")
 	for _, args := range [][]string{
 		{"project", "sync"},
 		{"project", "add", "skill", "--from", "team--tools:skills/build-feature", "--reason", "We build with make.", "--non-interactive"},

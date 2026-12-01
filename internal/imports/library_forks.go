@@ -60,7 +60,7 @@ func LibraryForks(ctx context.Context, name string, declared rules.CuratedSource
 			if fork.BasedOn.IsZero() || fork.BasedOn.Canonical() == revision {
 				continue
 			}
-			before, err := repo.skillEntries(ctx, basedOnField(name, "")(id), id, fork.BasedOn.Canonical())
+			before, err := repo.skillEntries(ctx, basedOnField(rules.Source{Name: name}, "")(id), id, fork.BasedOn.Canonical())
 			if err != nil {
 				return err
 			}

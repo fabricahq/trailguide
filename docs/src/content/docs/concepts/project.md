@@ -32,7 +32,7 @@ my-project/
 
 Inside `.trailguide/`:
 
-- **Configuration** in `config.yaml` names the project's sources and the rules and skills it includes from each, plus versions, renames, and any rules or skills to exclude or replace.
+- **Configuration** in `config.yaml` names the project's sources, the skills and rules it includes from them, and the agents to install skills for, plus versions, aliases, and any skills or rules to exclude or fork.
 - **Authored content** in `rules/`, `skills/`, and `assets/` holds the rule groups, rules, skills, and shared files you write for this project.
 - **The lockfile**, `lock.json`, records the revision the project took from each source and the version of every rule and skill.
 - **Vendor snapshots** in `vendor/` keep a copy of what the project takes from each source, with a record of the library release or commit it came from.

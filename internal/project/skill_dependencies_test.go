@@ -87,11 +87,11 @@ func TestSync_InstallsADependencyOnlyWithTheSkillsThatUseIt(t *testing.T) {
 
 func TestSync_RefusesADependencyTheProjectNames(t *testing.T) {
 	f := dependencyLibrary(t)
-	options, git := skillProject(t, f, `{"schemaVersion":2,"skillTargets":["claude"],"sources":{"team":{"repository":REPOSITORY,"skills":{"include":["skills/format-skill"]}}}}`)
+	options, git := skillProject(t, f, `{"schemaVersion":3,"skills":{"include":["team:skills/format-skill"],"installFor":["claude-code"]},"sources":{"team":{"repository":REPOSITORY}}}`)
 	_, err := Sync(context.Background(), options, git)
 	var validation errs.ValidationError
 	want := "names skills/format-skill, a dependency of the library: it installs only with the library's skills that use it, and a project can't choose it. Include a skill that uses it instead, skills/add-skill, or remove it from skills.include"
-	if !errors.As(err, &validation) || validation.ValidationLocation() != "sources.team.skills.include" || validation.ValidationProblem() != want {
+	if !errors.As(err, &validation) || validation.ValidationLocation() != "skills.include" || validation.ValidationProblem() != want {
 		t.Fatalf("got %v; want the named dependency refused", err)
 	}
 }
@@ -100,7 +100,7 @@ func TestSync_InstallsACuratedDependencyOnlyWithTheSkillsThatUseIt(t *testing.T)
 	ctx := context.Background()
 	listed := "    offered: [skills/add-skill]\n    dependencies: [pocock:skills/productivity/grilling]\n"
 	authored := map[string][]byte{".trailguide/skills/library/add-skill/SKILL.md": usingSkill("add-skill", "pocock:skills/productivity/grilling")}
-	b := newCuratingWith(t, listed, authored, `{"schemaVersion":2,"skillTargets":["claude"],"sources":{"team":{"repository":TEAM,"skills":{"include":["*"]}}}}`)
+	b := newCuratingWith(t, listed, authored, `{"schemaVersion":3,"skills":{"include":["team:*"],"installFor":["claude-code"]},"sources":{"team":{"repository":TEAM}}}`)
 	if _, err := Sync(ctx, b.options, b.git); err != nil {
 		t.Fatal(err)
 	}
@@ -121,7 +121,7 @@ func TestSync_InstallsACuratedDependencyOnlyWithTheSkillsThatUseIt(t *testing.T)
 func TestSync_RefusesACuratedDependencyTheProjectNames(t *testing.T) {
 	listed := "    offered: [skills/add-skill]\n    dependencies: [pocock:skills/productivity/grilling]\n"
 	authored := map[string][]byte{".trailguide/skills/library/add-skill/SKILL.md": usingSkill("add-skill", "pocock:skills/productivity/grilling")}
-	b := newCuratingWith(t, listed, authored, `{"schemaVersion":2,"skillTargets":["claude"],"sources":{"team":{"repository":TEAM,"skills":{"include":["pocock:skills/productivity/grilling"]}}}}`)
+	b := newCuratingWith(t, listed, authored, `{"schemaVersion":3,"skills":{"include":["team:pocock:skills/productivity/grilling"],"installFor":["claude-code"]},"sources":{"team":{"repository":TEAM}}}`)
 	_, err := Sync(context.Background(), b.options, b.git)
 	if err == nil || !strings.Contains(err.Error(), "names pocock:skills/productivity/grilling, a dependency of the library") || !strings.Contains(err.Error(), "Include a skill that uses it instead, skills/add-skill") {
 		t.Fatalf("got %v; want the named curated dependency refused", err)
@@ -130,7 +130,7 @@ func TestSync_RefusesACuratedDependencyTheProjectNames(t *testing.T) {
 
 func TestSync_PointsANamedCuratedDependencyToTheCuratedSkillsThatUseIt(t *testing.T) {
 	listed := "    offered: [pocock:skills/engineering/to-spec]\n    dependencies: [pocock:skills/engineering/interview]\n"
-	b := newCuratingFrom(t, listed, `{"schemaVersion":2,"skillTargets":["claude"],"sources":{"team":{"repository":TEAM,"skills":{"include":["pocock:skills/engineering/interview"]}}}}`)
+	b := newCuratingFrom(t, listed, `{"schemaVersion":3,"skills":{"include":["team:pocock:skills/engineering/interview"],"installFor":["claude-code"]},"sources":{"team":{"repository":TEAM}}}`)
 	_, err := Sync(context.Background(), b.options, b.git)
 	want := "It installs with the skills the library curates from pocock that use it; include one of those instead"
 	if err == nil || !strings.Contains(err.Error(), want) || strings.Contains(err.Error(), "maintainer") {

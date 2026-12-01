@@ -172,15 +172,17 @@ trailguide project sync
 The dependency lands in `.trailguide/config.yaml`, the file you review and commit:
 
 ```yaml
-schemaVersion: 2
-skillTargets: [claude, agents]
+schemaVersion: 3
 sources:
   fabrica:
     repository: https://github.com/fabricahq/public-library.git
-    rules:
-      include:
-        - practices/testing/*
-        - techs/go/*
+    ref: release/9
+skills:
+  installFor: [claude-code, codex]
+rules:
+  include:
+    - fabrica:practices/testing/*
+    - fabrica:techs/go/*
 ```
 
 `trailguide project sync` imports each rule's newest version, snapshots them into `.trailguide/vendor/` with their versions, and rebuilds. Improve a rule in the library and publish it in a library release: each project picks up the improvement when it runs `trailguide project update`, on its own schedule. Update previews every changed, new, and retired rule, and applies them only after you confirm.

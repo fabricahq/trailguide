@@ -62,7 +62,7 @@ func skillProject(t *testing.T, f *gitfixture.Fixture, config string) (Options, 
 		t.Fatal(err)
 	}
 	git := imports.Options{GitPath: f.GitPath, Environment: f.Environment}
-	writeFixture(t, root, configurationFile, strings.ReplaceAll(withNewestRef(t, config, "REPOSITORY", f.Repository, git), "REPOSITORY", quoteJSON(f.Repository)))
+	writeFixture(t, root, configurationFile, inVersion3(t, strings.ReplaceAll(withNewestRef(t, config, "REPOSITORY", f.Repository, git), "REPOSITORY", quoteJSON(f.Repository))))
 	return options, git
 }
 
@@ -79,7 +79,7 @@ func readRepositoryFile(t *testing.T, options Options, name string) string {
 // withRaisedMinimum returns config, a configuration's text, with the minTrailguideVersion that update writes for test
 // builds, version 1.2.3, after schemaVersion.
 func withRaisedMinimum(config string) string {
-	return strings.Replace(config, "schemaVersion: 2\n", "schemaVersion: 2\nminTrailguideVersion: 1.2.3\n", 1)
+	return strings.Replace(config, "schemaVersion: 3\n", "schemaVersion: 3\nminTrailguideVersion: 1.2.3\n", 1)
 }
 
 // exists reports whether name, a path from the project's repository root, exists.
@@ -95,7 +95,7 @@ func exists(t *testing.T, options Options, name string) bool {
 func TestSync_InstallsSourceAndAuthoredSkillsIntoEverySkillTarget(t *testing.T) {
 	ctx := context.Background()
 	f, commit := skillLibrary(t)
-	options, git := skillProject(t, f, `{"schemaVersion":2,"skillTargets":["claude","agents"],"sources":{"team":{"repository":REPOSITORY,"rules":{"include":["techs/go/*"]},"skills":{"include":["*"]}}}}`)
+	options, git := skillProject(t, f, `{"rules":{"include":["team:techs/go/*"]},"schemaVersion":3,"skills":{"include":["team:*"],"installFor":["claude-code","codex"]},"sources":{"team":{"repository":REPOSITORY}}}`)
 	root, err := openProject(ctx, options, false)
 	if err != nil {
 		t.Fatal(err)
@@ -150,7 +150,7 @@ func TestSync_InstallsSourceAndAuthoredSkillsIntoEverySkillTarget(t *testing.T) 
 func TestSync_RemovesTheFoldersOfSkillsNoLongerIncluded(t *testing.T) {
 	ctx := context.Background()
 	f, _ := skillLibrary(t)
-	options, git := skillProject(t, f, `{"schemaVersion":2,"skillTargets":["claude"],"sources":{"team":{"repository":REPOSITORY,"skills":{"include":["*"]}}}}`)
+	options, git := skillProject(t, f, `{"schemaVersion":3,"skills":{"include":["team:*"],"installFor":["claude-code"]},"sources":{"team":{"repository":REPOSITORY}}}`)
 	if _, err := Sync(ctx, options, git); err != nil {
 		t.Fatal(err)
 	}
@@ -159,7 +159,7 @@ func TestSync_RemovesTheFoldersOfSkillsNoLongerIncluded(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer root.Close()
-	writeFixture(t, root, configurationFile, strings.ReplaceAll(`{"schemaVersion":2,"skillTargets":["claude"],"sources":{"team":{"repository":REPOSITORY,"ref":"release/1","skills":{"include":["skills/review"]}}}}`, "REPOSITORY", quoteJSON(f.Repository)))
+	writeFixture(t, root, configurationFile, strings.ReplaceAll(`{"schemaVersion":3,"skills":{"include":["team:skills/review"],"installFor":["claude-code"]},"sources":{"team":{"ref":"release/1","repository":REPOSITORY}}}`, "REPOSITORY", quoteJSON(f.Repository)))
 	changes, err := Sync(ctx, options, git)
 	if err != nil {
 		t.Fatal(err)
@@ -170,7 +170,7 @@ func TestSync_RemovesTheFoldersOfSkillsNoLongerIncluded(t *testing.T) {
 	if exists(t, options, ".claude/skills/build-feature") || !exists(t, options, ".claude/skills/review/SKILL.md") {
 		t.Fatal("sync kept the removed skill's folder or removed the kept one")
 	}
-	writeFixture(t, root, configurationFile, strings.ReplaceAll(`{"schemaVersion":2,"skillTargets":["claude"],"sources":{"team":{"repository":REPOSITORY,"ref":"release/1","rules":{"include":["techs/go/*"]}}}}`, "REPOSITORY", quoteJSON(f.Repository)))
+	writeFixture(t, root, configurationFile, strings.ReplaceAll(`{"rules":{"include":["team:techs/go/*"]},"schemaVersion":3,"skills":{"installFor":["claude-code"]},"sources":{"team":{"ref":"release/1","repository":REPOSITORY}}}`, "REPOSITORY", quoteJSON(f.Repository)))
 	if _, err := Sync(ctx, options, git); err != nil {
 		t.Fatal(err)
 	}
@@ -182,7 +182,7 @@ func TestSync_RemovesTheFoldersOfSkillsNoLongerIncluded(t *testing.T) {
 func TestSync_RefusesToReplaceAFolderTrailGuideDidNotInstall(t *testing.T) {
 	ctx := context.Background()
 	f, _ := skillLibrary(t)
-	options, git := skillProject(t, f, `{"schemaVersion":2,"skillTargets":["claude"],"sources":{"team":{"repository":REPOSITORY,"skills":{"include":["skills/review"]}}}}`)
+	options, git := skillProject(t, f, `{"schemaVersion":3,"skills":{"include":["team:skills/review"],"installFor":["claude-code"]},"sources":{"team":{"repository":REPOSITORY}}}`)
 	personal := filepath.Join(options.Directory, ".claude/skills/review")
 	if err := os.MkdirAll(personal, 0o700); err != nil {
 		t.Fatal(err)
@@ -212,7 +212,7 @@ func TestSync_InstallsSkillsFromARepositoryThatIsNotALibrary(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = f.Close() })
-	options, git := skillProject(t, f, `{"schemaVersion":2,"skillTargets":["agents"],"sources":{"skills":{"repository":REPOSITORY,"skills":{"include":["*"]}}}}`)
+	options, git := skillProject(t, f, `{"schemaVersion":3,"skills":{"include":["skills:*"],"installFor":["codex"]},"sources":{"skills":{"repository":REPOSITORY}}}`)
 	_, err = Sync(ctx, options, git)
 	requireRefRequired(t, err, "set sources.skills.ref in .trailguide/config.yaml to a branch, tag, or full commit SHA")
 	root, err := openProject(ctx, options, false)
@@ -220,7 +220,7 @@ func TestSync_InstallsSkillsFromARepositoryThatIsNotALibrary(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer root.Close()
-	writeFixture(t, root, configurationFile, strings.ReplaceAll(`{"schemaVersion":2,"skillTargets":["agents"],"sources":{"skills":{"repository":REPOSITORY,"ref":"v1.0.0","skills":{"include":["*"]}}}}`, "REPOSITORY", quoteJSON(f.Repository)))
+	writeFixture(t, root, configurationFile, strings.ReplaceAll(`{"schemaVersion":3,"skills":{"include":["skills:*"],"installFor":["codex"]},"sources":{"skills":{"ref":"v1.0.0","repository":REPOSITORY}}}`, "REPOSITORY", quoteJSON(f.Repository)))
 	if _, err := Sync(ctx, options, git); err != nil {
 		t.Fatal(err)
 	}
@@ -237,10 +237,10 @@ func TestSync_InstallsSkillsFromARepositoryThatIsNotALibrary(t *testing.T) {
 	if result, err := Check(ctx, options); err != nil || !result.Current() {
 		t.Fatalf("check = %+v, %v", result, err)
 	}
-	writeFixture(t, root, configurationFile, strings.ReplaceAll(`{"schemaVersion":2,"skillTargets":["agents"],"sources":{"skills":{"repository":REPOSITORY,"ref":"v1.0.0","rules":{"include":["techs/go/*"]}}}}`, "REPOSITORY", quoteJSON(f.Repository)))
+	writeFixture(t, root, configurationFile, strings.ReplaceAll(`{"rules":{"include":["skills:techs/go/*"]},"schemaVersion":3,"skills":{"installFor":["codex"]},"sources":{"skills":{"ref":"v1.0.0","repository":REPOSITORY}}}`, "REPOSITORY", quoteJSON(f.Repository)))
 	_, err = Sync(ctx, options, git)
 	var validation errs.ValidationError
-	if !errors.As(err, &validation) || validation.ValidationLocation() != "sources.skills.rules" {
+	if !errors.As(err, &validation) || validation.ValidationLocation() != "rules" {
 		t.Fatalf("got %v; want rules rejected for a repository that isn't a library", err)
 	}
 }
@@ -250,7 +250,7 @@ func TestSync_InstallsSkillsFromARepositoryThatIsNotALibrary(t *testing.T) {
 func TestSync_FailsForANewlyIncludedSkillTheLockedRevisionLacks(t *testing.T) {
 	ctx := context.Background()
 	f, _ := skillLibrary(t)
-	options, git := skillProject(t, f, `{"schemaVersion":2,"skillTargets":["claude"],"sources":{"team":{"repository":REPOSITORY,"skills":{"include":["skills/review"]}}}}`)
+	options, git := skillProject(t, f, `{"schemaVersion":3,"skills":{"include":["team:skills/review"],"installFor":["claude-code"]},"sources":{"team":{"repository":REPOSITORY}}}`)
 	if _, err := Sync(ctx, options, git); err != nil {
 		t.Fatal(err)
 	}
@@ -265,10 +265,10 @@ func TestSync_FailsForANewlyIncludedSkillTheLockedRevisionLacks(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer root.Close()
-	writeFixture(t, root, configurationFile, strings.ReplaceAll(`{"schemaVersion":2,"skillTargets":["claude"],"sources":{"team":{"repository":REPOSITORY,"ref":"release/1","skills":{"include":["skills/plan","skills/review"]}}}}`, "REPOSITORY", quoteJSON(f.Repository)))
+	writeFixture(t, root, configurationFile, strings.ReplaceAll(`{"schemaVersion":3,"skills":{"include":["team:skills/plan","team:skills/review"],"installFor":["claude-code"]},"sources":{"team":{"ref":"release/1","repository":REPOSITORY}}}`, "REPOSITORY", quoteJSON(f.Repository)))
 	_, err = Sync(ctx, options, git)
 	var failure *imports.Error
-	if !errors.As(err, &failure) || failure.Code != "skill-not-in-revision" || !strings.Contains(err.Error(), "sources.team.skills.include names skills/plan, which isn't in release/1") || !strings.Contains(err.Error(), "Run trailguide project update team") {
+	if !errors.As(err, &failure) || failure.Code != "skill-not-in-revision" || !strings.Contains(err.Error(), "skills.include names skills/plan, which isn't in release/1") || !strings.Contains(err.Error(), "Run trailguide project update team") {
 		t.Fatalf("got %v; want skill-not-in-revision naming update team", err)
 	}
 	if exists(t, options, ".claude/skills/plan") {
@@ -315,7 +315,7 @@ func TestSync_RecordsSkillsWithoutSkillTargetsAndWarns(t *testing.T) {
 func TestSync_RenamesAClashingSkillAndWarnsThatMentionsKeepTheOldName(t *testing.T) {
 	ctx := context.Background()
 	f, _ := skillLibrary(t)
-	options, git := skillProject(t, f, `{"schemaVersion":2,"skillTargets":["claude"],"sources":{"team":{"repository":REPOSITORY,"skills":{"include":["skills/review"]}}}}`)
+	options, git := skillProject(t, f, `{"schemaVersion":3,"skills":{"include":["team:skills/review"],"installFor":["claude-code"]},"sources":{"team":{"repository":REPOSITORY}}}`)
 	root, err := openProject(ctx, options, false)
 	if err != nil {
 		t.Fatal(err)
@@ -324,10 +324,10 @@ func TestSync_RenamesAClashingSkillAndWarnsThatMentionsKeepTheOldName(t *testing
 	writeFixture(t, root, "skills/review/SKILL.md", "---\nname: review\ndescription: Our review.\n---\n# Our review\n")
 	_, err = Sync(ctx, options, git)
 	projectCode(t, err, "skill-name-clash")
-	if !strings.Contains(err.Error(), "skills/review and team:skills/review both install as review. Rename one with skills.rename, or exclude one.") {
+	if !strings.Contains(err.Error(), "skills/review and team:skills/review both install as review. Give one another name in skills.aliases, or exclude one.") {
 		t.Fatalf("clash error = %v", err)
 	}
-	writeFixture(t, root, configurationFile, strings.ReplaceAll(`{"schemaVersion":2,"skillTargets":["claude"],"sources":{"team":{"repository":REPOSITORY,"ref":"release/1","skills":{"include":["skills/review"],"rename":{"skills/review":"team-review"}}}}}`, "REPOSITORY", quoteJSON(f.Repository)))
+	writeFixture(t, root, configurationFile, strings.ReplaceAll(`{"schemaVersion":3,"skills":{"aliases":{"team:skills/review":"team-review"},"include":["team:skills/review"],"installFor":["claude-code"]},"sources":{"team":{"ref":"release/1","repository":REPOSITORY}}}`, "REPOSITORY", quoteJSON(f.Repository)))
 	const warning = "team:skills/review is installed as team-review. Mentions of review in skill text aren't rewritten; check the skills that call it by that name."
 	changes, err := Sync(ctx, options, git)
 	if err != nil {
@@ -360,10 +360,10 @@ func TestSync_RenamesAClashingSkillAndWarnsThatMentionsKeepTheOldName(t *testing
 func TestSync_RejectsARenameOfASkillTheSourceDoesNotInstall(t *testing.T) {
 	ctx := context.Background()
 	f, _ := skillLibrary(t)
-	options, git := skillProject(t, f, `{"schemaVersion":2,"skillTargets":["claude"],"sources":{"team":{"repository":REPOSITORY,"skills":{"include":["skills/review"],"rename":{"skills/build-feature":"build"}}}}}`)
+	options, git := skillProject(t, f, `{"schemaVersion":3,"skills":{"aliases":{"team:skills/build-feature":"build"},"include":["team:skills/review"],"installFor":["claude-code"]},"sources":{"team":{"repository":REPOSITORY}}}`)
 	_, err := Sync(ctx, options, git)
 	var validation errs.ValidationError
-	if !errors.As(err, &validation) || validation.ValidationLocation() != "sources.team.skills.rename.skills/build-feature" || !strings.Contains(validation.ValidationProblem(), "the source doesn't install skill skills/build-feature") {
+	if !errors.As(err, &validation) || validation.ValidationLocation() != "skills.aliases.team:skills/build-feature" || !strings.Contains(validation.ValidationProblem(), "the source doesn't install skill team:skills/build-feature") {
 		t.Fatalf("got %v; want the rename rejected", err)
 	}
 	if exists(t, options, ".claude/skills") {
@@ -378,7 +378,7 @@ func TestBuild_InstallsAuthoredSkillsOffline(t *testing.T) {
 	if _, err := Initialize(ctx, options); err != nil {
 		t.Fatal(err)
 	}
-	writeFixture(t, root, configurationFile, `{"schemaVersion":2,"skillTargets":["claude"],"sources":{}}`)
+	writeFixture(t, root, configurationFile, `{"schemaVersion":3,"skills":{"installFor":["claude-code"]},"sources":{}}`)
 	writeFixture(t, root, "skills/tidy/SKILL.md", "---\nname: tidy\n---\n# Tidy\n")
 	changes, err := Build(ctx, options)
 	if err != nil {
@@ -400,7 +400,7 @@ func TestBuild_InstallsAuthoredSkillsOffline(t *testing.T) {
 func TestSync_RejectsASourceSkillAndAnAuthoredSkillWithOneName(t *testing.T) {
 	ctx := context.Background()
 	f, _ := skillLibrary(t)
-	options, git := skillProject(t, f, `{"schemaVersion":2,"skillTargets":["claude"],"sources":{"team":{"repository":REPOSITORY,"skills":{"include":["skills/review"]}}}}`)
+	options, git := skillProject(t, f, `{"schemaVersion":3,"skills":{"include":["team:skills/review"],"installFor":["claude-code"]},"sources":{"team":{"repository":REPOSITORY}}}`)
 	root, err := openProject(ctx, options, false)
 	if err != nil {
 		t.Fatal(err)
@@ -462,7 +462,7 @@ func TestProjectCommands_RefuseSkillsInOriginFolders(t *testing.T) {
 	if _, err := Initialize(ctx, options); err != nil {
 		t.Fatal(err)
 	}
-	writeFixture(t, root, "config.yaml", "schemaVersion: 2\nsources:\n  pstack:\n    repository: https://example.invalid/pstack.git\n    ref: main\n    skills:\n      include: [skills/show]\n      forks:\n        skills/show:\n          as: skills/show\n          reason: We review our own way.\n")
+	writeFixture(t, root, "config.yaml", "schemaVersion: 3\nsources:\n  pstack:\n    repository: https://example.invalid/pstack.git\n    ref: main\nskills:\n  include:\n    - pstack:skills/show\n  forks:\n    skills/show:\n      from: pstack:skills/show\n      reason: We review our own way.\n")
 	writeFixture(t, root, "skills/local/review-loop/SKILL.md", "---\nname: review-loop\n---\n")
 	writeFixture(t, root, "skills/pstack/show/SKILL.md", "---\nname: show\n---\n")
 	for name, run := range map[string]func() error{
@@ -498,7 +498,7 @@ func TestSync_RefusesALibraryWhoseSkillsLayoutLibraryCheckRejects(t *testing.T) 
 	if err := f.Release(ctx, 1, firstRelease); err != nil {
 		t.Fatal(err)
 	}
-	options, git := skillProject(t, f, `{"schemaVersion":2,"skillTargets":["claude"],"sources":{"team":{"repository":REPOSITORY,"skills":{"include":["*"]}}}}`)
+	options, git := skillProject(t, f, `{"schemaVersion":3,"skills":{"include":["team:*"],"installFor":["claude-code"]},"sources":{"team":{"repository":REPOSITORY}}}`)
 	before := projectBytes(t, options)
 	_, err = Sync(ctx, options, git)
 	for _, text := range []string{"sources.team: the library's skills at release/1 don't have the layout library check requires", ".trailguide/skills/aaa: an origin folder is named for the repository's own skills, library, or for a source a fork comes from"} {

@@ -53,10 +53,10 @@ func curatedSkills(manifest *rules.Library, source rules.Source, release int, us
 	for _, field := range []struct {
 		name string
 		ids  []string
-	}{{"include", source.Skills}, {"exclude", slices.Sorted(maps.Keys(source.SkillExclude))}} {
+	}{{source.SkillIncludeLocation(), source.Skills}, {source.SkillsLocation() + ".exclude", slices.Sorted(maps.Keys(source.SkillExclude))}} {
 		for _, id := range field.ids {
 			if _, _, isCurated := library.SplitCurated(id); isCurated && !slices.Contains(curated, id) {
-				return nil, &ValidationError{Location: "sources." + source.Name + ".skills." + field.name, Problem: fmt.Sprintf("the library doesn't list %s at any level or as a dependency, and a library's curated skills reach projects only through its lists; check the skill ID, or ask the library's maintainer to list it", id)}
+				return nil, &ValidationError{Location: field.name, Problem: fmt.Sprintf("the library doesn't list %s at any level or as a dependency, and a library's curated skills reach projects only through its lists; check the skill ID, or ask the library's maintainer to list it", id)}
 			}
 		}
 	}
@@ -118,7 +118,7 @@ func curateSkills(ctx context.Context, configuration rules.Configuration, source
 		imported.Snapshot.AvailableSkills[id] = library.ImportedSkill{Level: levels.Level(id)}
 	}
 	for _, name := range slices.Sorted(maps.Keys(selected)) {
-		origin := curatedSource{library: source.Name, name: name, declared: manifest.Curated[name], exclude: curatedExclusions(source, name), forks: curatedForks(source, name), aliases: manifest.Skills.Aliases}
+		origin := curatedSource{library: source.Name, source: source, name: name, declared: manifest.Curated[name], exclude: curatedExclusions(source, name), forks: curatedForks(source, name), aliases: manifest.Skills.Aliases}
 		origin.override = overridingSource(configuration, source.Name, origin.declared.Repository)
 		if origin.override != nil {
 			origin.overridden = all[origin.override.Name].Snapshot
@@ -168,7 +168,9 @@ type curatedSource struct {
 	// library names the project's library source, and name the curated source in the library's manifest, which
 	// declares it as declared.
 	library, name string
-	declared      rules.CuratedSource
+	// source is the project's source of the library, when a project reads it.
+	source   rules.Source
+	declared rules.CuratedSource
 	// override is the project's own source that declares the same repository, and overridden its import; override
 	// is nil when no source does.
 	override   *rules.Source
@@ -182,6 +184,15 @@ type curatedSource struct {
 	forks   map[string]rules.SkillFork
 	// aliases maps the library ID of each curated skill the library offers under a name of its own to that name.
 	aliases map[string]string
+}
+
+// librarySource returns the project's source of the library, or, when the library's maintainer reads it, a source
+// named for the library.
+func (l curatedSource) librarySource() rules.Source {
+	if l.source.Name != "" {
+		return l.source
+	}
+	return rules.Source{Name: l.library}
 }
 
 // curate fetches the curated source's revision and adds the files of chosen, its skills the project takes, to
@@ -210,7 +221,7 @@ func (l curatedSource) curate(ctx context.Context, imported *Library, chosen []c
 	if err != nil {
 		return err
 	}
-	if err := repo.requireBasedOn(ctx, l.forks, basedOnField(l.library, l.name)); err != nil {
+	if err := repo.requireBasedOn(ctx, l.forks, basedOnField(l.librarySource(), l.name)); err != nil {
 		return err
 	}
 	retained := 0
@@ -285,7 +296,10 @@ func (l curatedSource) read(ctx context.Context, repo *repository, revision libr
 		}
 		ids, levels[id], usedOnly[id] = append(ids, id), skill.level, !skill.included
 	}
-	origin := rules.Source{Name: l.library}
+	// The project's uses name its own source's skills, not the curated ones, so only the source's name and schema,
+	// which place messages, carry over.
+	project := l.librarySource()
+	origin := rules.Source{Name: project.Name, Schema: project.Schema}
 	plan := sourcePlan{release: revision.Release, commit: revision.Commit}
 	// A curated library's skills can use skills it curates in turn, which levels don't chain to, so they aren't
 	// followed.
@@ -488,7 +502,7 @@ func planCurated(ctx context.Context, configuration rules.Configuration, source 
 	}
 	for _, name := range slices.Sorted(maps.Keys(names)) {
 		was := before.CuratedFrom(name)
-		origin := curatedSource{library: source.Name, name: name, declared: parsed.Curated[name], exclude: curatedExclusions(source, name), forks: curatedForks(source, name), aliases: parsed.Skills.Aliases}
+		origin := curatedSource{library: source.Name, source: source, name: name, declared: parsed.Curated[name], exclude: curatedExclusions(source, name), forks: curatedForks(source, name), aliases: parsed.Skills.Aliases}
 		origin.override = overridingSource(configuration, source.Name, origin.declared.Repository)
 		if only != nil && !only(name, origin.override) {
 			continue
@@ -566,7 +580,7 @@ func (l curatedSource) plan(ctx context.Context, chosen []curatedSkill, was libr
 	})
 	row := curatedMove(l.name, recordedRevision, revision, changes)
 	row.TagMoved = row.Commit != nil && row.Commit.From != "" && resolved == rules.GitRefTag && recordedRevision.Ref.Equal(revision.Ref)
-	if row.Replaced, err = repo.replacedRows(ctx, l.library, l.forks, basedOnField(l.library, l.name), l.name+":", recordedRevision.Commit, revision.Commit); err != nil {
+	if row.Replaced, err = repo.replacedRows(ctx, l.library, l.forks, basedOnField(l.librarySource(), l.name), l.name+":", recordedRevision.Commit, revision.Commit); err != nil {
 		return library.CuratedSource{}, nil, err
 	}
 	if row.Commit == nil && len(row.Changes) == 0 && len(row.Replaced) == 0 {

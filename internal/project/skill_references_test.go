@@ -228,7 +228,7 @@ func TestSync_FailsWithoutChangingFilesForALinkItCantDeliver(t *testing.T) {
 			files := referenceFiles()
 			maps.Copy(files, test.files)
 			f := referenceLibrary(t, files)
-			options, git := skillProject(t, f, `{"schemaVersion":2,"skillTargets":["claude"],"sources":{"team":{"repository":REPOSITORY,"skills":{"include":["skills/principle-build-the-lever"]}}}}`)
+			options, git := skillProject(t, f, `{"schemaVersion":3,"skills":{"include":["team:skills/principle-build-the-lever"],"installFor":["claude-code"]},"sources":{"team":{"repository":REPOSITORY}}}`)
 			if _, err := Sync(ctx, options, git); err != nil {
 				t.Fatal(err)
 			}
@@ -241,7 +241,7 @@ func TestSync_FailsWithoutChangingFilesForALinkItCantDeliver(t *testing.T) {
 				t.Fatal(err)
 			}
 			defer root.Close()
-			writeFixture(t, root, configurationFile, strings.ReplaceAll(`{"schemaVersion":2,"skillTargets":["claude"],"sources":{"team":{"repository":REPOSITORY,"ref":"release/1","skills":{"include":[`+include+`]`+test.fields+`}}}}`, "REPOSITORY", quoteJSON(f.Repository)))
+			writeFixture(t, root, configurationFile, inVersion3(t, strings.ReplaceAll(`{"schemaVersion":2,"skillTargets":["claude"],"sources":{"team":{"repository":REPOSITORY,"ref":"release/1","skills":{"include":[`+include+`]`+test.fields+`}}}}`, "REPOSITORY", quoteJSON(f.Repository))))
 			before := projectBytes(t, options)
 			_, err = Sync(ctx, options, git)
 			requireReferenceFailure(t, options, err, test.reason, before, test.want...)
@@ -320,7 +320,7 @@ func TestSync_ReportsASkillThatUsesAndLinksToAnExcludedSkillOnce(t *testing.T) {
 	files := referenceFiles()
 	files[".trailguide/skills/library/principle-attack-the-premise/SKILL.md"] = []byte(strings.Replace(attackSkill, "description: Attack the premise.\n", "description: Attack the premise.\nmetadata:\n  trailguide-skills-used: |-\n    skills/principle-redesign-from-first-principles\n", 1))
 	f := referenceLibrary(t, files)
-	options, git := skillProject(t, f, `{"schemaVersion":2,"skillTargets":["claude"],"sources":{"team":{"repository":REPOSITORY,"skills":{"include":["*"],"exclude":[{"id":"skills/principle-redesign-from-first-principles","reason":"Ours."}]}}}}`)
+	options, git := skillProject(t, f, `{"schemaVersion":3,"skills":{"exclude":[{"id":"team:skills/principle-redesign-from-first-principles","reason":"Ours."}],"include":["team:*"],"installFor":["claude-code"]},"sources":{"team":{"repository":REPOSITORY}}}`)
 	changes, err := Sync(ctx, options, git)
 	if err != nil {
 		t.Fatal(err)
@@ -369,7 +369,7 @@ func TestSync_LinksToTheForkThatReplacesALinkedSkill(t *testing.T) {
 func TestSync_KeepsLinksBetweenRenamedSkillsInEveryTarget(t *testing.T) {
 	ctx := context.Background()
 	f := referenceLibrary(t, referenceFiles())
-	options, git := skillProject(t, f, `{"schemaVersion":2,"skillTargets":["claude","agents"],"sources":{"team":{"repository":REPOSITORY,"skills":{"include":["skills/principle-build-the-lever","skills/principle-encode-lessons-in-structure"],"rename":{"skills/principle-build-the-lever":"lever","skills/principle-encode-lessons-in-structure":"encode"}}}}}`)
+	options, git := skillProject(t, f, `{"schemaVersion":3,"skills":{"aliases":{"team:skills/principle-build-the-lever":"lever","team:skills/principle-encode-lessons-in-structure":"encode"},"include":["team:skills/principle-build-the-lever","team:skills/principle-encode-lessons-in-structure"],"installFor":["claude-code","codex"]},"sources":{"team":{"repository":REPOSITORY}}}`)
 	if _, err := Sync(ctx, options, git); err != nil {
 		t.Fatal(err)
 	}
@@ -410,7 +410,7 @@ func TestSync_ResolvesEachSourcesLinksInItsOwnRepository(t *testing.T) {
 	if _, err := Initialize(ctx, options); err != nil {
 		t.Fatal(err)
 	}
-	writeFixture(t, root, configurationFile, `{"schemaVersion":2,"skillTargets":["claude"],"sources":{"one":{"repository":"git@fixture.invalid:one","ref":"v1.0.0","skills":{"include":["skills/a"],"rename":{"skills/a":"one-a"}}},"two":{"repository":"git@fixture.invalid:two","ref":"v1.0.0","skills":{"include":["skills/a"],"rename":{"skills/a":"two-a"}}}}}`)
+	writeFixture(t, root, configurationFile, `{"schemaVersion":3,"skills":{"aliases":{"one:skills/a":"one-a","two:skills/a":"two-a"},"include":["one:skills/a","two:skills/a"],"installFor":["claude-code"]},"sources":{"one":{"ref":"v1.0.0","repository":"git@fixture.invalid:one"},"two":{"ref":"v1.0.0","repository":"git@fixture.invalid:two"}}}`)
 	if _, err := Sync(ctx, options, git); err != nil {
 		t.Fatal(err)
 	}
@@ -459,7 +459,7 @@ func TestSync_ResolvesACuratedSkillsLinksInTheRepositoryItCameFrom(t *testing.T)
 	if _, err := Initialize(ctx, options); err != nil {
 		t.Fatal(err)
 	}
-	writeFixture(t, root, configurationFile, `{"schemaVersion":2,"skillTargets":["claude"],"sources":{"team":{"repository":"git@fixture.invalid:team","ref":"release/1","skills":{"include":["pocock:skills/engineering/to-spec"]}}}}`)
+	writeFixture(t, root, configurationFile, `{"schemaVersion":3,"skills":{"include":["team:pocock:skills/engineering/to-spec"],"installFor":["claude-code"]},"sources":{"team":{"ref":"release/1","repository":"git@fixture.invalid:team"}}}`)
 	if _, err := Sync(ctx, options, git); err != nil {
 		t.Fatal(err)
 	}
@@ -483,7 +483,7 @@ func TestBuild_UsesTheRecordedRevisionAfterTheSourceBranchMoves(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = f.Close() })
-	options, git := skillProject(t, f, `{"schemaVersion":2,"skillTargets":["claude"],"sources":{"skills":{"repository":REPOSITORY,"ref":"main","skills":{"include":["skills/a"]}}}}`)
+	options, git := skillProject(t, f, `{"schemaVersion":3,"skills":{"include":["skills:skills/a"],"installFor":["claude-code"]},"sources":{"skills":{"ref":"main","repository":REPOSITORY}}}`)
 	if _, err := Sync(ctx, options, git); err != nil {
 		t.Fatal(err)
 	}
@@ -698,7 +698,7 @@ func TestSync_FollowsTheLinksOfAForkThatReplacesALinkedSkill(t *testing.T) {
 func TestSync_RefusesAnAuthoredLinkToAnInstalledCopyItWouldRemove(t *testing.T) {
 	ctx := context.Background()
 	f := referenceLibrary(t, referenceFiles())
-	options, git := skillProject(t, f, `{"schemaVersion":2,"skillTargets":["claude"],"sources":{"team":{"repository":REPOSITORY,"skills":{"include":["skills/principle-build-the-lever"]}}}}`)
+	options, git := skillProject(t, f, `{"schemaVersion":3,"skills":{"include":["team:skills/principle-build-the-lever"],"installFor":["claude-code"]},"sources":{"team":{"repository":REPOSITORY}}}`)
 	root, err := openProject(ctx, options, false)
 	if err != nil {
 		t.Fatal(err)
@@ -711,7 +711,7 @@ func TestSync_RefusesAnAuthoredLinkToAnInstalledCopyItWouldRemove(t *testing.T) 
 	if lever := linkedFile(t, options, ".claude/skills/ours/SKILL.md", "the lever"); lever != ".claude/skills/principle-build-the-lever/SKILL.md" {
 		t.Fatalf("the authored skill links to %s", lever)
 	}
-	writeFixture(t, root, "config.yaml", `{"schemaVersion":2,"skillTargets":["claude"],"sources":{}}`)
+	writeFixture(t, root, "config.yaml", `{"schemaVersion":3,"skills":{"installFor":["claude-code"]},"sources":{}}`)
 	before := projectBytes(t, options)
 	_, err = Sync(ctx, options, git)
 	requireReferenceFailure(t, options, err, skillrefs.Missing, before, ".trailguide/skills/ours/SKILL.md: links to ../../../.claude/skills/principle-build-the-lever/SKILL.md", "among the files Trail Guide installs and generates")
@@ -720,7 +720,7 @@ func TestSync_RefusesAnAuthoredLinkToAnInstalledCopyItWouldRemove(t *testing.T) 
 func TestSync_KeepsAnAuthoredLinkToTheSkillsIndexWithoutSkillTargets(t *testing.T) {
 	ctx := context.Background()
 	f := referenceLibrary(t, referenceFiles())
-	options, git := skillProject(t, f, `{"schemaVersion":2,"skillTargets":[],"sources":{"team":{"repository":REPOSITORY,"skills":{"include":["skills/principle-build-the-lever"]}}}}`)
+	options, git := skillProject(t, f, `{"schemaVersion":3,"skills":{"include":["team:skills/principle-build-the-lever"],"installFor":[]},"sources":{"team":{"repository":REPOSITORY}}}`)
 	root, err := openProject(ctx, options, false)
 	if err != nil {
 		t.Fatal(err)
@@ -748,7 +748,7 @@ func TestBuild_ChecksAuthoredLinksWithoutSkillTargets(t *testing.T) {
 	if _, err := Initialize(ctx, options); err != nil {
 		t.Fatal(err)
 	}
-	writeFixture(t, root, "config.yaml", `{"schemaVersion":2,"skillTargets":[],"sources":{}}`)
+	writeFixture(t, root, "config.yaml", `{"schemaVersion":3,"skills":{"installFor":[]},"sources":{}}`)
 	writeFixture(t, root, "skills/ours/SKILL.md", "---\nname: ours\ndescription: Ours.\n---\nRead [the notes](../../../docs/notes.md).\n")
 	var failure *skillrefs.Error
 	if _, err := Build(ctx, options); !errors.As(err, &failure) || failure.Reason != skillrefs.Missing {

@@ -303,7 +303,7 @@ func (p *UpdatePlan) Apply(ctx context.Context, decisions []UpdateDecision) (Upd
 			current = in.edited
 		}
 		if version, ok := minimumRaise(in.config, p.options.ToolVersion); ok {
-			if in.edited, in.config, err = setMinimumVersion(current, version); err != nil {
+			if in.edited, in.config, err = setMinimumVersion(current, in.config.Library, version); err != nil {
 				return err
 			}
 			raised = version.String()
@@ -444,7 +444,7 @@ func (p *UpdatePlan) decide(decisions []UpdateDecision) ([]imports.SourceUpdate,
 		case row.Removed:
 			return nil, nil, nil, nil, refuse("the source no longer has this skill, so it has no changes to merge into your fork, which stays as it is")
 		}
-		basedOn, err := rules.ParseGitRef(row.To, "sources."+decision.Source+".skills.forks."+decision.Rule+".basedOn")
+		basedOn, err := rules.ParseGitRef(row.To, sourceNamed(p.planned.config, decision.Source).SkillForkBasedOnLocation(decision.Rule))
 		if err != nil {
 			return nil, nil, nil, nil, err
 		}
@@ -529,17 +529,17 @@ func forkDecisionRefusal(configuration rules.Configuration, decision UpdateDecis
 		case replaced:
 			return nil
 		case forked:
-			return invalidArguments(where + "sources." + decision.Source + " forks this skill, and --update-fork replaces only a rule's fork, discarding its edits. To merge the source's changes into " + fork.As + ", keeping your edits, pass --merge-fork " + decision.Source + ":" + decision.Rule)
+			return invalidArguments(where + "the project forks this skill, and --update-fork replaces only a rule's fork, discarding its edits. To merge the source's changes into " + fork.As + ", keeping your edits, pass --merge-fork " + decision.Source + ":" + decision.Rule)
 		}
-		return invalidArguments(where + "sources." + decision.Source + " doesn't exclude this rule with replacedBy, so no local rule replaces it; to fork the rule, run trailguide project add rule " + decision.Rule + " --from " + decision.Source + "@VERSION")
+		return invalidArguments(where + "no rules.forks entry replaces this rule with a rule of yours; to fork the rule, run trailguide project add rule " + decision.Rule + " --from " + decision.Source + "@VERSION")
 	}
 	switch {
 	case replaced:
 		return invalidArguments(where + "a local rule replaces this rule, and --merge-fork merges only into a forked skill. To replace your rule with a fork of the newest version, discarding your edits, pass --update-fork " + decision.Source + ":" + decision.Rule)
 	case !forked:
-		return invalidArguments(where + "sources." + decision.Source + ".skills.forks has no entry for this skill, so no skill of yours replaces it; to fork it, run trailguide project add skill --from " + decision.Source + ":" + decision.Rule)
+		return invalidArguments(where + "skills.forks has no entry for this skill, so no skill of yours replaces it; to fork it, run trailguide project add skill --from " + decision.Source + ":" + decision.Rule)
 	case fork.BasedOn.IsZero():
-		return invalidArguments(where + "sources." + decision.Source + ".skills.forks." + decision.Rule + " records no basedOn, the commit your fork was copied from, so Trail Guide can't tell your fork's edits from the source's changes. Set basedOn to that commit, or merge the changes into " + fork.As + " by hand")
+		return invalidArguments(where + source.SkillForkLocation(decision.Rule) + " records no basedOn, the commit your fork was copied from, so Trail Guide can't tell your fork's edits from the source's changes. Set basedOn to that commit, or merge the changes into " + fork.As + " by hand")
 	}
 	return nil
 }
@@ -685,8 +685,8 @@ func raisedMinimum(config rules.Configuration, version string) string {
 }
 
 // setMinimumVersion returns the configuration bytes data with minTrailguideVersion set to version, and their parsed
-// configuration.
-func setMinimumVersion(data []byte, version rules.ToolVersion) ([]byte, rules.Configuration, error) {
+// configuration, with library, the library manifest from library.yaml, when the configuration has no library section.
+func setMinimumVersion(data []byte, library *rules.Library, version rules.ToolVersion) ([]byte, rules.Configuration, error) {
 	edited, err := rules.SetConfigurationMinimumVersion(data, version)
 	if err != nil {
 		return nil, rules.Configuration{}, err
@@ -694,6 +694,10 @@ func setMinimumVersion(data []byte, version rules.ToolVersion) ([]byte, rules.Co
 	config, err := rules.ParseConfigurationYAML(edited)
 	if err != nil {
 		return nil, rules.Configuration{}, err
+	}
+	// A library of library schema version 3 keeps its manifest in library.yaml, which the edit leaves as it is.
+	if config.Library == nil {
+		config.Library = library
 	}
 	return edited, config, nil
 }

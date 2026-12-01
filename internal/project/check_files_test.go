@@ -93,7 +93,7 @@ func TestCheckSnapshotRejectsEdits(t *testing.T) {
 			case "local-edited":
 				writeFixture(t, root, "rules/techs/go/errors.md", projectRule+"New guidance\n")
 			case "config-edited":
-				writeFixture(t, root, "config.yaml", "{\n\"schemaVersion\":2,\"sources\":{}}\n")
+				writeFixture(t, root, "config.yaml", "schemaVersion: 3\nsources: {}\nmanageAgentsFile: false\n")
 			case "writer-started":
 				if err := root.Mkdir(".trailguide-lock", 0700); err != nil {
 					t.Fatal(err)

@@ -147,8 +147,8 @@ func TestUpdate_RefusesToReplaceASkillForkOrMergeIntoAnUnforkedSkill(t *testing.
 		decision UpdateDecision
 		text     string
 	}{
-		{UpdateDecision{Source: "team", Rule: "skills/build-feature", Kind: DecisionUpdateFork}, "--update-fork team:skills/build-feature: sources.team forks this skill, and --update-fork replaces only a rule's fork, discarding its edits. To merge the source's changes into skills/build-feature, keeping your edits, pass --merge-fork team:skills/build-feature"},
-		{UpdateDecision{Source: "team", Rule: "skills/review", Kind: DecisionMergeFork}, "--merge-fork team:skills/review: sources.team.skills.forks has no entry for this skill"},
+		{UpdateDecision{Source: "team", Rule: "skills/build-feature", Kind: DecisionUpdateFork}, "--update-fork team:skills/build-feature: the project forks this skill, and --update-fork replaces only a rule's fork, discarding its edits. To merge the source's changes into skills/build-feature, keeping your edits, pass --merge-fork team:skills/build-feature"},
+		{UpdateDecision{Source: "team", Rule: "skills/review", Kind: DecisionMergeFork}, "--merge-fork team:skills/review: skills.forks has no entry for this skill"},
 	} {
 		_, err := PlanUpdate(ctx, options, git, nil, []UpdateDecision{test.decision})
 		var failure *filetxn.Error
@@ -167,7 +167,7 @@ func TestUpdate_RefusesToMergeIntoASkillForkWithoutBasedOn(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	writeFixture(t, root, configurationFile, strings.Replace(readRepositoryFile(t, options, ".trailguide/config.yaml"), "          basedOn: \""+commit+"\"\n", "", 1))
+	writeFixture(t, root, configurationFile, strings.Replace(readRepositoryFile(t, options, ".trailguide/config.yaml"), "      basedOn: \""+commit+"\"\n", "", 1))
 	root.Close()
 	_, err = PlanUpdate(ctx, options, git, nil, updateSkillFork)
 	var failure *filetxn.Error

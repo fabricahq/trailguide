@@ -390,7 +390,7 @@ func TestProject_RefusesAMissingLockfile(t *testing.T) {
 	// With no source configured, sync can't tell what the vendor folder holds either, so it refuses rather than
 	// discarding it.
 	config := readRepositoryFile(t, options, ".trailguide/config.yaml")
-	writeFixture(t, root, configurationFile, "schemaVersion: 2\nsources: {}\n")
+	writeFixture(t, root, configurationFile, "schemaVersion: 3\nsources: {}\n")
 	if _, err := Sync(ctx, options, git); !strings.Contains(fmt.Sprint(err), "delete .trailguide/vendor/") {
 		t.Fatalf("sync with no source: %v", err)
 	}

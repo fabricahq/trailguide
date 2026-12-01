@@ -18,9 +18,9 @@ import (
 )
 
 // SplitLibrary is a library's configuration split for library schema version 3: Library is the library.yaml that
-// publishes it, Configuration the configuration without what Library took, or nil when nothing a project reads is
-// left in it, and Notes, each a change in what projects get that the author should review, such as a curated skill
-// the library offered, which schema 3 has no level for.
+// publishes it, Configuration the configuration without what Library took, moved to configuration schema version 3,
+// or nil when nothing a project reads is left in it, and Notes, each a change in what projects get that the author
+// should review, such as a curated skill the library offered, which schema 3 has no level for.
 type SplitLibrary struct {
 	Library       []byte
 	Configuration []byte
@@ -36,7 +36,8 @@ type SplitLibrary struct {
 // skill. Schema 3 drops the offered and dependencies lists: the library's own skills no level lists are available
 // to projects, its curated dependencies follow from what its skills use, and each curated skill it only offered, or
 // own skill it listed as a dependency, gets a note. A curated or forked source with nothing else a project selects
-// leaves the configuration, which keeps its own minTrailguideVersion. library.yaml's minTrailguideVersion is running,
+// leaves the configuration, which moves to schema version 3 and keeps its own minTrailguideVersion, unless running is a
+// newer release, which raises it, since older releases can't read version 3. library.yaml's minTrailguideVersion is running,
 // the Trail Guide that splits it, when that's a release, since an older one can't read library.yaml; a development or
 // prerelease build leaves it out, so the library's check workflow installs the latest release. It fails when input
 // has no library section, or declares another version.
@@ -216,9 +217,24 @@ func SplitLibraryConfiguration(input []byte, running string) (SplitLibrary, erro
 	if !projectSettings(top) {
 		return split, nil
 	}
-	if split.Configuration, err = encodeConfiguration(document); err != nil {
+	remaining, err := encodeConfiguration(document)
+	if err != nil {
 		return SplitLibrary{}, err
 	}
+	// Without its library section, the configuration is a project's, which reads version 3 only.
+	if split.Configuration, err = MigrateConfiguration(remaining); err != nil {
+		return SplitLibrary{}, err
+	}
+	// Releases before configuration version 3 can't read it, so a release raises the configuration's minimum, as
+	// project migrate does, and they refuse it with upgrade-required instead.
+	release, ok := ReleaseVersion(running)
+	if current, set := MinimumVersion(split.Configuration); !ok || set && current.Compare(release) >= 0 {
+		return split, nil
+	}
+	if split.Configuration, err = SetConfigurationMinimumVersion(split.Configuration, release); err != nil {
+		return SplitLibrary{}, err
+	}
+	split.Notes = append(split.Notes, fmt.Sprintf("%s moves to configuration schema version %d, which older releases can't read, so its minTrailguideVersion is now %s", librarytree.Manifest, CurrentSchema, release))
 	return split, nil
 }
 
@@ -297,7 +313,7 @@ func excludeForkedSkills(sourceSkills *yaml.Node, name string, forks *yaml.Node,
 			reason = given.Value
 		}
 		exclude.Content = append(exclude.Content, mapping(textNode("id"), textNode(skill), textNode("reason"), textNode(reason)))
-		split.Notes = append(split.Notes, fmt.Sprintf("sources.%s.skills.forks forked %s as %s, which moved to skills.forks in %s; %s now excludes %s in sources.%s.skills.exclude, so this repository still doesn't install it", name, skill, as, librarytree.LibraryFile, librarytree.Manifest, skill, name))
+		split.Notes = append(split.Notes, fmt.Sprintf("sources.%s.skills.forks forked %s as %s, which moved to skills.forks in %s; %s now excludes %s in skills.exclude, so this repository still doesn't install it", name, skill, as, librarytree.LibraryFile, librarytree.Manifest, QualifiedID(name, skill)))
 	}
 }
 

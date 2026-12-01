@@ -20,20 +20,19 @@ trailguide project add skill \
   --non-interactive
 ```
 
-The command copies the skill your project installs into `.trailguide/skills/fix-bug/`, beside your own skills, and records the fork under the source in `.trailguide/config.yaml`:
+The command copies the skill your project installs into `.trailguide/skills/fix-bug/`, beside your own skills, and records the fork in `.trailguide/config.yaml`:
 
 ```yaml
-sources:
-  fabrica:
-    skills:
-      forks:
-        skills/fix-bug:
-          as: skills/fix-bug
-          basedOn: "9f2c4e1a7b3d5f60817a2b4c6d8e0f1a3b5c7d9e"
-          reason: We fix bugs behind a feature flag first.
+skills:
+  forks:
+    skills/fix-bug:
+      from: fabrica:skills/fix-bug
+      basedOn: "9f2c4e1a7b3d5f60817a2b4c6d8e0f1a3b5c7d9e"
+      reason: We fix bugs behind a feature flag first.
 ```
 
-- `as` is your skill, `skills/<name>`, which agents get in place of the source's skill. Its folder is `.trailguide/skills/<name>/`, beside your own skills; this entry records that it's a fork and where it came from, and `SKILLS.md` lists it with its source.
+- The key is your skill, `skills/<name>`, which agents get in place of the source's skill. Its folder is `.trailguide/skills/<name>/`, beside your own skills; this entry records that it's a fork and where it came from, and `SKILLS.md` lists it with its source.
+- `from` is the source's skill your fork replaces.
 - `basedOn` is the commit the fork copied. It's how Trail Guide tells your edits apart from the source's later changes.
 - `reason` tells the next person why your project doesn't use the source's skill as it is.
 
@@ -96,7 +95,7 @@ fabrica
               SKILL.md
             Your edits and these changes touch the same lines of:
               SKILL.md
-            Merge them into your skill by hand, then set sources.fabrica.skills.forks.skills/fix-bug.basedOn
+            Merge them into your skill by hand, then set skills.forks.skills/fix-bug.basedOn
             to "4b8e0c2d6f1a3e5c7b9d0f2a4c6e8b0d2f4a6c8e".
 ```
 

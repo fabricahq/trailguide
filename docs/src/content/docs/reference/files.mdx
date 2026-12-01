@@ -88,7 +88,7 @@ The tree below shows the **repository root**, the top-level directory of your co
 
 </FileTree>
 
-`.claude/skills/` and `.agents/skills/` exist only for the [skill targets](/reference/configuration/#skill-targets) the repository configures, and only once it installs a skill. Your `AGENTS.md` stays outside the Trail Guide directory, at the repository root. Trail Guide maintains one section of it, between `<!-- trailguide:begin -->` and `<!-- trailguide:end -->` markers, and leaves the rest to you. A library also has `changes/` in its Trail Guide directory, for its [change notes](/reference/rule-versions/#change-notes); see [Library schema](/reference/library-schema/).
+`.claude/skills/` and `.agents/skills/` exist only for the [skill targets](/reference/configuration/#install-skills-for-agents) the repository configures, and only once it installs a skill. Your `AGENTS.md` stays outside the Trail Guide directory, at the repository root. Trail Guide maintains one section of it, between `<!-- trailguide:begin -->` and `<!-- trailguide:end -->` markers, and leaves the rest to you. A library also has `changes/` in its Trail Guide directory, for its [change notes](/reference/rule-versions/#change-notes); see [Library schema](/reference/library-schema/).
 
 Initialize from the repository root. In Git repositories, other commands find the nearest Git root and use its `.trailguide/` directory. Outside Git, run commands from the repository root. See [Working directories](/reference/cli/#working-directories).
 
@@ -113,7 +113,7 @@ A repository that's a library of [library schema version 3](/reference/library-s
 | --- | --- | --- |
 | `AGENTS.md` | You, outside the Trail Guide section | Your instructions for agents. |
 | The Trail Guide section of `AGENTS.md` | `trailguide project init`, `trailguide project build`, `trailguide project sync`, and `trailguide project update` | Tell your agent to read the generated rules and skills. |
-| `.trailguide/config.yaml` | You | Choose sources, the rules and skills to include, versions, skill targets, and exceptions. A library of library schema version 2 also keeps its manifest here. |
+| `.trailguide/config.yaml` | You | Choose sources, the skills and rules to include, versions, the agents to install skills for, and exceptions. A library of library schema version 2 also keeps its manifest here. |
 | `.trailguide/library.yaml` | You, in a library | The library's [manifest](/reference/configuration/#library-manifest): what it publishes, the level of each skill, the sources it curates and forks skills from, and the aliases it gives curated skills. |
 | `.trailguide/rules/`, `skills/`, and `assets/` | You | Add authored rules, rule group metadata, replacements, skills, and shared assets. |
 | `.trailguide/README.md` | `trailguide project init`, `trailguide project build`, and `trailguide project sync` | Say what each file and folder in the Trail Guide directory is, and point to the full guide in `generated/GUIDE.md`. |
@@ -179,7 +179,7 @@ For rule versions, replacement history, and retained license records, see [Prove
 
 ## Installed skills
 
-For each installed skill, Trail Guide writes the folder `<target>/<install-name>/` in every [skill target](/reference/configuration/#skill-targets), such as `.claude/skills/build-feature/`. The folder holds every file of the skill as its source has it, with each file's executable bit, except that Markdown links that leave the skill's folder are changed to reach the same file from the installed copy: the installed copy of a linked skill, the project's fork of it, or a reading copy in `generated/references/`. Every target gets the same links. `SKILL.md` has two changes, and a third when the repository [renames](/reference/configuration/#rename-a-skill) the skill: its `name` field becomes the install name.
+For each installed skill, Trail Guide writes the folder `<target>/<install-name>/` in the folder of every agent the configuration [installs skills for](/reference/configuration/#install-skills-for-agents), such as `.claude/skills/build-feature/`. The folder holds every file of the skill as its source has it, with each file's executable bit, except that Markdown links that leave the skill's folder are changed to reach the same file from the installed copy: the installed copy of a linked skill, the project's fork of it, or a reading copy in `generated/references/`. Every target gets the same links. `SKILL.md` has two changes, and a third when the repository gives the skill an [alias](/reference/configuration/#give-a-skill-another-name): its `name` field becomes the install name.
 
 First, a marker comment is the first line after the frontmatter:
 

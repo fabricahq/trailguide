@@ -73,7 +73,7 @@ trailguide project check
 
 Confirm that `.trailguide/rules/techs/go/return-errors.md` contains the complete rule and that the generated Go group includes it. The body file is an authoring input; future edits belong in the rule file. Put supporting files that several rules share in `.trailguide/assets/`, and link to them from a rule as `../../../assets/<file>`. If you omit `--body-file`, open the created Markdown file in your editor. Keep its metadata between the `---` lines; below it, write the instructions, rationale, correct and incorrect examples, and validation steps. Replace template placeholders, remove unused sections, and remove the `<!-- trailguide:draft -->` marker before building.
 
-Follow the [rule authoring rubric](https://github.com/fabricahq/trailguide/blob/main/docs/src/content/docs/reference/rule-authoring.md). Use explicit exclusions in the configuration, optionally naming an authored rule by its rule ID as `replacedBy`, when overriding imported rules; adding an authored rule does not automatically replace an imported rule.
+Follow the [rule authoring rubric](https://github.com/fabricahq/trailguide/blob/main/docs/src/content/docs/reference/rule-authoring.md). To override an imported rule, exclude it in `rules.exclude`, or fork it: a `rules.forks` entry keyed by your authored rule's ID, with the imported rule as `from`, such as `from: team:techs/go/wrap-errors`. Adding an authored rule does not automatically replace an imported rule.
 
 #### Add a source
 
@@ -94,17 +94,17 @@ Repeat `--rules` for each rule selector: a group prefix such as `techs/go/*`, wh
 
 #### Install skills
 
-Sync and build install each included skill, and each skill you author or fork from a source in `.trailguide/skills/<name>/SKILL.md`, into every skill target that `skillTargets` in `.trailguide/config.yaml` names: `claude` for `.claude/skills/` and `agents` for `.agents/skills/`. Commit the installed copies with the rest of the project. Don't edit them: sync and build replace them, and they never replace a folder in a skill target that Trail Guide didn't install. `.trailguide/SKILLS.md` lists every skill, what it does, and where it's installed.
+Sync and build install each included skill, and each skill you author or fork from a source in `.trailguide/skills/<name>/SKILL.md`, into the folder of each agent that `skills.installFor` in `.trailguide/config.yaml` names: `.claude/skills/` for `claude-code`, and `.agents/skills/` for `codex` and the other agents that read it. Commit the installed copies with the rest of the project. Don't edit them: sync and build replace them, and they never replace a folder in a skill target that Trail Guide didn't install. `.trailguide/SKILLS.md` lists every skill, what it does, and where it's installed.
 
 #### Keep a rule at its current version
 
-To keep an imported rule at its version, read the version from the source's entry in `.trailguide/lock.json` and add a pin to that source's `rules.pins` list in `.trailguide/config.yaml`, with the reason you were given:
+To keep an imported rule at its version, read the version from the source's entry in `.trailguide/lock.json` and add a pin to the `rules.pins` list in `.trailguide/config.yaml`, naming the rule by its source, with the reason you were given:
 
 ```yaml
 rules:
-  include: [techs/go/*]
+  include: [team:techs/go/*]
   pins:
-    - id: techs/go/shared
+    - id: team:techs/go/shared
       version: "1.0.0"
       reason: Waiting on the author's response to our question.
 ```

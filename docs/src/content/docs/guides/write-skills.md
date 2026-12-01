@@ -63,7 +63,7 @@ trailguide library add skill fk-build-ui --stack fk-stack \
 
 This writes `skills/src/stacks/fk-stack/skills/fk-build-ui/SKILL.md`. Describe the stack in `skills/src/stacks/fk-stack/README.md`, and put what its skills share, such as component examples, in `skills/src/stacks/fk-stack/shared/`. See [Share files between skills](#share-files-between-skills).
 
-The folder's path becomes the skill's ID, `skills/fix-bug`, and its name becomes the folder name of every installed copy, unless a project renames it. Use 1 to 64 lowercase letters, digits, and hyphens, and keep the name stable once projects install the skill; see [Skill IDs](/reference/skill-format/#skill-ids).
+The folder's path becomes the skill's ID, `skills/fix-bug`, and its name becomes the folder name of every installed copy, unless a project gives it an alias. Use 1 to 64 lowercase letters, digits, and hyphens, and keep the name stable once projects install the skill; see [Skill IDs](/reference/skill-format/#skill-ids).
 
 Write the description for an agent deciding whether to load the skill: say what the skill does, then when to use it, naming the task or request that should trigger it.
 
@@ -86,7 +86,7 @@ trailguide project add skill --from fabrica:skills/fix-bug \
   --reason 'We fix bugs behind a feature flag first.'
 ```
 
-The fork copies the version the project installs into `.trailguide/skills/fix-bug/`, rewrites its citations to project IDs, and records it under the source's `skills.forks`, so the fork installs in place of the source's skill. A required skill can't be forked. See [Fork a skill](/guides/fork-skills/) for editing a fork and merging the source's later changes into it. A skill your library source curates from another repository forks the same way, such as `--from fabrica:mattpocock:skills/to-spec`.
+The fork copies the version the project installs into `.trailguide/skills/fix-bug/`, rewrites its citations to project IDs, and records it in `skills.forks`, so the fork installs in place of the source's skill. A required skill can't be forked. See [Fork a skill](/guides/fork-skills/) for editing a fork and merging the source's later changes into it. A skill your library source curates from another repository forks the same way, such as `--from fabrica:mattpocock:skills/to-spec`.
 
 In a library, fork a skill from one of the library's sources, such as a third party's skill you want to publish with your own changes:
 
@@ -331,7 +331,7 @@ skills:
   skills/fix-bug: new
 ```
 
-In a project, replace a skill you include from a source by forking it with `trailguide project add skill --from`, or by writing your own in `.trailguide/skills/<name>/` and adding a `skills.forks` entry for the source's skill with `as: skills/<name>`; see [Configuration](/reference/configuration/#fork-a-skill). To remove one of your own skills, delete its folder and any `skills.forks` entry that names it as `as`, then run `trailguide project build`.
+In a project, replace a skill you include from a source by forking it with `trailguide project add skill --from`, or by writing your own in `.trailguide/skills/<name>/` and adding a `skills.forks` entry keyed by `skills/<name>`, with the source's skill as `from`; see [Configuration](/reference/configuration/#fork-a-skill). To remove one of your own skills, delete its folder and any `skills.forks` entry keyed by it, then run `trailguide project build`.
 
 ## Next steps
 

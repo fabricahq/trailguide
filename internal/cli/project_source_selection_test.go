@@ -8,8 +8,6 @@ import (
 	"path/filepath"
 	"reflect"
 	"testing"
-
-	"go.yaml.in/yaml/v4"
 )
 
 // TestSourceSelectionFlags records rule selectors, skill selectors, and an optional exact ref, writing them as
@@ -66,9 +64,9 @@ func TestSourceSelectionFlags(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			var config struct{ Sources map[string]map[string]any }
-			if err := yaml.Unmarshal(data, &config); err != nil || !reflect.DeepEqual(config.Sources["team"], tc.want) {
-				t.Fatal(string(data), err)
+			got := sourceView(t, data, "team")
+			if !reflect.DeepEqual(got, tc.want) {
+				t.Fatal(string(data))
 			}
 			if _, err := os.Stat(filepath.Join(dir, ".trailguide/vendor")); !os.IsNotExist(err) {
 				t.Fatal("add source fetched files", err)

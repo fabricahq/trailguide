@@ -3,7 +3,7 @@ title: "Sync and recovery"
 description: "When to run sync, build, or check, which files they change, who owns installed skill folders, and how to recover from problems."
 ---
 
-The `trailguide project sync` command restores your repository's vendor snapshots, regenerates the guidance your agents read, and installs your repository's skills. Run it after adding a source, changing what you include from it, its pins, or its `ref`, changing `skillTargets`, or to restore vendored files.
+The `trailguide project sync` command restores your repository's vendor snapshots, regenerates the guidance your agents read, and installs your repository's skills. Run it after adding a source, changing what you include from it, its pins, or its `ref`, changing `skills.installFor`, or to restore vendored files.
 
 Sync takes each source from the library release or commit recorded for it, its lock, so it never moves a source. To move to newer versions, run `trailguide project update`, which previews every change and applies it only after you confirm, offering to pin each major rule change or retirement instead. See [Update rules and skills](/guides/update/).
 
@@ -32,7 +32,7 @@ In a Git repository, project commands find the nearest repository root and use i
 
 | File or directory | What it contains | What the commands do |
 | --- | --- | --- |
-| `config.yaml` | Your sources, skill targets, the rules and skills you include, pins, exceptions, and renames, and, for a library of library schema version 2, its manifest. | Sync, build, and check read it without changing it. Update reads it, and writes a pin when you keep a rule at its current version, or an exclusion when you decline a new rule or skill. |
+| `config.yaml` | Your sources, the agents to install skills for, the skills and rules you include, pins, exceptions, forks, and aliases, and, for a library of library schema version 2, its manifest. | Build and check read it without changing it. Sync moves a configuration of version 2 to version 3, as `trailguide project migrate` does, raising `minTrailguideVersion` from a release build. Update reads it, and writes a pin when you keep a rule at its current version, or an exclusion when you decline a new rule or skill. |
 | `library.yaml` | A library's [manifest](/reference/configuration/#library-manifest). | Project commands never read it. |
 | `README.md` | The managed Trail Guide guide, a short page about the Trail Guide directory. | Init, build, and sync refresh an older, unedited guide. Check verifies it without changing it. |
 | `RULES.md` and `SKILLS.md` | The index of rule groups agents start from, and the index of installed skills, present only when the project installs skills. | Sync, update, and build replace them. Check compares them with the expected output. |
@@ -63,7 +63,7 @@ When the target folders are linked, as [Linked target folders](#linked-target-fo
 
 `trailguide project update` also reports each rule's and skill's change, versions, level, and summary. There is no separate structured summary of added or removed rule groups. To see which revisions changed, review the source records and generated [provenance records](/reference/provenance/).
 
-Sync, update, and build also print the [rename warning](/reference/configuration/#rename-a-skill) for each renamed skill, and sync, update, and check print the [personal skill warning](#personal-skills-with-the-same-name) for each personal skill with the name of a skill the repository installs. In JSON output they're in `value.warnings`.
+Sync, update, and build also print the [alias warning](/reference/configuration/#give-a-skill-another-name) for each skill installed under an alias, and sync, update, and check print the [personal skill warning](#personal-skills-with-the-same-name) for each personal skill with the name of a skill the repository installs. In JSON output they're in `value.warnings`.
 
 Check reports `status` and `problems`, including each problem's path and suggested repair command. It verifies generated guidance, installed skills, the managed Trail Guide guide, and the `AGENTS.md` section without writing any of them. A problem in a target folder has a path relative to the repository root, starting with `.claude/skills/` or `.agents/skills/`.
 
@@ -113,7 +113,7 @@ Checksums detect changes relative to the stored record. They cannot establish th
 
 The target folders, `.claude/skills/` and `.agents/skills/`, are shared: people and other tools install skills there too. Trail Guide owns only the skill folders it installed, as `generated/installed-skills.json` records them, and treats every other folder as someone else's:
 
-- Sync, update, and build write each installed skill to `<target>/<install-name>/`, replacing the whole folder, and remove the folders of skills the project no longer installs, including after you remove a target from `skillTargets`. An owned folder you edited by hand is replaced or removed like any other output.
+- Sync, update, and build write each installed skill to `<target>/<install-name>/`, replacing the whole folder, and remove the folders of skills the project no longer installs, including after you remove an agent from `skills.installFor` that was the last to read a folder. An owned folder you edited by hand is replaced or removed like any other output.
 - They never change, remove, or read the contents of a folder Trail Guide didn't install.
 - They create a target folder, such as `.claude/skills/`, when they first install a skill into it, and remove it when they leave it empty.
 
@@ -121,8 +121,8 @@ Two errors protect folders Trail Guide doesn't own. Each fails before writing an
 
 | Error | Meaning and next step |
 | --- | --- |
-| `skill-folder-not-managed` | A target already has a folder with the install name of a skill the repository installs, and Trail Guide didn't install it, such as a hand-copied skill or another tool's. To let Trail Guide manage the skill, move or delete that folder and run the command again. To keep the folder, [rename](/reference/configuration/#rename-a-skill) or [exclude](/reference/configuration/#exclude-a-skill) the skill instead. |
-| `skill-name-clash` | Two skills the repository installs have the same install name, such as `fabrica:skills/review` and `pstack:skills/review`, or a skill from a source and an authored skill. Installed folders are named by install name, so both can't be installed. [Rename](/reference/configuration/#rename-a-skill) or exclude one of them. Trail Guide never renames a skill on its own. |
+| `skill-folder-not-managed` | A target already has a folder with the install name of a skill the repository installs, and Trail Guide didn't install it, such as a hand-copied skill or another tool's. To let Trail Guide manage the skill, move or delete that folder and run the command again. To keep the folder, give the skill an [alias](/reference/configuration/#give-a-skill-another-name) or [exclude](/reference/configuration/#exclude-a-skill) the skill instead. |
+| `skill-name-clash` | Two skills the repository installs have the same install name, such as `fabrica:skills/review` and `pstack:skills/review`, or a skill from a source and an authored skill. Installed folders are named by install name, so both can't be installed. Give one of them an [alias](/reference/configuration/#give-a-skill-another-name), or exclude it. Trail Guide never renames a skill on its own. |
 
 When `generated/installed-skills.json` is missing or was changed outside Trail Guide, Trail Guide can't tell which folders it owns, so it treats the folders it would write as not managed. Restore the record from Git, such as with `git checkout -- .trailguide/generated/installed-skills.json`, then run the command again.
 

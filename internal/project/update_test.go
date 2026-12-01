@@ -356,7 +356,7 @@ func twoLibraryProject(t *testing.T) (Options, imports.Options) {
 	if _, err := Initialize(ctx, options); err != nil {
 		t.Fatal(err)
 	}
-	writeFixture(t, root, configurationFile, "schemaVersion: 2\nsources:\n  alpha:\n    repository: git@fixture.invalid:alpha\n    ref: release/1\n    rules: {include: [techs/go/*]}\n  beta:\n    repository: git@fixture.invalid:beta\n    ref: release/1\n    rules: {include: [techs/go/*]}\n")
+	writeFixture(t, root, configurationFile, "schemaVersion: 3\nsources:\n  alpha:\n    repository: git@fixture.invalid:alpha\n    ref: release/1\n  beta:\n    repository: git@fixture.invalid:beta\n    ref: release/1\nrules:\n  include:\n    - alpha:techs/go/*\n    - beta:techs/go/*\n")
 	git := imports.Options{GitPath: fixtures["alpha"].GitPath, Environment: environment}
 	if _, err := Sync(ctx, options, git); err != nil {
 		t.Fatal(err)
@@ -451,7 +451,7 @@ func TestUpdate_RetiringAnExcludedRuleKeepsTheExclusionValidOffline(t *testing.T
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(applied.Sources[0].Rules) != 0 || len(applied.Warnings) != 1 || !strings.HasPrefix(applied.Warnings[0], "sources.team.rules.exclude names techs/go/extra") {
+	if len(applied.Sources[0].Rules) != 0 || len(applied.Warnings) != 1 || !strings.HasPrefix(applied.Warnings[0], "rules.exclude names team:techs/go/extra") {
 		t.Fatalf("rows %+v, warnings %v", applied.Sources[0].Rules, applied.Warnings)
 	}
 	if _, got := recordedVersions(t, options); !reflect.DeepEqual(got, map[string]string{"techs/go/errors": "1.1.0@2"}) {
