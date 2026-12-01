@@ -485,7 +485,7 @@ func skillsIndex(resolved []resolvedSkill, excluded []excludedSkill) string {
 		case skill.Curated != "":
 			from := escapeText(skill.Repository)
 			if skill.RepositoryPath != "" {
-				from = "the `" + skill.RepositoryPath + "` folder of " + from
+				from = "the " + escapeText(skill.RepositoryPath) + " folder of " + from
 			}
 			facts = append(facts, fmt.Sprintf("- **Skill:** `%s`, curated by `%s` from %s, commit `%s`", skill.ID, skill.Source, from, skill.Commit))
 		case skill.Release != 0:

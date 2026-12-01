@@ -19,7 +19,6 @@ import (
 	"unicode/utf16"
 	"unicode/utf8"
 
-	"github.com/fabricahq/trailguide/internal/decode"
 	"github.com/fabricahq/trailguide/internal/skills"
 )
 
@@ -288,11 +287,6 @@ func entryIntegrity(name string, entry map[string]any) string {
 
 // MaxSourcePathSegments is the most folders a source's path may name.
 const MaxSourcePathSegments = 32
-
-// SourcePathProblem explains why folder isn't a valid source path, as ValidSourcePath checks it.
-func SourcePathProblem(folder string) string {
-	return fmt.Sprintf("expected a folder of the repository, relative to its root, such as pstack or plugins/pstack, at most %d folders deep, without a leading or trailing slash, . and .. segments, backslashes, colons, or control characters, got %s", MaxSourcePathSegments, decode.Quote(folder))
-}
 
 // ValidSourcePath reports whether folder is a valid source path: a folder of a repository, relative to its root and
 // written with forward slashes, such as pstack or plugins/pstack, without a leading or trailing slash, . and ..

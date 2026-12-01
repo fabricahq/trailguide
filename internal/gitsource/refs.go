@@ -4,6 +4,7 @@ package gitsource
 
 import (
 	"encoding/json"
+	"fmt"
 	"regexp"
 	"strconv"
 	"strings"
@@ -217,6 +218,12 @@ func ReleaseNumber(name string) (int, bool) {
 	}
 	number, _ := strconv.Atoi(parts[1])
 	return number, true
+}
+
+// SourcePathProblem explains why folder isn't a valid source path, a folder of a repository at most maxSegments
+// folders deep, as trailguide.ValidSourcePath checks it.
+func SourcePathProblem(folder string, maxSegments int) string {
+	return fmt.Sprintf("expected a folder of the repository, relative to its root, such as pstack or plugins/pstack, at most %d folders deep, without a leading or trailing slash, . and .. segments, backslashes, colons, or control characters, got %s", maxSegments, decode.Quote(folder))
 }
 
 // PathRefProblem explains why a source with a path, which takes one folder of a repository, can't take ref: a

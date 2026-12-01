@@ -122,6 +122,8 @@ func curateSkills(ctx context.Context, configuration rules.Configuration, source
 		origin.override = overridingSource(configuration, source.Name, origin.declared)
 		if origin.override != nil {
 			origin.overridden = all[origin.override.Name].Snapshot
+		} else if other := otherFolderSource(configuration, source.Name, origin.declared); other != nil {
+			imported.Warnings = append(imported.Warnings, otherFolderWarning(*other, source.Name, name, origin.declared))
 		}
 		recorded := curate.recorded[source.Name].Curated[name]
 		planned, isPlanned := curate.planned[source.Name][imported.Snapshot.Commit][name]
@@ -154,6 +156,35 @@ func overridingSource(configuration rules.Configuration, library string, declare
 		}
 	}
 	return nil
+}
+
+// otherFolderSource returns the first project source, other than the library source named library, that declares
+// the repository of declared, a curated source of the library, at another folder or as a whole, and so doesn't
+// override it, or nil when none does.
+func otherFolderSource(configuration rules.Configuration, library string, declared rules.CuratedSource) *rules.Source {
+	identity := repositoryIdentity(declared.Repository)
+	for i, source := range configuration.Sources {
+		if source.Name != library && source.Path != declared.Path && identity != "" && repositoryIdentity(source.Repository) == identity {
+			return &configuration.Sources[i]
+		}
+	}
+	return nil
+}
+
+// otherFolderWarning explains that other, a project source of the repository that library curates skills from as
+// name, which declared describes, takes another part of it, so it doesn't override the library's ref.
+func otherFolderWarning(other rules.Source, library, name string, declared rules.CuratedSource) string {
+	part := func(folder string) string {
+		if folder == "" {
+			return "the whole repository"
+		}
+		return "its " + folder + " folder"
+	}
+	fix := "set sources." + other.Name + ".path to " + declared.Path
+	if declared.Path == "" {
+		fix = "add a source of the whole repository"
+	}
+	return fmt.Sprintf("sources.%s declares the repository library %s curates skills from as %s, but takes %s while the library takes %s, so it doesn't override the library's ref for those skills. To override it, %s.", other.Name, library, name, part(other.Path), part(declared.Path), fix)
 }
 
 // repositoryIdentity returns the identity of a repository address, or "" for one that doesn't parse.
@@ -450,7 +481,7 @@ func (l curatedSource) folderProblem(err error) error {
 	if l.override != nil {
 		return fail(failure.Code, "sources."+l.override.Name+".path: "+problem, nil)
 	}
-	fix := fmt.Sprintf("Ask the library's maintainer to fix sources.%s.path in its %s, or declare that folder as a source of your own, which overrides the library's.", l.name, l.manifest())
+	fix := fmt.Sprintf("Ask the library's maintainer to fix sources.%s.path in its %s, or %s.", l.name, l.manifest(), l.ownSource("a ref whose revision has that folder"))
 	if l.maintained {
 		fix = fmt.Sprintf("Fix sources.%s.path in %s.", l.name, l.manifest())
 	}
@@ -472,7 +503,16 @@ func (l curatedSource) fixRef(verb string) string {
 	if l.maintained {
 		return fmt.Sprintf("%s sources.%s.ref in %s.", strings.ToUpper(verb[:1])+verb[1:], l.name, manifest)
 	}
-	return fmt.Sprintf("Ask the library's maintainer to %s sources.%s.ref in its %s, or declare the repository as a source of your own with a ref, which overrides the library's.", verb, l.name, manifest)
+	return fmt.Sprintf("Ask the library's maintainer to %s sources.%s.ref in its %s, or %s.", verb, l.name, manifest, l.ownSource("a ref"))
+}
+
+// ownSource advises declaring the curated source as a project source of the user's own with what, such as a ref,
+// which overrides the library's ref only when it takes the same folder, if any.
+func (l curatedSource) ownSource(what string) string {
+	if l.declared.Path != "" {
+		return fmt.Sprintf("declare the repository as a source of your own with path %s and %s, which overrides the library's ref", l.declared.Path, what)
+	}
+	return fmt.Sprintf("declare the repository as a source of your own with %s, which overrides the library's", what)
 }
 
 // manifest returns the repository path of the library's manifest that declares the curated source.
@@ -493,6 +533,9 @@ func (l curatedSource) missing(id string, revision library.CuratedSource, kept b
 		return fail("skill-not-in-revision", fmt.Sprintf("Library %s lists %s, which isn't in %s, the revision of sources.%s, which declares the same repository and so supplies the skills the library curates from it. Run trailguide project update %s, or set sources.%s.ref to a revision that has the skill, then run trailguide project sync.", l.library, id, where, l.override.Name, l.override.Name, l.override.Name), nil)
 	case kept:
 		return fail("skill-not-in-revision", fmt.Sprintf("Library %s lists %s, which isn't in %s, the revision .trailguide/lock.json records for the skills it curates from %s. Sync never moves that revision; run trailguide project update %s, which resolves the library's ref for %s again.", l.library, id, where, l.name, l.library, l.name), nil)
+	}
+	if l.declared.Path != "" {
+		return &ValidationError{Location: "sources." + l.library, Problem: fmt.Sprintf("library %s lists %s, which the %s folder of repository %s doesn't have at %s; ask the library's maintainer to fix library.skills, sources.%s.ref, or sources.%s.path", l.library, id, l.declared.Path, l.declared.Repository, where, l.name, l.name)}
 	}
 	return &ValidationError{Location: "sources." + l.library, Problem: fmt.Sprintf("library %s lists %s, which its repository %s doesn't have at %s; ask the library's maintainer to fix library.skills or sources.%s.ref", l.library, id, l.declared.Repository, where, l.name)}
 }
@@ -608,7 +651,7 @@ func (l curatedSource) plan(ctx context.Context, chosen []curatedSkill, was libr
 	if row.Replaced, err = repo.replacedRows(ctx, l.library, l.forks, basedOnField(l.librarySource(), l.name), l.name+":", recordedRevision.Commit, revision.Commit); err != nil {
 		return library.CuratedSource{}, nil, err
 	}
-	if row.Commit == nil && len(row.Changes) == 0 && len(row.Replaced) == 0 {
+	if row.Commit == nil && row.PathMove == nil && len(row.Changes) == 0 && len(row.Replaced) == 0 {
 		return revision, nil, nil
 	}
 	for i := range row.Changes {
@@ -728,7 +771,10 @@ func CuratedSkillNames(ctx context.Context, name string, declared rules.CuratedS
 // when the update removes the source's skills, with the changes to its skills. It leaves TagMoved to the caller,
 // which knows whether to's ref named a tag.
 func curatedMove(name string, from, to library.CuratedSource, changes []SkillUpdate) CuratedUpdate {
-	row := CuratedUpdate{Name: name, Repository: to.Repository, Ref: to.Ref.String(), Changes: changes, Replaced: []ReplacedSkillUpdate{}}
+	row := CuratedUpdate{Name: name, Repository: to.Repository, Ref: to.Ref.String(), Path: to.Path, Changes: changes, Replaced: []ReplacedSkillUpdate{}}
+	if from.Commit != "" && to.Commit != "" && from.Path != to.Path {
+		row.PathMove = &PathMove{From: from.Path, To: to.Path}
+	}
 	if from.Commit == to.Commit {
 		return row
 	}

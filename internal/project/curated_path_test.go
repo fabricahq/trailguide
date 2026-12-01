@@ -8,6 +8,7 @@ import (
 	"maps"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -92,7 +93,7 @@ func TestSync_ACuratedSourcePathTakesOnlyThatFolder(t *testing.T) {
 		t.Errorf("curated files aren't keyed by their paths in the folder: %v", files)
 	}
 	skillsIndex := readRepositoryFile(t, b.options, ".trailguide/SKILLS.md")
-	if want := "curated by `team` from the `plugins/pocock` folder of git@fixture.invalid:pocock, commit `" + b.pocock.FirstCommit + "`"; !strings.Contains(skillsIndex, want) {
+	if want := "curated by `team` from the plugins/pocock folder of git@fixture.invalid:pocock, commit `" + b.pocock.FirstCommit + "`"; !strings.Contains(skillsIndex, want) {
 		t.Errorf("SKILLS.md lacks %q:\n%s", want, skillsIndex)
 	}
 	if result, err := Check(ctx, b.options); err != nil || !result.Current() {
@@ -112,13 +113,21 @@ func TestSync_OnlyAProjectSourceOfTheSameFolderOverridesACuratedFolder(t *testin
 	} {
 		t.Run(name, func(t *testing.T) {
 			b := newFolderCurating(t, `{"rules":{"include":["team:techs/go/*"]},"schemaVersion":3,"skills":{"include":["mine:`+test.skill+`"],"installFor":["claude-code"]},"sources":{"mine":`+test.mine+`,"team":{"repository":TEAM}}}`)
-			if _, err := Sync(ctx, b.options, b.git); err != nil {
+			changes, err := Sync(ctx, b.options, b.git)
+			if err != nil {
 				t.Fatal(err)
 			}
 			curated, _ := b.teamRecord(t)["curated"].(map[string]any)
 			pocock, _ := curated["pocock"].(map[string]any)
 			if overridden := pocock["source"] == "mine"; overridden != test.overrides {
 				t.Fatalf("curated record: %v; want overridden %v", pocock, test.overrides)
+			}
+			// A source of another part of the repository is told why it doesn't override, and how to.
+			warned := slices.ContainsFunc(changes.Warnings, func(warning string) bool {
+				return strings.HasPrefix(warning, "sources.mine declares the repository library team curates skills from as pocock") && strings.HasSuffix(warning, "To override it, set sources.mine.path to plugins/pocock.")
+			})
+			if warned == test.overrides {
+				t.Errorf("warnings %q; want the other-folder warning only when mine doesn't override", changes.Warnings)
 			}
 			if result, err := Check(ctx, b.options); err != nil || !result.Current() {
 				t.Fatalf("check = %+v, %v", result, err)

@@ -162,6 +162,17 @@ func TestFormatUpdatePreview_ShowsCuratedSourcesAndTheirSkillChanges(t *testing.
 	}
 }
 
+func TestFormatUpdatePreview_ShowsACuratedSourcesFolderMove(t *testing.T) {
+	var out strings.Builder
+	formatUpdatePreview(&out, []imports.SourceUpdate{{Name: "team", Rules: []imports.RuleUpdate{}, Curated: []imports.CuratedUpdate{{
+		Name: "pstack", Repository: "https://github.com/cursor/plugins", Ref: "main", Path: "pstack", PathMove: &imports.PathMove{From: "", To: "pstack"},
+		Changes: []imports.SkillUpdate{},
+	}}}})
+	if want := "            The library now curates from the pstack folder of the repository, not the whole repository.\n"; !strings.Contains(out.String(), want) {
+		t.Fatalf("preview:\n%s\nwant a line %q", out.String(), want)
+	}
+}
+
 func TestFormatUpdatePreview_ShowsTheCommitASourceThatFollowsItsRefMovesTo(t *testing.T) {
 	var out strings.Builder
 	formatUpdatePreview(&out, []imports.SourceUpdate{

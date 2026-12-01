@@ -270,7 +270,7 @@ fabrica  release 7 -> 7
             Changed: SKILL.md
 ```
 
-To take a newer or older revision of a curated skill than the library's `ref` gives you, declare the same repository as your own source, with the `ref` you want. Your source's `ref` then decides for every skill from that repository; see [Try a newer version of a curated skill](/guides/install-skills/#try-a-newer-version-of-a-curated-skill).
+To take a newer or older revision of a curated skill than the library's `ref` gives you, declare the same repository as your own source, with the `ref` you want, and the same `path` when the library curates from one folder of it. Your source's `ref` then decides for every skill the library curates from that repository and folder; see [Try a newer version of a curated skill](/guides/install-skills/#try-a-newer-version-of-a-curated-skill).
 
 ## Handle retired rules and skills
 

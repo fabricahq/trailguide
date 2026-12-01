@@ -634,7 +634,7 @@ func ParseSourcePath(raw json.RawMessage, location string) (string, error) {
 // ValidateSourcePath checks folder, a source's path at location, as ParseSourcePath describes.
 func ValidateSourcePath(folder, location string) error {
 	if !trailguide.ValidSourcePath(folder) {
-		return invalid(location, trailguide.SourcePathProblem(folder))
+		return invalid(location, gitsource.SourcePathProblem(folder, trailguide.MaxSourcePathSegments))
 	}
 	return nil
 }

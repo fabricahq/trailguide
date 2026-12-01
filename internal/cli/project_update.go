@@ -522,6 +522,15 @@ func formatCuratedRows(out *strings.Builder, library string, rows []imports.Cura
 		if row.TagMoved {
 			fmt.Fprintf(out, "%sThe tag %s now names a different commit than at the last update.\n", indent, row.Ref)
 		}
+		if move := row.PathMove; move != nil {
+			folder := func(path string) string {
+				if path == "" {
+					return "the whole repository"
+				}
+				return "the " + path + " folder"
+			}
+			fmt.Fprintf(out, "%sThe library now curates from %s of the repository, not %s.\n", indent, folder(move.To), folder(move.From))
+		}
 		formatSkillRows(out, row.Changes, levels)
 		for _, replaced := range row.Replaced {
 			fmt.Fprintf(out, "  %-*s  %s  %s\n", updateKindWidth, imports.UpdateReplaced, replaced.ID, commitSpan(replaced.From, replaced.To))

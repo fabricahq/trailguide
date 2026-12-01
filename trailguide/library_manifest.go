@@ -368,7 +368,7 @@ func librarySources(input json.RawMessage, location string, strict bool) (map[st
 				return nil, err
 			}
 			if !ValidSourcePath(source.Path) {
-				return nil, invalid(where+".path", SourcePathProblem(source.Path))
+				return nil, invalid(where+".path", gitsource.SourcePathProblem(source.Path, MaxSourcePathSegments))
 			}
 		}
 		key := address.Identity + "\x00" + source.Path

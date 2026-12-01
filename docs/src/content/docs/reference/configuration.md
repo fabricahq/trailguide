@@ -629,7 +629,7 @@ skills/fix-bug
 
 - A rule ID is the rule's path in its repository's `rules/` folder, without `.md`. For a source with a [`path`](#take-one-folder-of-a-repository), that's the `rules/` folder inside the path.
 - A skill ID is `skills/<name>` for a skill a repository authors, in a library or a project, whatever [folder](/reference/skill-format/#skill-folders) holds it, and the folder's path from the repository root, or from the source's `path`, for a non-library source's skill, such as `skills/engineering/to-spec`.
-- A curated skill's project ID adds the curated source's name after the library's, as the manifest lists it. It keeps that ID when the project declares the curated repository as its own source, which only decides the commit the skill comes from.
+- A curated skill's project ID adds the curated source's name after the library's, as the manifest lists it. It keeps that ID when the project declares the curated repository, with the same `path`, as its own source, which only decides the commit the skill comes from.
 - Authored rules and skills have no source name.
 
 The source name keeps identical IDs from different sources distinct. Renaming a source changes its project IDs, so rename them in `skills` and `rules` too, and in any external references to them. Replacing a repository under an existing source name also requires reviewing the `exclude`, `pins`, `forks`, `uses`, and `aliases` entries that name it.

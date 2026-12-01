@@ -163,7 +163,7 @@ A source's name follows the [source name](/reference/configuration/#source-names
 
 Two sources can't take the same folder of one repository, or both take the whole repository. One repository can supply several sources, one for each folder, and one for the whole repository too.
 
-Projects need a Trailguide release that reads `path` before they update to a library release that uses it. An older release ignores the field, reads the whole repository, and fails because it can't find the skills.
+Projects need a Trailguide release that reads `path` before they update to a library release that uses it. An older release ignores the field and reads the whole repository, so it may fail to find the skills, refuse a library that declares one repository more than once, or install a skill with the same ID from the repository root instead.
 
 These sources are for the library's skills only. Rules aren't curated, and what the repository takes from a repository for its own use goes in its `config.yaml`, even when `library.yaml` declares the same repository.
 
@@ -280,7 +280,7 @@ A **fork** is the library's own skill that started as a copy of another reposito
 skills:
   forks:
     skills/show-me-your-work:
-      from: pstack:pstack/skills/show-me-your-work
+      from: pstack:skills/show-me-your-work
       basedOn: "699e1e7488c53c05ca13409f40da83cd37682091"
       reason: We log decisions in our own format.
 ```
