@@ -179,7 +179,7 @@ For rule versions, replacement history, and retained license records, see [Prove
 
 ## Installed skills
 
-For each installed skill, Trailguide writes the folder `<target>/<install-name>/` in the folder of every agent the configuration [installs skills for](/reference/configuration/#install-skills-for-agents), such as `.claude/skills/build-feature/`. The folder holds every file of the skill as its source has it, with each file's executable bit, except that Markdown links that leave the skill's folder are changed to reach the same file from the installed copy: the installed copy of a linked skill, the project's fork of it, or a reading copy in `generated/references/`. Every target gets the same links. `SKILL.md` has two changes, and a third when the repository gives the skill an [alias](/reference/configuration/#give-a-skill-another-name): its `name` field becomes the install name.
+For each installed skill, Trailguide writes the folder `<target>/<install-name>/` in the folder of every agent the configuration [installs skills for](/reference/configuration/#install-skills-for-agents), such as `.claude/skills/build-feature/`. The folder holds every file of the skill as its source has it, with each file's executable bit, except that Markdown links that leave the skill's folder are changed to reach the same file from the installed copy: the installed copy of a linked skill, the project's fork of it, or a reading copy in `generated/references/`. Every target gets the same links. `SKILL.md` has two changes, and a third when the repository gives the skill an [alias](/reference/configuration/#give-a-skill-another-name): its `name` field becomes the install name. The installed copy of the project's own [fork](/reference/configuration/#fork-a-skill) also records where it came from, as [`trailguide-forked-from`](/reference/skill-format/#provenance) in its metadata.
 
 First, a marker comment is the first line after the frontmatter:
 
@@ -239,7 +239,13 @@ Trailguide records what it installed in `generated/installed-skills.json`:
         ".agents/skills/build-feature",
         ".claude/skills/build-feature"
       ],
-      "digest": "8c2f…d41a"
+      "digest": "8c2f…d41a",
+      "forkedFrom": {
+        "repository": "https://github.com/example/pstack.git",
+        "skill": "pstack/skills/poteto-mode",
+        "commit": "699e1e7488c53c05ca13409f40da83cd37682091"
+      },
+      "stack": "5k"
     }
   ]
 }
@@ -254,6 +260,8 @@ Trailguide records what it installed in `generated/installed-skills.json`:
 | `commit` | For a skill from a non-library source, including a curated one, the full commit SHA it came from; otherwise `null`. |
 | `targets` | Each folder Trailguide installed the skill in, relative to the repository root, sorted. When one target folder links to the other, both paths are listed, though the files are written once. Empty when the repository has no skill targets. |
 | `digest` | The SHA-256 checksum of the installed folder: every file's path, executable bit, and contents, as sync wrote them. It leaves out a generated `agents/openai.yaml`, which only the `.agents/skills/` copy has. |
+| `forkedFrom` | For a fork, where it came from: the `repository`, the `skill`'s ID there, and the `commit` the fork is based on, left out when the fork records none. For a library's skill, it's what the library's build recorded; for the project's own fork, its `skills.forks` entry. Left out for a skill that isn't a fork. See [Provenance](/reference/skill-format/#provenance). |
+| `stack` | The [stack](/reference/library-schema/#skills) a library's skill belongs to, as its build recorded it. Left out for a skill in none. |
 
 This record is how Trailguide knows which folders it owns: it replaces and removes only the folders listed here, and refuses to write over any other. See [Who owns the target folders](/reference/sync/#who-owns-the-target-folders).
 

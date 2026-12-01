@@ -164,7 +164,7 @@ func Migrate(ctx context.Context, options Options, dryRun bool) (MigrateResult, 
 		}
 		// The migration is written, so a build that fails, such as on a skill the move left invalid, is reported
 		// beside what changed, not in its place.
-		result.Built, err = buildIn(ctx, root, options.Git)
+		result.Built, err = buildIn(ctx, root, options.Git, options.ToolVersion)
 		var failed *filetxn.Error
 		var invalid errs.ValidationError
 		if errors.As(err, &failed) || errors.As(err, &invalid) {

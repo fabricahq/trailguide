@@ -260,7 +260,9 @@ func (p *SkillForkPlan) Commit(ctx context.Context, reason string) (AuthoringRes
 		return AuthoringResult{}, err
 	}
 	id := skills.AuthoredID(p.name)
-	return editProject(ctx, p.options, func(root *os.Root, original []byte, config rules.Configuration) ([]filetxn.File, error) {
+	var raised string
+	var raiseWarnings []string
+	result, err := editProject(ctx, p.options, func(root *os.Root, original []byte, config rules.Configuration) ([]filetxn.File, error) {
 		if !bytes.Equal(original, p.configBytes) {
 			return nil, failure("concurrent-change", "the project's configuration changed after the fork was planned; run the command again", nil)
 		}
@@ -282,8 +284,28 @@ func (p *SkillForkPlan) Commit(ctx context.Context, reason string) (AuthoringRes
 		if err != nil {
 			return nil, err
 		}
+		// The fork's installed copy records where it came from, which releases before provenance would call stale
+		// and strip, so they must refuse the project.
+		forked, err := rules.ParseConfigurationYAML(edited)
+		if err != nil {
+			return nil, err
+		}
+		if forked.Library == nil {
+			forked.Library = config.Library
+		}
+		if raisedConfig, version, warnings, err := provenanceRaise(ctx, root, edited, forked, p.options.ToolVersion); err != nil {
+			return nil, err
+		} else if raisedConfig != nil {
+			edited, raised, raiseWarnings = raisedConfig, version, warnings
+		}
 		return withSkillsGuide(ctx, root, append(slices.Clone(p.files), filetxn.File{Path: configurationFile, Content: edited, Previous: original}))
 	})
+	if err != nil {
+		return AuthoringResult{}, err
+	}
+	result.MinimumRaised = raised
+	result.RaiseWarnings = raiseWarnings
+	return result, nil
 }
 
 // forkedSkillFile returns data, the SKILL.md of a skill a source supplies, as its fork, the authored skill
@@ -332,6 +354,10 @@ func forkedSkillFile(data []byte, metadata skills.Metadata, name, source string,
 	fixes := []string{}
 	for _, problem := range skills.Check(name, forked, true) {
 		fixes = append(fixes, "Fix what build reports: "+problem+".")
+	}
+	// Build records where the fork came from in its installed copy's metadata, which it can't add to a flow mapping.
+	if _, stampable := skills.Stamp(text, forked, skills.Provenance{ForkedFrom: &skills.ForkOrigin{Repository: "repository", Skill: "skill"}}); !stampable {
+		fixes = append(fixes, "Write the frontmatter's metadata as a block mapping, one key per line, so build can record where the fork came from in "+skills.ForkedFromKey+".")
 	}
 	return text, fixes, nil
 }
