@@ -597,7 +597,7 @@ func TestBuildAndCheck_ReportAnUnknownExclusionTheSameWay(t *testing.T) {
 // so its generated README says so and doesn't claim the folder keeps copies of terms.
 func TestLibraryReadme_MentionsRetainedTermsOnlyWhenTheLibraryDeclaresThem(t *testing.T) {
 	u := newUpdateFixture(t)
-	data, err := os.ReadFile(filepath.Join(u.directory, ".trailguide", "_managed/generated", "libraries", "team", "README.md"))
+	data, err := os.ReadFile(filepath.Join(u.directory, ".trailguide", "generated", "libraries", "team", "README.md"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -610,7 +610,7 @@ func TestLibraryReadme_MentionsRetainedTermsOnlyWhenTheLibraryDeclaresThem(t *te
 // are from there, as authoring commands do.
 func TestBuild_NamesItsPathsRelativeToTheWorkingDirectory(t *testing.T) {
 	u := newUpdateFixture(t)
-	if err := os.Remove(filepath.Join(u.directory, ".trailguide", "_managed/generated", "RULES.md")); err != nil {
+	if err := os.Remove(filepath.Join(u.directory, ".trailguide", "RULES.md")); err != nil {
 		t.Fatal(err)
 	}
 	// A .git directory makes the project a repository, whose root commands find from a subdirectory.
@@ -626,7 +626,7 @@ func TestBuild_NamesItsPathsRelativeToTheWorkingDirectory(t *testing.T) {
 		t.Fatalf("check: exit %d, stdout:\n%s", code, out)
 	}
 	out, diagnostic, code := runCLI(t, u.binary, sub, "project", "build")
-	if code != 0 || diagnostic != "" || !strings.Contains(out, "Paths relative to ../../.trailguide/_managed/generated:\n  Add: RULES.md\n") {
+	if code != 0 || diagnostic != "" || !strings.Contains(out, "Paths relative to ../../.trailguide:\n  Add: RULES.md\n") {
 		t.Fatalf("exit %d, stderr %q, stdout:\n%s", code, diagnostic, out)
 	}
 }

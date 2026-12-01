@@ -34,8 +34,8 @@ type Options struct {
 	Home string
 }
 
-// FileChanges lists sorted changed paths. Build uses generated-relative paths; sync and update prefix managed tree
-// names, list rules/<group>/_group.yaml when they add an authored group's metadata, and update also lists
+// FileChanges lists sorted changed paths, relative to the Trail Guide directory. Build, sync, update, and migrate
+// prefix managed tree names, list rules/<group>/_group.yaml when they add an authored group's metadata, and update also lists
 // config.yaml when it writes pins or exclusions.
 // Empty lists mean matching tree output; Guide reports a separate managed-guide update, and Agents a change to the
 // Trail Guide section of the repository's AGENTS.md.
@@ -104,13 +104,14 @@ func Build(ctx context.Context, options Options) (FileChanges, error) {
 			return err
 		}
 		defer agents.close()
-		changes = compareFiles(treeFiles(before.generated), output.Files)
+		changes = compareFiles(outputFiles(before.layout, treeFiles(before.generated), before.indexes), outputFiles(before.layout, output.Files, output.Indexes))
 		changes.Warnings = append(retiredCitationWarnings(output), output.ExcludedUses...)
 		changes.ExcludedSkillLinks = output.ExcludedLinks
-		// Build reports paths relative to _managed/generated/, three folders below the repository root.
-		mergeChanges(&changes, prefixChanges(installs.changes, "../../../"))
+		// The report's paths are relative to the Trail Guide directory, one folder below the repository root.
+		mergeChanges(&changes, prefixChanges(installs.changes, "../"))
 		changes.Warnings = append(changes.Warnings, renameWarnings(output)...)
 		targets := map[filetxn.Target]map[string][]byte{filetxn.Generated: output.Files}
+		includeIndexes(targets, output)
 		maps.Copy(targets, installs.targets)
 		includeProjectGuide(targets, guide, &changes)
 		agents.include(targets, &changes)
@@ -203,7 +204,7 @@ func checkProjectFiles(ctx context.Context, options Options, expected map[string
 	if err := requireSkillFoldersUnchanged(ctx, root, installs); err != nil {
 		return checkedProject{}, err
 	}
-	generated := compareFiles(treeFiles(before.generated), output.Files)
+	generated := compareFiles(outputFiles(before.layout, treeFiles(before.generated), before.indexes), outputFiles(before.layout, output.Files, output.Indexes))
 	generated.Warnings = personalSkillWarnings(options.Home, filepath.Dir(root.Name()), treeFiles(before.generated)[build.InstalledSkillsFile])
 	return checkedProject{generated: generated, files: compareFiles(files, expected), skills: installs.folders}, nil
 }
@@ -252,6 +253,8 @@ type projectState struct {
 	layout                                   managedLayout
 	content                                  librarytree.Layout
 	local, assets, skills, vendor, generated *filetxn.Tree
+	// indexes holds RULES.md and SKILLS.md, beside the configuration, by file name; an absent file has no entry.
+	indexes map[string][]byte
 	// directory is the Trail Guide directory's path, beside the files outside it that authored skills link to.
 	directory string
 }
@@ -260,7 +263,7 @@ type projectState struct {
 // project in the legacy layout: for one, every other command fails with layout-migration-needed.
 func (s projectState) records() (sourceRecords, error) {
 	stored, err := readRecords(s.config, s.lock, treeFiles(s.vendor), s.layout, false, nil)
-	if err == nil && s.layout.legacy {
+	if err == nil && s.layout.previous {
 		return sourceRecords{}, layoutMigrationNeeded()
 	}
 	return stored, err
@@ -299,6 +302,16 @@ func readProject(ctx context.Context, root *os.Root) (projectState, error) {
 		}
 		*item.value = tree
 	}
+	state.indexes = map[string][]byte{}
+	for _, name := range []string{librarytree.RulesIndex, librarytree.SkillsIndex} {
+		data, err := filetxn.ReadOptional(ctx, root, name)
+		if err != nil {
+			return projectState{}, err
+		}
+		if data != nil {
+			state.indexes[name] = data
+		}
+	}
 	if state.content.AtRoot() {
 		if err := readRootContent(ctx, &state); err != nil {
 			return projectState{}, err
@@ -318,6 +331,12 @@ func prepareProject(ctx context.Context, state projectState, options Options) (b
 	if err != nil {
 		return build.Output{}, err
 	}
+	return prepareRecorded(ctx, state, stored, options)
+}
+
+// prepareRecorded renders the project from stored, its records, as prepareProject does, without requiring the
+// current layout, so migrate can render a project in the previous one.
+func prepareRecorded(ctx context.Context, state projectState, stored sourceRecords, options Options) (build.Output, error) {
 	snapshots, err := decodeSnapshots(state.config, stored, treeFiles(state.vendor))
 	if err != nil {
 		return build.Output{}, err
@@ -401,6 +420,7 @@ func renderProject(ctx context.Context, state projectState, libraries map[string
 	if err != nil {
 		return build.Output{}, clashFailure(err)
 	}
+	output.Files[manualFile] = renderManual()
 	// Installed copies' links point at the files the project's skills name, so those must be there after the write.
 	if output.LinkedFiles, err = requireAuthoredSkillReferences(ctx, state, output); err != nil {
 		return build.Output{}, err
@@ -423,10 +443,10 @@ func requireUnchanged(ctx context.Context, root *os.Root, before projectState) e
 	return nil
 }
 
-// sameProject reports whether two reads hold the same layout, configuration and lockfile bytes, and rules, assets,
-// skills, vendor, and generated trees.
+// sameProject reports whether two reads hold the same layout, configuration and lockfile bytes, rules, assets,
+// skills, vendor, and generated trees, and RULES.md and SKILLS.md.
 func sameProject(a, b projectState) bool {
-	return a.layout == b.layout && bytes.Equal(a.configBytes, b.configBytes) && (a.lock == nil) == (b.lock == nil) && bytes.Equal(a.lock, b.lock) && a.local.Digest() == b.local.Digest() && a.assets.Digest() == b.assets.Digest() && a.skills.Digest() == b.skills.Digest() && a.vendor.Digest() == b.vendor.Digest() && a.generated.Digest() == b.generated.Digest()
+	return a.layout == b.layout && maps.EqualFunc(a.indexes, b.indexes, bytes.Equal) && bytes.Equal(a.configBytes, b.configBytes) && (a.lock == nil) == (b.lock == nil) && bytes.Equal(a.lock, b.lock) && a.local.Digest() == b.local.Digest() && a.assets.Digest() == b.assets.Digest() && a.skills.Digest() == b.skills.Digest() && a.vendor.Digest() == b.vendor.Digest() && a.generated.Digest() == b.generated.Digest()
 }
 
 // authoredFiles returns the project's authored files keyed as build.Generate takes them: each file in rules/ by its

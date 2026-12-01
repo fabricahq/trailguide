@@ -177,12 +177,13 @@ func install(ctx context.Context, root *os.Root, w *filetxn.Writer, before proje
 		return FileChanges{}, err
 	}
 	defer agents.close()
-	changes := compareFiles(managedFiles(before.layout, before.lock, treeFiles(before.vendor), treeFiles(before.generated)), managedFiles(currentLayout, lock, vendor, output.Files))
+	changes := compareFiles(managedFiles(before.layout, before.lock, treeFiles(before.vendor), treeFiles(before.generated), before.indexes), managedFiles(currentLayout, lock, vendor, output.Files, output.Indexes))
 	// The report's paths are relative to the Trail Guide directory, one folder below the repository root.
 	mergeChanges(&changes, prefixChanges(installs.changes, "../"))
 	targets := map[filetxn.Target]map[string][]byte{filetxn.Vendor: vendor, filetxn.Generated: output.Files, filetxn.Lock: {lockFile: lock}}
-	if before.layout.legacy {
-		// Moving to the current layout removes the trees from their legacy places in the same transaction.
+	includeIndexes(targets, output)
+	if before.layout.previous {
+		// Moving to the current layout removes the trees from their previous places in the same transaction.
 		targets[before.layout.vendor], targets[before.layout.generated] = nil, nil
 	}
 	maps.Copy(targets, installs.targets)
@@ -430,16 +431,36 @@ func keptGroupMetadata(config rules.Configuration, before projectState, stored s
 
 // managedFiles prefixes source-relative and generated-relative paths with their trees' places in layout for an
 // unambiguous combined change report, with the lockfile, lock, when it isn't nil.
-func managedFiles(layout managedLayout, lock []byte, vendor, generated map[string][]byte) map[string][]byte {
-	result := make(map[string][]byte, len(vendor)+len(generated)+1)
+func managedFiles(layout managedLayout, lock []byte, vendor, generated, indexes map[string][]byte) map[string][]byte {
+	result := outputFiles(layout, generated, indexes)
 	if lock != nil {
 		result[lockFile] = lock
 	}
 	for name, data := range vendor {
 		result[string(layout.vendor)+"/"+name] = data
 	}
+	return result
+}
+
+// outputFiles returns the generated files and the index files, RULES.md and SKILLS.md, by path in the Trail Guide
+// directory, with generated in layout's generated folder.
+func outputFiles(layout managedLayout, generated, indexes map[string][]byte) map[string][]byte {
+	result := make(map[string][]byte, len(generated)+len(indexes))
+	maps.Copy(result, indexes)
 	for name, data := range generated {
 		result[string(layout.generated)+"/"+name] = data
 	}
 	return result
+}
+
+// includeIndexes adds RULES.md and SKILLS.md to a transaction's targets, removing SKILLS.md when output installs no
+// skill.
+func includeIndexes(targets map[filetxn.Target]map[string][]byte, output build.Output) {
+	for _, name := range []string{librarytree.RulesIndex, librarytree.SkillsIndex} {
+		var files map[string][]byte
+		if data, ok := output.Indexes[name]; ok {
+			files = map[string][]byte{name: data}
+		}
+		targets[filetxn.Target(name)] = files
+	}
 }

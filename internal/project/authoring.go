@@ -67,12 +67,12 @@ func InitializeWithSkillTargets(ctx context.Context, options Options, skillTarge
 	defer root.Close()
 	atRoot := false
 	changes, err := edit(ctx, root, options.ToolVersion, func() ([]filetxn.File, error) {
-		// The guide and the AGENTS.md section name _managed/, so a project sync hasn't moved there yet keeps both.
+		// The guide and the AGENTS.md section name the current layout, so a project in the previous one migrates first.
 		layout, err := readLayout(root)
 		if err != nil {
 			return nil, err
 		}
-		if layout.legacy {
+		if layout.previous {
 			return nil, layoutMigrationNeeded()
 		}
 		var files []filetxn.File
@@ -221,8 +221,7 @@ func AddLocalGroup(ctx context.Context, id string, metadata trailguide.GroupMeta
 		if err := checkLocalGroup(ctx, root, id); err != nil {
 			return nil, err
 		}
-		guideName, _ := projectGuide()
-		return groupFiles(path.Join("rules", id), id, data, guideName), nil
+		return groupFiles(path.Join("rules", id), id, data, manualPath), nil
 	})
 }
 
@@ -312,6 +311,6 @@ func failure(code, problem string, cause error) error {
 }
 
 func groupFiles(directory, id string, metadata []byte, projectGuideName string) []filetxn.File {
-	instructions := fmt.Sprintf("## Add or edit rules\n\nFollow [the project guide](../../../%s) for commands to run from the project root.\nUse `trailguide project add rule %s/<rule-name>` to add a rule. Edit existing rule files directly.\nRun trailguide project build and trailguide project check from the project root after local changes, then inspect [the resolved rules](../../../%s/RULES.md).\nUse the resolved rules when working on the project: they include imported guidance and apply exclusions and replacements.\n", projectGuideName, id, librarytree.Generated)
+	instructions := fmt.Sprintf("## Add or edit rules\n\nFollow [the project guide](../../../%s) for commands to run from the project root.\nUse `trailguide project add rule %s/<rule-name>` to add a rule. Edit existing rule files directly.\nRun trailguide project build and trailguide project check from the project root after local changes, then inspect [the resolved rules](../../../%s).\nUse the resolved rules when working on the project: they include imported guidance and apply exclusions and replacements.\n", projectGuideName, id, librarytree.RulesIndex)
 	return []filetxn.File{{Path: path.Join(directory, "_group.yaml"), Content: metadata}, {Path: path.Join(directory, "README.md"), Content: rules.GroupGuide(id, instructions)}}
 }

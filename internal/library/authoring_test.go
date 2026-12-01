@@ -155,8 +155,8 @@ func TestLibraryCheckUnusedContent(t *testing.T) {
 				initRepository(t, options.Directory)
 				write(".git/objects/example", "arbitrary repository bytes")
 				write("docs/design.txt", "unrelated documentation")
-				write(".trailguide/_managed/vendor/team/config.yaml", "not this library's manifest")
-				write(".trailguide/_managed/generated/RULES.md", "[missing](absent.md)")
+				write(".trailguide/vendor/team/config.yaml", "not this library's manifest")
+				write(".trailguide/RULES.md", "[missing](absent.md)")
 				write(".trailguide/rules/README.md", "[missing](absent.md)")
 			case "cross-rule":
 				write("assets/shared.md", "[rule](/rules/techs/go/errors.md)")

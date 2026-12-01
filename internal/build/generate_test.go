@@ -25,7 +25,7 @@ func TestGenerateCompleteOutput(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, name := range []string{"RULES.md", "groups/techs/go.md", "rules/local/techs/go/errors.md"} {
+	for _, name := range []string{"groups/techs/go.md", "rules/local/techs/go/errors.md"} {
 		if len(output.Files[name]) == 0 {
 			t.Errorf("missing generated file %s", name)
 		}

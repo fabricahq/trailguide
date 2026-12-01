@@ -75,7 +75,7 @@ func TestPrepareNamesTheReplacedRule(t *testing.T) {
 	if strings.Contains(page, "Declared license") || strings.Contains(page, "licenses/") {
 		t.Errorf("the replacement inherited the library's license:\n%s", page)
 	}
-	if readme := string(got.Files["rules/README.md"]); !strings.Contains(readme, "[lock.json](../../../lock.json)") {
+	if readme := string(got.Files["rules/README.md"]); !strings.Contains(readme, "[lock.json](../../lock.json)") {
 		t.Errorf("rules/README.md doesn't point to the lockfile:\n%s", readme)
 	}
 	if _, written := got.Files["provenance.json"]; written {
@@ -201,7 +201,7 @@ func TestLibraryReadme_DescribesOnlyLicenseTerms(t *testing.T) {
 		source.Pins = map[string]rules.Pin{"techs/go/errors": {Version: version, Reason: "Still useful."}}
 	})
 	readme := files["libraries/team/README.md"]
-	for _, text := range []string{"## License terms", "[lock.json](../../../../lock.json)", "`trailguide project list rules`"} {
+	for _, text := range []string{"## License terms", "[lock.json](../../../lock.json)", "`trailguide project list rules`"} {
 		if !strings.Contains(readme, text) {
 			t.Errorf("README lacks %q:\n%s", text, readme)
 		}

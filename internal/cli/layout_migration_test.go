@@ -1,20 +1,22 @@
-// Check that init leaves a project in the layout Trail Guide 0.7 and earlier wrote for sync to move.
+// Check that commands refuse a project in the layout Trail Guide 0.8 to 0.10 wrote until migrate moves it.
 
 package cli
 
 import (
 	"encoding/json"
+	"errors"
 	"io/fs"
 	"maps"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
 // TestProjectInit_RefusesTheLegacyLayout runs init again in a project whose generated guidance is still in
-// .trailguide/generated/, as an upgrade leaves it. Pointing AGENTS.md and the guide to _managed/generated/ before sync
-// moves the files would leave agents without their rules, so init fails with layout-migration-needed, changing nothing,
-// and sync then moves the project.
+// .trailguide/_managed/generated/, as an upgrade leaves it. Pointing AGENTS.md to .trailguide/RULES.md before the
+// files move would leave agents without their rules, so init fails with layout-migration-needed, changing nothing,
+// and migrate then moves the project.
 func TestProjectInit_RefusesTheLegacyLayout(t *testing.T) {
 	binary := buildCLI(t)
 	directory := t.TempDir()
@@ -24,10 +26,16 @@ func TestProjectInit_RefusesTheLegacyLayout(t *testing.T) {
 		}
 	}
 	trailguide := filepath.Join(directory, ".trailguide")
-	if err := os.Rename(filepath.Join(trailguide, "_managed", "generated"), filepath.Join(trailguide, "generated")); err != nil {
+	if err := os.Remove(filepath.Join(trailguide, "generated", "GUIDE.md")); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.Remove(filepath.Join(trailguide, "_managed")); err != nil {
+	if err := os.Rename(filepath.Join(trailguide, "RULES.md"), filepath.Join(trailguide, "generated", "RULES.md")); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir(filepath.Join(trailguide, "_managed"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Rename(filepath.Join(trailguide, "generated"), filepath.Join(trailguide, "_managed", "generated")); err != nil {
 		t.Fatal(err)
 	}
 	before := readFiles(t, directory)
@@ -40,13 +48,28 @@ func TestProjectInit_RefusesTheLegacyLayout(t *testing.T) {
 		t.Fatalf("exit %d, %v:\n%s%s", code, err, out, diagnostic)
 	}
 	if after := readFiles(t, directory); !maps.Equal(before, after) {
-		t.Fatal("init changed the project before sync moved it")
+		t.Fatal("init changed the project before migrate moved it")
 	}
-	if out, diagnostic, code := runCLI(t, binary, directory, "project", "sync"); code != 0 {
-		t.Fatalf("sync: exit %d\n%s%s", code, out, diagnostic)
+	out, diagnostic, code = runCLI(t, binary, directory, "project", "migrate", "--dry-run")
+	if code != 0 || !strings.Contains(out, "Dry run: nothing was changed.") || !strings.Contains(out, "Add: RULES.md") {
+		t.Fatalf("migrate --dry-run: exit %d\n%s%s", code, out, diagnostic)
 	}
-	if _, err := os.Stat(filepath.Join(trailguide, "_managed", "generated", "RULES.md")); err != nil {
-		t.Fatalf("sync didn't move the rules: %v", err)
+	if after := readFiles(t, directory); !maps.Equal(before, after) {
+		t.Fatal("a dry run changed the project")
+	}
+	if out, diagnostic, code := runCLI(t, binary, directory, "project", "migrate"); code != 0 {
+		t.Fatalf("migrate: exit %d\n%s%s", code, out, diagnostic)
+	}
+	for _, name := range []string{"RULES.md", "generated/GUIDE.md"} {
+		if _, err := os.Stat(filepath.Join(trailguide, name)); err != nil {
+			t.Fatalf("migrate didn't write %s: %v", name, err)
+		}
+	}
+	if _, err := os.Stat(filepath.Join(trailguide, "_managed")); !errors.Is(err, fs.ErrNotExist) {
+		t.Fatalf("_managed: %v, want it removed", err)
+	}
+	if out, diagnostic, code := runCLI(t, binary, directory, "project", "check"); code != 0 {
+		t.Fatalf("check: exit %d\n%s%s", code, out, diagnostic)
 	}
 }
 

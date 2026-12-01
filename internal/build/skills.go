@@ -336,7 +336,7 @@ func (skill resolvedSkill) installedAt(target string, installed SkillFiles) Skil
 }
 
 // renderSkills returns the installed skill folders by path from the repository root, and, when the project installs
-// any skill or excludes one of its sources' skills, SKILLS.md and installed-skills.json by path in generated/.
+// any skill or excludes one of its sources' skills, SKILLS.md, which the caller moves beside the configuration, and installed-skills.json by path in generated/.
 // excluded lists the skills the project excludes without a replacement.
 func renderSkills(resolved []resolvedSkill, excluded []excludedSkill) (map[string]SkillFiles, map[string][]byte, error) {
 	folders := map[string]SkillFiles{}
@@ -377,7 +377,7 @@ func renderSkills(resolved []resolvedSkill, excluded []excludedSkill) (map[strin
 		return nil, nil, fmt.Errorf("encode installed skills: %w", err)
 	}
 	files[InstalledSkillsFile] = encoded.Bytes()
-	files["SKILLS.md"] = []byte(generatedMarkdown(skillsIndex(resolved, excluded)))
+	files[librarytree.SkillsIndex] = []byte(generatedMarkdown(skillsIndex(resolved, excluded)))
 	return folders, files, nil
 }
 
@@ -386,7 +386,7 @@ func renderSkills(resolved []resolvedSkill, excluded []excludedSkill) (map[strin
 const InstalledSkillsFile = "installed-skills.json"
 
 // skillsIndexPath is SKILLS.md's path from the repository root, which its links are relative to.
-const skillsIndexPath = librarytree.Directory + "/" + librarytree.Generated + "/SKILLS.md"
+const skillsIndexPath = librarytree.Directory + "/" + librarytree.SkillsIndex
 
 // InstalledFolders reads the folders an installed-skills.json record lists, by path from the repository root,
 // sorted. A record it can't read lists none, so no folder counts as installed by Trail Guide.

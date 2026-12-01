@@ -163,7 +163,7 @@ func localTarget(target Target) bool {
 
 // fileTarget reports whether target is a single file rather than a directory tree.
 func fileTarget(target Target) bool {
-	return guideTarget(target) || target == Config || target == Lock || target == AgentsFile || localGroupMetadataTarget(target) || localRuleTarget(target)
+	return guideTarget(target) || indexTarget(target) || target == Config || target == Lock || target == AgentsFile || localGroupMetadataTarget(target) || localRuleTarget(target)
 }
 
 func validTarget(target Target) bool {
@@ -171,21 +171,34 @@ func validTarget(target Target) bool {
 	return managedTarget(target) || fileTarget(target) || localRuleAssetsTarget(target) || isAuthoredSkill(target) || skill
 }
 
-// managedTarget reports whether target is a managed tree, in the current layout or the legacy one.
+// indexTarget reports whether target is RULES.md or SKILLS.md.
+func indexTarget(target Target) bool { return target == RulesIndex || target == SkillsIndex }
+
+// managedTarget reports whether target is a managed tree, in the current layout or the previous one.
 func managedTarget(target Target) bool {
-	return target == Vendor || target == Generated || legacyManagedTarget(target)
+	return target == Vendor || target == Generated || previousManagedTarget(target)
 }
 
-// legacyManagedTarget reports whether target is a managed tree where Trail Guide 0.7 and earlier kept it.
-func legacyManagedTarget(target Target) bool {
-	return target == LegacyVendor || target == LegacyGenerated
+// previousManagedTarget reports whether target is a managed tree where Trail Guide 0.8 to 0.10 kept it.
+func previousManagedTarget(target Target) bool {
+	return target == PreviousVendor || target == PreviousGenerated
 }
 
-// removable reports whether a nil file map may remove target: a local rule's asset directory, a skill folder, or a
-// managed tree in the legacy layout.
-func removable(target Target) bool {
+// removable reports whether a nil file map may remove target in a journal of format version: a local rule's asset
+// directory or a skill folder; from format 13, SKILLS.md and a managed tree in its previous place under _managed/;
+// and in formats 11 and 12, the managed trees at the top of the Trail Guide directory, where those formats moved
+// them from.
+func removable(target Target, version int) bool {
 	_, skill := skillFolderTarget(target)
-	return localRuleAssetsTarget(target) || skill || legacyManagedTarget(target)
+	switch {
+	case localRuleAssetsTarget(target) || skill:
+		return true
+	case version >= 13:
+		return target == SkillsIndex || previousManagedTarget(target)
+	case version >= 11:
+		return target == Vendor || target == Generated
+	}
+	return false
 }
 
 // place is where a target and its transaction entries are: the root that holds them, the target's path in it, and

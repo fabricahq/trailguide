@@ -61,18 +61,54 @@ func newProjectCommand(options Options, output *commandOutput) *cobra.Command {
 		}
 		command.AddCommand(cmd)
 	}
-	command.AddCommand(projectInitCommand(options, output), projectUpdateCommand(options, output))
+	command.AddCommand(projectInitCommand(options, output), projectUpdateCommand(options, output), projectMigrateCommand(options, output))
 	add := &cobra.Command{Use: "add", Short: "Add a project-only rule, project-only group, or source, or fork a skill"}
 	add.AddCommand(projectSourceCommand(options, output), projectGroupCommand(options, output), projectRuleCommand(options, output), projectSkillCommand(options, output))
 	command.AddCommand(add, projectListCommand(options, output))
 	for _, child := range command.Commands() {
 		child.GroupID = "main"
-		if child.Name() == "build" || child.Name() == "check" {
+		if child.Name() == "build" || child.Name() == "check" || child.Name() == "migrate" {
 			child.GroupID = "utility"
 		}
 	}
 
 	return command
+}
+
+// projectMigrateCommand moves a project from the layout Trail Guide 0.8 to 0.10 wrote to the current one.
+func projectMigrateCommand(options Options, output *commandOutput) *cobra.Command {
+	cmd := &cobra.Command{Use: "migrate", Short: "Move the project to the layout this version of Trail Guide writes", Args: cobra.NoArgs}
+	cmd.Long = cmd.Short + ".\n\nMoves .trailguide/_managed/vendor/ and .trailguide/_managed/generated/, where\nTrail Guide 0.8 to 0.10 kept them, to .trailguide/vendor/ and\n.trailguide/generated/, puts RULES.md and SKILLS.md beside config.yaml, and\nrefreshes .trailguide/README.md, the full guide in .trailguide/generated/GUIDE.md,\nthe Trail Guide section of AGENTS.md, and the installed skills. It builds from the\nsnapshots the project already has, so it needs no network and moves no source.\nRun it once and commit the result. Use --dry-run to see the changes first." + documentationHelp
+	dryRun := cmd.Flags().Bool("dry-run", false, "List what would change without changing anything")
+	cmd.RunE = func(cmd *cobra.Command, _ []string) error {
+		directory, err := commandDirectory(cmd.Context(), options.Directory, "project", false)
+		if err != nil {
+			return err
+		}
+		result, err := project.Migrate(cmd.Context(), project.Options{Directory: directory, ToolVersion: options.Version, Home: options.home()}, *dryRun)
+		if err != nil {
+			return err
+		}
+		output.report = projectMigratedReport(result, directory, options.Directory)
+		return nil
+	}
+	return cmd
+}
+
+// projectMigratedReport says what project migrate moved, or would move, and what to do next.
+func projectMigratedReport(result project.MigrateResult, root, workdir string) commandReport {
+	if !result.Migrated {
+		return commandReport{value: result, human: "The project already has the current layout; nothing to migrate.\n"}
+	}
+	report := projectChangesReport("migrate", withExcludedLinkWarnings(result.FileChanges), root, workdir)
+	if result.DryRun {
+		human := strings.NewReplacer("Trail Guide guide updated:", "Trail Guide guide to update:", "Trail Guide guide created:", "Trail Guide guide to create:", "Trail Guide section updated:", "Trail Guide section to update:", "Trail Guide section added:", "Trail Guide section to add:", "Trail Guide section added to a new file:", "Trail Guide section to add to a new file:", "Migrate complete:", "Migrate would change:").Replace(report.human)
+		report.human = "Dry run: nothing was changed.\n" + human + "\nNext: Run trailguide project migrate.\n"
+	} else {
+		report.human += "\nNext: Review the diff and commit .trailguide/ and AGENTS.md together.\n"
+	}
+	report.value = result
+	return report
 }
 
 func projectInitCommand(options Options, output *commandOutput) *cobra.Command {

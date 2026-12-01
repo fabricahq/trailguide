@@ -109,11 +109,11 @@ func TestSnapshotRuleLinkToSharedAssetResolvesInVendor(t *testing.T) {
 	if _, ok := encoded[rule]; !ok {
 		t.Fatalf("no vendored rule at vendor/%s; got %v", rule, slices.Sorted(maps.Keys(encoded)))
 	}
-	target, _, local, err := rules.RelativeTarget(link, "_managed/vendor/"+rule)
-	if err != nil || !local || !strings.HasPrefix(target, "_managed/vendor/team/") {
+	target, _, local, err := rules.RelativeTarget(link, "vendor/"+rule)
+	if err != nil || !local || !strings.HasPrefix(target, "vendor/team/") {
 		t.Fatalf("link resolves to %q, %v, %v; want a file in vendor/team/", target, local, err)
 	}
-	if _, ok := encoded[strings.TrimPrefix(target, "_managed/vendor/")]; !ok {
+	if _, ok := encoded[strings.TrimPrefix(target, "vendor/")]; !ok {
 		t.Fatalf("link resolves to %s, which the snapshot doesn't have", target)
 	}
 	got, err := decodeStored(config, encoded)
@@ -699,7 +699,7 @@ func TestSnapshotsRoundTripSkillsAndSourcesThatAreNotLibraries(t *testing.T) {
 	if err := verifyExecutable(got, &filetxn.Tree{Files: map[string][]byte{}, Executable: []string{"team/skills/build/run.sh"}}); err != nil {
 		t.Fatal(err)
 	}
-	if err := verifyExecutable(got, &filetxn.Tree{Files: map[string][]byte{}}); err == nil || !strings.Contains(err.Error(), "_managed/vendor/team/skills/build/run.sh") {
+	if err := verifyExecutable(got, &filetxn.Tree{Files: map[string][]byte{}}); err == nil || !strings.Contains(err.Error(), "vendor/team/skills/build/run.sh") {
 		t.Fatalf("got %v; want the vendored script's lost executable bit reported", err)
 	}
 }

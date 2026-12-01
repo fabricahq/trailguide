@@ -246,7 +246,7 @@ func TestForkSkill_PointsLinksAtInstalledSkillsAndListsTheOthers(t *testing.T) {
 	if err != nil || !strings.Contains(string(installed), "[build](../build-feature/SKILL.md)") {
 		t.Fatalf("installed fork: %v\n%s", err, installed)
 	}
-	if _, err := os.Stat(filepath.Join(u.directory, ".trailguide/_managed/vendor/team/_repository/docs/guide.md")); !os.IsNotExist(err) {
+	if _, err := os.Stat(filepath.Join(u.directory, ".trailguide/vendor/team/_repository/docs/guide.md")); !os.IsNotExist(err) {
 		t.Fatalf("sync kept the document only the source's skill linked to: %v", err)
 	}
 	if out, diagnostic, code := u.run(t, "project", "check"); code != 0 {

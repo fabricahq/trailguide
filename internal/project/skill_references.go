@@ -33,7 +33,7 @@ const authoredSkillsDirectory = librarytree.Directory + "/" + skills.Directory
 // state, the project's skills/ folder as the command would leave it, including the forks that replace skills from
 // sources, or of a Markdown file those links reach, names a file the project's repository won't have once the
 // command writes output, a folder, a symbolic link, or a file outside the repository. Files in the configured skill
-// targets and in _managed/ are the ones output writes, and any other file is the repository's own. Build points the
+// targets and in vendor/, generated/, RULES.md, and SKILLS.md are the ones output writes, and any other file is the repository's own. Build points the
 // installed copies' links at the same files, so every agent target reaches them. It returns the bytes of each
 // reached file of the repository's own outside skills/, by repository path, for the write to require unchanged.
 func requireAuthoredSkillReferences(ctx context.Context, state projectState, output build.Output) (map[string][]byte, error) {
@@ -66,7 +66,7 @@ func requireAuthoredSkillReferences(ctx context.Context, state projectState, out
 	retention := skillrefs.Retention{View: view, Absent: skillrefs.Missing, AbsentProblem: "isn't in the project, or among the files Trail Guide installs and generates. Add the file, or fix the link."}
 	// A link into the files output writes must name one, but their own links are build's to deliver, such as the
 	// skills index's links into the vendor snapshot when no skill target is configured, so they aren't followed.
-	retention.Folders = append([]string{librarytree.Directory + "/" + librarytree.Managed}, view.targets...)
+	retention.Folders = append([]string{librarytree.Directory + "/" + librarytree.Vendor, librarytree.Directory + "/" + librarytree.Generated, librarytree.Directory + "/" + librarytree.RulesIndex, librarytree.Directory + "/" + librarytree.SkillsIndex}, view.targets...)
 	retention.Folders = append(retention.Folders, slices.Sorted(maps.Keys(view.installed))...)
 	authored, err := authoredSkills(state.config, state.skills)
 	if err != nil {
@@ -123,7 +123,7 @@ func requireLinkedFilesUnchanged(ctx context.Context, directory string, linked m
 }
 
 // projectView lends the project's repository, as the command leaves it, to skillrefs by repository path: the files
-// of its skills/ folder from skills; the files output writes in the skill targets, targets, and in _managed/, of
+// of its skills/ folder from skills; the files output writes in the skill targets, targets, and in vendor/, generated/, RULES.md, and SKILLS.md, of
 // which only generated/ is there to link to; and any other file from root, bounded, refusing symbolic links, as it
 // first reads it, so the bytes a check validates are the ones a write later requires unchanged. folders holds the
 // folders skills' paths imply, and installed maps skills/<source>/<name>, by repository path, for each skill a source
@@ -139,9 +139,10 @@ type projectView struct {
 	read      map[string][]byte
 }
 
-// written reports whether output owns repository path file: it is in a skill target's folder or in _managed/.
+// written reports whether output owns repository path file: it is in a skill target's folder, or one Trail Guide
+// writes in the Trail Guide directory.
 func (v *projectView) written(file string) bool {
-	if strings.HasPrefix(file, librarytree.Directory+"/"+librarytree.Managed+"/") {
+	if librarytree.Written(file) {
 		return true
 	}
 	for _, target := range v.targets {
@@ -156,6 +157,11 @@ func (v *projectView) written(file string) bool {
 func (v *projectView) writtenKind(file string) skillrefs.Kind {
 	if name, ok := strings.CutPrefix(file, librarytree.Directory+"/"+librarytree.Generated+"/"); ok {
 		return kindIn(maps.Keys(v.output.Files), name)
+	}
+	if name, ok := strings.CutPrefix(file, librarytree.Directory+"/"); ok {
+		if _, index := v.output.Indexes[name]; index {
+			return skillrefs.File
+		}
 	}
 	for folder, installed := range v.output.Skills {
 		if name, ok := strings.CutPrefix(file, folder+"/"); ok {
@@ -252,6 +258,11 @@ func (v *projectView) Read(file string) ([]byte, error) {
 	}
 	if name, ok := strings.CutPrefix(file, librarytree.Directory+"/"+librarytree.Generated+"/"); ok && v.written(file) {
 		return v.output.Files[name], nil
+	}
+	if name, ok := strings.CutPrefix(file, librarytree.Directory+"/"); ok {
+		if data, index := v.output.Indexes[name]; index {
+			return data, nil
+		}
 	}
 	for folder, installed := range v.output.Skills {
 		if name, ok := strings.CutPrefix(file, folder+"/"); ok {

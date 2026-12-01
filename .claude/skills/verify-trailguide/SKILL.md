@@ -70,7 +70,7 @@ CLI conventions to rely on:
 
 Evidence goes to the folder `new` and `doctor` print, `<run>/evidence/`, beside the lab, never inside it. Each `tg-lab run` adds one transcript. Proof standards:
 
-- Drive the real user path: the commands a user types, in a real Git repository. Don't call Go functions, edit `lock.json` or `_managed/` by hand to set up state, or use test fixtures, unless a recipe says the user would do the same.
+- Drive the real user path: the commands a user types, in a real Git repository. Don't call Go functions, edit `lock.json`, `vendor/`, or `generated/` by hand to set up state, or use test fixtures, unless a recipe says the user would do the same.
 - Capture the action and the resulting state. After a command that writes, capture a second, read-only view: `trailguide project check`, `trailguide project list skills --json`, `git status --short`, or the written file itself (`tg-lab run show-skill -- cat .claude/skills/NAME/SKILL.md`).
 - After a failure that promises no writes, prove it: capture `git status --short` and the files that would have changed.
 - Record which feature and sub-feature IDs each transcript proves, by its label, such as `refs-rewrite-sync`.

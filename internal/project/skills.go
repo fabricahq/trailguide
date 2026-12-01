@@ -262,7 +262,7 @@ func noSkillTargetsWarning(output build.Output, targets []string) string {
 	if len(targets) > 0 || len(output.SkillIDs) == 0 {
 		return ""
 	}
-	return fmt.Sprintf("The project has no skill targets, so no copy of its %d skill(s) was installed. Agents can find them through .trailguide/_managed/generated/SKILLS.md. To install copies, set skillTargets in .trailguide/config.yaml, such as [claude, agents], then run trailguide project build.", len(output.SkillIDs))
+	return fmt.Sprintf("The project has no skill targets, so no copy of its %d skill(s) was installed. Agents can find them through .trailguide/SKILLS.md. To install copies, set skillTargets in .trailguide/config.yaml, such as [claude, agents], then run trailguide project build.", len(output.SkillIDs))
 }
 
 // renameWarnings returns one warning for each skill output installs under the name skills.rename gives it, saying
