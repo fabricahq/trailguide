@@ -131,18 +131,40 @@ func (l Layout) Split(file string) (name, inside string, ok bool) {
 
 // Origins says which origin folder each skill of a skills/ folder belongs in: Own names the repository's own
 // skills, its library.name, or LocalOrigin for a project that isn't a library, and Forks maps the name of each skill
-// that forks a source's skill to the name of that source, which names the fork's origin folder.
+// that forks a source's skill to the name of that source, which names the fork's origin folder. Flat says the
+// folder has no origin folders, as a project's skills/ has: each skill's folder sits directly in skills/, and its
+// configuration records which source a fork comes from.
 type Origins struct {
 	Own   string
 	Forks map[string]string
+	Flat  bool
 }
 
-// For returns the origin folder skill name belongs in.
+// For returns the origin folder skill name belongs in, empty when o is Flat.
 func (o Origins) For(name string) string {
+	if o.Flat {
+		return ""
+	}
 	if source, ok := o.Forks[name]; ok {
 		return source
 	}
 	return o.Own
+}
+
+// OwnFolder returns the origin folder of the repository's own skills: Own, or none when o is Flat.
+func (o Origins) OwnFolder() string {
+	if o.Flat {
+		return ""
+	}
+	return o.Own
+}
+
+// ForkOf returns the origin folder of a fork of a skill of source: source's own folder, or none when o is Flat.
+func (o Origins) ForkOf(source string) string {
+	if o.Flat {
+		return ""
+	}
+	return source
 }
 
 // LayoutProblem is one problem LayoutProblems finds, at Location, a path relative to the repository's Trail Guide
@@ -161,6 +183,9 @@ type LayoutProblem struct {
 // folder that has no SKILL.md or whose name breaks the skill name grammar, two skills with one name, and a skill in
 // the wrong origin folder.
 func LayoutProblems(files, directories []string, origins Origins) []LayoutProblem {
+	if origins.Flat {
+		return flatLayoutProblems(files, directories)
+	}
 	problems := []LayoutProblem{}
 	add := func(location, problem string) {
 		problems = append(problems, LayoutProblem{Location: Directory + "/" + location, Problem: problem})
@@ -245,6 +270,90 @@ func LayoutProblems(files, directories []string, origins Origins) []LayoutProble
 		default:
 			seen[name] = folder
 		}
+	}
+	slices.SortFunc(problems, func(a, b LayoutProblem) int { return strings.Compare(a.Location, b.Location) })
+	return problems
+}
+
+// flatLayoutProblems returns every problem in a skills/ folder without origin folders, whose file and directory
+// paths, relative to skills/, are files and directories, sorted by location: a file directly in skills/ other than
+// its guide, a folder whose name breaks the skill name grammar or that has no SKILL.md, and two skills with one name.
+// A skill in an origin folder, as Trail Guide 0.9 to 0.10 kept them, is a problem with MoveTo set to the folder
+// directly in skills/ that it moves to, unless another skill already has its name.
+func flatLayoutProblems(files, directories []string) []LayoutProblem {
+	problems := []LayoutProblem{}
+	add := func(location, problem, moveTo string) {
+		problems = append(problems, LayoutProblem{Location: Directory + "/" + location, Problem: problem, MoveTo: moveTo})
+	}
+	withSkillFile := map[string]bool{}
+	for _, file := range files {
+		if folder, ok := strings.CutSuffix(file, "/"+File); ok {
+			withSkillFile[folder] = true
+		}
+	}
+	top := map[string]bool{}
+	// inOrigin maps each folder that holds no SKILL.md to the files directly in it.
+	inOrigin := map[string][]string{}
+	for _, file := range files {
+		first, rest, nested := strings.Cut(file, "/")
+		switch {
+		case !nested && file == Guide:
+		case !nested:
+			add(file, "skills/ holds a folder for each skill, and its "+Guide+"; move this file into a skill's folder", "")
+		default:
+			top[first] = true
+			if !withSkillFile[first] && !strings.Contains(rest, "/") {
+				inOrigin[first] = append(inOrigin[first], rest)
+			}
+		}
+	}
+	for _, directory := range directories {
+		first, _, _ := strings.Cut(directory, "/")
+		top[first] = true
+	}
+	// seen maps each skill name to the folder, relative to skills/, of the first skill with that name.
+	seen := map[string]string{}
+	type move struct{ origin, name string }
+	moves := []move{}
+	for _, folder := range slices.Sorted(maps.Keys(top)) {
+		if withSkillFile[folder] {
+			if !ValidName(folder) {
+				add(folder, "a skill's folder name is its name, which uses 1 to 64 lowercase letters, digits, and hyphens, without a leading, trailing, or doubled hyphen; rename the folder", "")
+				continue
+			}
+			seen[folder] = folder
+			continue
+		}
+		inner := []string{}
+		for skill := range withSkillFile {
+			if origin, name, ok := strings.Cut(skill, "/"); ok && origin == folder && !strings.Contains(name, "/") {
+				inner = append(inner, name)
+			}
+		}
+		if len(inner) == 0 {
+			add(folder, "missing SKILL.md; each folder in skills/ is a skill, so add its SKILL.md or move the folder out of skills/", "")
+			continue
+		}
+		for _, file := range slices.Sorted(slices.Values(inOrigin[folder])) {
+			add(folder+"/"+file, "Trail Guide 0.9 and 0.10 kept skills in a folder for their origin, which holds only skill folders; move this file into a skill's folder", "")
+		}
+		slices.Sort(inner)
+		for _, name := range inner {
+			if !ValidName(name) {
+				add(folder+"/"+name, "a skill's folder name is its name, which uses 1 to 64 lowercase letters, digits, and hyphens, without a leading, trailing, or doubled hyphen; rename the folder", "")
+				continue
+			}
+			moves = append(moves, move{folder, name})
+		}
+	}
+	for _, m := range moves {
+		location := Folder(m.origin, m.name)
+		if other := seen[m.name]; other != "" {
+			add(location, fmt.Sprintf("%s/%s is also a skill named %s, and a skill's name is its ID; keep one of the two, with any edits you want from the other, and delete the other", Directory, other, m.name), "")
+			continue
+		}
+		seen[m.name] = location
+		add(location, fmt.Sprintf("Trail Guide 0.9 and 0.10 kept skills in a folder for their origin; this one moves to %s/%s/", Directory, m.name), Directory+"/"+m.name)
 	}
 	slices.SortFunc(problems, func(a, b LayoutProblem) int { return strings.Compare(a.Location, b.Location) })
 	return problems

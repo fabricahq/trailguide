@@ -223,11 +223,11 @@ sources:
 | Field | Meaning |
 | --- | --- |
 | *(key)* | The ID of the source's skill, such as `skills/engineering/fix-bug`, or of a skill the source's library [curates](#curated-skills), such as `mattpocock:skills/to-spec`. |
-| `as` | Required. The ID of your authored skill, `skills/<name>`, installed in place of the source's skill under its own name. In a project, its folder is `.trailguide/skills/<source>/<name>/`, in the folder named for the source it forks; in a library of [library schema version 3](/reference/library-schema/#skills), its source is `skills/src/skills/<name>/`. |
+| `as` | Required. The ID of your authored skill, `skills/<name>`, installed in place of the source's skill under its own name. In a project, its folder is `.trailguide/skills/<name>/`; in a library of [library schema version 3](/reference/library-schema/#skills), its source is `skills/src/skills/<name>/`. |
 | `reason` | Required non-blank text explaining why the repository uses its own skill. |
 | `basedOn` | Optional. The full 40-character commit SHA, in quotes, of the source's copy your skill was made from. For a curated skill, it's a commit of the repository the library curates it from. Leave it out for a skill you wrote from scratch. |
 
-[Forking a skill](/reference/cli/#fork-a-skill) copies it into `.trailguide/skills/<source>/<name>/`, or `skills/src/skills/<name>/` in a library of library schema version 3, and writes the entry for you, with the commit it copied as `basedOn`. To fork one by hand, copy its folder there, correct its frontmatter, and add the entry. In a project, a fork sits in its source's folder so anyone browsing `.trailguide/skills/` can see where it came from; a library's [skills index](/reference/library-schema/#the-skills-index) names each fork's source instead. See [Skill folders](/reference/skill-format/#skill-folders).
+[Forking a skill](/reference/cli/#fork-a-skill) copies it into `.trailguide/skills/<name>/`, or `skills/src/skills/<name>/` in a library of library schema version 3, and writes the entry for you, with the commit it copied as `basedOn`. To fork one by hand, copy its folder there, correct its frontmatter, and add the entry. The entry is the record of where a fork came from: `SKILLS.md` in a project, and a library's [skills index](/reference/library-schema/#the-skills-index), name each fork's source. See [Skill folders](/reference/skill-format/#skill-folders).
 
 A fork needs no `skills.include` entry. The source supplies each skill it forks from its recorded revision, whatever `include` selects, so updates can compare it with your fork, and never installs it, nor the skills only the source's copy uses: your fork's own `trailguide-skills-used` decides what it needs. A source can exist only for its forks. If the source deletes the skill, your fork stays installed, even when `include` still names the skill, and the next update says the source no longer has it.
 
@@ -587,7 +587,7 @@ skills/fix-bug
 ```
 
 - A rule ID is the rule's path in its repository's `rules/` folder, without `.md`.
-- A skill ID is `skills/<name>` for a skill a repository authors, in a library or a project, whatever [origin folder](/reference/skill-format/#skill-folders) holds it, and the folder's path from the repository root for a non-library source's skill, such as `skills/engineering/to-spec`.
+- A skill ID is `skills/<name>` for a skill a repository authors, in a library or a project, whatever [folder](/reference/skill-format/#skill-folders) holds it, and the folder's path from the repository root for a non-library source's skill, such as `skills/engineering/to-spec`.
 - A curated skill's project ID adds the curated source's name after the library's, as the manifest lists it. It keeps that ID when the project declares the curated repository as its own source, which only decides the commit the skill comes from.
 - Authored rules and skills have no source name.
 

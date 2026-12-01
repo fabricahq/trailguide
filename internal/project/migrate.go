@@ -50,7 +50,7 @@ func Migrate(ctx context.Context, options Options, dryRun bool) (MigrateResult, 
 		if err != nil {
 			return err
 		}
-		if !before.layout.previous {
+		if !before.previousLayout() {
 			return nil
 		}
 		result.Migrated = true

@@ -51,11 +51,11 @@ func requireAuthoredSkillReferences(ctx context.Context, state projectState, out
 			view.folders[parent] = true
 		}
 	}
-	// A link into skills/<source>/<name> for a skill source installs as name names its installed copy, as a fork's
-	// link to a sibling skill of its source does, and build points it there.
+	// A link into skills/<source>/<name>, or skills/<name> in a project, for a skill source installs as name names its
+	// installed copy, as a fork's link to a sibling skill of its source does, and build points it there.
 	for _, skill := range build.InstalledSkills(output.Files[build.InstalledSkillsFile]) {
 		source, _, fromSource := strings.Cut(skill.ID, ":")
-		location := skills.Folder(source, skill.Name)
+		location := skills.Folder(state.config.SkillOrigins().ForkOf(source), skill.Name)
 		if fromSource && len(skill.Targets) > 0 && !view.folders[location] {
 			view.installed[authoredSkillsDirectory+"/"+location] = skill.Targets[0]
 		}

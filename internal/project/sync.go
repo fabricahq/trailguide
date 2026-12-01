@@ -177,7 +177,7 @@ func install(ctx context.Context, root *os.Root, w *filetxn.Writer, before proje
 		state.local = &filetxn.Tree{Files: local}
 	}
 	if len(in.skillForks) > 0 {
-		state.skills = mergedSkills(before.skills, in.skillForks)
+		state.skills = mergedSkills(before.skills, in.skillForks, in.config.SkillOrigins())
 	}
 	output, err := renderProject(ctx, state, libraries, in.options)
 	if err != nil {
@@ -204,6 +204,7 @@ func install(ctx context.Context, root *os.Root, w *filetxn.Writer, before proje
 	maps.Copy(targets, installs.targets)
 	executable := maps.Clone(installs.executable)
 	executable[filetxn.Vendor] = vendorExecutable(snapshots)
+	skillMoveTargets(before.skillMoves, before.storedSkills, before.skills, targets, executable, &changes)
 	for _, group := range slices.Sorted(maps.Keys(kept)) {
 		file := path.Join("rules", group, "_group.yaml")
 		targets[filetxn.LocalGroupMetadata(group)] = map[string][]byte{file: kept[group]}
@@ -230,8 +231,9 @@ func install(ctx context.Context, root *os.Root, w *filetxn.Writer, before proje
 		targets[filetxn.LocalRuleAssets(fork.file)] = assetFiles
 	}
 	for _, fork := range in.skillForks {
-		folder := skillFolderPath(fork.source, fork.name)
-		inside := skills.Folder(fork.source, fork.name) + "/"
+		origin := in.config.SkillOrigins().ForkOf(fork.source)
+		folder := skillFolderPath(origin, fork.name)
+		inside := skills.Folder(origin, fork.name) + "/"
 		previous := map[string][]byte{}
 		for name, data := range treeFiles(before.skills) {
 			if relative, ok := strings.CutPrefix(name, inside); ok {
@@ -261,8 +263,8 @@ func install(ctx context.Context, root *os.Root, w *filetxn.Writer, before proje
 		changes.Added = append(changes.Added, forkChanges.Added...)
 		changes.Changed = append(changes.Changed, forkChanges.Changed...)
 		changes.Removed = append(changes.Removed, forkChanges.Removed...)
-		targets[filetxn.AuthoredSkill(fork.source, fork.name)] = fork.files.Files
-		executable[filetxn.AuthoredSkill(fork.source, fork.name)] = fork.files.Executable
+		targets[filetxn.AuthoredSkill(origin, fork.name)] = fork.files.Files
+		executable[filetxn.AuthoredSkill(origin, fork.name)] = fork.files.Executable
 	}
 	slices.Sort(changes.Added)
 	slices.Sort(changes.Changed)
@@ -307,9 +309,9 @@ func install(ctx context.Context, root *os.Root, w *filetxn.Writer, before proje
 	return changes, nil
 }
 
-// mergedSkills returns authored, the project's authored skills, with the folder of each of forks, in the origin
-// folder of its source, holding its merged files instead.
-func mergedSkills(authored *filetxn.Tree, forks []skillForkUpdate) *filetxn.Tree {
+// mergedSkills returns authored, the project's authored skills, with the folder of each of forks, where origins put
+// it, holding its merged files instead.
+func mergedSkills(authored *filetxn.Tree, forks []skillForkUpdate, origins skills.Origins) *filetxn.Tree {
 	result := &filetxn.Tree{Files: map[string][]byte{}, Directories: []string{}, Executable: []string{}}
 	if authored != nil {
 		maps.Copy(result.Files, authored.Files)
@@ -317,7 +319,7 @@ func mergedSkills(authored *filetxn.Tree, forks []skillForkUpdate) *filetxn.Tree
 		result.Executable = slices.Clone(authored.Executable)
 	}
 	for _, fork := range forks {
-		prefix := skills.Folder(fork.source, fork.name) + "/"
+		prefix := skills.Folder(origins.ForkOf(fork.source), fork.name) + "/"
 		inFork := func(name string) bool { return strings.HasPrefix(name, prefix) }
 		maps.DeleteFunc(result.Files, func(name string, _ []byte) bool { return inFork(name) })
 		result.Directories = slices.DeleteFunc(result.Directories, inFork)
@@ -489,7 +491,7 @@ func includeIndexes(targets map[filetxn.Target]map[string][]byte, output build.O
 // them out. It returns the version it set, or empty, and the warning that the repository's library check workflow
 // installs an older release, which then refuses the repository, or none.
 func raiseForLayoutMove(ctx context.Context, root *os.Root, before projectState, in *installation) (string, []string, error) {
-	if !before.layout.previous {
+	if !before.previousLayout() {
 		return "", nil, nil
 	}
 	version, ok := minimumRaise(in.config, in.options.ToolVersion)

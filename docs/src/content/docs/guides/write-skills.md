@@ -40,7 +40,7 @@ Ask what the skill's main job is: a playbook changes the work, and a review judg
 
 ## Create the skill
 
-A library keeps the skills you write in `skills/src/` at the repository root, and `trailguide library build` builds the copies projects install into `skills/dist/`. A project keeps its own skills in `.trailguide/skills/`, inside a folder for each skill's origin: `skills/local/` for its own skills, and `skills/<source>/` for forks of a source's skills. The commands below choose the folder for you; see [Skill folders](/reference/skill-format/#skill-folders).
+A library keeps the skills you write in `skills/src/` at the repository root, and `trailguide library build` builds the copies projects install into `skills/dist/`. A project keeps its own skills, and its forks of a source's skills, in `.trailguide/skills/`, one folder per skill; see [Skill folders](/reference/skill-format/#skill-folders).
 
 ### In a library
 
@@ -77,7 +77,7 @@ trailguide project add skill release-checklist \
   --type playbook
 ```
 
-This writes `.trailguide/skills/local/release-checklist/SKILL.md`. A skill in a repository that isn't a library has no version. It can cite rules from your sources by project ID, with the source name, such as `fabrica:practices/testing/verify-retry-limits`, and your own rules by their bare ID, such as `practices/release/tag-from-main`.
+This writes `.trailguide/skills/release-checklist/SKILL.md`. A skill in a repository that isn't a library has no version. It can cite rules from your sources by project ID, with the source name, such as `fabrica:practices/testing/verify-retry-limits`, and your own rules by their bare ID, such as `practices/release/tag-from-main`.
 
 To change a skill you include from a source for one project, fork it instead of starting over:
 
@@ -86,7 +86,7 @@ trailguide project add skill --from fabrica:skills/fix-bug \
   --reason 'We fix bugs behind a feature flag first.'
 ```
 
-The fork copies the version the project installs into `.trailguide/skills/fabrica/fix-bug/`, rewrites its citations to project IDs, and records it under the source's `skills.forks`, so the fork installs in place of the source's skill. A required skill can't be forked. See [Fork a skill](/guides/fork-skills/) for editing a fork and merging the source's later changes into it. A skill your library source curates from another repository forks the same way, such as `--from fabrica:mattpocock:skills/to-spec`.
+The fork copies the version the project installs into `.trailguide/skills/fix-bug/`, rewrites its citations to project IDs, and records it under the source's `skills.forks`, so the fork installs in place of the source's skill. A required skill can't be forked. See [Fork a skill](/guides/fork-skills/) for editing a fork and merging the source's later changes into it. A skill your library source curates from another repository forks the same way, such as `--from fabrica:mattpocock:skills/to-spec`.
 
 In a library, fork a skill from one of the library's sources, such as a third party's skill you want to publish with your own changes:
 
@@ -332,7 +332,7 @@ skills:
   skills/fix-bug: new
 ```
 
-In a project, replace a skill you include from a source by forking it with `trailguide project add skill --from`, or by writing your own in `.trailguide/skills/<source>/<name>/` and adding a `skills.forks` entry for the source's skill with `as: skills/<name>`; see [Configuration](/reference/configuration/#fork-a-skill). To remove one of your own skills, delete its folder and any `skills.forks` entry that names it as `as`, then run `trailguide project build`.
+In a project, replace a skill you include from a source by forking it with `trailguide project add skill --from`, or by writing your own in `.trailguide/skills/<name>/` and adding a `skills.forks` entry for the source's skill with `as: skills/<name>`; see [Configuration](/reference/configuration/#fork-a-skill). To remove one of your own skills, delete its folder and any `skills.forks` entry that names it as `as`, then run `trailguide project build`.
 
 ## Next steps
 

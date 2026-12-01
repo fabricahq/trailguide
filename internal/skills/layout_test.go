@@ -92,6 +92,41 @@ func TestLayoutProblemsNamesTheFolderEachSkillBelongsIn(t *testing.T) {
 	}
 }
 
+// TestLayoutProblemsInAProjectsFlatSkillsFolder checks a skills/ folder without origin folders, as a project keeps
+// it: a skill in an origin folder, as Trail Guide 0.9 and 0.10 kept them, has a move to skills/<name>/, and a problem
+// a move can't fix has none.
+func TestLayoutProblemsInAProjectsFlatSkillsFolder(t *testing.T) {
+	flat := skills.Origins{Own: skills.LocalOrigin, Flat: true}
+	tests := map[string]struct {
+		files, directories []string
+		want               []skills.LayoutProblem
+	}{
+		"the flat layout": {[]string{"README.md", "fix/SKILL.md", "fix/scripts/run.sh", "show/SKILL.md"}, nil, []skills.LayoutProblem{}},
+		"skills in origin folders": {[]string{"local/fix/SKILL.md", "local/fix/scripts/run.sh", "pstack/show/SKILL.md"}, nil, []skills.LayoutProblem{
+			{"skills/local/fix", "Trail Guide 0.9 and 0.10 kept skills in a folder for their origin; this one moves to skills/fix/", "skills/fix"},
+			{"skills/pstack/show", "Trail Guide 0.9 and 0.10 kept skills in a folder for their origin; this one moves to skills/show/", "skills/show"},
+		}},
+		"a skill in an origin folder with the name of one directly in skills/": {[]string{"fix/SKILL.md", "local/fix/SKILL.md"}, nil, []skills.LayoutProblem{
+			{"skills/local/fix", "skills/fix is also a skill named fix, and a skill's name is its ID; keep one of the two, with any edits you want from the other, and delete the other", ""},
+		}},
+		"two origin folders with a skill of one name": {[]string{"local/fix/SKILL.md", "pstack/fix/SKILL.md"}, nil, []skills.LayoutProblem{
+			{"skills/local/fix", "Trail Guide 0.9 and 0.10 kept skills in a folder for their origin; this one moves to skills/fix/", "skills/fix"},
+			{"skills/pstack/fix", "skills/local/fix is also a skill named fix, and a skill's name is its ID; keep one of the two, with any edits you want from the other, and delete the other", ""},
+		}},
+		"a file directly in skills/ and a folder without SKILL.md": {[]string{"notes.md"}, []string{"empty"}, []skills.LayoutProblem{
+			{"skills/empty", "missing SKILL.md; each folder in skills/ is a skill, so add its SKILL.md or move the folder out of skills/", ""},
+			{"skills/notes.md", "skills/ holds a folder for each skill, and its README.md; move this file into a skill's folder", ""},
+		}},
+	}
+	for name, test := range tests {
+		t.Run(name, func(t *testing.T) {
+			if got := skills.LayoutProblems(test.files, test.directories, flat); !reflect.DeepEqual(got, test.want) {
+				t.Fatalf("got %+v\nwant %+v", got, test.want)
+			}
+		})
+	}
+}
+
 func TestSplitFolderTakesASourceNameAndASkillName(t *testing.T) {
 	for folder, want := range map[string]bool{
 		"pstack/show-me-your-work": true,

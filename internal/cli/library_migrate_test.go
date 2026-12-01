@@ -23,7 +23,7 @@ func TestLibraryInit_MovesAProjectsOwnRulesAndSkillsAndTheProjectStillInstallsTh
 	run("project", "init", "--skill-targets", "claude")
 	run("project", "add", "group", "techs/go", "--name", "Go", "--description", "Go.", "--when-to-read", "When writing Go.")
 	run("project", "add", "skill", "fix-bug", "--description", "Fix a bug. Use when a bug is reported.", "--non-interactive")
-	skill := filepath.Join(directory, ".trailguide/skills/local/fix-bug/SKILL.md")
+	skill := filepath.Join(directory, ".trailguide/skills/fix-bug/SKILL.md")
 	data, err := os.ReadFile(skill)
 	if err != nil {
 		t.Fatal(err)
@@ -32,7 +32,7 @@ func TestLibraryInit_MovesAProjectsOwnRulesAndSkillsAndTheProjectStillInstallsTh
 		t.Fatal(err)
 	}
 	out := run("library", "init")
-	for _, want := range []string{".trailguide/rules/ -> rules/", ".trailguide/skills/local/fix-bug/ -> skills/src/skills/fix-bug/"} {
+	for _, want := range []string{".trailguide/rules/ -> rules/", ".trailguide/skills/fix-bug/ -> skills/src/skills/fix-bug/"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("library init output lacks %q:\n%s", want, out)
 		}

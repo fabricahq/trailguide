@@ -33,18 +33,20 @@ const backupPrefix = "old-"
 // skill folders, format 10 adds the lockfile, format 11 moves the two managed trees under _managed/ and adds
 // their legacy places, which it can remove, format 12 moves authored skill folders into origin folders, and format
 // 13 moves the managed trees back to the top of the Trail Guide directory, removing their places under _managed/,
-// and adds RULES.md and SKILLS.md beside them.
-var maxJournalEntries = map[int]int{1: 2, 2: 2, 3: 3, 4: 4, 5: 4 + maxLocalGroupMetadata, 6: 4 + maxLocalGroupMetadata + 2*maxLocalRules, 7: 4 + maxLocalGroupMetadata + 2*maxLocalRules + maxSkillFolders, 8: 5 + maxLocalGroupMetadata + 2*maxLocalRules + maxSkillFolders, 9: 5 + maxLocalGroupMetadata + 2*maxLocalRules + maxSkillFolders + maxAuthoredSkills, 10: 6 + maxLocalGroupMetadata + 2*maxLocalRules + maxSkillFolders + maxAuthoredSkills, 11: 8 + maxLocalGroupMetadata + 2*maxLocalRules + maxSkillFolders + maxAuthoredSkills, 12: 8 + maxLocalGroupMetadata + 2*maxLocalRules + maxSkillFolders + maxAuthoredSkills, 13: 10 + maxLocalGroupMetadata + 2*maxLocalRules + maxSkillFolders + maxAuthoredSkills}
+// and adds RULES.md and SKILLS.md beside them, and format 14 moves a project's authored skill folders back directly
+// into skills/, removing them from their origin folders.
+var maxJournalEntries = map[int]int{1: 2, 2: 2, 3: 3, 4: 4, 5: 4 + maxLocalGroupMetadata, 6: 4 + maxLocalGroupMetadata + 2*maxLocalRules, 7: 4 + maxLocalGroupMetadata + 2*maxLocalRules + maxSkillFolders, 8: 5 + maxLocalGroupMetadata + 2*maxLocalRules + maxSkillFolders, 9: 5 + maxLocalGroupMetadata + 2*maxLocalRules + maxSkillFolders + maxAuthoredSkills, 10: 6 + maxLocalGroupMetadata + 2*maxLocalRules + maxSkillFolders + maxAuthoredSkills, 11: 8 + maxLocalGroupMetadata + 2*maxLocalRules + maxSkillFolders + maxAuthoredSkills, 12: 8 + maxLocalGroupMetadata + 2*maxLocalRules + maxSkillFolders + maxAuthoredSkills, 13: 10 + maxLocalGroupMetadata + 2*maxLocalRules + maxSkillFolders + maxAuthoredSkills, 14: 10 + maxLocalGroupMetadata + 2*maxLocalRules + maxSkillFolders + maxAuthoredSkills}
 
 // legacySkillFormat reports whether target is an authored skill folder that a journal of format version can't
-// name: formats 9 to 11 name one as skills/<name>, and format 12 and later as skills/<origin>/<name>.
+// name: formats 9 to 11 and 14 and later name one as skills/<name>, and format 12 and later as
+// skills/<origin>/<name>.
 func legacySkillFormat(target Target, version int) bool {
-	authored, legacy := authoredSkillTarget(target)
-	return authored && (legacy && (version < 9 || version > 11) || !legacy && version < 12)
+	authored, flat := authoredSkillTarget(target)
+	return authored && (flat && (version < 9 || version == 12 || version == 13) || !flat && version < 12)
 }
 
 // maxJournalFormat is the newest journal format; Apply writes the oldest one that can hold its targets.
-const maxJournalFormat = 13
+const maxJournalFormat = 14
 
 const lockName = ".trailguide-lock"
 const cleanupName = ".trailguide-cleanup"
@@ -292,11 +294,11 @@ func (w *Writer) ApplyModes(output map[Target]map[string][]byte, executable map[
 	fixed := len(order)
 	metadata, localRules, authoredSkills, skillFolders := 0, 0, 0, 0
 	for target, files := range output {
-		if _, legacy := authoredSkillTarget(target); !validTarget(target) || legacy {
+		if !validTarget(target) {
 			return failure("invalid-target", fmt.Sprintf("%q: only managed trees, RULES.md, SKILLS.md, project guides, the configuration, the lockfile, AGENTS.md, local group metadata, local rules and their asset directories, authored skills, and skill folders may be replaced", target), nil)
 		}
 		if files == nil && !removable(target, maxJournalFormat) {
-			return failure("invalid-target", fmt.Sprintf("%q: only a local rule's asset directory, a skill folder, SKILLS.md, or a managed tree in a previous layout may be removed", target), nil)
+			return failure("invalid-target", fmt.Sprintf("%q: only a local rule's asset directory, a skill folder, an authored skill, SKILLS.md, or a managed tree in a previous layout may be removed", target), nil)
 		}
 		if previousManagedTarget(target) && files != nil {
 			return failure("invalid-target", fmt.Sprintf("%q: a previous layout's place can only be removed", target), nil)
@@ -469,7 +471,12 @@ func (w *Writer) ApplyModes(output map[Target]map[string][]byte, executable map[
 		case entry.Name == AgentsFile:
 			formatVersion = max(formatVersion, 8)
 		case isAuthoredSkill(entry.Name):
-			formatVersion = max(formatVersion, 12)
+			// Format 14 names a skill folder directly in skills/ again, and removes authored skills.
+			if _, flat := authoredSkillTarget(entry.Name); flat || removes(entry) {
+				formatVersion = max(formatVersion, 14)
+			} else {
+				formatVersion = max(formatVersion, 12)
+			}
 		case entry.Name == Lock:
 			formatVersion = max(formatVersion, 10)
 		}
@@ -531,7 +538,8 @@ func (w *Writer) ApplyModes(output map[Target]map[string][]byte, executable map[
 	_ = finishCommitted(w.root)
 	for _, entry := range entries {
 		_, skill := skillFolderTarget(entry.Name)
-		if (skill || previousManagedTarget(entry.Name)) && removes(entry) {
+		_, flat := authoredSkillTarget(entry.Name)
+		if (skill || previousManagedTarget(entry.Name) || isAuthoredSkill(entry.Name) && !flat) && removes(entry) {
 			p, err := places.place(entry.Name)
 			if err == nil {
 				// Removing a directory that still has entries fails, which leaves it as it is.

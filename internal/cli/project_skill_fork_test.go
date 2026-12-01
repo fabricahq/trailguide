@@ -72,21 +72,21 @@ func newSkillForkFixtureWith(t *testing.T, extra map[string][]byte) (updateFixtu
 func TestForkSkill_InstallsTheForkInPlaceOfTheSkill(t *testing.T) {
 	u, commit := newSkillForkFixture(t)
 	out, diagnostic, code := u.run(t, "project", "add", "skill", "--from", "team:skills/build-feature", "--reason", "We build with make.", "--non-interactive")
-	want := "Skill forked from team:skills/build-feature at commit " + commit[:12] + ".\nAdded:\n  .trailguide/skills/team/build-feature/SKILL.md\n  .trailguide/skills/team/build-feature/scripts/run.sh\nChanged:\n  .trailguide/config.yaml\n\n" +
+	want := "Skill forked from team:skills/build-feature at commit " + commit[:12] + ".\nAdded:\n  .trailguide/skills/build-feature/SKILL.md\n  .trailguide/skills/build-feature/scripts/run.sh\nChanged:\n  .trailguide/config.yaml\n\n" +
 		"Next: Edit the forked skill to change its steps. A fork has no version: it changes\nonly when you edit it. The source's license still applies to the copied files.\n" +
 		"config.yaml now forks team:skills/build-feature as skills/build-feature, based on commit " + commit[:12] + ";\ntrailguide project update lists the source's later changes to it.\n\n" +
 		"Then install the fork in place of the source's skill:\n  trailguide project build\n  trailguide project check\n"
 	if code != 0 || diagnostic != "" || out != want {
 		t.Fatalf("exit %d, stderr %q, stdout:\n%s\nwant:\n%s", code, diagnostic, out, want)
 	}
-	if info, err := os.Stat(filepath.Join(u.directory, ".trailguide/skills/team/build-feature/scripts/run.sh")); err != nil || info.Mode().Perm()&0o100 == 0 {
+	if info, err := os.Stat(filepath.Join(u.directory, ".trailguide/skills/build-feature/scripts/run.sh")); err != nil || info.Mode().Perm()&0o100 == 0 {
 		t.Fatalf("the fork's script isn't executable: %v %v", info, err)
 	}
 	if out, diagnostic, code := u.run(t, "project", "build"); code != 0 {
 		t.Fatal(code, out, diagnostic)
 	}
 	installed, err := os.ReadFile(filepath.Join(u.directory, ".claude/skills/build-feature/SKILL.md"))
-	if err != nil || !strings.Contains(string(installed), "edit .trailguide/skills/team/build-feature/ instead") {
+	if err != nil || !strings.Contains(string(installed), "edit .trailguide/skills/build-feature/ instead") {
 		t.Fatalf("installed copy, %v:\n%s", err, installed)
 	}
 	if out, diagnostic, code := u.run(t, "project", "check"); code != 0 {
@@ -130,10 +130,10 @@ func TestForkSkill_InstallsTheForkInPlaceOfTheSkill(t *testing.T) {
 		t.Fatalf("exit %d, stderr %q, stdout:\n%s", code, diagnostic, out)
 	}
 	out, diagnostic, code = u.run(t, "project", "update", "--yes", "--merge-fork", "team:skills/build-feature")
-	if code != 0 || diagnostic != "" || !strings.Contains(out, "The update merges these changes into your skill, keeping your edits, and sets\n            sources.team.skills.forks.skills/build-feature.basedOn to commit "+later[:12]+".\n") || !strings.Contains(out, "  Change: skills/team/build-feature/SKILL.md\n") {
+	if code != 0 || diagnostic != "" || !strings.Contains(out, "The update merges these changes into your skill, keeping your edits, and sets\n            sources.team.skills.forks.skills/build-feature.basedOn to commit "+later[:12]+".\n") || !strings.Contains(out, "  Change: skills/build-feature/SKILL.md\n") {
 		t.Fatalf("exit %d, stderr %q, stdout:\n%s", code, diagnostic, out)
 	}
-	if fork, err := os.ReadFile(filepath.Join(u.directory, ".trailguide/skills/team/build-feature/SKILL.md")); err != nil || !strings.Contains(string(fork), "Run make.") {
+	if fork, err := os.ReadFile(filepath.Join(u.directory, ".trailguide/skills/build-feature/SKILL.md")); err != nil || !strings.Contains(string(fork), "Run make.") {
 		t.Fatalf("merged fork, %v:\n%s", err, fork)
 	}
 	if config, err := os.ReadFile(filepath.Join(u.directory, ".trailguide/config.yaml")); err != nil || !strings.Contains(string(config), `basedOn: "`+later+`"`) {
@@ -170,7 +170,7 @@ func TestForkSkill_ForksASkillItCantAdaptAsADraftToFinish(t *testing.T) {
 	if code != 0 || json.Unmarshal([]byte(out), &result) != nil || !result.OK || len(result.Value.NextSteps) == 0 || !strings.Contains(result.Value.NextSteps[0].Instruction, "Then remove the <!-- trailguide:draft --> line.") {
 		t.Fatalf("exit %d, want the fixes as the first next step:\n%s%s", code, out, diagnostic)
 	}
-	file := filepath.Join(u.directory, ".trailguide/skills/team/ship/SKILL.md")
+	file := filepath.Join(u.directory, ".trailguide/skills/ship/SKILL.md")
 	if skill, err := os.ReadFile(file); err != nil || !strings.HasSuffix(string(skill), "---\n<!-- trailguide:draft -->\n# Ship\n") {
 		t.Fatalf("forked SKILL.md:\n%s, %v; want the source's, marked as a draft", skill, err)
 	}
@@ -230,7 +230,7 @@ func TestForkSkill_PointsLinksAtInstalledSkillsAndListsTheOthers(t *testing.T) {
 			t.Fatalf("stdout lacks %q:\n%s", want, out)
 		}
 	}
-	data, err := os.ReadFile(filepath.Join(u.directory, ".trailguide/skills/team/review/SKILL.md"))
+	data, err := os.ReadFile(filepath.Join(u.directory, ".trailguide/skills/review/SKILL.md"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -238,7 +238,7 @@ func TestForkSkill_PointsLinksAtInstalledSkillsAndListsTheOthers(t *testing.T) {
 	if !strings.Contains(fork, "[build](../build-feature/SKILL.md)") {
 		t.Fatalf("fork:\n%s", fork)
 	}
-	u.write(t, "skills/team/review/SKILL.md", strings.NewReplacer(" and read the [guide](../../../../docs/guide.md)", "", rules.DraftMarker+"\n", "").Replace(fork))
+	u.write(t, "skills/review/SKILL.md", strings.NewReplacer(" and read the [guide](../../../../docs/guide.md)", "", rules.DraftMarker+"\n", "").Replace(fork))
 	if out, diagnostic, code := u.run(t, "project", "sync"); code != 0 {
 		t.Fatal(code, out, diagnostic)
 	}
@@ -272,7 +272,7 @@ func TestForkSkill_ListsLinksToSiblingSkillsWithoutSkillTargets(t *testing.T) {
 
 // TestForkSkill_MergesUpdatesIntoAForkOfASourceWhoseNameHasADoubledHyphen forks a skill from a source named
 // team--tools, which a source name may be though a skill name may not, and merges the source's next release into the
-// fork: every step reads skills/team--tools/build-feature as the fork's folder.
+// fork: every step reads skills/build-feature as the fork's folder.
 func TestForkSkill_MergesUpdatesIntoAForkOfASourceWhoseNameHasADoubledHyphen(t *testing.T) {
 	u, _ := newSkillForkFixture(t)
 	u.write(t, "config.yaml", "schemaVersion: 2\nskillTargets: [claude]\nsources:\n  team--tools:\n    repository: "+u.fixture.Repository+"\n    ref: release/1\n    skills:\n      include: ['*']\n")
@@ -292,10 +292,10 @@ func TestForkSkill_MergesUpdatesIntoAForkOfASourceWhoseNameHasADoubledHyphen(t *
 	if err := u.fixture.Release(ctx, 2, "schemaVersion: 1\nrelease: 2\nrules:\n  techs/go/errors: 1.0.0\n"); err != nil {
 		t.Fatal(err)
 	}
-	if out, diagnostic, code := u.run(t, "project", "update", "--yes", "--merge-fork", "team--tools:skills/build-feature"); code != 0 || !strings.Contains(out, "  Change: skills/team--tools/build-feature/SKILL.md\n") {
+	if out, diagnostic, code := u.run(t, "project", "update", "--yes", "--merge-fork", "team--tools:skills/build-feature"); code != 0 || !strings.Contains(out, "  Change: skills/build-feature/SKILL.md\n") {
 		t.Fatalf("exit %d, stderr %q, stdout:\n%s", code, diagnostic, out)
 	}
-	if fork, err := os.ReadFile(filepath.Join(u.directory, ".trailguide/skills/team--tools/build-feature/SKILL.md")); err != nil || !strings.Contains(string(fork), "Run make.") {
+	if fork, err := os.ReadFile(filepath.Join(u.directory, ".trailguide/skills/build-feature/SKILL.md")); err != nil || !strings.Contains(string(fork), "Run make.") {
 		t.Fatalf("merged fork, %v:\n%s", err, fork)
 	}
 	if out, diagnostic, code := u.run(t, "project", "check"); code != 0 {

@@ -257,7 +257,16 @@ type projectState struct {
 	indexes map[string][]byte
 	// directory is the Trail Guide directory's path, beside the files outside it that authored skills link to.
 	directory string
+	// skillMoves are the authored skills that sit in origin folders, as Trail Guide 0.9 and 0.10 kept them, which
+	// sync and migrate move directly into skills/. skills then holds the folder as it is after the moves, and
+	// storedSkills as it is on disk.
+	skillMoves   []skillMove
+	storedSkills *filetxn.Tree
 }
+
+// previousLayout reports whether the project keeps anything where Trail Guide 0.8 to 0.10 did, which sync and
+// migrate move: vendor/ and generated/ under _managed/, or authored skills in origin folders.
+func (s projectState) previousLayout() bool { return s.layout.previous || len(s.skillMoves) > 0 }
 
 // records returns the project's records, as readRecords reads them for every command but sync and migrate, which
 // alone move a project in the previous layout, under _managed/: for one, every other command fails with
@@ -266,6 +275,9 @@ func (s projectState) records() (sourceRecords, error) {
 	stored, err := readRecords(s.config, s.lock, treeFiles(s.vendor), s.layout, false, nil)
 	if err == nil && s.layout.previous {
 		return sourceRecords{}, layoutMigrationNeeded()
+	}
+	if err == nil && len(s.skillMoves) > 0 {
+		return sourceRecords{}, skillsMigrationNeeded()
 	}
 	return stored, err
 }
@@ -315,6 +327,12 @@ func readProject(ctx context.Context, root *os.Root) (projectState, error) {
 	}
 	if state.content.AtRoot() {
 		if err := readRootContent(ctx, &state); err != nil {
+			return projectState{}, err
+		}
+	}
+	if config.SkillOrigins().Flat && !state.content.AtRoot() {
+		state.storedSkills = state.skills
+		if state.skills, state.skillMoves, err = flattenedSkills(state.skills); err != nil {
 			return projectState{}, err
 		}
 	}

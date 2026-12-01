@@ -62,9 +62,10 @@ func LocalRuleAssets(file string) Target {
 const maxLocalRules = 1000
 
 // AuthoredSkill is the folder of the authored skill named name in the origin folder origin,
-// skills/<origin>/<name>, a fork of a source's skill. Only project update replaces it, when it merges the source's
-// changes into the fork, so recovery restores or finishes the fork, the configuration that records the commit it's
-// based on, and the output generated from them together.
+// skills/<origin>/<name>, or, with an empty origin, directly in skills/, as a project keeps it. Project update
+// replaces a fork when it merges the source's changes into it, so recovery restores or finishes the fork, the
+// configuration that records the commit it's based on, and the output generated from them together; migrate removes
+// one from its origin folder and writes it directly in skills/.
 func AuthoredSkill(origin, name string) Target {
 	return Target(skills.Directory + "/" + skills.Folder(origin, name))
 }
@@ -73,9 +74,10 @@ func AuthoredSkill(origin, name string) Target {
 // to read during recovery.
 const maxAuthoredSkills = 1000
 
-// authoredSkillTarget reports whether target is an AuthoredSkill target of a valid origin and skill name, or, in a
-// journal of format 9 to 11, from before skills sat in origin folders, skills/<name>, which legacy reports.
-func authoredSkillTarget(target Target) (authored, legacy bool) {
+// authoredSkillTarget reports whether target is an AuthoredSkill target of a valid origin and skill name, or
+// skills/<name>, which flat reports: a project's skill from format 14, or, in a journal of format 9 to 11, from
+// before skills sat in origin folders.
+func authoredSkillTarget(target Target) (authored, flat bool) {
 	folder, found := strings.CutPrefix(string(target), skills.Directory+"/")
 	if !found {
 		return false, false
@@ -185,13 +187,16 @@ func previousManagedTarget(target Target) bool {
 }
 
 // removable reports whether a nil file map may remove target in a journal of format version: a local rule's asset
-// directory or a skill folder; from format 13, SKILLS.md and a managed tree in its previous place under _managed/;
+// directory or a skill folder; from format 14, an authored skill, which a move to skills/<name> leaves behind in its
+// origin folder; from format 13, SKILLS.md and a managed tree in its previous place under _managed/;
 // and in formats 11 and 12, the managed trees at the top of the Trail Guide directory, where those formats moved
 // them from.
 func removable(target Target, version int) bool {
 	_, skill := skillFolderTarget(target)
 	switch {
 	case localRuleAssetsTarget(target) || skill:
+		return true
+	case version >= 14 && isAuthoredSkill(target):
 		return true
 	case version >= 13:
 		return target == SkillsIndex || previousManagedTarget(target)

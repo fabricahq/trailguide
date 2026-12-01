@@ -7,7 +7,7 @@ A project keeps `vendor/` and `generated/` at the top of `.trailguide/`, with `R
 - `fresh` gives a new project the current layout from init, add source, and sync.
 - `mig-refuse` fails build, check, and init in a project under `_managed/` with `layout-migration-needed`, naming `trailguide project migrate`, and writes nothing.
 - `mig-dry-run` lists the changes migrate would make and writes nothing.
-- `mig-run` moves the project: `_managed/` is gone, the new files are there, `AGENTS.md` and the installed skills are refreshed, and check passes.
+- `mig-run` moves the project: `_managed/` is gone, the new files are there, `AGENTS.md` and the installed skills are refreshed, and check passes. Moving its skills out of origin folders is in [Skill folders](skill-folders.md).
 - `mig-again` reports nothing to migrate on a current project.
 - `mig-raise` makes a release build of migrate set `minTrailguideVersion` to its own version, so the 0.10 release refuses the migrated project with `upgrade-required` instead of moving it back.
 
@@ -30,7 +30,7 @@ Preconditions:
 - **Refuse.** Run `TG_LAB=<lab> tg-lab run mig-build-refused -- trailguide project build` and the same for `project check`. Each exits 1 with `the project keeps .trailguide/_managed/ where Trail Guide 0.8 to 0.10 did. Run trailguide project migrate once`. `git status --short` is empty.
 - **Dry run.** Run `TG_LAB=<lab> tg-lab run mig-dry-run -- trailguide project migrate --dry-run`. It starts with `Dry run: nothing was changed.`, says `Trail Guide guide to update` and `Trail Guide section to update`, and lists `Add: RULES.md`. `TG_LAB=<lab> tg-lab run mig-dry-run-status -- git status --short` is empty.
 - **Migrate.** Run `TG_LAB=<lab> tg-lab run mig-run -- trailguide project migrate`. Exit 0, ending with `Next: Review the diff and commit .trailguide/ and AGENTS.md together.`; the line also names a skill folder whose installed copies migrate rewrote. The tree matches the fresh project's, `AGENTS.md` says ``Read `.trailguide/RULES.md` ``, `.claude/skills/review/` is still installed, and `TG_LAB=<lab> tg-lab run mig-check -- trailguide project check` says `Status: up to date.`
-- **Again.** `TG_LAB=<lab> tg-lab run mig-again -- trailguide project migrate` says `Nothing to migrate: the project doesn't keep its folders under .trailguide/_managed/.`
+- **Again.** `TG_LAB=<lab> tg-lab run mig-again -- trailguide project migrate` says `Nothing to migrate: the project keeps nothing where Trail Guide 0.8 to 0.10 did`.
 
 - **Raise.** Build this checkout as a release with `TG_LAB=<lab> tg-lab version 0.11.0`. In a third project synced and committed by `trailguide-0.10.0`, run `TG_LAB=<lab> tg-lab run mig-raise -- trailguide-0.11.0 project migrate`. It says `Set minTrailguideVersion to 0.11.0` and lists `Change: config.yaml`. Then `TG_LAB=<lab> tg-lab run mig-raise-old -- trailguide-0.10.0 project sync` exits 1 with `minTrailguideVersion is 0.11.0, but this is trailguide 0.10.0`, and `git status --short` shows only migrate's changes.
 

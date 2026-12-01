@@ -21,6 +21,7 @@ import (
 	"github.com/fabricahq/trailguide/internal/rules"
 	"github.com/fabricahq/trailguide/internal/skillbuild"
 	"github.com/fabricahq/trailguide/internal/skillrefs"
+	"github.com/fabricahq/trailguide/internal/skills"
 )
 
 // Move is one folder library migrate moves: From and To are repository paths, and Files counts what it holds.
@@ -50,7 +51,8 @@ type MigrateResult struct {
 
 // Migrate moves the library in options.Directory from library schema version 2 to 3, under the writer of its Trail
 // Guide directory: it moves .trailguide/rules/ to rules/, .trailguide/assets/ to rules/assets/, and each skill in
-// .trailguide/skills/<origin>/<name>/ to skills/src/skills/<name>/, rewrites each link a moved Markdown file makes
+// .trailguide/skills/<origin>/<name>/, or, as a project keeps them, .trailguide/skills/<name>/, to
+// skills/src/skills/<name>/, rewrites each link a moved Markdown file makes
 // to a file that moves, sets library.schemaVersion to 3, removes the guides of the old folders, and builds the
 // skills. With dryRun, it returns what it would do and writes nothing. A library already in version 3 reports
 // Already and changes nothing. It fails with migrate-conflict when rules/, skills/src/, skills/dist/, or
@@ -187,20 +189,33 @@ func planMigration(ctx context.Context, root *os.Root) (*migration, error) {
 	if tree != nil {
 		// owner maps each skill name to its folder, to find two origins with one name.
 		owner, counts := map[string]string{}, map[string]int{}
+		// direct holds each skill folder directly in skills/, as a project keeps them; a library of schema 2 keeps
+		// them in origin folders.
+		direct := map[string]bool{}
+		for name := range tree.Files {
+			if folder, ok := strings.CutSuffix(name, "/"+skills.File); ok && !strings.Contains(folder, "/") {
+				direct[folder] = true
+			}
+		}
 		for _, name := range slices.Sorted(maps.Keys(tree.Files)) {
 			parts := strings.SplitN(name, "/", 3)
-			if len(parts) < 3 {
+			var folder, skill, inside string
+			switch {
+			case len(parts) >= 2 && direct[parts[0]]:
+				folder, skill, inside = parts[0], parts[0], strings.TrimPrefix(name, parts[0]+"/")
+			case len(parts) < 3:
 				// The folder's guide, and anything else outside a skill's folder, which schema 2 doesn't read either.
 				plan.removed = append(plan.removed, skillsFolder+"/"+name)
 				continue
+			default:
+				folder, skill, inside = parts[0]+"/"+parts[1], parts[1], parts[2]
 			}
-			folder := parts[0] + "/" + parts[1]
-			if other, taken := owner[parts[1]]; taken && other != folder {
-				return nil, failure("migrate-conflict", fmt.Sprintf("%s/%s/ and %s/%s/ both hold a skill named %s, but skills/src/skills/ holds one folder per name; rename or remove one, then run the command again", skillsFolder, other, skillsFolder, folder, parts[1]), nil)
+			if other, taken := owner[skill]; taken && other != folder {
+				return nil, failure("migrate-conflict", fmt.Sprintf("%s/%s/ and %s/%s/ both hold a skill named %s, but skills/src/skills/ holds one folder per name; rename or remove one, then run the command again", skillsFolder, other, skillsFolder, folder, skill), nil)
 			}
-			owner[parts[1]] = folder
+			owner[skill] = folder
 			counts[folder]++
-			moved[skillsFolder+"/"+name] = skillbuild.SourceFolder + "/" + skillbuild.SkillsFolder + "/" + parts[1] + "/" + parts[2]
+			moved[skillsFolder+"/"+name] = skillbuild.SourceFolder + "/" + skillbuild.SkillsFolder + "/" + skill + "/" + inside
 		}
 		for _, folder := range slices.Sorted(maps.Keys(counts)) {
 			name := path.Base(folder)
