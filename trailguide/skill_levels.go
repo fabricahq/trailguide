@@ -20,7 +20,7 @@ import (
 // library.skills.offered names; from version 3 on, the manifest has no such list, and every skill of the library's
 // own that no level lists is available. Dependencies lists the skills the library has only because its other skills
 // use them, which projects install only with those skills: library.skills.dependencies in version 2, and from
-// version 3 on, none until WithDependencies adds the curated skills the library's own skills use. Each list is empty,
+// version 3 on, none until Library.ProjectLevels adds the curated skills the library's own skills use. Each list is empty,
 // never nil, when the manifest names none, and a skill is in at most one list. Whether each own skill exists is
 // checked against the library's skills, and whether each curated one exists when a project imports it.
 //
@@ -41,7 +41,7 @@ const AliasSchemaVersion = 3
 
 // Level returns the level of the library's skill id, required, recommended, or available: the level whose list
 // names it, dependency for one Dependencies names, or available, the level of every own skill no list names. A
-// curated skill no list names reaches projects only as a dependency; see WithDependencies.
+// curated skill no list names reaches projects only as a dependency; see Library.ProjectLevels.
 func (l SkillLevels) Level(id string) string {
 	switch {
 	case slices.Contains(l.Required, id):
@@ -54,9 +54,9 @@ func (l SkillLevels) Level(id string) string {
 	return skills.LevelAvailable
 }
 
-// Field returns the field of the manifest that gives skill id its level, such as library.skills.required, or, for a
-// dependency, library.skills.dependencies, which only library schema version 2 has, or else skills.required, the
-// first list of library.yaml.
+// Field returns the field of a library section, the manifest of library schema version 2, that gives skill id its
+// level, such as library.skills.required, library.skills.dependencies, or, for an available skill,
+// library.skills.offered. library.yaml has no field for an available skill or a dependency.
 func (l SkillLevels) Field(id string) string {
 	switch l.Level(id) {
 	case skills.LevelDependency:
@@ -74,16 +74,15 @@ func (l SkillLevels) Listed() []string {
 	return listed
 }
 
-// Curated returns, sorted, the IDs of the curated skills the lists name. Only these curated skills reach projects.
+// Curated returns, sorted, the IDs of the curated skills the lists name. Only these curated skills reach projects;
+// from library schema version 3 on, that holds for the levels Library.ProjectLevels returns, not the manifest's own.
 func (l SkillLevels) Curated() []string {
 	return slices.DeleteFunc(l.Listed(), func(id string) bool { return !strings.Contains(id, ":") })
 }
 
-// WithDependencies returns l with each curated skill of used, the IDs of the skills the library's own skills use,
-// that no list names added to Dependencies, so projects install it only with the skills that use it. A library of
-// library schema version 3 or later lists no dependencies, so its levels name its curated dependencies only after
-// this. used can name own skills, and skills listed already, which it leaves as they are.
-func (l SkillLevels) WithDependencies(used []string) SkillLevels {
+// withDependencies returns l with each curated skill of used that no list names added to Dependencies, so projects
+// install it only with the skills that use it. used can name skills listed already, which it leaves as they are.
+func (l SkillLevels) withDependencies(used []string) SkillLevels {
 	listed := l.Listed()
 	added := slices.Clone(l.Dependencies)
 	for _, id := range used {

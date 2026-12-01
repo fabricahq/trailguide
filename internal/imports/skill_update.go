@@ -82,7 +82,7 @@ func (r *repository) previewSkills(ctx context.Context, source rules.Source, rec
 		if err != nil {
 			return nil, err
 		}
-		levels, err := r.skillLevelChanges(ctx, recorded, plan.commit)
+		levels, err := r.skillLevelChanges(ctx, source, recorded, plan.commit)
 		if err != nil {
 			return nil, err
 		}

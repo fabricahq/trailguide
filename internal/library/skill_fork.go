@@ -76,7 +76,7 @@ type SkillForkPlan struct {
 	// renamed reports whether the source's skills.rename gave the skill its install name; Commit then removes that
 	// entry, since the fork replaces it.
 	renamed bool
-	// aliased reports whether the name is the alias library.yaml gave the listed curated skill, which Commit removes.
+	// aliased reports whether the name is the alias library.yaml gave the curated skill, which Commit removes.
 	aliased bool
 	// listed reports that library.skills lists the skill as one the library curates from the source; Commit lists
 	// the fork in its place, at the same level.
@@ -118,7 +118,7 @@ func PlanSkillFork(ctx context.Context, source, id string, options Options) (*Sk
 		if options.ReadSkill == nil {
 			return failure("invalid-operation", "expected a reader for the library's sources", nil)
 		}
-		if plan.skill, err = options.ReadSkill(ctx, source, rules.CuratedSource{Repository: declared.Repository, Ref: declared.Ref}, id); err != nil {
+		if plan.skill, err = options.ReadSkill(ctx, source, rules.CuratedSource{Repository: declared.Repository, Ref: declared.Ref, Manifest: manifestLocation(original)}, id); err != nil {
 			return err
 		}
 		location := source + ":" + id + "/" + skills.File
@@ -134,12 +134,12 @@ func PlanSkillFork(ctx context.Context, source, id string, options Options) (*Sk
 			return err
 		}
 		plan.listed = slices.Contains(config.Library.Skills.Listed(), source+":"+id)
-		// A listed curated skill's alias is the name projects install it under, so the fork that takes its place
-		// keeps that name, as a fork of a skill the source renames does.
+		// A curated skill's alias is the name projects install it under, whether a level lists it or it's a
+		// dependency, so the fork that takes its place keeps that name, as a fork of a skill the source renames does.
 		alias, aliased := config.Library.Skills.Aliases[source+":"+id]
 		if name, renamed := declared.SkillRename[id]; renamed {
 			plan.name, plan.renamed = name, true
-		} else if aliased && plan.listed {
+		} else if aliased {
 			plan.name, plan.renamed, plan.aliased = alias, true, true
 		} else if plan.name, err = skills.InstallName(id, metadata, location); err != nil {
 			return err
@@ -439,7 +439,7 @@ func forkedSkills(ctx context.Context, manifest []byte, forks ForkReader) ([]For
 		if len(replaced) == 0 {
 			continue
 		}
-		changed, err := forks(ctx, source.Name, rules.CuratedSource{Repository: source.Repository, Ref: source.Ref}, replaced)
+		changed, err := forks(ctx, source.Name, rules.CuratedSource{Repository: source.Repository, Ref: source.Ref, Manifest: manifestLocation(manifest)}, replaced)
 		if err != nil {
 			return nil, err
 		}

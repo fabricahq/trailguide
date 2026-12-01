@@ -63,6 +63,29 @@ type Library struct {
 	Forks map[string]LibraryFork `json:"forks,omitempty"`
 }
 
+// ProjectLevels returns the levels projects get from the library, given used, the IDs its own skills name in
+// trailguide-skills-used. In library schema version 2, they are the levels the manifest lists. From version 3 on, the
+// manifest lists no dependencies: each curated skill of used, from a source the library declares, that no level lists
+// and no skill in Forks forks, is added to Dependencies, so projects install it only with the skills that use it. A
+// forked skill isn't one, since projects get the fork in its place; library check fails when a skill names one.
+func (l Library) ProjectLevels(used []string) SkillLevels {
+	if l.SchemaVersion < AliasSchemaVersion {
+		return l.Skills
+	}
+	forked := map[string]bool{}
+	for _, fork := range l.Forks {
+		forked[fork.From] = true
+	}
+	dependencies := []string{}
+	for _, id := range used {
+		source, _, curated := strings.Cut(id, ":")
+		if _, declared := l.Curated[source]; curated && declared && !forked[id] {
+			dependencies = append(dependencies, id)
+		}
+	}
+	return l.Skills.withDependencies(dependencies)
+}
+
 // LibraryFork records where a skill of a library's own came from: a skill of one of the sources the library declares.
 type LibraryFork struct {
 	// From is the forked skill, the name of a source in the library's sources, a colon, and the skill's ID in that
@@ -186,7 +209,7 @@ func parseManifest(text []byte, location string) (*Library, error) {
 // inLibraryFile reports, at location, a library section of library schema version version, which keeps its manifest
 // in .trailguide/library.yaml instead.
 func inLibraryFile(location string, version int) error {
-	return invalid(location, fmt.Sprintf("library schema version %d keeps the library's manifest in .trailguide/library.yaml, not in the library section of .trailguide/config.yaml; move the section's fields to library.yaml, with the sources the library curates from and its forks, or run trailguide library migrate on a library of library schema version 2", version))
+	return invalid(location, fmt.Sprintf("library schema version %d keeps the library's manifest in .trailguide/library.yaml, not in the library section of .trailguide/config.yaml; move the section's fields to library.yaml, with the sources the library curates from and its forks, or run trailguide library migrate to move them", version))
 }
 
 // ParseLibraryFile parses text, a library's .trailguide/library.yaml at the location that names it in errors, such

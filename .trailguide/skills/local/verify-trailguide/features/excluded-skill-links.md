@@ -46,7 +46,7 @@ Preconditions:
 - The chain through a root file needs schema 2: in a library of version 3, a skill can't link outside `skills/src/`, and a linked shared file is copied into the skill, so no chain forms. [Library layout](./library-layout.md) covers version 3.
 - A shared asset in `.trailguide/assets/` can't link to a skill: `library check` rejects it. Put a shared file that links to skills outside `.trailguide/`, such as `docs/compare.md`.
 - An ID exclusion must name a skill the source's `include` selects; with a narrow `include`, sync rejects it. Use `include: ["*"]`.
-- A skill that is only offered and not included isn't excluded, so a link to it keeps a reading copy without a warning.
+- A skill that is only available and not included isn't excluded, so a link to it keeps a reading copy without a warning.
 - A level exclusion never removes a skill another installed skill uses, so with `lever` installed, excluding `recommended` installs `redesign` and warns about nothing. Excluding `lever` by ID as well still installs `redesign` (`SKILLS.md` says it's used by a skill the project excludes); that predates skill links, and isn't what this recipe checks.
 - `trailguide project check` doesn't print these warnings; drive sync, build, or update.
 - Library sources on `ref: main` add a branch warning to every sync. Count the excluded-skill warnings, not all warnings.

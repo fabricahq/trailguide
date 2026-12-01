@@ -54,11 +54,17 @@ func SplitLibraryConfiguration(input []byte, running string) (SplitLibrary, erro
 	if version == nil || (version.Value != "2" && version.Value != "3") {
 		return SplitLibrary{}, invalid("library.schemaVersion", "expected library schema version 2 or 3, a version whose manifest is the library section")
 	}
+	// The split moves only the fields it knows, so a misspelled or invalid one fails here instead of being dropped.
+	if err := validateLibraryConfiguration(input, version.Value == "3"); err != nil {
+		return SplitLibrary{}, err
+	}
 	sources := mappingValue(top, "sources")
 	var split SplitLibrary
 	curated := map[string]bool{}
 	levels := mapping()
 	aliases := map[string]string{}
+	// required holds the curated skills the library requires, which the repository installed as a project too.
+	var required []string
 	skillFields := mappingValue(section, "skills")
 	for _, level := range []string{skills.LevelRequired, skills.LevelRecommended, skills.LegacyAvailable, skills.Dependencies} {
 		list := mappingValue(skillFields, level)
@@ -80,11 +86,19 @@ func SplitLibraryConfiguration(input []byte, running string) (SplitLibrary, erro
 			if isCurated {
 				curated[source] = true
 			}
+			if level == skills.LevelRequired && isCurated {
+				required = append(required, id)
+			}
 			switch {
 			case level == skills.LevelRequired || level == skills.LevelRecommended:
 				kept.Content = append(kept.Content, textNode(id))
 			case level == skills.LegacyAvailable && isCurated:
-				split.Notes = append(split.Notes, fmt.Sprintf("library.skills.offered listed %s, but library schema 3 has no offered level: projects get a curated skill when a level lists it or a skill of the library uses it. To keep offering it, list it in skills.recommended in %s", id, librarytree.LibraryFile))
+				dropped := ""
+				if alias != "" {
+					// library check fails on an alias for a skill the library doesn't publish.
+					dropped, alias = fmt.Sprintf(", and give it back its alias, %s, in skills.aliases", alias), ""
+				}
+				split.Notes = append(split.Notes, fmt.Sprintf("library.skills.offered listed %s, but library schema 3 has no offered level: projects get a curated skill when a level lists it or a skill of the library uses it. To keep offering it, list it in skills.recommended in %s%s", id, librarytree.LibraryFile, dropped))
 			case level == skills.Dependencies && !isCurated:
 				split.Notes = append(split.Notes, fmt.Sprintf("library.skills.dependencies listed %s, the library's own skill, which library schema 3 makes available to projects, like every skill of the library's own that no level lists", id))
 			}
@@ -176,16 +190,28 @@ func SplitLibraryConfiguration(input []byte, running string) (SplitLibrary, erro
 		return SplitLibrary{}, err
 	}
 	removeKey(top, "library")
-	for name := range curated {
+	for _, name := range slices.Sorted(maps.Keys(curated)) {
 		source := mappingValue(sources, name)
 		sourceSkills := mappingValue(source, "skills")
+		declared := mappingValue(sourceSkills, "forks")
 		removeKey(sourceSkills, "forks")
 		if sourceSkills != nil && len(sourceSkills.Content) == 0 {
 			removeKey(source, "skills")
 		}
 		if onlyAddress(source) {
 			removeKey(sources, name)
+		} else if declared != nil && sourceSkills != nil && len(sourceSkills.Content) > 0 {
+			// The source still selects skills the repository installs as a project, which no longer reads the
+			// library's forks, so each forked skill is excluded instead, as the fork kept it out before.
+			excludeForkedSkills(sourceSkills, name, declared, &split)
 		}
+	}
+	for _, id := range required {
+		name, skill, _ := strings.Cut(id, ":")
+		if include := mappingValue(mappingValue(mappingValue(sources, name), "skills"), "include"); include != nil && slices.ContainsFunc(include.Content, func(entry *yaml.Node) bool { return entry.Value == skill || entry.Value == "*" }) {
+			continue
+		}
+		split.Notes = append(split.Notes, fmt.Sprintf("this repository installed %s because the library requires it, but a project's configuration doesn't read %s, so the next project sync removes it from this repository's agents; to keep it, include it from its source in %s", id, librarytree.LibraryFile, librarytree.Manifest))
 	}
 	if !projectSettings(top) {
 		return split, nil
@@ -194,6 +220,85 @@ func SplitLibraryConfiguration(input []byte, running string) (SplitLibrary, erro
 		return SplitLibrary{}, err
 	}
 	return split, nil
+}
+
+// validateLibraryConfiguration validates input, a configuration with a library section, as ParseConfigurationYAML
+// does. A section of library schema version 3, which Trail Guide reads only from library.yaml now, is checked for
+// fields the split doesn't know instead, and the rest of the configuration as ParseConfigurationYAML checks it.
+func validateLibraryConfiguration(input []byte, three bool) error {
+	if !three {
+		_, err := ParseConfigurationYAML(input)
+		return err
+	}
+	document, _, err := decode.YAML(input, librarytree.Manifest)
+	if err != nil {
+		return err
+	}
+	top := document.Content[0]
+	known := map[string][]string{"library": {"schemaVersion", "name", "license", "skills"}, "library.skills": {skills.LevelRequired, skills.LevelRecommended, skills.LegacyAvailable, skills.Dependencies}}
+	section := mappingValue(top, "library")
+	for _, field := range []string{"library", "library.skills"} {
+		node := section
+		if field == "library.skills" {
+			node = mappingValue(section, "skills")
+		}
+		if node == nil {
+			continue
+		}
+		if node.Kind != yaml.MappingNode {
+			return invalid(field, "expected an object")
+		}
+		for i := 0; i+1 < len(node.Content); i += 2 {
+			if !slices.Contains(known[field], node.Content[i].Value) {
+				return invalid(field+"."+node.Content[i].Value, "unknown field")
+			}
+		}
+	}
+	for _, level := range known["library.skills"] {
+		list := mappingValue(mappingValue(section, "skills"), level)
+		if list == nil {
+			continue
+		}
+		if list.Kind != yaml.SequenceNode {
+			return invalid("library.skills."+level, "expected a list of skill IDs")
+		}
+		for _, entry := range list.Content {
+			switch {
+			case entry.Kind == yaml.ScalarNode:
+			case entry.Kind == yaml.MappingNode && mappingValue(entry, "id") != nil && len(entry.Content) <= 4 && (len(entry.Content) == 2 || mappingValue(entry, "alias") != nil):
+			default:
+				return invalid("library.skills."+level, "expected skill IDs, or entries with an id and an alias")
+			}
+		}
+	}
+	removeKey(top, "library")
+	rest, err := encodeYAML(document)
+	if err != nil {
+		return err
+	}
+	_, err = ParseConfigurationYAML(rest)
+	return err
+}
+
+// excludeForkedSkills adds to sourceSkills, the skills of the configuration's source name, an exclude entry for each
+// skill of forks, a schema 2 source's skills.forks, with a note for each.
+func excludeForkedSkills(sourceSkills *yaml.Node, name string, forks *yaml.Node, split *SplitLibrary) {
+	exclude := mappingValue(sourceSkills, "exclude")
+	if exclude == nil {
+		exclude = &yaml.Node{Kind: yaml.SequenceNode, Tag: "!!seq"}
+		sourceSkills.Content = append(sourceSkills.Content, textNode("exclude"), exclude)
+	}
+	exclude.Style = 0
+	for j := 0; j+1 < len(forks.Content); j += 2 {
+		skill, fork := forks.Content[j].Value, forks.Content[j+1]
+		as := mappingValue(fork, "as").Value
+		reason := "The library publishes its fork, " + as + ", in its place."
+		if given := mappingValue(fork, "reason"); given != nil && given.Value != "" {
+			reason = given.Value
+		}
+		exclude.Content = append(exclude.Content, mapping(textNode("id"), textNode(skill), textNode("reason"), textNode(reason)))
+		split.Notes = append(split.Notes, fmt.Sprintf("sources.%s.skills.forks forked %s as %s, which moved to skills.forks in %s; %s now excludes %s in sources.%s.skills.exclude, so this repository still doesn't install it", name, skill, as, librarytree.LibraryFile, librarytree.Manifest, skill, name))
+	}
 }
 
 // moveLicensePaths rewrites each path of license, a library section's license, in .trailguide/assets/ to the same

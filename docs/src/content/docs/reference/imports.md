@@ -92,7 +92,7 @@ Trail Guide does not read rule text to detect contradictory instructions. Two so
 
 Trail Guide writes the active rules and reading indexes to `_managed/generated/`. Agents start at `_managed/generated/RULES.md`, open relevant rule groups, and read the applicable rules in full.
 
-The generated files also include library summaries, retained license files, and the [provenance](/reference/provenance/) of each rule and skill: where it came from, which rule it replaced and why, and which library required, recommended, or offered each skill. Rule group descriptions remain labeled by source so you can see which library supplied them.
+The generated files also include library summaries, retained license files, and the [provenance](/reference/provenance/) of each rule and skill: where it came from, which rule it replaced and why, and which library published each skill, and at which level. Rule group descriptions remain labeled by source so you can see which library supplied them.
 
 The same files support implementation and review. Your project chooses how to check that agents follow the rules; Trail Guide does not enforce compliance. Likewise, Trail Guide installs skills but doesn't run them, decide when agents use them, or check that agents followed them.
 

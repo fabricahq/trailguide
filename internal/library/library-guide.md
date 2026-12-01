@@ -74,7 +74,7 @@ An undeclared license produces a warning. Confirm the publisher's license terms 
 Use one license declaration for the library in the `license` section of `.trailguide/library.yaml`, with the actual license text and any notice files.
 The result previews the next library release: each rule's change, and its current and next version.
 
-`.github/workflows/trailguide.yml` runs the same check on every pull request, with the Trail Guide version that wrote it. Commit it with the library. To move it to a newer Trail Guide version, delete it and run `trailguide library init` again.
+`.github/workflows/trailguide.yml` runs the same check on every pull request, with the Trail Guide release that `minTrailguideVersion` in `.trailguide/library.yaml` names, which `trailguide library init` set to the release that ran it. Commit it with the library. To move CI to a newer release, raise `minTrailguideVersion` by hand; nothing raises it for you.
 
 Review the diff, commit the library, and push it to the remote's default branch. Then publish a library release with `trailguide library release`, which tags that commit, pushes the tag, and gives each changed rule its new version. On GitHub.com it also creates a GitHub Release page with the signed-in GitHub CLI, `gh`, unless you pass `--no-github-release`. The first library release gives every rule version `1.0.0`.
 Give consumers the repository address and group IDs.

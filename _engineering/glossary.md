@@ -61,7 +61,7 @@ A repo whose manifest publishes its authored rules and skills for other repos. A
 _Avoid_: Rule library, catalog, preset, package
 
 **Manifest**:
-The part of a repo's configuration that makes it a library: what it publishes and the level of each skill it offers.
+The file that makes a repo a library, `.trailguide/library.yaml`: what it publishes, the level of each skill it has an opinion about, and the sources it curates and forks skills from. In library schema version 2, it was the `library` section of the repo's configuration.
 _Avoid_: Library metadata, preset
 
 **Org library**:
@@ -73,7 +73,7 @@ A Git repository that a repo takes rules or skills from, declared once and share
 _Avoid_: Dependency, import, remote, plain repository
 
 **Non-library source**:
-A source without a manifest, such as a third party's skill collection; every skill in it counts as offered.
+A source without a manifest, such as a third party's skill collection; every skill in it counts as available.
 _Avoid_: Plain repository, raw repository, bare repository, skill repository
 
 **Curated source**:
@@ -81,7 +81,7 @@ A source a library declares so that it can place that source's skills in its own
 _Avoid_: Borrowed source, upstream, transitive source
 
 **Curated skill**:
-A skill a library lists in one of its levels but takes from a curated source instead of authoring it. A library must list every skill it curates.
+A skill a library publishes but takes from a curated source instead of authoring it: one a level lists, or a dependency, one the library's own skills use that no level lists.
 _Avoid_: Borrowed skill, endorsed skill, endorsement, re-exported skill
 
 **Authored content**:
@@ -119,7 +119,7 @@ A replacement that began as a copy of the excluded rule or skill and records the
 _Avoid_: Copy, patch, override
 
 **Skill level**:
-How strongly a library asks its projects to install one of its skills: required, recommended, or offered. A project sees only the levels of the libraries it takes from directly; levels don't chain through curated sources.
+How strongly a library asks its projects to install one of its skills: required, recommended, or available, the level of every own skill no level lists. A curated skill the library's own skills use, which no level lists, is a dependency, which installs only with the skills that use it. A project sees only the levels of the libraries it takes from directly; levels don't chain through curated sources.
 _Avoid_: Tier, endorsement, policy, preset, priority
 
 **Required skill**:
@@ -130,9 +130,9 @@ _Avoid_: Mandatory skill, enforced skill, default skill
 A skill a library suggests to every project, installed when a project includes the library's recommendations.
 _Avoid_: Default skill, suggested skill, endorsed skill
 
-**Offered skill**:
-A skill a library makes available without suggesting it, installed only when a project names it or includes everything offered. A library skill listed in no level is offered.
-_Avoid_: Optional skill, available skill, catalog skill
+**Available skill**:
+A skill of a library's own that no level lists, which a project installs only when it names it or includes all of the library's skills.
+_Avoid_: Offered skill, optional skill, catalog skill
 
 **Skill precedence**:
 The order in which skill decisions layer: library, then org library, then project, then personal skills, each overriding the ones before it. Required skills are a floor that the project cannot remove.

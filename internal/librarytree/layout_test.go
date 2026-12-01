@@ -158,7 +158,8 @@ func TestManifestLayout_ReadsTheDeclaredSchemaVersion(t *testing.T) {
 		root    bool
 	}{
 		"schemaVersion: 3\nname: acme\n":                   {3, true},
-		"schemaVersion: 4\n":                               {4, true},
+		"schemaVersion: 4\nname: acme\n":                   {4, true},
+		"schemaVersion: 3\nskills: {}\n":                   {0, false},
 		"schemaVersion: 2\nlibrary:\n  schemaVersion: 3\n": {3, false},
 		"schemaVersion: 2\nlibrary:\n  schemaVersion: 2\n": {2, false},
 		"schemaVersion: 2\nlibrary:\n  formatVersion: 1\n": {1, false},

@@ -563,7 +563,8 @@ func ReplaceLibrarySkill(input []byte, from, to string) ([]byte, error) {
 // AddLibraryFork returns input, a library's library.yaml, with an entry for its skill id, skills/<name>, in
 // skills.forks: from, the skill it forks, such as pstack:skills/build, basedOn, the commit it was copied at, when
 // nonzero, written quoted, and reason, creating skills and skills.forks when they're absent, and keeping comments and
-// formatting elsewhere. It fails when skills.forks already has id. The complete resulting manifest is validated
+// formatting elsewhere. It also removes from's alias from skills.aliases, since the fork is the library's own skill,
+// named by its folder. It fails when skills.forks already has id. The complete resulting manifest is validated
 // before any bytes are returned.
 func AddLibraryFork(input []byte, id, from string, basedOn GitRef, reason string) ([]byte, error) {
 	location := librarytree.RepositoryPath(librarytree.LibraryFile)
@@ -596,6 +597,9 @@ func AddLibraryFork(input []byte, id, from string, basedOn GitRef, reason string
 	}
 	node.Content = append(node.Content, &yaml.Node{Kind: yaml.ScalarNode, Tag: "!!str", Value: "reason"}, textNode(reason))
 	entries.Content = append(entries.Content, textNode(id), node)
+	if aliases := mappingValue(skillFields, "aliases"); removeKey(aliases, from) && len(aliases.Content) == 0 {
+		removeKey(skillFields, "aliases")
+	}
 	output, err := encodeYAML(document)
 	if err != nil {
 		return nil, err

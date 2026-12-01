@@ -429,7 +429,7 @@ The workflow, `.github/workflows/trailguide.yml`, runs `trailguide library check
 | Option | Meaning |
 | --- | --- |
 | `--directory PATH` | Directory to operate in. Defaults to your working directory; repository discovery applies. Init must target the repository root. |
-| `--name NAME` | The library's [name](/reference/library-schema/#library-name). Defaults to the repository folder's name, lowercased with each run of other characters turned into a hyphen, or `library` when that isn't a valid name. Ignored when the configuration already has a `library` section. |
+| `--name NAME` | The library's [name](/reference/library-schema/#library-name). Defaults to the repository folder's name, lowercased with each run of other characters turned into a hyphen, or `library` when that isn't a valid name. Ignored when the repository already has a manifest. |
 | `--spdx EXPRESSION` | Library SPDX expression. Must be supplied together with `--license-file`. |
 | `--license-file PATH` | UTF-8 license text to copy to `LICENSE.md`. Relative to your working directory, even with `--directory`. |
 | `--notice-file PATH` | Optional UTF-8 notice text to copy to `NOTICE.md`. Requires both license options. Relative to your working directory. |

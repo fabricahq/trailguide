@@ -91,6 +91,15 @@ func TestLicensePaths(t *testing.T) {
 	}
 }
 
+// TestPublishedManifest_LeavesOutLibraryYAMLsMinimumVersion publishes library.yaml as canonical JSON without
+// minTrailguideVersion, which concerns only the library's author.
+func TestPublishedManifest_LeavesOutLibraryYAMLsMinimumVersion(t *testing.T) {
+	published, err := rules.PublishedManifest("library.yaml", []byte("# Comment.\nschemaVersion: 3\nminTrailguideVersion: 0.10.0\nname: acme\n"), ".trailguide/library.yaml")
+	if want := `{"name":"acme","schemaVersion":3}` + "\n"; err != nil || string(published) != want {
+		t.Fatalf("got %s, %v; want %s", published, err, want)
+	}
+}
+
 // TestPublishedManifest keeps only a configuration's library section, in canonical JSON, and publishes nothing for
 // a configuration that isn't a library's.
 func TestPublishedManifest(t *testing.T) {

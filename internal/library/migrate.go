@@ -35,7 +35,8 @@ type Move struct {
 
 // MigrateResult is what library migrate did, or, with DryRun, would do: Moves, the folders it moves, in order;
 // Rewritten, the sorted repository paths, after the move, of the files whose links it rewrote; Removed, the sorted
-// repository paths of the guides it deletes, which schema 3 doesn't use; Problems, each link of a skill that leaves
+// repository paths of the guides it deletes, which schema 3 doesn't use, or, finishing a migration interrupted after
+// it wrote library.yaml, of the nested folders it removes; Problems, each link of a skill that leaves
 // the skill's folder for something its build can't copy, by the file's path after the move, which the author must
 // fix before library build succeeds; Notes, each change in what projects get that moving the manifest to
 // library.yaml makes, which the author should review; ConfigRemoved, that it removes .trailguide/config.yaml, since
@@ -96,7 +97,11 @@ func Migrate(ctx context.Context, options Options, dryRun bool) (MigrateResult, 
 		if err != nil {
 			return err
 		}
-		if !hasLibrarySection(config) {
+		section, err := hasLibrarySection(config)
+		if err != nil {
+			return err
+		}
+		if !section {
 			if file == nil {
 				return failure("not-a-library", "the repository has neither "+libraryFilePath+" nor a library section in "+manifestPath+", so there's no library to migrate; run trailguide library init to make the repository a library", nil)
 			}
@@ -114,12 +119,17 @@ func Migrate(ctx context.Context, options Options, dryRun bool) (MigrateResult, 
 		plan := &migration{}
 		// A library of schema 3 whose manifest is still its library section, as Trail Guide wrote it before
 		// library.yaml, has its content at the root already; so does a migration interrupted after it wrote
-		// library.yaml, which then only splits the configuration and removes the nested folders.
+		// library.yaml, which then only splits the configuration and removes the nested folders, once it confirms
+		// that their content is what it moved.
 		nested := !librarytree.LayoutFor(librarytree.DeclaredSchemaVersion(config)).AtRoot()
-		if nested && file == nil {
-			if plan, err = planMigration(ctx, root); err != nil {
-				return err
-			}
+		switch {
+		case nested && file == nil:
+			plan, err = planMigration(ctx, root, false)
+		case nested:
+			plan, err = resumedMigration(ctx, root)
+		}
+		if err != nil {
+			return err
 		}
 		plan.library, plan.config, plan.notes, plan.nested = split.Library, split.Configuration, split.Notes, nested
 		workflow, err := readOptionalBelow(ctx, root, checkWorkflowPath)
@@ -164,9 +174,14 @@ type migration struct {
 // nestedFolders are the folders schema 2 keeps library content in, which a migration empties and removes.
 var nestedFolders = []string{librarytree.NestedLayout.RulesFolder(), librarytree.NestedLayout.AssetsFolder(), librarytree.NestedLayout.SkillsFolder()}
 
-// planMigration reads the nested content of the library at root and plans its move, without writing anything.
-func planMigration(ctx context.Context, root *os.Root) (*migration, error) {
-	for _, target := range []string{librarytree.RootLayout.RulesFolder(), skillbuild.SourceFolder, skillbuild.BuiltFolder, skillbuild.Index} {
+// planMigration reads the nested content of the library at root and plans its move, without writing anything. Unless
+// resumed, for a migration that already wrote it, it fails with migrate-conflict when the root layout's folders exist.
+func planMigration(ctx context.Context, root *os.Root, resumed bool) (*migration, error) {
+	targets := []string{librarytree.RootLayout.RulesFolder(), skillbuild.SourceFolder, skillbuild.BuiltFolder, skillbuild.Index}
+	if resumed {
+		targets = nil
+	}
+	for _, target := range targets {
 		if _, err := root.Lstat(target); err == nil {
 			return nil, failure("migrate-conflict", target+" already exists, so the library's content can't move there; move or remove it, then run the command again", nil)
 		} else if !errors.Is(err, fs.ErrNotExist) && !errors.Is(err, syscall.ENOTDIR) {
@@ -276,6 +291,38 @@ func planMigration(ctx context.Context, root *os.Root) (*migration, error) {
 	return plan, nil
 }
 
+// resumedMigration plans the rest of a migration that was interrupted after it wrote library.yaml: the nested content
+// of the library at root is in rules/ and skills/src/ already, so it moves nothing and removes the nested folders,
+// which Removed lists. It fails with migrate-conflict when a file the move would write isn't there with the content
+// the move gives it, since the nested copy changed or the moved one did, so removing the nested folders would lose
+// one of them.
+func resumedMigration(ctx context.Context, root *os.Root) (*migration, error) {
+	plan, err := planMigration(ctx, root, true)
+	if err != nil {
+		return nil, err
+	}
+	for folder, want := range map[string]map[string][]byte{librarytree.RootLayout.RulesFolder(): plan.rules, skillbuild.SourceFolder: plan.sources} {
+		tree, err := filetxn.ReadTree(ctx, root, folder)
+		if err != nil {
+			return nil, err
+		}
+		for _, name := range slices.Sorted(maps.Keys(want)) {
+			if tree == nil || !bytes.Equal(tree.Files[name], want[name]) {
+				return nil, failure("migrate-conflict", fmt.Sprintf("%s/%s doesn't match its copy in .trailguide/, which an interrupted migration left behind, so removing .trailguide/'s copy would lose one of them. Keep the version you want in %s/, remove %s, then run the command again", folder, name, folder, strings.Join(nestedFolders, "/, ")+"/"), nil)
+			}
+		}
+	}
+	resumed := &migration{removed: []string{}, nested: true}
+	for _, folder := range nestedFolders {
+		if _, err := root.Lstat(folder); err == nil {
+			resumed.removed = append(resumed.removed, folder+"/")
+		} else if !errors.Is(err, fs.ErrNotExist) && !errors.Is(err, syscall.ENOTDIR) {
+			return nil, err
+		}
+	}
+	return resumed, nil
+}
+
 // rewriteMovedLinks returns data, the file at repository path from that moves to to, with each relative link to a
 // file or folder rewritten for where both are after the move, as moved maps repository paths, keeping a folder
 // link's trailing slash. A link to a file that doesn't
@@ -358,7 +405,7 @@ func (m *migration) result(dryRun bool) MigrateResult {
 }
 
 // write makes the migration in root: it writes rules/ and skills/src/, then library.yaml, if the migration has one,
-// then the configuration, removing it when nothing is left in it, then the check workflow, if it changes, then
+// then the check workflow, if it changes, then the configuration, removing it when nothing is left in it, then
 // removes the nested folders. An interruption before library.yaml's
 // write leaves the old content to migrate again once the new folders are removed; one after it leaves a migration
 // that a second run finishes.
@@ -380,16 +427,19 @@ func (m *migration) write(ctx context.Context, root *os.Root) error {
 		if err := filetxn.ReplaceFile(ctx, root, libraryFilePath, m.library); err != nil {
 			return err
 		}
+	}
+	// The workflow goes before the configuration, whose library section a second run looks for to finish.
+	if m.workflow != nil {
+		if err := filetxn.ReplaceFile(ctx, root, checkWorkflowPath, m.workflow); err != nil {
+			return err
+		}
+	}
+	if m.library != nil {
 		if m.config != nil {
 			if err := filetxn.ReplaceFile(ctx, root, manifestPath, m.config); err != nil {
 				return err
 			}
 		} else if err := root.Remove(manifestPath); err != nil && !errors.Is(err, fs.ErrNotExist) {
-			return err
-		}
-	}
-	if m.workflow != nil {
-		if err := filetxn.ReplaceFile(ctx, root, checkWorkflowPath, m.workflow); err != nil {
 			return err
 		}
 	}
@@ -451,19 +501,22 @@ func migratedWorkflow(workflow []byte, running string) ([]byte, []string) {
 	return nil, nil
 }
 
-// hasLibrarySection reports whether config, a configuration, holds a library section, the manifest of library schema
-// version 2. Configuration that doesn't parse has none.
-func hasLibrarySection(config []byte) bool {
+// hasLibrarySection reports whether config, a configuration, or nil for none, holds a library section, the manifest
+// of library schema version 2. It fails when config isn't YAML.
+func hasLibrarySection(config []byte) (bool, error) {
+	if config == nil {
+		return false, nil
+	}
 	_, data, err := decode.YAML(config, manifestPath)
-	if config == nil || err != nil {
-		return false
+	if err != nil {
+		return false, err
 	}
 	var fields map[string]json.RawMessage
 	if json.Unmarshal(data, &fields) != nil {
-		return false
+		return false, nil
 	}
 	_, ok := fields["library"]
-	return ok
+	return ok, nil
 }
 
 // requireNoLibrarySection fails with invalid-library when the configuration of the library at root, whose manifest is
@@ -471,8 +524,12 @@ func hasLibrarySection(config []byte) bool {
 // it.
 func requireNoLibrarySection(ctx context.Context, root *os.Root) error {
 	config, err := readOptionalBelow(ctx, root, manifestPath)
-	if err != nil || !hasLibrarySection(config) {
+	if err != nil {
 		return err
+	}
+	// A configuration that isn't YAML is the project's to fix, which project commands report; it holds no section.
+	if section, _ := hasLibrarySection(config); !section {
+		return nil
 	}
 	return failure("invalid-library", manifestPath+" still has a library section, but from library schema version 3 on the library's manifest is "+libraryFilePath+", and nothing reads that section. Run trailguide library migrate to finish moving it, or remove the section", nil)
 }

@@ -145,8 +145,9 @@ skills:
 	if !reflect.DeepEqual(library.Forks, want) {
 		t.Fatalf("forks = %+v", library.Forks)
 	}
-	if got := library.Skills.WithDependencies([]string{"pstack:skills/grill", "pstack:skills/build", "skills/review"}).Dependencies; !reflect.DeepEqual(got, []string{"pstack:skills/grill"}) {
-		t.Fatalf("WithDependencies added %q; want only the unlisted curated skill", got)
+	used := []string{"pstack:skills/grill", "pstack:skills/build", "skills/review", "dzhng:skills/ratchet-files", "other:skills/x"}
+	if got := library.ProjectLevels(used).Dependencies; !reflect.DeepEqual(got, []string{"pstack:skills/grill"}) {
+		t.Fatalf("ProjectLevels added %q; want only the unlisted curated skill from a declared source that no skill forks", got)
 	}
 	if library.Skills.Level("skills/other") != "available" {
 		t.Fatalf("an own skill no level lists is %s; want available", library.Skills.Level("skills/other"))

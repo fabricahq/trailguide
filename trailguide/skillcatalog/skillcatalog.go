@@ -104,9 +104,21 @@ type Fork struct {
 
 // Forks returns, by name, where each skill the library forked came from, as manifest, the library's manifest,
 // records it: in library schema version 3, its .trailguide/library.yaml, whose skills.forks names each fork's
-// source, and in version 2, its .trailguide/config.yaml, whose sources' skills.forks do. It fails when the manifest
-// is invalid.
+// source, and in version 2, its .trailguide/config.yaml, whose sources' skills.forks do. It reads library.yaml as
+// trailguide.ParseLibraryFile does, ignoring fields it doesn't know, and fails when the manifest is invalid.
 func Forks(manifest []byte) (map[string]Fork, error) {
+	if librarytree.ManifestName(manifest) == librarytree.LibraryFile {
+		library, err := trailguide.ParseLibraryFile(manifest, librarytree.RepositoryPath(librarytree.LibraryFile))
+		if err != nil {
+			return nil, err
+		}
+		forks := map[string]Fork{}
+		for id, fork := range library.Forks {
+			source, skill, _ := strings.Cut(fork.From, ":")
+			forks[strings.TrimPrefix(id, skills.Directory+"/")] = Fork{Source: source, Repository: library.Curated[source].Repository, ID: skill, BasedOn: fork.BasedOn, Reason: fork.Reason}
+		}
+		return forks, nil
+	}
 	configuration, err := rules.ParseLibraryConfiguration(manifest)
 	if err != nil {
 		return nil, translate(err)

@@ -53,9 +53,10 @@ func librarySkills(tree *filetxn.Tree, manifest []byte, layout librarytree.Layou
 // the replacement when the library's release history or a pending change note retired it, and a skill a skill uses
 // that isn't one of found or, when the line names a source, one of curated, the curated skills the library offers.
 // sources names the sources a library of library schema version 3 or later declares, whose skills its own skills can
-// use without a level listing them, or is nil for an earlier version. skills.Read has already rejected every problem
-// with the skills' folders.
-func skillProblems(found map[string]skills.Skill[[]byte], locations map[string]string, current, curated, sources []string, changes libraryChanges) []string {
+// use without a level listing them, or is nil for an earlier version, and forked maps each curated skill that one
+// of the library's own skills forks to the fork's ID, which a skill must name instead. skills.Read has already
+// rejected every problem with the skills' folders.
+func skillProblems(found map[string]skills.Skill[[]byte], locations map[string]string, current, curated, sources []string, forked map[string]string, changes libraryChanges) []string {
 	problems := []string{}
 	_, retiring := changes.namedRules()
 	for _, id := range slices.Sorted(maps.Keys(found)) {
@@ -82,6 +83,11 @@ func skillProblems(found map[string]skills.Skill[[]byte], locations map[string]s
 			// A skill in the library is a folder with a SKILL.md, and a curated one is one its levels list, which
 			// requireCuratedSkills checks its source has; skills.Check reports a use that isn't a skill ID.
 			if !skills.ValidSkillCitation(id) || slices.Contains(missing, id) {
+				continue
+			}
+			if fork, ok := forked[id]; ok {
+				missing = append(missing, id)
+				problems = append(problems, fmt.Sprintf("%s: %s names %s, which the library forks as %s, so projects get your fork in its place; name %s instead", location, skills.SkillsUsedKey, id, fork, fork))
 				continue
 			}
 			if citation := skills.ParseCitation(id); citation.Source != "" && !slices.Contains(curated, id) {

@@ -49,6 +49,9 @@ func TestSkillProblemsReportsEachInvalidSkill(t *testing.T) {
 			"skills/library/fix/SKILL.md: trailguide-skills-used names mattpocock:skills/tdd, but library.skills lists no skill from a source named mattpocock; the library curates skills from anthropic. Correct the source name, or name a skill of this library as skills/<name>",
 			"skills/library/fix/SKILL.md: trailguide-skills-used names skills/skill-creator, which isn't a skill in this library; the library curates anthropic:skills/skill-creator, so name it that way",
 		}},
+		"a skill the library forks": {map[string]string{"fix/SKILL.md": skill("  trailguide-skills-used: anthropic:skills/grill\n")}, []string{
+			"skills/library/fix/SKILL.md: trailguide-skills-used names anthropic:skills/grill, which the library forks as skills/grill, so projects get your fork in its place; name skills/grill instead",
+		}},
 		"skills it uses that the library doesn't have": {map[string]string{
 			"fix/SKILL.md":    skill("  trailguide-skills-used: |\n    skills/review\n    skills/tdd\n    skills/notes\n"),
 			"review/SKILL.md": "---\nname: review\n---\n",
@@ -71,12 +74,12 @@ func TestSkillProblemsReportsEachInvalidSkill(t *testing.T) {
 			for id, skill := range found {
 				locations[id] = "skills/" + skill.Folder()
 			}
-			if got := skillProblems(found, locations, current, []string{"anthropic:skills/skill-creator"}, nil, changes); !reflect.DeepEqual(got, test.want) {
+			if got := skillProblems(found, locations, current, []string{"anthropic:skills/skill-creator"}, nil, map[string]string{"anthropic:skills/grill": "skills/grill"}, changes); !reflect.DeepEqual(got, test.want) {
 				t.Fatalf("problems:\n%q\nwant\n%q", got, test.want)
 			}
 		})
 	}
-	if got := skillProblems(nil, nil, current, nil, nil, changes); len(got) != 0 {
+	if got := skillProblems(nil, nil, current, nil, nil, nil, changes); len(got) != 0 {
 		t.Fatalf("a library without skills/ has problems: %q", got)
 	}
 }

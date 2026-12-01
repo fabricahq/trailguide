@@ -61,6 +61,7 @@ func TestSkillReadme_ListsTheImagesInTheSkillsFolder(t *testing.T) {
 func TestForks_NamesWhereEachForkedSkillCameFrom(t *testing.T) {
 	want := map[string]skillcatalog.Fork{"our-tdd": {Source: "pstack", Repository: "https://github.com/acme/pstack", ID: "skills/tdd", BasedOn: "0123456789abcdef0123456789abcdef01234567", Reason: "We test differently."}}
 	for name, manifest := range map[string]string{
+		"library.yaml with a field a later release adds": "schemaVersion: 3\nname: acme\nlater: true\nsources:\n  pstack: {repository: https://github.com/acme/pstack, ref: main}\nskills:\n  forks:\n    skills/our-tdd:\n      from: pstack:skills/tdd\n      basedOn: \"0123456789abcdef0123456789abcdef01234567\"\n      reason: We test differently.\n",
 		"library.yaml": "schemaVersion: 3\nname: acme\nsources:\n  pstack: {repository: https://github.com/acme/pstack, ref: main}\nskills:\n  forks:\n    skills/our-tdd:\n      from: pstack:skills/tdd\n      basedOn: \"0123456789abcdef0123456789abcdef01234567\"\n      reason: We test differently.\n",
 		"config.yaml":  "schemaVersion: 2\nsources:\n  pstack:\n    repository: https://github.com/acme/pstack\n    ref: main\n    skills:\n      forks:\n        skills/tdd:\n          as: skills/our-tdd\n          basedOn: 0123456789abcdef0123456789abcdef01234567\n          reason: We test differently.\nlibrary:\n  schemaVersion: 2\n  name: acme\n",
 	} {

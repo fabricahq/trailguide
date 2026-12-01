@@ -607,9 +607,10 @@ func importedSkill(id string, levels *trailguide.SkillLevels) library.ImportedSk
 }
 
 // skillLevelChanges returns, sorted by ID, the update preview's rows for the skills whose level changes between the
-// skills recorded imported and the library at commit, the revision an update takes them from. A recorded source
-// that isn't a library, or a commit that holds none, has none.
-func (r *repository) skillLevelChanges(ctx context.Context, recorded *library.Snapshot, commit string) ([]SkillLevelUpdate, error) {
+// skills recorded imported and the library at commit, the revision an update takes them from, with the curated
+// dependencies the library's skills there give source. A recorded source that isn't a library, or a commit that holds
+// none, has none.
+func (r *repository) skillLevelChanges(ctx context.Context, source rules.Source, recorded *library.Snapshot, commit string) ([]SkillLevelUpdate, error) {
 	rows := []SkillLevelUpdate{}
 	if recorded == nil || recorded.NonLibrary {
 		return rows, nil
@@ -626,8 +627,12 @@ func (r *repository) skillLevelChanges(ctx context.Context, recorded *library.Sn
 	if err != nil {
 		return nil, err
 	}
+	folders := skillFolders(tree, true, layout)
+	if levels, err = r.withCuratedDependencies(ctx, source, commit, folders, levels); err != nil {
+		return nil, err
+	}
 	after := map[string]string{}
-	for id := range skillFolders(tree, true, layout) {
+	for id := range folders {
 		after[id] = levels.Level(id)
 	}
 	// A curated skill is in the library's lists, not its skills/ folder.

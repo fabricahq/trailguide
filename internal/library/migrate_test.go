@@ -225,8 +225,8 @@ func TestMigrate_FinishesASplitAnInterruptedRunLeft(t *testing.T) {
 		".trailguide/skills/pstack/tdd/SKILL.md": "---\nname: tdd\ndescription: Test first. Use when writing code.\n---\n\nWrite the test first.\n",
 	})
 	result, err := Migrate(ctx, options, false)
-	if err != nil || result.Already || len(result.Moves) != 0 || !result.ConfigRemoved {
-		t.Fatalf("got %+v, %v; want the split finished without moves", result, err)
+	if err != nil || result.Already || len(result.Moves) != 0 || !result.ConfigRemoved || !slices.Equal(result.Removed, []string{".trailguide/skills/"}) {
+		t.Fatalf("got %+v, %v; want the split finished without moves, removing .trailguide/skills/", result, err)
 	}
 	for _, gone := range []string{".trailguide/config.yaml", ".trailguide/skills"} {
 		if _, err := os.Stat(filepath.Join(options.Directory, gone)); !os.IsNotExist(err) {
@@ -256,6 +256,27 @@ func TestMigrate_FinishesASplitAnInterruptedRunLeft(t *testing.T) {
 	config, err := os.ReadFile(filepath.Join(options.Directory, ".trailguide/config.yaml"))
 	if err != nil || strings.Contains(string(config), "library") || strings.Contains(string(config), "pstack") || !strings.Contains(string(config), "team") {
 		t.Fatalf("config.yaml:\n%s\n%v", config, err)
+	}
+}
+
+// TestMigrate_KeepsNestedContentAnInterruptedRunDidntMove fails, and removes nothing, when a run that stopped after it
+// wrote library.yaml left nested content that differs from what it moved, such as a skill edited since.
+func TestMigrate_KeepsNestedContentAnInterruptedRunDidntMove(t *testing.T) {
+	ctx := context.Background()
+	options := schemaTwoLibrary(t, true)
+	if _, err := Migrate(ctx, options, false); err != nil {
+		t.Fatal(err)
+	}
+	edited := "---\nname: tdd\ndescription: Test first. Use when writing code.\n---\n\nWrite the failing test first.\n"
+	writeFiles(t, options.Directory, map[string]string{".trailguide/config.yaml": schemaTwoConfig, ".trailguide/skills/pstack/tdd/SKILL.md": edited})
+	for _, dryRun := range []bool{true, false} {
+		result, err := Migrate(ctx, options, dryRun)
+		if failureCode(err) != "migrate-conflict" || !strings.Contains(err.Error(), "skills/src/skills/tdd/SKILL.md doesn't match its copy in .trailguide/") {
+			t.Fatalf("dry run %v: got %+v, %v; want migrate-conflict naming the moved skill", dryRun, result, err)
+		}
+	}
+	if data, err := os.ReadFile(filepath.Join(options.Directory, ".trailguide/skills/pstack/tdd/SKILL.md")); err != nil || string(data) != edited {
+		t.Fatalf("the edited skill is %q, %v; want it kept", data, err)
 	}
 }
 

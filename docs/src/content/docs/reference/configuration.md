@@ -1,6 +1,6 @@
 ---
 title: "Configuration"
-description: "Fields in .trailguide/config.yaml, the one configuration file of every project and library."
+description: "Fields in .trailguide/config.yaml, what a repository uses as a project, and .trailguide/library.yaml, what a library publishes."
 ---
 
 Every repository that uses Trail Guide as a project has one configuration file, `.trailguide/config.yaml`. It records the repository's sources, the rules and skills it includes from each, its exceptions, and where to install skills. A repository with a [manifest](#library-manifest), `.trailguide/library.yaml`, is a **library**, and publishes its authored rules and skills for other repositories. A repository can be a project, a library, or both: `config.yaml` says what it uses, and `library.yaml` what it publishes.
@@ -409,7 +409,9 @@ minTrailguideVersion: 0.10.0
 sources: {}
 ```
 
-You don't need to maintain it. `trailguide project init` and `trailguide library init` write the version that created the configuration, and `trailguide project update` raises it to the version that ran the update, never lowering it, in the same step that writes the lock. Because a raise makes everyone else upgrade, the update's preview lists it, such as `Sets minTrailguideVersion to 0.10.0 in .trailguide/config.yaml`, and asks you to confirm it even when nothing else changes. Sync, build, and check never change it. A library's check workflow installs the release it names, so CI moves with it. Raise it by hand when you want everyone off an older release sooner, such as one with a bug that affects your repository.
+You don't need to maintain it in `config.yaml`. `trailguide project init` writes the version that created the configuration, and `trailguide project update` raises it to the version that ran the update, never lowering it, in the same step that writes the lock. Because a raise makes everyone else upgrade, the update's preview lists it, such as `Sets minTrailguideVersion to 0.10.0 in .trailguide/config.yaml`, and asks you to confirm it even when nothing else changes. Sync, build, and check never change it. Raise it by hand when you want everyone off an older release sooner, such as one with a bug that affects your repository.
+
+A library's [manifest](#library-manifest), `.trailguide/library.yaml`, has its own `minTrailguideVersion`, the oldest release its author's tools may use. `trailguide library init` and `trailguide library migrate` write the version that ran them, and nothing raises it after that: raise it by hand when the library needs a newer release, such as for a library schema feature. The library's check workflow installs the release it names, so CI moves only when you raise it. Projects don't read it, and the library doesn't publish it.
 
 Every project and library command reads `minTrailguideVersion` before anything else in the configuration, and again after it recovers an interrupted command, so a configuration with settings or values an older release doesn't know still gets a clear answer. An older release fails with `upgrade-required` and writes nothing of its own, though recovering an interrupted command may already have restored or finished that command's files:
 
@@ -432,6 +434,7 @@ name: fabrica
 license:
   spdxExpression: MIT
   file: LICENSE.md
+  notices: []
 sources:
   mattpocock:
     repository: https://github.com/mattpocock/skills.git
@@ -676,7 +679,7 @@ There's no upgrade command. Rewrite the file by hand:
 
 ## Version boundaries
 
-The top-level `schemaVersion` describes this configuration. A library's [`library.schemaVersion`](/reference/library-schema/#schema-version) describes what it publishes, and projects that import the library ignore its top-level `schemaVersion`, so this schema can change without breaking a library's consumers.
+The top-level `schemaVersion` describes this configuration. A library's manifest, `.trailguide/library.yaml`, has its own [`schemaVersion`](/reference/library-schema/#schema-version), which describes what it publishes, and projects that import the library never read its `config.yaml`, so this schema can change without breaking a library's consumers.
 [`minTrailguideVersion`](#minimum-trail-guide-version) says which Trail Guide releases may work on the repository; the files Trail Guide writes don't record the release that wrote them.
 
 Each source's `ref` and pins state which versions the project wants: `ref` names the library release or revision, and every rule without a pin follows the source's lock, which `trailguide project update` moves together with `ref`.

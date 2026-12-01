@@ -317,7 +317,7 @@ func Initialize(ctx context.Context, options Options, name string, terms *Terms)
 		if created && requireNoNestedContent(root) != nil {
 			// Planning the move of the project's own content first keeps a move that can't happen from writing a
 			// manifest that would leave that content behind.
-			if _, err := planMigration(ctx, root); err != nil {
+			if _, err := planMigration(ctx, root, false); err != nil {
 				return nil, err
 			}
 		}
@@ -387,7 +387,7 @@ func Initialize(ctx context.Context, options Options, name string, terms *Terms)
 			if requireNoNestedContent(root) == nil {
 				return nil
 			}
-			plan, err := planMigration(ctx, root)
+			plan, err := planMigration(ctx, root, false)
 			if err != nil {
 				return err
 			}

@@ -98,10 +98,11 @@ func checkLibrary(ctx context.Context, root *os.Root, git *libraryGit, curated C
 	// locations maps each skill's ID to the folder its problems name: its source's, where the author edits it.
 	locations := map[string]string{}
 	if input.layout.AtRoot() {
-		if err = requireNoNestedContent(root); err != nil {
+		// A leftover library section first, since it means an interrupted migration, which a second run finishes.
+		if err = requireNoLibrarySection(ctx, root); err != nil {
 			return checkedLibrary{}, err
 		}
-		if err = requireNoLibrarySection(ctx, root); err != nil {
+		if err = requireNoNestedContent(root); err != nil {
 			return checkedLibrary{}, err
 		}
 		if input.sources, err = git.trackedSkills(ctx, input.sources, skillbuild.SourceFolder); err != nil {
@@ -181,7 +182,13 @@ func checkLibrary(ctx context.Context, root *os.Root, git *libraryGit, curated C
 			sources = []string{}
 		}
 	}
-	problems := skillProblems(found, locations, current, levels.Curated(), sources, changes)
+	forked := map[string]string{}
+	if declaration != nil {
+		for id, fork := range declaration.Forks {
+			forked[fork.From] = id
+		}
+	}
+	problems := skillProblems(found, locations, current, levels.Curated(), sources, forked, changes)
 	if sources == nil {
 		// From library schema version 3 on, the library lists no dependencies: each is a skill its own skills use.
 		problems = append(problems, uncalledDependencies(found, levels.Dependencies, curatedCalls)...)

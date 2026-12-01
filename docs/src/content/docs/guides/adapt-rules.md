@@ -28,11 +28,11 @@ adapted-rules/
   LICENSE.md
   NOTICE.md
   .trailguide/
-    config.yaml
-    rules/
-      techs/javascript/
-        _group.yaml
-        prefer-for-of.md
+    library.yaml
+  rules/
+    techs/javascript/
+      _group.yaml
+      prefer-for-of.md
 ```
 
 Declare one license covering the whole library in the manifest, `.trailguide/library.yaml`:

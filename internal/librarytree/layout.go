@@ -62,9 +62,9 @@ func ManifestIn(has func(file string) bool) string {
 }
 
 // ManifestName returns the library path of the manifest whose contents are manifest, judged by its shape, for a
-// caller that holds a manifest without its path: LibraryFile when it has no library section and declares a library
-// schema version of 3 or later, or a name, which a configuration can't have, and Manifest otherwise, including for a
-// project's configuration and for text that doesn't parse.
+// caller that holds a manifest without its path: LibraryFile when it has no library section and has a name or a
+// license, which library.yaml requires and declares and a configuration can't have, whatever its schema version, and
+// Manifest otherwise, including for a project's configuration and for text that doesn't parse.
 func ManifestName(manifest []byte) string {
 	_, data, err := decode.YAML(manifest, Directory+"/"+LibraryFile)
 	if err != nil {
@@ -77,8 +77,8 @@ func ManifestName(manifest []byte) string {
 	if _, section := fields["library"]; section {
 		return Manifest
 	}
-	var version int
-	if _, named := fields["name"]; named || json.Unmarshal(fields["schemaVersion"], &version) == nil && version >= RootLayoutSchema {
+	_, named := fields["name"]
+	if _, licensed := fields["license"]; named || licensed {
 		return LibraryFile
 	}
 	return Manifest

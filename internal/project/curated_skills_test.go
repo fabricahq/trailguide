@@ -819,3 +819,34 @@ func TestSync_RefusesACuratedSkillALibrarysSkillUsesWhenTheProjectNamesIt(t *tes
 		t.Fatalf("got %v; want the dependency refused, naming the skill that uses it", err)
 	}
 }
+
+// TestUpdate_PreviewsACuratedSkillThatBecomesADependency previews a curated skill that a library of library schema
+// version 3 stops requiring, but that one of its skills the project installs still uses, as moving from required to
+// dependency, which sync keeps installed, not as one the project loses.
+func TestUpdate_PreviewsACuratedSkillThatBecomesADependency(t *testing.T) {
+	ctx := context.Background()
+	authored := map[string][]byte{"skills/dist/fix/SKILL.md": usingSkill("fix", "pocock:skills/productivity/grilling")}
+	b := newCuratedIn(t, 3, "stable", "    required: [pocock:skills/productivity/grilling]\n", authored, `{"schemaVersion":2,"skillTargets":["claude"],"sources":{"team":{"repository":TEAM,"ref":"latest-release","skills":{"include":["skills/fix"]}}}}`)
+	if _, err := Sync(ctx, b.options, b.git); err != nil {
+		t.Fatal(err)
+	}
+	files := map[string][]byte{"library.yaml": []byte("schemaVersion: 3\nname: library\nsources:\n  pocock:\n    repository: git@fixture.invalid:pocock\n    ref: stable\n")}
+	if _, err := b.team.Commit(ctx, b.team.Worktree(), "Stop requiring grilling", gitfixture.RootLibrary(files)); err != nil {
+		t.Fatal(err)
+	}
+	if err := b.team.Release(ctx, 2, "schemaVersion: 1\nrelease: 2\nrules:\n  techs/go/errors: 1.0.0\nchanges: {}\n"); err != nil {
+		t.Fatal(err)
+	}
+	plan, err := PlanUpdate(ctx, b.options, b.git, nil, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	preview, err := plan.Preview(ctx, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []imports.SkillLevelUpdate{{ID: "pocock:skills/productivity/grilling", From: "required", To: "dependency"}}
+	if got := preview.Sources[0].SkillLevels; !slices.Equal(got, want) {
+		t.Fatalf("level rows = %+v; want %+v", got, want)
+	}
+}

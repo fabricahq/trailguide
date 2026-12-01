@@ -133,6 +133,21 @@ func TestLibraryCheck_NamesACuratedBranchItCannotResolve(t *testing.T) {
 	}
 }
 
+// TestLibraryCheck_NamesLibraryYAMLForARefItNeeds resolves a source library.yaml declares without a ref to the
+// repository's newest library release, and so fails with ref-required for one that has no release tags, naming
+// library.yaml, as it does for a ref the repository doesn't resolve.
+func TestLibraryCheck_NamesLibraryYAMLForARefItNeeds(t *testing.T) {
+	for ref, want := range map[string]string{
+		"":             "The library curates skills from its source pocock, whose repository has no release/<number> tags, so the library must name a ref for it: a branch, tag, or full commit SHA. Set sources.pocock.ref in .trailguide/library.yaml.",
+		", ref: trunk": "Fix sources.pocock.ref in .trailguide/library.yaml.",
+	} {
+		out, diagnostic, code := checkCuratingLibrary(t, "schemaVersion: 3\nname: library\nsources:\n  pocock: {repository: git@fixture.invalid:pocock"+ref+"}\nskills:\n  required: [pocock:skills/ops/deploy]\n")
+		if code == 0 || !strings.Contains(out+diagnostic, want) {
+			t.Fatalf("ref %q: exit %d, want %q:\n%s%s", ref, code, want, out, diagnostic)
+		}
+	}
+}
+
 func TestLibraryCheck_RejectsACuratedSkillItsSourceLacks(t *testing.T) {
 	out, diagnostic, code := checkCuratingLibrary(t, "schemaVersion: 2\nsources:\n  pocock:\n    repository: git@fixture.invalid:pocock\n    ref: stable\nlibrary:\n  schemaVersion: 2\n  name: library\n  skills:\n    offered: [pocock:skills/ops/grill]\n")
 	want := "library.skills.offered names pocock:skills/ops/grill, which pocock doesn't have at stable; check the skill ID, or set sources.pocock.ref to a revision that has it"
