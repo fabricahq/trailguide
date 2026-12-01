@@ -20,6 +20,7 @@ import (
 	"github.com/fabricahq/trailguide/internal/librarytree"
 	"github.com/fabricahq/trailguide/internal/releasetag"
 	"github.com/fabricahq/trailguide/internal/rules"
+	"github.com/fabricahq/trailguide/internal/skillbuild"
 	"github.com/fabricahq/trailguide/trailguide"
 )
 
@@ -352,7 +353,11 @@ func (g *libraryGit) requireCommitted(ctx context.Context, head string, input ch
 	if err != nil {
 		return fmt.Errorf("list the files of commit=%s: %w", head, err)
 	}
-	skillEntries, err := g.treeEntries(ctx, head, []string{skillsDirectory})
+	skillFolders := []string{input.layout.SkillsFolder()}
+	if input.layout.AtRoot() {
+		skillFolders = append(skillFolders, skillbuild.SourceFolder, skillbuild.Index)
+	}
+	skillEntries, err := g.treeEntries(ctx, head, skillFolders)
 	if err != nil {
 		return fmt.Errorf("list the skills of commit=%s: %w", head, err)
 	}
@@ -372,11 +377,11 @@ func (g *libraryGit) requireCommitted(ctx context.Context, head string, input ch
 	// Both maps are keyed by repository path, which the problems name.
 	entries, captured := skillEntries, map[string][]byte{}
 	for name, entry := range library {
-		entries[librarytree.RepositoryPath(name)] = entry
+		entries[input.layout.RepositoryPath(name)] = entry
 	}
 	for _, files := range []map[string][]byte{input.tree.Files, input.notes} {
 		for name, data := range files {
-			captured[librarytree.RepositoryPath(name)] = data
+			captured[input.layout.RepositoryPath(name)] = data
 		}
 	}
 	maps.Copy(captured, input.references)
@@ -384,11 +389,23 @@ func (g *libraryGit) requireCommitted(ctx context.Context, head string, input ch
 	executable := map[string]bool{}
 	if input.skills != nil {
 		for name, data := range input.skills.Files {
-			captured[skillsDirectory+"/"+name] = data
+			captured[input.layout.SkillsFolder()+"/"+name] = data
 		}
 		for _, name := range input.skills.Executable {
-			executable[skillsDirectory+"/"+name] = true
+			executable[input.layout.SkillsFolder()+"/"+name] = true
 		}
+	}
+	// The sources the built skills come from are committed too, so the release commit rebuilds to what it publishes.
+	if input.sources != nil {
+		for name, data := range input.sources.Files {
+			captured[skillbuild.SourceFolder+"/"+name] = data
+		}
+		for _, name := range input.sources.Executable {
+			executable[skillbuild.SourceFolder+"/"+name] = true
+		}
+	}
+	if input.index != nil {
+		captured[skillbuild.Index] = input.index
 	}
 	var problems []string
 	for location, entry := range entries {
@@ -400,7 +417,7 @@ func (g *libraryGit) requireCommitted(ctx context.Context, head string, input ch
 			problems = append(problems, location+" is committed as a symbolic link or submodule, not a file")
 		case entry.object != blobID(strings.TrimSpace(string(format)), data):
 			problems = append(problems, location+" differs from its committed copy")
-		case strings.HasPrefix(location, skillsDirectory+"/") && executable[location] != (entry.mode == "100755"):
+		case (strings.HasPrefix(location, input.layout.SkillsFolder()+"/") || strings.HasPrefix(location, skillbuild.SourceFolder+"/")) && executable[location] != (entry.mode == "100755"):
 			// A skill's version covers its files' executable bits, so the commit must have them as check read them.
 			problems = append(problems, location+" has an executable bit that differs from its committed copy")
 		}
@@ -463,9 +480,9 @@ func (g *libraryGit) changedLibraryFiles(ctx context.Context, head string, lates
 
 // pendingLibraryFiles lists the library-wide files among files, the working tree's, that differ from the latest
 // library release, including deleted ones, in path order, as changedLibraryFiles would once they're committed.
-// terms are the working tree's declared license and notice files. It lists none for a library outside Git, which g
+// terms are the working tree's declared license and notice files, and layout places its files. It lists none for a library outside Git, which g
 // is nil for, and before the first library release, when latest is nil.
-func (g *libraryGit) pendingLibraryFiles(ctx context.Context, latest *publishedRelease, files map[string][]byte, terms []string) ([]string, error) {
+func (g *libraryGit) pendingLibraryFiles(ctx context.Context, latest *publishedRelease, files map[string][]byte, terms []string, layout librarytree.Layout) ([]string, error) {
 	if g == nil || latest == nil {
 		return []string{}, nil
 	}
@@ -488,7 +505,7 @@ func (g *libraryGit) pendingLibraryFiles(ctx context.Context, latest *publishedR
 			names = append(names, name)
 		}
 	}
-	current, err := g.hashFiles(ctx, names)
+	current, err := g.hashFiles(ctx, names, layout)
 	if err != nil {
 		return nil, err
 	}

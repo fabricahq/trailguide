@@ -49,6 +49,8 @@ type libraryGit struct {
 	// unpublished is the number of a release tag that exists only in this clone, which the release history leaves
 	// out, so it's checked against the library instead of trusted; it's 0 when there is none.
 	unpublished int
+	// layouts caches the layout each commit's or tag's manifest declares, by the treeish that names it.
+	layouts map[string]librarytree.Layout
 }
 
 // withoutUnpublished returns g with a release history that leaves out release tag number, which exists only in
@@ -119,7 +121,32 @@ func openLibraryGit(ctx context.Context, dir string, options gitexec.Options) (*
 	if err := runner.RequireVersion(ctx, dir); err != nil {
 		return nil, err
 	}
-	return &libraryGit{runner: runner, dir: dir}, nil
+	return &libraryGit{runner: runner, dir: dir, layouts: map[string]librarytree.Layout{}}, nil
+}
+
+// treeLayout returns the layout that the manifest in a commit's tree, or a tag's, declares: the nested layout when it
+// has none or declares a schema before library schema version 3. A library's layout can change between commits, so
+// each commit's files are placed with its own.
+func (g *libraryGit) treeLayout(ctx context.Context, treeish string) (librarytree.Layout, error) {
+	if layout, ok := g.layouts[treeish]; ok {
+		return layout, nil
+	}
+	entries, err := g.treeEntries(ctx, treeish, []string{manifestPath})
+	if err != nil {
+		return librarytree.Layout{}, err
+	}
+	layout := librarytree.NestedLayout
+	if entry, ok := entries[manifestPath]; ok && entry.kind == "blob" {
+		data, err := g.runner.Output(ctx, g.dir, []string{"cat-file", "blob", entry.object}, maxFileBytes)
+		if err != nil {
+			return librarytree.Layout{}, fmt.Errorf("read %s:%s: %w", treeish, manifestPath, err)
+		}
+		layout = librarytree.ManifestLayout(data)
+	}
+	if g.layouts != nil {
+		g.layouts[treeish] = layout
+	}
+	return layout, nil
 }
 
 // releaseTags lists the annotated release tags of commits reachable from HEAD in ascending number order, except
@@ -254,16 +281,22 @@ func addRetirements(retired map[string]int, replacedBy map[string]string, record
 	}
 }
 
-// skillFiles maps the path of each entry in the library's skills/ folder in a commit's tree, or a tag's, such as
-// build-feature/SKILL.md, to its mode, kind, and object.
+// skillFiles maps the path of each entry in the folder of skills a library publishes in a commit's tree, or a tag's,
+// in the layout of that commit, such as acme/build-feature/SKILL.md in .trailguide/skills/, or build-feature/SKILL.md
+// in skills/dist/, to its mode, kind, and object.
 func (g *libraryGit) skillFiles(ctx context.Context, treeish string) (map[string]treeEntry, error) {
-	entries, err := g.treeEntries(ctx, treeish, []string{skillsDirectory})
+	layout, err := g.treeLayout(ctx, treeish)
+	if err != nil {
+		return nil, err
+	}
+	folder := layout.SkillsFolder()
+	entries, err := g.treeEntries(ctx, treeish, []string{folder})
 	if err != nil {
 		return nil, err
 	}
 	files := map[string]treeEntry{}
 	for name, entry := range entries {
-		if inside, found := strings.CutPrefix(name, skillsDirectory+"/"); found {
+		if inside, found := strings.CutPrefix(name, folder+"/"); found && inside != skills.BuiltAttributes {
 			files[inside] = entry
 		}
 	}
@@ -371,15 +404,21 @@ type treeEntry struct {
 }
 
 // libraryEntries maps the library path of each entry at or under the library paths, paths, in a commit's tree, or a
-// tag's, to its mode, kind, and object. A tree in the layout before version 2, which has rule-library.yaml at the
+// tag's, to its mode, kind, and object, placing them with the layout that tree's manifest declares, so a library
+// release made before a library moved its content to the repository root compares with the moved working tree. A
+// tree in the layout before version 2, which has rule-library.yaml at the
 // repository root, keeps its library at the root, where each path is its library path, and its manifest stands in
 // for config.yaml, so a library release made before the move compares with the moved working tree; it ignores that
 // tree's .trailguide/, which held only a project's files.
 func (g *libraryGit) libraryEntries(ctx context.Context, treeish string, paths []string) (map[string]treeEntry, error) {
+	layout, err := g.treeLayout(ctx, treeish)
+	if err != nil {
+		return nil, err
+	}
 	listed := []string{librarytree.LegacyManifest}
 	for _, name := range paths {
 		listed = append(listed, name)
-		if repository := librarytree.RepositoryPath(name); repository != name {
+		if repository := layout.RepositoryPath(name); repository != name {
 			listed = append(listed, repository)
 		}
 	}
@@ -390,7 +429,7 @@ func (g *libraryGit) libraryEntries(ctx context.Context, treeish string, paths [
 	_, legacy := tree[librarytree.LegacyManifest]
 	entries := map[string]treeEntry{}
 	for name, entry := range tree {
-		library, ok := librarytree.LibraryPath(name)
+		library, ok := layout.LibraryPath(name)
 		if legacy {
 			switch {
 			case name == librarytree.LegacyManifest:
@@ -455,13 +494,13 @@ func withLegacyDirectory(paths []string) []string {
 
 // changedRules reports, for each rule in working, whether its versioned files differ from the ones the latest
 // library release published, comparing content as Git would store it. working maps a rule ID to the sorted
-// working-tree paths of its Markdown file and asset directory's files.
-func (g *libraryGit) changedRules(ctx context.Context, latest *publishedRelease, working map[string][]string) (map[string]bool, error) {
+// working-tree library paths of its Markdown file and asset directory's files, which layout places.
+func (g *libraryGit) changedRules(ctx context.Context, latest *publishedRelease, working map[string][]string, layout librarytree.Layout) (map[string]bool, error) {
 	paths := []string{}
 	for _, names := range working {
 		paths = append(paths, names...)
 	}
-	hashes, err := g.hashFiles(ctx, paths)
+	hashes, err := g.hashFiles(ctx, paths, layout)
 	if err != nil {
 		return nil, err
 	}
@@ -473,12 +512,13 @@ func (g *libraryGit) changedRules(ctx context.Context, latest *publishedRelease,
 	return changed, nil
 }
 
-// hashFiles returns the blob ID Git would store for each working-tree file, by its library path among paths,
-// applying the repository's line-ending and filter attributes, so content compares equal to a committed copy.
-func (g *libraryGit) hashFiles(ctx context.Context, paths []string) (map[string]string, error) {
+// hashFiles returns the blob ID Git would store for each working-tree file, by its library path among paths, as
+// layout, the working tree's, places it, applying the repository's line-ending and filter attributes, so content
+// compares equal to a committed copy.
+func (g *libraryGit) hashFiles(ctx context.Context, paths []string, layout librarytree.Layout) (map[string]string, error) {
 	repository := make([]string, len(paths))
 	for i, name := range paths {
-		repository[i] = librarytree.RepositoryPath(name)
+		repository[i] = layout.RepositoryPath(name)
 	}
 	hashes, err := g.hashRepositoryFiles(ctx, repository)
 	if err != nil {
@@ -516,11 +556,12 @@ func (g *libraryGit) hashRepositoryFiles(ctx context.Context, paths []string) (m
 }
 
 // changedSkills reports, for each of names, the names of skills in tree, the tracked files of the working tree's
-// skills/ folder, that base, the skills/ folder of the library release skill versions come from, also has, whether the
-// skill's files differ from base's: in which files it has, in their content as Git would store it, or in their
-// executable bit. Each tree places a skill in its origin folder, or base directly in skills/ when an earlier library
-// schema version published it, so a skill that only moved to another origin folder is unchanged.
-func (g *libraryGit) changedSkills(ctx context.Context, base map[string]treeEntry, tree *filetxn.Tree, names []string) (map[string]bool, error) {
+// folder of published skills, folder, that base, the same folder of the library release skill versions come from,
+// also has, whether the skill's files differ from base's: in which files it has, in their content as Git would store
+// it, or in their executable bit. Each tree places a skill in its origin folder, or directly in the folder when
+// library schema version 1 or 3 published it, so a skill that only moved to another origin folder, or from an origin
+// folder to skills/dist/, is unchanged.
+func (g *libraryGit) changedSkills(ctx context.Context, base map[string]treeEntry, tree *filetxn.Tree, names []string, folder string) (map[string]bool, error) {
 	working := map[string][]string{}
 	paths := []string{}
 	var layout skills.Layout
@@ -528,7 +569,7 @@ func (g *libraryGit) changedSkills(ctx context.Context, base map[string]treeEntr
 		layout = skills.DiscoverLayout(slices.Collect(maps.Keys(tree.Files)))
 		for file := range tree.Files {
 			if name, inside, ok := layout.Split(file); ok && slices.Contains(names, name) {
-				paths = append(paths, skillsDirectory+"/"+file)
+				paths = append(paths, folder+"/"+file)
 				working[name] = append(working[name], inside)
 			}
 		}
@@ -557,22 +598,22 @@ func (g *libraryGit) changedSkills(ctx context.Context, base map[string]treeEntr
 			if slices.Contains(tree.Executable, file) {
 				mode = "100755"
 			}
-			return entry.kind != "blob" || entry.mode != mode || entry.object != hashes[skillsDirectory+"/"+file]
+			return entry.kind != "blob" || entry.mode != mode || entry.object != hashes[folder+"/"+file]
 		})
 	}
 	return changed, nil
 }
 
-// trackedSkills returns tree, the working tree's skills/ folder, without the files Git ignores and doesn't track,
-// which no commit holds, and without the folders that held only such files, so that a library release records
-// exactly the skills its commit delivers. A nil g, a library outside Git, keeps every file.
-func (g *libraryGit) trackedSkills(ctx context.Context, tree *filetxn.Tree) (*filetxn.Tree, error) {
+// trackedSkills returns tree, the working tree's folder at repository path folder, without the files Git ignores and
+// doesn't track, which no commit holds, and without the folders that held only such files, so that a library release
+// records exactly the skills its commit delivers. A nil g, a library outside Git, keeps every file.
+func (g *libraryGit) trackedSkills(ctx context.Context, tree *filetxn.Tree, folder string) (*filetxn.Tree, error) {
 	if g == nil || tree == nil {
 		return tree, nil
 	}
 	paths := make([]string, 0, len(tree.Files))
 	for name := range tree.Files {
-		paths = append(paths, skillsDirectory+"/"+name)
+		paths = append(paths, folder+"/"+name)
 	}
 	ignored, err := g.ignoredFiles(ctx, paths)
 	if err != nil || len(ignored) == 0 {
@@ -580,7 +621,7 @@ func (g *libraryGit) trackedSkills(ctx context.Context, tree *filetxn.Tree) (*fi
 	}
 	tracked := &filetxn.Tree{Files: map[string][]byte{}, Directories: []string{}}
 	for name, data := range tree.Files {
-		if !ignored[skillsDirectory+"/"+name] {
+		if !ignored[folder+"/"+name] {
 			tracked.Files[name] = data
 		}
 	}

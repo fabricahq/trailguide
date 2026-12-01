@@ -1,7 +1,7 @@
 # Rule library
 
-This repository contains a [Fabrica Trail Guide](https://trailguide.fabricahq.com) library: a collection of engineering rules that projects can adopt from a Git repository.
-The library section of `.trailguide/config.yaml` makes the repository a library. Its groups and rules live in `.trailguide/rules/`, shared assets in `.trailguide/assets/`, and change notes in `.trailguide/changes/`.
+This repository contains a [Fabrica Trail Guide](https://trailguide.fabricahq.com) library: a collection of engineering rules and skills that projects can adopt from a Git repository.
+The library section of `.trailguide/config.yaml` makes the repository a library. Its groups and rules live in `rules/`, shared rule assets in `rules/assets/`, and change notes in `.trailguide/changes/`. You write skills in `skills/src/`; `trailguide library build` builds the skills the library publishes into `skills/dist/` and lists them in `skills/README.md`.
 Use this README to author and maintain the library.
 
 ## Core concepts
@@ -35,7 +35,7 @@ trailguide library add group techs/go \
   --when-to-read 'When writing or reviewing Go code.'
 ```
 
-Confirm the metadata in `.trailguide/rules/techs/go/_group.yaml`. Read `.trailguide/rules/techs/go/README.md` before authoring rules in that group.
+Confirm the metadata in `rules/techs/go/_group.yaml`. Read `rules/techs/go/README.md` before authoring rules in that group.
 
 #### Add a rule
 
@@ -56,8 +56,12 @@ trailguide library add rule techs/go/return-errors \
   --body-file return-errors.body.md
 ```
 
-Inspect `.trailguide/rules/techs/go/return-errors.md`; make future edits there. The body file is only an authoring input.
+Inspect `rules/techs/go/return-errors.md`; make future edits there. The body file is only an authoring input.
 If you omit `--body-file`, open the created Markdown file in your editor. Keep its metadata between the `---` lines; below it, write the instructions, rationale, correct and incorrect examples, and validation steps. Replace template placeholders, remove unused sections, and remove the `<!-- trailguide:draft -->` marker when the rule is complete. Then run `trailguide library check`.
+
+#### Add a skill
+
+Run `trailguide library add skill <name> --description '<what it does and when to use it>'` to write a draft at `skills/src/skills/<name>/SKILL.md`, or add `--stack <stack>` to put it in `skills/src/stacks/<stack>/skills/<name>/`, beside the stack's `README.md` and the `shared/` folder its skills link to. Write the steps, remove the `<!-- trailguide:draft -->` marker, then run `trailguide library build`. A skill's `README.md` is its page for people browsing the library and never ships. Never edit `skills/dist/` or `skills/README.md` by hand: `trailguide library check` fails when they aren't what `trailguide library build` writes.
 
 #### Validate and share
 

@@ -286,7 +286,7 @@ func lockedSource(record sourceRecord, ref, where string) (trailguide.LockedSour
 	}
 	for _, id := range slices.Sorted(maps.Keys(record.Rules)) {
 		rule := record.Rules[id]
-		entry.Rules[id] = trailguide.LockedRule{Version: rule.Version, Release: rule.Release, LegacyLayout: rule.LegacyLayout}
+		entry.Rules[id] = trailguide.LockedRule{Version: rule.Version, Release: rule.Release, LegacyLayout: rule.LegacyLayout, RootLayout: rule.RootLayout}
 		if rule.Release == nil {
 			if rule.Commit != record.Commit {
 				return trailguide.LockedSource{}, invalidSnapshot(where+".rules."+id, "the rule's commit differs from the source's commit, though no library release published it")
@@ -352,7 +352,7 @@ func entrySourceRecord(entry trailguide.LockedSource) sourceRecord {
 		if rule.Release != nil {
 			commit = entry.ReleaseCommits[*rule.Release]
 		}
-		record.Rules[id] = recordRule{Version: rule.Version, Release: rule.Release, Commit: commit, LegacyLayout: rule.LegacyLayout}
+		record.Rules[id] = recordRule{Version: rule.Version, Release: rule.Release, Commit: commit, LegacyLayout: rule.LegacyLayout, RootLayout: rule.RootLayout}
 	}
 	return record
 }

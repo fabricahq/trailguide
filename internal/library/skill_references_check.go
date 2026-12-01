@@ -31,19 +31,20 @@ const maxReferencedBytes = 8 << 20
 // counts as missing, since a library release doesn't have it; git is nil outside Git. It reads only what the links
 // reach, and returns the bytes of each reached file outside skills/, by repository path, so that a library release
 // can require its commit to hold exactly those bytes, as it does for the library's own files.
-func requireSkillReferences(ctx context.Context, root *os.Root, git *libraryGit, tree *filetxn.Tree, found map[string]skills.Skill[[]byte]) (map[string][]byte, error) {
+func requireSkillReferences(ctx context.Context, root *os.Root, git *libraryGit, tree *filetxn.Tree, found map[string]skills.Skill[[]byte], layout librarytree.Layout) (map[string][]byte, error) {
 	if tree == nil {
 		return nil, nil
 	}
-	view := &workingTreeView{ctx: ctx, root: root, git: git, skills: tree, read: map[string][]byte{}, folders: map[string]bool{}}
+	skillsFolder := layout.SkillsFolder()
+	view := &workingTreeView{ctx: ctx, root: root, git: git, folder: skillsFolder, skills: tree, read: map[string][]byte{}, folders: map[string]bool{}}
 	for name := range tree.Files {
 		for parent := path.Dir(name); parent != "."; parent = path.Dir(parent) {
 			view.folders[parent] = true
 		}
 	}
-	retention := skillrefs.Retention{View: view, Origin: skillrefs.Origin{Library: true}, Absent: skillrefs.Missing, AbsentProblem: "the library doesn't have. Add the file, or fix the link; projects that install the skill keep a copy of every file its links reach."}
+	retention := skillrefs.Retention{View: view, Origin: skillrefs.Origin{Library: true, Layout: layout}, Absent: skillrefs.Missing, AbsentProblem: "the library doesn't have. Add the file, or fix the link; projects that install the skill keep a copy of every file its links reach."}
 	for _, id := range slices.Sorted(maps.Keys(found)) {
-		folder := skillsDirectory + "/" + found[id].Folder()
+		folder := skillsFolder + "/" + found[id].Folder()
 		retention.Folders = append(retention.Folders, folder)
 		for _, name := range slices.Sorted(maps.Keys(found[id].Files)) {
 			if skillrefs.IsMarkdown(name) {
@@ -57,7 +58,7 @@ func requireSkillReferences(ctx context.Context, root *os.Root, git *libraryGit,
 	}
 	reached := map[string][]byte{}
 	for _, file := range retained {
-		if strings.HasPrefix(file, skillsDirectory+"/") {
+		if strings.HasPrefix(file, skillsFolder+"/") {
 			continue
 		}
 		if reached[file], err = view.Read(file); err != nil {
@@ -67,13 +68,14 @@ func requireSkillReferences(ctx context.Context, root *os.Root, git *libraryGit,
 	return reached, nil
 }
 
-// workingTreeView lends the library's working tree to skillrefs by repository path: the files of its skills/
-// folder from skills, as check read them, and any other file from root, bounded, refusing symbolic links. read
+// workingTreeView lends the library's working tree to skillrefs by repository path: the files of its folder of
+// published skills, at repository path folder, from skills, as check read them, and any other file from root, bounded, refusing symbolic links. read
 // caches the files read outside skills/, and folders holds the folders skills' paths imply.
 type workingTreeView struct {
 	ctx     context.Context
 	root    *os.Root
 	git     *libraryGit
+	folder  string
 	skills  *filetxn.Tree
 	read    map[string][]byte
 	folders map[string]bool
@@ -81,7 +83,7 @@ type workingTreeView struct {
 
 // Stat reports what the working tree holds at repository path file.
 func (v *workingTreeView) Stat(file string) skillrefs.Kind {
-	if name, inside := strings.CutPrefix(file, skillsDirectory+"/"); inside {
+	if name, inside := strings.CutPrefix(file, v.folder+"/"); inside {
 		if _, ok := v.skills.Files[name]; ok {
 			return skillrefs.File
 		}
@@ -90,7 +92,7 @@ func (v *workingTreeView) Stat(file string) skillrefs.Kind {
 		}
 		return skillrefs.Absent
 	}
-	if file == skillsDirectory {
+	if file == v.folder {
 		return skillrefs.Folder
 	}
 	parts := strings.Split(file, "/")
@@ -127,7 +129,7 @@ func (v *workingTreeView) Read(file string) ([]byte, error) {
 	if err := v.ctx.Err(); err != nil {
 		return nil, err
 	}
-	if name, inside := strings.CutPrefix(file, skillsDirectory+"/"); inside {
+	if name, inside := strings.CutPrefix(file, v.folder+"/"); inside {
 		return v.skills.Files[name], nil
 	}
 	if data, ok := v.read[file]; ok {

@@ -140,3 +140,43 @@ func markdownParser(ends map[ast.Node]int) parser.Parser {
 		parser.WithInlineParsers(util.Prioritized(parser.NewCodeSpanParser(), 100), util.Prioritized[parser.InlineParser](&linkParser{parser.NewLinkParser(), ends}, 200), util.Prioritized(parser.NewAutoLinkParser(), 300), util.Prioritized(parser.NewRawHTMLParser(), 400), util.Prioritized(parser.NewEmphasisParser(), 500)),
 		parser.WithParagraphTransformers(util.Prioritized(parser.LinkReferenceParagraphTransformer, 100)))
 }
+
+// MarkdownImage is one image in a Markdown text: Destination, as CommonMark reads it, and Alt, its alternative text
+// as plain text, without the Markdown of its emphasis or code spans.
+type MarkdownImage struct {
+	Destination, Alt string
+}
+
+// MarkdownImages returns each image in the CommonMark text, in document order, including reference images, which
+// take their definition's destination. Callers skip frontmatter with MarkdownBodyStart. Images in raw HTML aren't
+// read.
+func MarkdownImages(markdown string) []MarkdownImage {
+	source := []byte(markdown)
+	root := markdownParser(map[ast.Node]int{}).Parse(source)
+	images := []MarkdownImage{}
+	_ = ast.Walk(root, func(node ast.Node, entering bool) (ast.WalkStatus, error) {
+		image, ok := node.(*ast.Image)
+		if !entering || !ok {
+			return ast.WalkContinue, nil
+		}
+		var alt strings.Builder
+		var collect func(ast.Node)
+		collect = func(parent ast.Node) {
+			for child := parent.FirstChild(); child != nil; child = child.NextSibling() {
+				switch text := child.(type) {
+				case *ast.Text:
+					alt.WriteString(text.Value.Value(source))
+					if text.SoftLineBreak() || text.HardLineBreak() {
+						alt.WriteByte(' ')
+					}
+				default:
+					collect(child)
+				}
+			}
+		}
+		collect(image)
+		images = append(images, MarkdownImage{Destination: image.Destination.Value(source), Alt: strings.TrimSpace(alt.String())})
+		return ast.WalkSkipChildren, nil
+	})
+	return images
+}

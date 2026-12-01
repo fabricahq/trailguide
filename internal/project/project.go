@@ -240,15 +240,17 @@ func requireCheckUnchanged(ctx context.Context, root *os.Root, before projectSta
 }
 
 // projectState holds original bytes and inventories for optimistic change detection before writing. local is the
-// rules/ folder, with files keyed by their path in it, and assets the assets/ folder, with files keyed by their path
-// in it; authoredFiles combines them. skills is the skills/ folder of authored skills. lock is the
-// lockfile, or nil when the project has none. vendor and generated are the managed trees where layout says the
-// project keeps them.
+// rules/ folder, with files keyed by their path in it, and assets the folder of shared assets, with files keyed by
+// their path in it; authoredFiles combines them. skills is the folder of authored skills: skills/ in the Trail Guide
+// directory, or a library's built skills, skills/dist/, in the root layout. content is the layout that places them,
+// as contentLayout says. lock is the lockfile, or nil when the project has none. vendor and generated are the managed
+// trees where layout says the project keeps them.
 type projectState struct {
 	config                                   rules.Configuration
 	configBytes                              []byte
 	lock                                     []byte
 	layout                                   managedLayout
+	content                                  librarytree.Layout
 	local, assets, skills, vendor, generated *filetxn.Tree
 	// directory is the Trail Guide directory's path, beside the files outside it that authored skills link to.
 	directory string
@@ -283,16 +285,24 @@ func readProject(ctx context.Context, root *os.Root) (projectState, error) {
 	if err != nil {
 		return projectState{}, err
 	}
-	state := projectState{config: config, configBytes: data, lock: lock, layout: layout, directory: root.Name()}
+	state := projectState{config: config, configBytes: data, lock: lock, layout: layout, content: contentLayout(config), directory: root.Name()}
 	for _, item := range []struct {
 		name  string
 		value **filetxn.Tree
 	}{{"rules", &state.local}, {"assets", &state.assets}, {skills.Directory, &state.skills}, {string(layout.vendor), &state.vendor}, {string(layout.generated), &state.generated}} {
+		if state.content.AtRoot() && item.name != string(layout.vendor) && item.name != string(layout.generated) {
+			continue
+		}
 		tree, err := filetxn.ReadTree(ctx, root, item.name)
 		if err != nil {
 			return projectState{}, err
 		}
 		*item.value = tree
+	}
+	if state.content.AtRoot() {
+		if err := readRootContent(ctx, &state); err != nil {
+			return projectState{}, err
+		}
 	}
 	// A skill in the wrong folder fails every later step, so an update reports it before asking any question.
 	if _, err := authoredSkills(config, state.skills); err != nil {
@@ -425,6 +435,10 @@ func sameProject(a, b projectState) bool {
 func authoredFiles(state projectState) (map[string][]byte, error) {
 	files := map[string][]byte{}
 	for name, data := range treeFiles(state.local) {
+		if strings.HasPrefix(name, "assets/") && state.content.AtRoot() {
+			// In the root layout, rules/assets/ holds the shared assets, which state.assets reads.
+			continue
+		}
 		if strings.HasPrefix(name, "assets/") {
 			return nil, &ValidationError{Location: "rules/" + name, Problem: "rules/ holds groups under techs/ and practices/, so shared assets belong in .trailguide/assets/; move this file there"}
 		}

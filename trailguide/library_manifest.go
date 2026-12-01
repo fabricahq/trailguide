@@ -18,23 +18,33 @@ import (
 	"github.com/fabricahq/trailguide/internal/skills"
 )
 
-// LibrarySchemaVersion is the library schema version this version of Trail Guide reads and writes, which every
-// library declares in its manifest's library.schemaVersion. The library schema covers everything a library publishes:
-// the manifest, the repository and ref of each source it curates skills from, rule files, group metadata, and the
-// library's layout. Version 2 added library.name and keeps each skill in the folder of its origin, as
-// skills/<origin>/<name>/. Release records have their own schema version, ReleaseRecordSchemaVersion.
+// LibrarySchemaVersion is the newest library schema version this version of Trail Guide reads, and the one it writes,
+// which every library declares in its manifest's library.schemaVersion. The library schema covers everything a
+// library publishes: the manifest, the repository and ref of each source it curates from, rule files, group metadata,
+// and the library's layout. Version 2 added library.name and keeps each skill in the folder of its origin, as
+// .trailguide/skills/<origin>/<name>/. Version 3 moves a library's rules to rules/ at the repository root, its shared
+// rule assets to rules/assets/, and the skills it publishes to skills/dist/<name>/, built from their sources in
+// skills/src/, and lets a curated skill's entry in library.skills name the alias projects install it under. Release
+// records have their own schema version, ReleaseRecordSchemaVersion.
 //
 // Consumers ignore fields they don't know in the manifest, so a later Trail Guide can add a field without a new
 // schema version when ignoring it keeps every reader correct. A change that readers must interpret, even an optional
 // field, needs a new schema version.
-const LibrarySchemaVersion = 2
+const LibrarySchemaVersion = 3
+
+// OldestLibrarySchemaVersion is the oldest library schema version this version of Trail Guide reads. Every version
+// from it to LibrarySchemaVersion is readable.
+const OldestLibrarySchemaVersion = 2
 
 // Library is a library's manifest: the library section of its configuration, which makes the repository a library,
 // and the sources its skills curate from.
 type Library struct {
-	// Name is the library's name, which names the folder of its own skills, skills/<name>/. It is a source name: a
-	// lowercase letter, then lowercase letters, digits, and hyphens. A project that uses the library names its source
-	// for itself, so the two can differ.
+	// SchemaVersion is the library schema version the manifest declares, from OldestLibrarySchemaVersion to
+	// LibrarySchemaVersion, which decides where the library keeps its files, as SkillBuiltPath and RepositoryPath say.
+	SchemaVersion int `json:"schemaVersion"`
+	// Name is the library's name. In library schema version 2, it names the folder of its own skills,
+	// .trailguide/skills/<name>/. It is a source name: a lowercase letter, then lowercase letters, digits, and
+	// hyphens. A project that uses the library names its source for itself, so the two can differ.
 	Name string `json:"name"`
 	// License is nil when the library declares no license.
 	License *LicenseDeclaration `json:"license"`
@@ -56,8 +66,8 @@ type CuratedSource struct {
 
 // LicenseDeclaration records authored terms and paths, without interpreting legal meaning.
 // A nil SPDXExpression means the library declared a file but no SPDX identifier. Files and AttributionFiles hold
-// library paths, which are the declared paths except inside .trailguide/: a declared
-// .trailguide/assets/NOTICE.md is assets/NOTICE.md.
+// library paths, which are the declared paths except for shared rule assets: a declared rules/assets/NOTICE.md in
+// library schema version 3, or .trailguide/assets/NOTICE.md in version 2, is assets/NOTICE.md.
 type LicenseDeclaration struct {
 	SPDXExpression   *string  `json:"spdxExpression"`
 	Files            []string `json:"files"`
@@ -72,7 +82,8 @@ type UnsupportedLibrarySchemaError struct {
 	Location string
 	// SchemaVersion is the schema version the library declares.
 	SchemaVersion int
-	// Supported is the schema version this version reads, LibrarySchemaVersion.
+	// Supported is the newest schema version this version reads, LibrarySchemaVersion. It reads every version from
+	// OldestLibrarySchemaVersion to Supported.
 	Supported int
 }
 
@@ -82,7 +93,11 @@ func (e *UnsupportedLibrarySchemaError) Error() string {
 	if e.SchemaVersion < e.Supported {
 		advice = "the library must move to library schema version " + strconv.Itoa(e.Supported) + " and publish a new library release"
 	}
-	return e.Location + ": the library uses library schema version " + strconv.Itoa(e.SchemaVersion) + ", but this version reads only library schema version " + strconv.Itoa(e.Supported) + "; " + advice
+	reads := "only library schema version " + strconv.Itoa(e.Supported)
+	if OldestLibrarySchemaVersion < e.Supported {
+		reads = "library schema versions " + strconv.Itoa(OldestLibrarySchemaVersion) + " to " + strconv.Itoa(e.Supported)
+	}
+	return e.Location + ": the library uses library schema version " + strconv.Itoa(e.SchemaVersion) + ", but this version reads " + reads + "; " + advice
 }
 
 // ParseLibraryManifest parses text, a library's whole .trailguide/config.yaml at the location that names it in
@@ -91,7 +106,8 @@ func (e *UnsupportedLibrarySchemaError) Error() string {
 //
 // It reads only the library's published contract. The text must be one YAML mapping, without anchors, aliases,
 // explicit tags, or duplicate keys. The library section must declare schemaVersion first: a missing or malformed
-// one is a *ValidationError, and a version other than LibrarySchemaVersion is an *UnsupportedLibrarySchemaError. The section
+// one is a *ValidationError, and a version outside OldestLibrarySchemaVersion to LibrarySchemaVersion is an
+// *UnsupportedLibrarySchemaError. The section
 // must then be valid, as ParseLibrarySection requires, except that fields it doesn't know are ignored. For each
 // source its skills curate from, sources must declare a valid repository and, optionally, a valid ref; two curated
 // sources can't name one repository. It ignores schemaVersion, the other sources, the curated sources' other fields,
@@ -123,7 +139,7 @@ func parseManifest(text []byte, location string) (*Library, error) {
 	if err != nil {
 		return nil, err
 	}
-	if err := librarySchema(sections, location+": library", false); err != nil {
+	if _, err := librarySchema(sections, location+": library", false); err != nil {
 		return nil, err
 	}
 	sources, err := curatedSourceFields(fields["sources"], section, location+": sources")
@@ -145,12 +161,12 @@ func parseManifest(text []byte, location string) (*Library, error) {
 // errors, such as acme/rules/.trailguide/config.yaml: library, and sources are the names of the configuration's
 // sources, which curated skills must come from. The section holds:
 //
-//   - schemaVersion: the library schema version, which must be LibrarySchemaVersion; a missing or malformed one is
-//     a *ValidationError, and another version an *UnsupportedLibrarySchemaError;
-//   - name: the library's name, which names the folder of its own skills, and can't be a name of sources;
+//   - schemaVersion: the library schema version, from OldestLibrarySchemaVersion to LibrarySchemaVersion; a missing
+//     or malformed one is a *ValidationError, and another version an *UnsupportedLibrarySchemaError;
+//   - name: the library's name, which can't be a name of sources;
 //   - license: the SPDX expression of the library's terms, its license file, and its notice files, at paths
-//     relative to the repository root that must hold library-wide files, outside rules and their asset
-//     directories; and
+//     relative to the repository root that must hold library-wide files, outside rules, their asset directories,
+//     and skills; and
 //   - skills: the library's skills at each level, required, recommended, and offered, each listed once, as the IDs
 //     of its own skills, skills/<name>, or of curated skills, <source>:<skill ID>, such as
 //     anthropic:skills/skill-creator.
@@ -160,7 +176,7 @@ func parseManifest(text []byte, location string) (*Library, error) {
 func ParseLibrarySection(section json.RawMessage, sources []string, location string) (*Library, error) {
 	fields, err := decode.Object(section, location)
 	if err == nil {
-		err = librarySchema(fields, location, true)
+		_, err = librarySchema(fields, location, true)
 	}
 	if err != nil {
 		return nil, translate(err)
@@ -169,25 +185,26 @@ func ParseLibrarySection(section json.RawMessage, sources []string, location str
 	return library, translate(err)
 }
 
-// librarySchema checks the schemaVersion of a library section's fields at location: a whole number that is
-// LibrarySchemaVersion. A missing one is explained to the library's author, or to its consumers.
-func librarySchema(fields map[string]json.RawMessage, location string, author bool) error {
+// librarySchema checks the schemaVersion of a library section's fields at location: a whole number from
+// OldestLibrarySchemaVersion to LibrarySchemaVersion, which it returns. A missing one is explained to the library's
+// author, or to its consumers.
+func librarySchema(fields map[string]json.RawMessage, location string, author bool) (int, error) {
 	location += ".schemaVersion"
 	raw, ok := fields["schemaVersion"]
 	switch {
 	case !ok && author:
-		return invalid(location, "missing; add schemaVersion: "+strconv.Itoa(LibrarySchemaVersion)+", the library schema version this library publishes")
+		return 0, invalid(location, "missing; add schemaVersion: "+strconv.Itoa(LibrarySchemaVersion)+", the library schema version this library publishes")
 	case !ok:
-		return invalid(location, "missing; the library doesn't declare the library schema version it publishes, so this version can't read it. Its maintainer must add schemaVersion: "+strconv.Itoa(LibrarySchemaVersion)+" to the library section and publish a library release")
+		return 0, invalid(location, "missing; the library doesn't declare the library schema version it publishes, so this version can't read it. Its maintainer must add schemaVersion: "+strconv.Itoa(LibrarySchemaVersion)+" to the library section and publish a library release")
 	}
 	version, err := strconv.Atoi(string(raw))
 	if err != nil || version < 1 {
-		return invalid(location, "expected the library schema version, a whole number such as "+strconv.Itoa(LibrarySchemaVersion))
+		return 0, invalid(location, "expected the library schema version, a whole number such as "+strconv.Itoa(LibrarySchemaVersion))
 	}
-	if version != LibrarySchemaVersion {
-		return &UnsupportedLibrarySchemaError{Location: location, SchemaVersion: version, Supported: LibrarySchemaVersion}
+	if version < OldestLibrarySchemaVersion || version > LibrarySchemaVersion {
+		return 0, &UnsupportedLibrarySchemaError{Location: location, SchemaVersion: version, Supported: LibrarySchemaVersion}
 	}
-	return nil
+	return version, nil
 }
 
 // curatedSourceFields returns, by name, the entries of sources, a configuration's sources as JSON at location, that
@@ -289,11 +306,15 @@ func parseLibrary(input json.RawMessage, sources []string, location string, stri
 		}
 	}
 	result := &Library{}
+	if result.SchemaVersion, err = librarySchema(fields, location, strict); err != nil {
+		return nil, err
+	}
+	layout := librarytree.LayoutFor(result.SchemaVersion)
 	if result.Name, err = libraryName(fields["name"], sources, location+".name"); err != nil {
 		return nil, err
 	}
 	if raw, ok := fields["license"]; ok {
-		if result.License, err = parseLicense(raw, location+".license", strict); err != nil {
+		if result.License, err = parseLicense(raw, location+".license", strict, layout); err != nil {
 			return nil, err
 		}
 	}
@@ -323,11 +344,11 @@ func libraryName(input json.RawMessage, sources []string, location string) (stri
 	return name, nil
 }
 
-// parseLicense validates a license declaration and returns the library paths of its declared files, without
-// checking file presence. Declared paths are relative to the repository root and must be library-wide files, never
-// a rule's Markdown file or a file in an asset directory inside a group. With strict, unknown fields are rejected;
-// otherwise they're ignored.
-func parseLicense(input json.RawMessage, location string, strict bool) (*LicenseDeclaration, error) {
+// parseLicense validates a license declaration of a library in layout and returns the library paths of its declared
+// files, without checking file presence. Declared paths are relative to the repository root and must be library-wide
+// files, never a rule's Markdown file or a file in an asset directory inside a group. With strict, unknown fields are
+// rejected; otherwise they're ignored.
+func parseLicense(input json.RawMessage, location string, strict bool, layout librarytree.Layout) (*LicenseDeclaration, error) {
 	fields, err := decode.Object(input, location)
 	if err != nil {
 		return nil, err
@@ -337,7 +358,7 @@ func parseLicense(input json.RawMessage, location string, strict bool) (*License
 			return nil, err
 		}
 	}
-	file, err := termsPath(fields["file"], location+".file")
+	file, err := termsPath(fields["file"], location+".file", layout)
 	if err != nil {
 		return nil, err
 	}
@@ -347,7 +368,7 @@ func parseLicense(input json.RawMessage, location string, strict bool) (*License
 	}
 	notices := make([]string, len(rawNotices))
 	for i, raw := range rawNotices {
-		path, err := termsPath(raw, fmt.Sprintf("%s.notices[%d]", location, i))
+		path, err := termsPath(raw, fmt.Sprintf("%s.notices[%d]", location, i), layout)
 		if err != nil {
 			return nil, err
 		}
@@ -378,21 +399,26 @@ func parseLicense(input json.RawMessage, location string, strict bool) (*License
 	return &result, nil
 }
 
-// termsPath reads a declared license or notice path, relative to the repository root, and returns its library path.
-// The file must be library-wide: outside .trailguide/, or in its assets/ or a group in its rules/. A rule's Markdown
-// file or a file in an asset directory inside a group belongs to that rule's version, so declaring it would let a
-// library release replace a rule version's content. A path in .code-rules/, which a library declared before Code
-// Rules was renamed Trail Guide, reads as the same path in .trailguide/, where tree upgrades and git mv put its file. A file
-// outside .trailguide/ keeps its repository path in a project's snapshot of the library, so it can't start with a name
-// the snapshot keeps for the library's other files.
-func termsPath(input json.RawMessage, location string) (string, error) {
+// termsPath reads a declared license or notice path of a library in layout, relative to the repository root, and
+// returns its library path. The file must be library-wide: outside .trailguide/ and, in the root layout, rules/ and
+// skills/, or among the shared rule assets, or in a group's folder. A rule's Markdown file or a file in an asset
+// directory inside a group belongs to that rule's version, so declaring it would let a library release replace a rule
+// version's content. A path in .code-rules/, which a library declared before Code Rules was renamed Trail Guide, reads
+// as the same path in .trailguide/, where tree upgrades and git mv put its file. A file outside the library's content
+// keeps its repository path in a project's snapshot of the library, so it can't start with a name the snapshot keeps
+// for the library's other files.
+func termsPath(input json.RawMessage, location string, layout librarytree.Layout) (string, error) {
 	declared, err := decode.Path(input, location)
 	if err != nil {
 		return "", err
 	}
-	path, ok := librarytree.LibraryPath(librarytree.Upgrade(declared))
+	path, ok := layout.LibraryPath(librarytree.Upgrade(declared))
 	if !ok || path == librarytree.Manifest || strings.HasPrefix(path, "changes/") || (path == declared && librarytree.InSnapshotNames(path)) {
-		return "", invalid(location, decode.Quote(declared)+" can't hold a license or notice file; keep it outside .trailguide/, such as LICENSE.md at the repository root, or in .trailguide/assets/. At the repository root, _source.json, config.yaml, and the _repository/, assets/, curated/, changes/, practices/, rules/, skills/, and techs/ folders are reserved for the library's own files and a project's copy of the library")
+		outside := ".trailguide/"
+		if layout.AtRoot() {
+			outside = "rules/, skills/, and .trailguide/"
+		}
+		return "", invalid(location, decode.Quote(declared)+" can't hold a license or notice file; keep it outside "+outside+", such as LICENSE.md at the repository root, or in "+layout.AssetsFolder()+"/. At the repository root, _source.json, config.yaml, and the _repository/, assets/, curated/, changes/, practices/, rules/, skills/, and techs/ folders are reserved for the library's own files and a project's copy of the library")
 	}
 	if librarytree.IsRuleContent(path) {
 		return "", invalid(location, decode.Quote(declared)+" belongs to a rule's version; keep license and notice files outside rules and their asset directories, such as LICENSE.md at the repository root")

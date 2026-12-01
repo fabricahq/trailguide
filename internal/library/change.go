@@ -23,6 +23,7 @@ import (
 	"github.com/fabricahq/trailguide/internal/filetxn"
 	"github.com/fabricahq/trailguide/internal/librarytree"
 	"github.com/fabricahq/trailguide/internal/rules"
+	"github.com/fabricahq/trailguide/internal/skillbuild"
 	"github.com/fabricahq/trailguide/internal/skills"
 	"github.com/fabricahq/trailguide/trailguide"
 )
@@ -120,7 +121,7 @@ func (p *ChangePlan) Commit(ctx context.Context, bump trailguide.Change, summary
 		if err != nil {
 			return nil, err
 		}
-		if missingReplacement, err = replacementMissing(root, request.ReplacedBy); err != nil {
+		if missingReplacement, err = replacementMissing(ctx, root, request.ReplacedBy); err != nil {
 			return nil, err
 		}
 		return []filetxn.File{{Path: librarytree.RepositoryPath(name), Content: note}}, nil
@@ -135,11 +136,15 @@ func (p *ChangePlan) Commit(ctx context.Context, bump trailguide.Change, summary
 // replacementMissing reports whether a retirement names a replacement that isn't a rule, or skill, in the library
 // yet. The note is still valid: the replacement only has to exist by the time a library release publishes the
 // retirement.
-func replacementMissing(root *os.Root, replacement string) (bool, error) {
+func replacementMissing(ctx context.Context, root *os.Root, replacement string) (bool, error) {
 	if replacement == "" {
 		return false, nil
 	}
-	exists, err := changeKindOf(replacement).exists(root, replacement)
+	layout, err := readLayout(ctx, root)
+	if err != nil {
+		return false, err
+	}
+	exists, err := changeKindOf(replacement).exists(root, layout, replacement)
 	return !exists, err
 }
 
@@ -148,16 +153,20 @@ type changeKind struct {
 	noun string
 	// exists reports whether the item is in the working tree, and leftover whether files of a deleted one remain,
 	// which removal names.
-	exists, leftover func(root *os.Root, id string) (bool, error)
-	removal          func(id string) string
+	exists, leftover func(root *os.Root, layout librarytree.Layout, id string) (bool, error)
+	removal          func(layout librarytree.Layout, id string) string
 }
 
 var (
-	ruleChange = changeKind{noun: "rule", exists: ruleExists, leftover: assetDirectoryExists, removal: func(id string) string {
-		return id + "'s asset directory, " + rules.RuleAssetDirectory(id+".md") + ", still exists. Delete it before recording the retirement."
+	ruleChange = changeKind{noun: "rule", exists: ruleExists, leftover: assetDirectoryExists, removal: func(layout librarytree.Layout, id string) string {
+		return id + "'s asset directory, " + layout.RepositoryPath(rules.RuleAssetDirectory(id+".md")) + ", still exists. Delete it before recording the retirement."
 	}}
-	skillChange = changeKind{noun: "skill", exists: skillExists, leftover: skillFolderExists, removal: func(id string) string {
-		return id + "'s folder, " + strings.TrimPrefix(id, skills.Directory+"/") + "/, still exists in an origin folder of " + skillsDirectory + "/. Delete it before recording the retirement."
+	skillChange = changeKind{noun: "skill", exists: skillExists, leftover: skillFolderExists, removal: func(layout librarytree.Layout, id string) string {
+		name := strings.TrimPrefix(id, skills.Directory+"/")
+		if layout.AtRoot() {
+			return id + "'s source or built folder still exists. Delete its source, run trailguide library build, then record the retirement."
+		}
+		return id + "'s folder, " + name + "/, still exists in an origin folder of " + layout.SkillsFolder() + "/. Delete it before recording the retirement."
 	}}
 )
 
@@ -170,8 +179,8 @@ func changeKindOf(id string) changeKind {
 }
 
 // skillExists reports whether skill id's SKILL.md is an ordinary file in the library, in any origin folder.
-func skillExists(root *os.Root, id string) (bool, error) {
-	folders, err := skillFolderPaths(root, id)
+func skillExists(root *os.Root, layout librarytree.Layout, id string) (bool, error) {
+	folders, err := skillFolderPaths(root, layout, id)
 	if err != nil {
 		return false, err
 	}
@@ -191,16 +200,28 @@ func skillExists(root *os.Root, id string) (bool, error) {
 }
 
 // skillFolderExists reports whether skill id's folder exists in any origin folder, with or without a SKILL.md.
-func skillFolderExists(root *os.Root, id string) (bool, error) {
-	folders, err := skillFolderPaths(root, id)
+func skillFolderExists(root *os.Root, layout librarytree.Layout, id string) (bool, error) {
+	folders, err := skillFolderPaths(root, layout, id)
 	return len(folders) > 0, err
 }
 
-// skillFolderPaths returns, in name order, the path in the library of each entry named for skill id in an origin
-// folder of skills/, the folders directly in it. A library without skills/ has none.
-func skillFolderPaths(root *os.Root, id string) ([]string, error) {
+// skillFolderPaths returns, in name order, the path in the library of each entry named for skill id in the folder of
+// published skills that layout places: in an origin folder of skills/, the folders directly in it, or, in the root
+// layout, directly in skills/dist/, then its source folders in skills/src/. A library without the folder has none.
+func skillFolderPaths(root *os.Root, layout librarytree.Layout, id string) ([]string, error) {
 	name := strings.TrimPrefix(id, skills.Directory+"/")
-	entries, err := fs.ReadDir(root.FS(), skillsDirectory)
+	if layout.AtRoot() {
+		candidates := []string{layout.SkillsFolder() + "/" + name, skillbuild.SourceFolder + "/" + skillbuild.SkillsFolder + "/" + name}
+		stacks, err := fs.ReadDir(root.FS(), skillbuild.SourceFolder+"/"+skillbuild.StacksFolder)
+		if err != nil && !errors.Is(err, fs.ErrNotExist) && !errors.Is(err, syscall.ENOTDIR) {
+			return nil, err
+		}
+		for _, stack := range stacks {
+			candidates = append(candidates, skillbuild.SourceFolder+"/"+skillbuild.StacksFolder+"/"+stack.Name()+"/"+skillbuild.SkillsFolder+"/"+name)
+		}
+		return existingPaths(root, candidates...)
+	}
+	entries, err := fs.ReadDir(root.FS(), layout.SkillsFolder())
 	if errors.Is(err, fs.ErrNotExist) || errors.Is(err, syscall.ENOTDIR) {
 		return nil, nil
 	}
@@ -212,16 +233,28 @@ func skillFolderPaths(root *os.Root, id string) ([]string, error) {
 		if !entry.IsDir() {
 			continue
 		}
-		folder := skillsDirectory + "/" + entry.Name() + "/" + name
-		_, err := root.Lstat(folder)
+		found, err := existingPaths(root, layout.SkillsFolder()+"/"+entry.Name()+"/"+name)
+		if err != nil {
+			return nil, err
+		}
+		folders = append(folders, found...)
+	}
+	return folders, nil
+}
+
+// existingPaths returns those of paths, in order, that name an entry in the repository at root, of any kind.
+func existingPaths(root *os.Root, paths ...string) ([]string, error) {
+	found := []string{}
+	for _, name := range paths {
+		_, err := root.Lstat(name)
 		switch {
 		case err == nil:
-			folders = append(folders, folder)
+			found = append(found, name)
 		case !errors.Is(err, fs.ErrNotExist) && !errors.Is(err, syscall.ENOTDIR):
 			return nil, err
 		}
 	}
-	return folders, nil
+	return found, nil
 }
 
 // checkChange validates a request against the working tree and the latest library release reachable from HEAD.
@@ -230,9 +263,11 @@ func checkChange(ctx context.Context, root *os.Root, options Options, request Ch
 	if err := validateRequest(request); err != nil {
 		return false, nil, err
 	}
-	if _, _, err := libraryManifest(ctx, root); err != nil {
+	manifest, _, err := libraryManifest(ctx, root)
+	if err != nil {
 		return false, nil, err
 	}
+	layout := librarytree.ManifestLayout(manifest[librarytree.Manifest])
 	git, err := openLibraryGit(ctx, root.Name(), options.Git)
 	if err != nil {
 		return false, nil, err
@@ -247,11 +282,11 @@ func checkChange(ctx context.Context, root *os.Root, options Options, request Ch
 	var versioned, unversioned []string
 	for _, id := range request.IDs {
 		kind := changeKindOf(id)
-		exists, err := kind.exists(root, id)
+		exists, err := kind.exists(root, layout, id)
 		if err != nil {
 			return false, nil, err
 		}
-		leftover, err := kind.leftover(root, id)
+		leftover, err := kind.leftover(root, layout, id)
 		if err != nil {
 			return false, nil, err
 		}
@@ -273,7 +308,7 @@ func checkChange(ctx context.Context, root *os.Root, options Options, request Ch
 		case request.Retire && exists:
 			return false, nil, failure("invalid-change", id+" still exists. Delete its Markdown file and asset directory before recording its retirement.", nil)
 		case request.Retire && leftover:
-			return false, nil, failure("invalid-change", kind.removal(id), nil)
+			return false, nil, failure("invalid-change", kind.removal(layout, id), nil)
 		case request.Retire && retired:
 			return false, nil, failure("invalid-change", id+" was already retired by release/"+strconv.Itoa(release)+".", nil)
 		case request.Retire && !published && kind.noun == "skill":
@@ -282,7 +317,7 @@ func checkChange(ctx context.Context, root *os.Root, options Options, request Ch
 			return false, nil, failure("invalid-change", id+" was never published, so it can't be retired. Delete its Markdown file, and remove it from any pending note.", nil)
 		case request.Retire:
 		case !exists && kind.noun == "skill":
-			return false, nil, failure("unknown-skill", unknownSkill(id, published), nil)
+			return false, nil, failure("unknown-skill", unknownSkill(layout, id, published), nil)
 		case !exists:
 			return false, nil, failure("unknown-rule", unknownRule(id, published), nil)
 		case retired:
@@ -301,7 +336,7 @@ func checkChange(ctx context.Context, root *os.Root, options Options, request Ch
 	case request.Bump != "" && len(unversioned) > 0:
 		return false, nil, failure("invalid-arguments", "--bump isn't accepted for new "+nouns(unversioned)+", which start at version 1.0.0: "+strings.Join(unversioned, ", ")+".", nil)
 	}
-	if err := requireChanged(ctx, root, git, history, versioned); err != nil {
+	if err := requireChanged(ctx, root, layout, git, history, versioned); err != nil {
 		return false, nil, err
 	}
 	return len(versioned) > 0, history.latest.files, nil
@@ -329,7 +364,7 @@ func nouns(ids []string) string {
 // requireChanged refuses a note for a published rule or skill whose versioned content is unchanged since the library
 // release its version comes from, which library check would reject as stale. It compares the same files, the same
 // way, as check does.
-func requireChanged(ctx context.Context, root *os.Root, git *libraryGit, history releaseHistory, ids []string) error {
+func requireChanged(ctx context.Context, root *os.Root, layout librarytree.Layout, git *libraryGit, history releaseHistory, ids []string) error {
 	working := map[string][]string{}
 	var folders []string
 	for _, id := range ids {
@@ -337,25 +372,25 @@ func requireChanged(ctx context.Context, root *os.Root, git *libraryGit, history
 			folders = append(folders, strings.TrimPrefix(id, skills.Directory+"/"))
 			continue
 		}
-		files, err := ruleWorkingFiles(root, id)
+		files, err := ruleWorkingFiles(root, layout, id)
 		if err != nil {
 			return err
 		}
 		working[id] = files
 	}
-	changed, err := git.changedRules(ctx, history.latest, working)
+	changed, err := git.changedRules(ctx, history.latest, working, layout)
 	if err != nil {
 		return err
 	}
 	if len(folders) > 0 {
-		tree, err := filetxn.ReadTree(ctx, root, skillsDirectory)
+		tree, err := filetxn.ReadTree(ctx, root, layout.SkillsFolder())
 		if err != nil {
 			return err
 		}
-		if tree, err = git.trackedSkills(ctx, tree); err != nil {
+		if tree, err = git.trackedSkills(ctx, tree, layout.SkillsFolder()); err != nil {
 			return err
 		}
-		changedSkills, err := git.changedSkills(ctx, history.skills.files, tree, folders)
+		changedSkills, err := git.changedSkills(ctx, history.skills.files, tree, folders, layout.SkillsFolder())
 		if err != nil {
 			return err
 		}
@@ -371,22 +406,26 @@ func requireChanged(ctx context.Context, root *os.Root, git *libraryGit, history
 		if changeKindOf(id).noun == "skill" {
 			since = history.skills.tagName()
 		}
-		return failure("unchanged-"+changeKindOf(id).noun, id+" hasn't changed since "+since+". Edit the "+changeKindOf(id).noun+" first, then record the change.", nil)
+		edit := "Edit the " + changeKindOf(id).noun + " first, then record the change."
+		if changeKindOf(id).noun == "skill" && layout.AtRoot() {
+			edit = "Its built folder, " + layout.SkillsFolder() + "/" + strings.TrimPrefix(id, skills.Directory+"/") + "/, is unchanged. Edit its source, run trailguide library build, then record the change."
+		}
+		return failure("unchanged-"+changeKindOf(id).noun, id+" hasn't changed since "+since+". "+edit, nil)
 	}
 	return nil
 }
 
 // ruleWorkingFiles returns the sorted library paths of a rule's versioned files in the working tree: its Markdown
 // file and the files in its asset directory, which may be absent.
-func ruleWorkingFiles(root *os.Root, id string) ([]string, error) {
+func ruleWorkingFiles(root *os.Root, layout librarytree.Layout, id string) ([]string, error) {
 	files := []string{id + ".md"}
-	assets := librarytree.RepositoryPath(strings.TrimSuffix(rules.RuleAssetDirectory(id+".md"), "/"))
+	assets := layout.RepositoryPath(strings.TrimSuffix(rules.RuleAssetDirectory(id+".md"), "/"))
 	if _, err := root.Lstat(assets); errors.Is(err, fs.ErrNotExist) {
 		return files, nil
 	}
 	err := fs.WalkDir(root.FS(), assets, func(name string, entry fs.DirEntry, err error) error {
 		if err == nil && !entry.IsDir() {
-			library, _ := librarytree.LibraryPath(name)
+			library, _ := layout.LibraryPath(name)
 			files = append(files, library)
 		}
 		return err
@@ -454,8 +493,8 @@ func requireComplete(request ChangeRequest, versioned bool) error {
 }
 
 // ruleExists reports whether id's Markdown file is an ordinary file in the library.
-func ruleExists(root *os.Root, id string) (bool, error) {
-	info, err := root.Lstat(librarytree.RepositoryPath(id + ".md"))
+func ruleExists(root *os.Root, layout librarytree.Layout, id string) (bool, error) {
+	info, err := root.Lstat(layout.RepositoryPath(id + ".md"))
 	if errors.Is(err, fs.ErrNotExist) || errors.Is(err, syscall.ENOTDIR) {
 		return false, nil
 	}
@@ -466,8 +505,8 @@ func ruleExists(root *os.Root, id string) (bool, error) {
 }
 
 // assetDirectoryExists reports whether id's own asset directory, assets/<rule-name>/ beside its Markdown file, exists.
-func assetDirectoryExists(root *os.Root, id string) (bool, error) {
-	_, err := root.Lstat(librarytree.RepositoryPath(strings.TrimSuffix(rules.RuleAssetDirectory(id+".md"), "/")))
+func assetDirectoryExists(root *os.Root, layout librarytree.Layout, id string) (bool, error) {
+	_, err := root.Lstat(layout.RepositoryPath(strings.TrimSuffix(rules.RuleAssetDirectory(id+".md"), "/")))
 	if errors.Is(err, fs.ErrNotExist) || errors.Is(err, syscall.ENOTDIR) {
 		return false, nil
 	}
@@ -486,12 +525,15 @@ func unknownRule(id string, published bool) string {
 }
 
 // unknownSkill explains a missing skill, suggesting a retirement for a published skill.
-func unknownSkill(id string, published bool) string {
+func unknownSkill(layout librarytree.Layout, id string, published bool) string {
 	message := id + " isn't a skill in the library."
-	if published {
+	switch {
+	case published:
 		message += " To record its retirement, add --retire."
-	} else {
-		message += " Add its folder, with a SKILL.md, in the origin folder of " + skillsDirectory + "/ it belongs in."
+	case layout.AtRoot():
+		message += " Add its source folder, with a SKILL.md, in " + layout.SkillsFolder() + "/, then run trailguide library build."
+	default:
+		message += " Add its folder, with a SKILL.md, in the origin folder of " + layout.SkillsFolder() + "/ it belongs in."
 	}
 	return message
 }

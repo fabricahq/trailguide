@@ -5,12 +5,11 @@ package library
 
 import (
 	"context"
-	"encoding/json"
 	"maps"
 	"slices"
 	"strings"
 
-	"github.com/fabricahq/trailguide/internal/decode"
+	"github.com/fabricahq/trailguide/internal/librarytree"
 	"github.com/fabricahq/trailguide/internal/rules"
 	"github.com/fabricahq/trailguide/internal/skills"
 )
@@ -30,7 +29,7 @@ func skillFolders(ids []string) []string {
 // contributes no levels, and no forks. A manifest library check validated always parses, so manifest's errors are
 // returned.
 func (g *libraryGit) releaseManifestContext(ctx context.Context, latest *publishedRelease, manifest []byte, current []string) (manifestContext, error) {
-	result := manifestContext{schemaVersion: declaredSchemaVersion(manifest)}
+	result := manifestContext{schemaVersion: librarytree.DeclaredSchemaVersion(manifest)}
 	var err error
 	if result.levels, result.forks, err = skillLevelsAndForks(manifest, current); err != nil {
 		return manifestContext{}, err
@@ -43,7 +42,7 @@ func (g *libraryGit) releaseManifestContext(ctx context.Context, latest *publish
 		return result, err
 	}
 	// A schema this version can't read still has a version, so it's read before the levels and forks.
-	result.previousSchemaVersion = declaredSchemaVersion(previous)
+	result.previousSchemaVersion = librarytree.DeclaredSchemaVersion(previous)
 	if legacy {
 		return result, nil
 	}
@@ -104,31 +103,4 @@ func skillLevelsAndForks(manifest []byte, ids []string) (map[string]string, map[
 		}
 	}
 	return levels, forks, nil
-}
-
-// declaredSchemaVersion returns the library schema version manifest declares in library.schemaVersion, or in
-// library.formatVersion, its name before Trail Guide v0.8.0, without validating anything else, so it reads the
-// manifest of a library release in any library schema version. It returns 0 when manifest declares none, or doesn't
-// parse.
-func declaredSchemaVersion(manifest []byte) int {
-	_, data, err := decode.YAML(manifest, manifestPath)
-	if err != nil {
-		return 0
-	}
-	var parsed struct {
-		Library *struct {
-			SchemaVersion *int `json:"schemaVersion"`
-			FormatVersion *int `json:"formatVersion"`
-		} `json:"library"`
-	}
-	if json.Unmarshal(data, &parsed) != nil || parsed.Library == nil {
-		return 0
-	}
-	switch {
-	case parsed.Library.SchemaVersion != nil:
-		return *parsed.Library.SchemaVersion
-	case parsed.Library.FormatVersion != nil:
-		return *parsed.Library.FormatVersion
-	}
-	return 0
 }

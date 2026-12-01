@@ -226,6 +226,9 @@ type ImportedRule struct {
 	// LegacyLayout reports that Commit keeps the library in the layout before version 2, with the rule's files at
 	// their library paths from the repository root rather than in .trailguide/rules/.
 	LegacyLayout bool `json:"legacyLayout,omitempty"`
+	// RootLayout reports that Commit keeps the library's content at the repository root, with the rule's files in
+	// rules/, as a library of library schema version 3 does.
+	RootLayout bool `json:"rootLayout,omitempty"`
 }
 
 // Source returns the snapshot's files for the catalog loader to read.

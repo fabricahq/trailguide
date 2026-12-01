@@ -87,8 +87,11 @@ func TestRuleAuthoringGuidance(t *testing.T) {
 					t.Fatal("example must precede prompts once", result.Transcript)
 				}
 				root := filepath.Join(directory, ".trailguide", "rules")
+				if scope == "library" {
+					root = filepath.Join(directory, "rules")
+				}
 				if custom {
-					root = filepath.Join(directory, "shared 'rules'", ".trailguide", "rules")
+					root = filepath.Join(directory, "shared 'rules'", "rules")
 				}
 				file := filepath.Join(root, "techs/go/return-errors.md")
 				data, err := os.ReadFile(file)

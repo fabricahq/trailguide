@@ -181,7 +181,11 @@ func TestInteractiveRuleRecoversDeadWriter(t *testing.T) {
 			if _, err := os.Stat(lock); !os.IsNotExist(err) {
 				t.Fatal("lock not recovered", err)
 			}
-			if _, err := os.Stat(filepath.Join(root, "rules", "techs/go/errors.md")); err != nil {
+			rules := filepath.Join(root, "rules")
+			if kind == "library" {
+				rules = filepath.Join(directory, "rules")
+			}
+			if _, err := os.Stat(filepath.Join(rules, "techs/go/errors.md")); err != nil {
 				t.Fatal(err)
 			}
 		})

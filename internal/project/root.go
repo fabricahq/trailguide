@@ -206,3 +206,45 @@ func configuration(ctx context.Context, root *os.Root) ([]byte, rules.Configurat
 	config, err := rules.ParseConfigurationYAML(data)
 	return data, config, err
 }
+
+// contentLayout returns the layout of the project's authored rules, shared assets, and skills: the layout its library
+// section declares when the repository is a library, whose own rules and skills are the ones it publishes, and
+// otherwise the nested layout, in the Trail Guide directory.
+func contentLayout(config rules.Configuration) librarytree.Layout {
+	if config.Library != nil {
+		return librarytree.LayoutFor(config.Library.SchemaVersion)
+	}
+	return librarytree.NestedLayout
+}
+
+// readRootContent reads into state the authored content of a library in the root layout, from its repository root,
+// the parent of the Trail Guide directory: its rules/ folder as local, rules/assets/ as assets, and its built skills,
+// skills/dist/, as skills.
+func readRootContent(ctx context.Context, state *projectState) error {
+	repository, err := filetxn.Open(ctx, filepath.Dir(state.directory))
+	if err != nil {
+		return err
+	}
+	defer repository.Close()
+	for _, item := range []struct {
+		name  string
+		value **filetxn.Tree
+	}{{state.content.RulesFolder(), &state.local}, {state.content.AssetsFolder(), &state.assets}, {state.content.SkillsFolder(), &state.skills}} {
+		tree, err := filetxn.ReadTree(ctx, repository, item.name)
+		if err != nil {
+			return err
+		}
+		*item.value = tree
+	}
+	return nil
+}
+
+// requireNestedContent fails with library-content-at-root when config is a library's that keeps its rules and skills
+// at the repository root, where project commands that write authored rules or skills don't write; what names the
+// command, and instead says what to use.
+func requireNestedContent(config rules.Configuration, what, instead string) error {
+	if !contentLayout(config).AtRoot() {
+		return nil
+	}
+	return failure("library-content-at-root", fmt.Sprintf("this repository is a library of library schema version %d, which keeps its own rules in rules/ and its skills in skills/src/ at the repository root, so %s doesn't apply here; %s", config.Library.SchemaVersion, what, instead), nil)
+}

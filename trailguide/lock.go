@@ -80,9 +80,12 @@ type LockSelectors struct {
 // LockedRule is one rule's version and the library release that published it; both are nil for a rule file with
 // unreleased changes. Its commit is the entry's ReleaseCommits[Release], or the entry's Commit when unreleased.
 type LockedRule struct {
-	Version      *RuleVersion
-	Release      *int
-	LegacyLayout bool
+	Version *RuleVersion
+	Release *int
+	// LegacyLayout reports that the rule's commit keeps the library in the layout before library schema version 2,
+	// with the rule's files at the repository root, and RootLayout that it keeps them in rules/ at the repository
+	// root, in library schema version 3 or later. Neither is set for a commit that keeps them in .trailguide/rules/.
+	LegacyLayout, RootLayout bool
 }
 
 // LockedSkill is one installed skill. Level is nil for a skill from a repository that isn't a library. UsedByLibrary
@@ -430,6 +433,9 @@ func lockedSourceTree(source LockedSource) (map[string]any, error) {
 			if rule.LegacyLayout {
 				value["legacyLayout"] = true
 			}
+			if rule.RootLayout {
+				value["rootLayout"] = true
+			}
 			rules[id] = value
 		}
 		tree["rules"] = rules
@@ -552,7 +558,7 @@ func parseSelectors(value any, kind, where string) (LockSelectors, error) {
 }
 
 // parseLockedRules reads an entry's rules: each a version and release, both null or both set, and an optional
-// legacyLayout that is true when present.
+// legacyLayout or rootLayout, each true when present.
 func parseLockedRules(value any, where string) (map[string]LockedRule, error) {
 	object, ok := value.(map[string]any)
 	if !ok {
@@ -568,7 +574,7 @@ func parseLockedRules(value any, where string) (map[string]LockedRule, error) {
 		if !ok {
 			return nil, invalid(location, "expected an object")
 		}
-		if err := lockKnownFields(rule, []string{"version", "release", "legacyLayout"}, []string{"version", "release"}, location); err != nil {
+		if err := lockKnownFields(rule, []string{"version", "release", "legacyLayout", "rootLayout"}, []string{"version", "release"}, location); err != nil {
 			return nil, err
 		}
 		var locked LockedRule
@@ -598,6 +604,12 @@ func parseLockedRules(value any, where string) (map[string]LockedRule, error) {
 				return nil, invalid(location+".legacyLayout", "expected true, or no field")
 			}
 			locked.LegacyLayout = true
+		}
+		if raw, present := rule["rootLayout"]; present {
+			if raw != true || locked.LegacyLayout {
+				return nil, invalid(location+".rootLayout", "expected true, or no field, and no legacyLayout beside it")
+			}
+			locked.RootLayout = true
 		}
 		result[id] = locked
 	}

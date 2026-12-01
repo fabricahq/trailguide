@@ -305,7 +305,11 @@ func (l curatedSource) read(ctx context.Context, repo *repository, revision libr
 	for _, data := range result.files {
 		retained += len(data)
 	}
-	references, err := repo.retainReferences(ctx, referenceInput{tree: tree, origin: skillrefs.Origin{Library: !revision.NonLibrary}, folders: taken, delivered: deliveredSkills(slices.Collect(maps.Keys(taken)), l.exclude, l.forks), excluded: excludedSkills(slices.Collect(maps.Keys(taken)), l.exclude), files: result.files, retained: retained, source: "sources." + l.library + ", curated from " + l.name, revision: revision.Commit})
+	layout, err := repo.treeLayout(ctx, tree)
+	if err != nil {
+		return importedSkills{}, err
+	}
+	references, err := repo.retainReferences(ctx, referenceInput{tree: tree, origin: skillrefs.Origin{Library: !revision.NonLibrary, Layout: layout}, folders: taken, delivered: deliveredSkills(slices.Collect(maps.Keys(taken)), l.exclude, l.forks), excluded: excludedSkills(slices.Collect(maps.Keys(taken)), l.exclude), files: result.files, retained: retained, source: "sources." + l.library + ", curated from " + l.name, revision: revision.Commit})
 	if err != nil {
 		return importedSkills{}, err
 	}
@@ -643,7 +647,11 @@ func CuratedSkillNames(ctx context.Context, name string, declared rules.CuratedS
 	for _, data := range files {
 		retained += len(data)
 	}
-	if _, err := repo.retainReferences(ctx, referenceInput{tree: tree, origin: skillrefs.Origin{Library: !revision.NonLibrary}, folders: taken, delivered: slices.Sorted(maps.Keys(taken)), files: files, retained: retained, source: "sources." + name, revision: revision.Commit}); err != nil {
+	layout, err := repo.treeLayout(ctx, tree)
+	if err != nil {
+		return nil, "", err
+	}
+	if _, err := repo.retainReferences(ctx, referenceInput{tree: tree, origin: skillrefs.Origin{Library: !revision.NonLibrary, Layout: layout}, folders: taken, delivered: slices.Sorted(maps.Keys(taken)), files: files, retained: retained, source: "sources." + name, revision: revision.Commit}); err != nil {
 		return nil, "", err
 	}
 	return result, at, nil

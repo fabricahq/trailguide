@@ -181,27 +181,33 @@ func Rewrite(data []byte, links []Link, to func(Link) string) []byte {
 }
 
 // Origin says how a repository's paths map to the paths of the files a project keeps from it in a source's vendor
-// snapshot. A library's snapshot mirrors its Trail Guide directory, so its skills, in .trailguide/skills/, are
-// kept under skills/, and its shared assets under assets/; a file outside .trailguide/ is kept under
+// snapshot. A library's snapshot keeps the skills it publishes, in Layout's skills folder, under skills/, and its
+// shared rule assets under assets/; a file outside its content and Trail Guide directory is kept under
 // librarytree.RepositoryFolder at its path from the repository root. Any other repository's files keep their
 // paths. Prefix is the folder of the snapshot that holds the repository's files: empty for the source's own
-// repository, and curated/<name>/ for one a library curates skills from.
+// repository, and curated/<name>/ for one a library curates skills from. Layout is the layout the library's
+// manifest declares; the zero Layout is the nested one.
 type Origin struct {
 	Library bool
 	Prefix  string
+	Layout  librarytree.Layout
 }
 
 // Key returns the path, in the source's snapshot, of the file at repository path file, and false when a library's
-// snapshot can't hold it: a file in .trailguide/ other than a skill's or a shared asset, such as a rule, which
-// installed skills cite instead of linking.
+// snapshot can't hold it: a file of the library's content or Trail Guide directory other than a published skill's or
+// a shared asset, such as a rule, which installed skills cite instead of linking.
 func (o Origin) Key(file string) (string, bool) {
 	if !o.Library {
 		return o.Prefix + file, true
 	}
-	if inside, found := strings.CutPrefix(file, librarytree.Directory+"/"); found {
-		if first, _, _ := strings.Cut(inside, "/"); first == "skills" || first == "assets" {
-			return o.Prefix + inside, true
-		}
+	if inside, found := strings.CutPrefix(file, o.Layout.SkillsFolder()+"/"); found {
+		return o.Prefix + "skills/" + inside, true
+	}
+	if inside, found := strings.CutPrefix(file, o.Layout.AssetsFolder()+"/"); found {
+		return o.Prefix + "assets/" + inside, true
+	}
+	first, _, _ := strings.Cut(file, "/")
+	if first == librarytree.Directory || (o.Layout.AtRoot() && (first == "rules" || first == "skills")) {
 		return "", false
 	}
 	return o.Prefix + librarytree.RepositoryFolder + "/" + file, true
@@ -220,8 +226,11 @@ func (o Origin) Path(key string) (string, bool) {
 	if file, outside := strings.CutPrefix(inside, librarytree.RepositoryFolder+"/"); outside {
 		return file, true
 	}
-	if first, _, _ := strings.Cut(inside, "/"); first == "skills" || first == "assets" {
-		return librarytree.Directory + "/" + inside, true
+	if rest, found := strings.CutPrefix(inside, "skills/"); found {
+		return o.Layout.SkillsFolder() + "/" + rest, true
+	}
+	if rest, found := strings.CutPrefix(inside, "assets/"); found {
+		return o.Layout.AssetsFolder() + "/" + rest, true
 	}
 	return inside, true
 }
@@ -267,9 +276,9 @@ type Retention struct {
 
 // Retain returns, sorted, the repository paths of the files outside Folders that the links in Start reach,
 // directly or through the Markdown files it retains or reaches in Reading, each once. A link to a file inside
-// Folders must name a file the View has. It fails as Analyze does, for the first link, in Start order and then
-// document order, that names a destination the View doesn't have, a folder, a symbolic link or submodule, or a
-// file the snapshot can't hold.
+// Folders must name a file or folder the View has. It fails as Analyze does, for the first link, in Start order and
+// then document order, that names a destination the View doesn't have, a folder outside Folders, a symbolic link or
+// submodule, or a file the snapshot can't hold.
 func (r Retention) Retain() ([]string, error) {
 	within := func(folders []string, file string) bool {
 		return slices.ContainsFunc(folders, func(folder string) bool { return strings.HasPrefix(file, folder+"/") })
@@ -279,6 +288,10 @@ func (r Retention) Retain() ([]string, error) {
 		case Absent:
 			return false, &Error{Reason: r.Absent, Problem: r.AbsentProblem}
 		case Folder:
+			// A folder in a skill folder the snapshot holds whole is there with every file in it.
+			if within(r.Folders, link.Target) {
+				return false, nil
+			}
 			return false, &Error{Reason: Unsupported, Problem: "is a folder. Trail Guide keeps the files that links name, so link to a file in it."}
 		case Other:
 			return false, &Error{Reason: Unsupported, Problem: "is a symbolic link or submodule, which Trail Guide doesn't install. Replace it with a file."}

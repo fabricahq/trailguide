@@ -17,8 +17,9 @@
 // ParseRule and ParseGroupMetadata read the rule files and _group.yaml files there.
 //
 // A library declares the library schema version it publishes in its manifest's library.schemaVersion.
-// LibrarySchemaVersion is the one this package reads, and covers the manifest, curated sources, rule files, group
-// metadata, and the library's layout. Release records have their own schema version, ReleaseRecordSchemaVersion.
+// This package reads every version from OldestLibrarySchemaVersion to LibrarySchemaVersion; the version covers the
+// manifest, curated sources, rule files, group metadata, and the library's layout, which Library.SchemaVersion
+// reports. Release records have their own schema version, ReleaseRecordSchemaVersion.
 // Read the manifest before a library's other files, so a library in another schema version fails with
 // *UnsupportedLibrarySchemaError rather than an error about a file whose meaning that version changed.
 // ParseLibraryManifest reads a library as its consumers do: it ignores the configuration's top-level schemaVersion

@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/fabricahq/trailguide/internal/librarytree"
 	"github.com/fabricahq/trailguide/trailguide"
 )
 
@@ -237,8 +238,8 @@ func TestDeclaredSchemaVersion_ReadsAnyLibrarySchemaVersion(t *testing.T) {
 		"schemaVersion: 2\nsources: {}\n":              0,
 		"library: [\n":                                 0,
 	} {
-		if got := declaredSchemaVersion([]byte(manifest)); got != want {
-			t.Errorf("declaredSchemaVersion(%q) = %d, want %d", manifest, got, want)
+		if got := librarytree.DeclaredSchemaVersion([]byte(manifest)); got != want {
+			t.Errorf("librarytree.DeclaredSchemaVersion(%q) = %d, want %d", manifest, got, want)
 		}
 	}
 }

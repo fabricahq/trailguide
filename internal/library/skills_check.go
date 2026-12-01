@@ -13,18 +13,16 @@ import (
 	"strings"
 
 	"github.com/fabricahq/trailguide/internal/filetxn"
+	"github.com/fabricahq/trailguide/internal/librarytree"
 	"github.com/fabricahq/trailguide/internal/rules"
 	"github.com/fabricahq/trailguide/internal/skills"
 )
 
-// skillsDirectory is where a library's skills live in its repository.
-const skillsDirectory = ".trailguide/" + skills.Directory
-
-// librarySkills returns the skills of tree, the library's skills/ folder, by ID, as skills.Read finds them in the
-// origin folders manifest, the library's configuration, gives them. It fails with invalid-skill, listing every
-// problem with the folder's layout, each starting with the path it's about, and when manifest doesn't parse. A nil
-// tree has none.
-func librarySkills(tree *filetxn.Tree, manifest []byte) (map[string]skills.Skill[[]byte], error) {
+// librarySkills returns the skills of tree, the library's folder of published skills that layout places, by ID: as
+// skills.Read finds them in the origin folders manifest, the library's configuration, gives them, or, in the root
+// layout, as skills.ReadBuilt finds them in skills/dist/. It fails with invalid-skill, listing every problem with the
+// folder's layout, each starting with the path it's about, and when manifest doesn't parse. A nil tree has none.
+func librarySkills(tree *filetxn.Tree, manifest []byte, layout librarytree.Layout) (map[string]skills.Skill[[]byte], error) {
 	if tree == nil {
 		return map[string]skills.Skill[[]byte]{}, nil
 	}
@@ -32,7 +30,13 @@ func librarySkills(tree *filetxn.Tree, manifest []byte) (map[string]skills.Skill
 	if err != nil {
 		return nil, err
 	}
-	found, layoutProblems := skills.Read(tree.Files, tree.Executable, tree.Directories, config.SkillOrigins())
+	var found map[string]skills.Skill[[]byte]
+	var layoutProblems []skills.LayoutProblem
+	if layout.AtRoot() {
+		found, layoutProblems = skills.ReadBuilt(tree.Files, tree.Executable, tree.Directories, layout.SkillsFolder())
+	} else {
+		found, layoutProblems = skills.Read(tree.Files, tree.Executable, tree.Directories, config.SkillOrigins())
+	}
 	if len(layoutProblems) > 0 {
 		problems := []string{}
 		for _, problem := range layoutProblems {
@@ -43,24 +47,18 @@ func librarySkills(tree *filetxn.Tree, manifest []byte) (map[string]skills.Skill
 	return found, nil
 }
 
-// skillLocation returns the path of the folder of skill in the library's Trail Guide directory, such as
-// skills/acme/build-feature.
-func skillLocation(skill skills.Skill[[]byte]) string {
-	return skills.Directory + "/" + skill.Folder()
-}
-
 // skillProblems returns every problem in found, the library's skills by ID, in ID order, each starting with the file
-// it's about, at its path in the library's skills/ folder: frontmatter skills.ReadMetadata or skills.Check rejects, a
+// it's about, in the folder locations gives its skill, by ID: frontmatter skills.ReadMetadata or skills.Check rejects, a
 // SKILL.md that still has the draft marker, and a cited rule that isn't one of current, the library's rules, naming
 // the replacement when the library's release history or a pending change note retired it, and a skill a skill uses
 // that isn't one of found or, when the line names a source, one of curated, the curated skills the library's levels
 // list. skills.Read has already rejected every problem with the skills' folders.
-func skillProblems(found map[string]skills.Skill[[]byte], current, curated []string, changes libraryChanges) []string {
+func skillProblems(found map[string]skills.Skill[[]byte], locations map[string]string, current, curated []string, changes libraryChanges) []string {
 	problems := []string{}
 	_, retiring := changes.namedRules()
 	for _, id := range slices.Sorted(maps.Keys(found)) {
 		skill := found[id]
-		location := skillLocation(skill) + "/" + skills.File
+		location := locations[id] + "/" + skills.File
 		metadata, err := skills.ReadMetadata(skill.Files[skills.File], location)
 		if err != nil {
 			problems = append(problems, err.Error())
@@ -167,11 +165,11 @@ func uncalledDependencies(found map[string]skills.Skill[[]byte], dependencies []
 // its own agents/openai.yaml holding only the interface text Trail Guide can generate from the skill's metadata,
 // suggesting the metadata keys instead. A file with other settings, such as icons or a policy, is a supported
 // escape hatch and gets no warning.
-func interfaceFileWarnings(found map[string]skills.Skill[[]byte]) []string {
+func interfaceFileWarnings(found map[string]skills.Skill[[]byte], locations map[string]string) []string {
 	warnings := []string{}
 	for _, id := range slices.Sorted(maps.Keys(found)) {
 		if data, ok := found[id].Files[skills.OpenAIFile]; ok && skills.InterfaceTextOnly(data) {
-			warnings = append(warnings, fmt.Sprintf("%s/%s: it sets only interface text, which Trail Guide generates for each project from SKILL.md. Set metadata.%s, %s, and %s in SKILL.md instead, then delete this file.", skillLocation(found[id]), skills.OpenAIFile, skills.DisplayNameKey, skills.ShortDescriptionKey, skills.DefaultPromptKey))
+			warnings = append(warnings, fmt.Sprintf("%s/%s: it sets only interface text, which Trail Guide generates for each project from SKILL.md. Set metadata.%s, %s, and %s in SKILL.md instead, then delete this file.", locations[id], skills.OpenAIFile, skills.DisplayNameKey, skills.ShortDescriptionKey, skills.DefaultPromptKey))
 		}
 	}
 	return warnings
@@ -226,9 +224,13 @@ func citedRuleProblem(id string, current []string, history releaseHistory, retir
 var skillsGuide string
 
 // withSkillsGuide returns files with .trailguide/skills/README.md, the folder's guide, added when the library at root,
-// its repository root, has none. It never replaces a guide, which the library may edit.
-func withSkillsGuide(ctx context.Context, root *os.Root, files []filetxn.File) ([]filetxn.File, error) {
-	name := path.Join(skillsDirectory, skills.Guide)
+// its repository root, has none, in the nested layout, layout. It never replaces a guide, which the library may
+// edit. In the root layout, library build generates skills/README.md instead.
+func withSkillsGuide(ctx context.Context, root *os.Root, layout librarytree.Layout, files []filetxn.File) ([]filetxn.File, error) {
+	if layout.AtRoot() {
+		return files, nil
+	}
+	name := path.Join(layout.SkillsFolder(), skills.Guide)
 	existing, err := filetxn.ReadOptional(ctx, root, name)
 	if err != nil || existing != nil {
 		return files, err

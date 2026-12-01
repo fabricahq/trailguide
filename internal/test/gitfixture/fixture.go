@@ -246,3 +246,13 @@ func Library(files map[string][]byte) map[string][]byte {
 	}
 	return placed
 }
+
+// RootLibrary is Library for a library of library schema version 3, which keeps its rules and shared assets at the
+// repository root, as librarytree.RootLayout places them.
+func RootLibrary(files map[string][]byte) map[string][]byte {
+	placed := make(map[string][]byte, len(files))
+	for name, data := range files {
+		placed[librarytree.RootLayout.RepositoryPath(name)] = data
+	}
+	return placed
+}

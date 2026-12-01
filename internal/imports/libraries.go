@@ -313,6 +313,7 @@ func (r *repository) snapshotFiles(ctx context.Context, source rules.Source, pla
 		}
 		rule := plan.rules[id]
 		rule.LegacyLayout = r.legacy[rule.Commit]
+		rule.RootLayout = r.layouts[rule.Commit].AtRoot()
 		plan.rules[id] = rule
 		for file, entry := range owned {
 			files[file] = entry

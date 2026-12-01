@@ -6,6 +6,7 @@ import (
 	"reflect"
 	"testing"
 
+	"github.com/fabricahq/trailguide/internal/librarytree"
 	"github.com/fabricahq/trailguide/internal/rules"
 )
 
@@ -82,14 +83,37 @@ func TestLibraryTarget(t *testing.T) {
 		{"../../../../techs/go/errors.md", "techs/go/errors.md", "", "", false, true},
 		{"../../../../../outside", "techs/go/errors.md", "", "", false, true},
 	} {
-		target, suffix, local, err := rules.LibraryTarget(test.url, test.file)
+		target, suffix, local, err := rules.LibraryTarget(test.url, test.file, librarytree.NestedLayout)
 		if (err != nil) != test.invalid || target != test.target || suffix != test.suffix || local != test.local {
 			t.Errorf("%s from %s: %s %s %v %v", test.url, test.file, target, suffix, local, err)
 		}
 	}
-	targets, err := rules.LibraryTargets("[a](../../../assets/retry.svg) [b](assets/errors/x.png) [c](../../../assets/retry.svg)", "techs/go/errors.md")
+	targets, err := rules.LibraryTargets("[a](../../../assets/retry.svg) [b](assets/errors/x.png) [c](../../../assets/retry.svg)", "techs/go/errors.md", librarytree.NestedLayout)
 	if err != nil || !reflect.DeepEqual(targets, []string{"assets/retry.svg", "techs/go/assets/errors/x.png"}) {
 		t.Fatal(targets, err)
+	}
+}
+
+// TestLibraryTargetInTheRootLayout resolves a rule's links from rules/ at the repository root, as a library of library
+// schema version 3 keeps it, with a leading slash naming the repository root, as GitHub renders it.
+func TestLibraryTargetInTheRootLayout(t *testing.T) {
+	for _, test := range []struct {
+		url, target string
+		invalid     bool
+	}{
+		{"../../assets/retry.svg", "assets/retry.svg", false},
+		{"/rules/assets/retry.svg", "assets/retry.svg", false},
+		{"../../../LICENSE.md", "LICENSE.md", false},
+		{"assets/errors/x.png", "techs/go/assets/errors/x.png", false},
+		{"../../../assets/retry.svg", "", true},
+		{"/assets/retry.svg", "", true},
+		{"../../../skills/dist/review/SKILL.md", "", true},
+		{"../../../.trailguide/rules/techs/go/errors.md", "", true},
+	} {
+		target, _, local, err := rules.LibraryTarget(test.url, "techs/go/errors.md", librarytree.RootLayout)
+		if (err != nil) != test.invalid || target != test.target || local == test.invalid {
+			t.Errorf("%s: %q %v %v", test.url, target, local, err)
+		}
 	}
 }
 

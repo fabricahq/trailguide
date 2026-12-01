@@ -1889,6 +1889,7 @@
       "value": {
         "sources": [],
         "library": {
+          "schemaVersion": 2,
           "name": "library",
           "license": null,
           "skills": {
@@ -1911,6 +1912,7 @@
       "value": {
         "sources": [],
         "library": {
+          "schemaVersion": 2,
           "name": "library",
           "license": {
             "spdxExpression": "MIT",
@@ -1955,6 +1957,7 @@
       "value": {
         "sources": [],
         "library": {
+          "schemaVersion": 2,
           "name": "library",
           "license": null,
           "skills": {
@@ -2052,6 +2055,7 @@
       "value": {
         "sources": [],
         "library": {
+          "schemaVersion": 2,
           "name": "library",
           "license": null,
           "skills": {
@@ -2120,7 +2124,7 @@
       "ok": false,
       "error": {
         "name": "ValidationError",
-        "message": "library.schemaVersion: missing; add schemaVersion: 2, the library schema version this library publishes",
+        "message": "library.schemaVersion: missing; add schemaVersion: 3, the library schema version this library publishes",
         "location": "library.schemaVersion"
       }
     }
@@ -2134,7 +2138,7 @@
       "ok": false,
       "error": {
         "name": "ValidationError",
-        "message": "library.schemaVersion: expected the library schema version, a whole number such as 2",
+        "message": "library.schemaVersion: expected the library schema version, a whole number such as 3",
         "location": "library.schemaVersion"
       }
     }

@@ -203,7 +203,10 @@ func AddLocalGroup(ctx context.Context, id string, metadata trailguide.GroupMeta
 	if err != nil {
 		return AuthoringResult{}, err
 	}
-	return editProject(ctx, options, func(root *os.Root, _ []byte, _ rules.Configuration) ([]filetxn.File, error) {
+	return editProject(ctx, options, func(root *os.Root, _ []byte, config rules.Configuration) ([]filetxn.File, error) {
+		if err := requireNestedContent(config, "project add group", "run trailguide library add group "+id+" instead"); err != nil {
+			return nil, err
+		}
 		if err := checkLocalGroup(ctx, root, id); err != nil {
 			return nil, err
 		}
@@ -257,6 +260,9 @@ func AddLocalRule(ctx context.Context, id string, metadata rules.RuleMetadata, o
 	}
 
 	return editProject(ctx, options.Options, func(root *os.Root, _ []byte, config rules.Configuration) ([]filetxn.File, error) {
+		if err := requireNestedContent(config, "project add rule", "run trailguide library add rule "+id+" instead"); err != nil {
+			return nil, err
+		}
 		if err := checkLocalRule(ctx, root, config, id); err != nil {
 			return nil, err
 		}

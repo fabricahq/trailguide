@@ -59,6 +59,8 @@ type reader struct {
 	visited     int
 	spellings   map[string]string
 	directories map[string][]fs.DirEntry
+	// layout is the layout the library's manifest declares, which places its files for resolving their links.
+	layout librarytree.Layout
 }
 
 var sourceAlias = regexp.MustCompile(`^[a-z][a-z0-9-]*$`)
@@ -72,7 +74,7 @@ func Load(ctx context.Context, root *os.Root, source string, selection rules.Gro
 	if root == nil {
 		return Catalog{}, bad("library", "expected an open filesystem root")
 	}
-	return LoadSource(ctx, repositoryFiles{rootFiles{ctx: ctx, root: root}}, source, selection, nil)
+	return LoadSource(ctx, newRepositoryFiles(rootFiles{ctx: ctx, root: root}), source, selection, nil)
 }
 
 // LoadSource applies the same catalog rules to bounded local or immutable Git bytes, which input lends by library
@@ -104,6 +106,9 @@ func LoadSource(ctx context.Context, input FileSource, source string, selection 
 	if _, err := r.read(librarytree.Manifest); err != nil {
 		return Catalog{}, err
 	}
+	// Every rule version a library release or commit holds resolves its links in the layout its manifest declares,
+	// since library check validated that commit's files in it and an unchanged version keeps its published bytes.
+	r.layout = librarytree.ManifestLayout(r.files[librarytree.Manifest])
 	license, err := r.license(source)
 	if err != nil {
 		return Catalog{}, err

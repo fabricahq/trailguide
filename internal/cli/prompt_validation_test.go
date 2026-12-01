@@ -43,7 +43,11 @@ func TestInteractiveImpactRetry(t *testing.T) {
 			if !strings.Contains(transcript, "\nError: impact must be one of") || strings.Count(transcript, "Rule title:") != 1 || strings.Count(transcript, "Example rule:") != 1 || strings.Index(transcript, "Error:") > strings.LastIndex(transcript, "Why it matters:") {
 				t.Fatal(transcript)
 			}
-			data, err := os.ReadFile(filepath.Join(dir, ".trailguide", "rules", "practices/testing/my-rule.md"))
+			ruleRoot := filepath.Join(dir, ".trailguide", "rules")
+			if scope == "library" {
+				ruleRoot = filepath.Join(dir, "rules")
+			}
+			data, err := os.ReadFile(filepath.Join(ruleRoot, "practices/testing/my-rule.md"))
 			if err != nil {
 				t.Fatal(err)
 			}

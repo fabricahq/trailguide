@@ -5,6 +5,7 @@ package cli
 import (
 	"context"
 	"fmt"
+	"strings"
 
 	"github.com/fabricahq/trailguide/internal/gitexec"
 	"github.com/fabricahq/trailguide/internal/imports"
@@ -51,9 +52,9 @@ func (f *authoringFlags) readCurated(ctx context.Context, name string, source ru
 // addLibraryCommands installs a separate command tree that never reads consumer configuration.
 func addLibraryCommands(root *cobra.Command, options Options, output *commandOutput) {
 	library := &cobra.Command{Use: "library", Short: "Create and maintain a shared rule library"}
-	library.Long = library.Short + "\n\nA library keeps its manifest in the library section of .trailguide/config.yaml,\nits rules in .trailguide/rules/, shared assets in .trailguide/assets/, and change\nnotes in .trailguide/changes/. The same repository can also be a project.\n\nRun init from the Git repository root. Other library commands can run from any\nsubdirectory. Outside Git, run commands from the library root." + documentationHelp
+	library.Long = library.Short + "\n\nA library keeps its manifest in the library section of .trailguide/config.yaml,\nits rules in rules/, shared rule assets in rules/assets/, skill sources in\nskills/src/, the skills library build makes from them in skills/dist/, and change\nnotes in .trailguide/changes/. The same repository can also be a project.\n\nRun init from the Git repository root. Other library commands can run from any\nsubdirectory. Outside Git, run commands from the library root." + documentationHelp
 	root.AddCommand(library)
-	library.AddCommand(libraryInitCommand(options, output), libraryCheckCommand(options, output), libraryChangeCommand(options, output), libraryReleaseCommand(options, output))
+	library.AddCommand(libraryInitCommand(options, output), libraryBuildCommand(options, output), libraryCheckCommand(options, output), libraryChangeCommand(options, output), libraryReleaseCommand(options, output))
 	add := &cobra.Command{Use: "add", Short: "Add a library group, rule, or skill"}
 	library.AddCommand(add)
 	add.AddCommand(libraryGroupCommand(options, output), libraryRuleCommand(options, output), librarySkillCommand(options, output))
@@ -171,4 +172,47 @@ func libraryRuleCommand(options Options, output *commandOutput) *cobra.Command {
 		return nil
 	}
 	return cmd
+}
+
+// libraryBuildCommand builds the library's skills from skills/src/ into skills/dist/ and regenerates skills/README.md.
+func libraryBuildCommand(options Options, output *commandOutput) *cobra.Command {
+	cmd, f := newLibraryCommand("build", "Build the library's skills from skills/src/ into skills/dist/", cobra.NoArgs, options)
+	cmd.Long = cmd.Short + ".\n\nEach skill in skills/src/skills/ or skills/src/stacks/<stack>/skills/ builds to\nskills/dist/<name>/: its folder without README.md and the files only README.md\nlinks to, plus a copy of each shared file or folder its Markdown links to, in\nskills/src/shared/ or its stack's shared/, with those links rewritten. Links to\nanother of the library's skills point at its built folder. Also writes\nskills/README.md, an index of the skills by stack with their levels and origins.\nlibrary check fails until the built skills match their sources, so commit\nskills/dist/ and skills/README.md with the sources." + documentationHelp
+	cmd.RunE = func(cmd *cobra.Command, _ []string) error {
+		target, err := f.libraryOptions(cmd.Context(), false)
+		if err != nil {
+			return err
+		}
+		result, err := library.Build(cmd.Context(), target)
+		if err != nil {
+			return err
+		}
+		output.report = libraryBuiltReport(result, authoringScope{library: true, directory: f.value("directory"), workdir: f.directory})
+		return nil
+	}
+	return cmd
+}
+
+// libraryBuiltReport says which skills the build changed and removed, and what to do next.
+func libraryBuiltReport(result library.BuildResult, scope authoringScope) commandReport {
+	var out strings.Builder
+	switch {
+	case len(result.Written) == 0:
+		fmt.Fprintf(&out, "Built skills are current: %d skill(s).\n", len(result.Skills))
+		return commandReport{value: result, human: out.String()}
+	default:
+		fmt.Fprintf(&out, "Built %d skill(s).\n", len(result.Skills))
+	}
+	if len(result.Changed) > 0 {
+		fmt.Fprintf(&out, "Changed:\n  %s\n", strings.Join(result.Changed, "\n  "))
+	}
+	if len(result.Removed) > 0 {
+		fmt.Fprintf(&out, "Removed, since their sources are gone:\n  %s\n", strings.Join(result.Removed, "\n  "))
+	}
+	out.WriteString("Wrote:\n")
+	for _, file := range result.Written {
+		fmt.Fprintf(&out, "  %s\n", displayPath(scope.workdir, file))
+	}
+	fmt.Fprintf(&out, "\nNext: Commit skills/dist/ and skills/README.md with the sources, then validate the library:\n  %s\n", scope.command("check"))
+	return commandReport{value: result, human: out.String()}
 }

@@ -114,8 +114,9 @@ type recordRule struct {
 	Version *trailguide.RuleVersion `json:"version"`
 	Release *int                    `json:"release"`
 	Commit  string                  `json:"commit"`
-	// LegacyLayout is library.ImportedRule's.
+	// LegacyLayout and RootLayout are library.ImportedRule's.
 	LegacyLayout bool `json:"legacyLayout,omitempty"`
+	RootLayout   bool `json:"rootLayout,omitempty"`
 }
 
 // unsupportedRecord explains how to replace a source record this version can't read.
@@ -216,7 +217,7 @@ func encodeSnapshots(config rules.Configuration, snapshots map[string]snapshot, 
 			}
 		}
 		for id, rule := range snapshot.Rules {
-			entry := recordRule{Version: rule.Version, Commit: rule.Commit, LegacyLayout: rule.LegacyLayout}
+			entry := recordRule{Version: rule.Version, Commit: rule.Commit, LegacyLayout: rule.LegacyLayout, RootLayout: rule.RootLayout}
 			if rule.Version != nil {
 				entry.Release = &rule.Release
 			}
@@ -511,7 +512,7 @@ func checkRecord(record sourceRecord, name, where string) (parsedRecord, error) 
 		if (rule.Version == nil) != (rule.Release == nil) || (rule.Release != nil && *rule.Release < 1) || !fullCommit(rule.Commit) {
 			return parsedRecord{}, invalidSnapshot(location, "expected a version, the library release that published it, and its commit, or a null version and release")
 		}
-		imported := library.ImportedRule{Version: rule.Version, Commit: rule.Commit, LegacyLayout: rule.LegacyLayout}
+		imported := library.ImportedRule{Version: rule.Version, Commit: rule.Commit, LegacyLayout: rule.LegacyLayout, RootLayout: rule.RootLayout}
 		if rule.Release != nil {
 			imported.Release = *rule.Release
 		}
