@@ -75,9 +75,12 @@ type sourceRecord struct {
 // curated skills the project installs and their files as the source record's own fields do, by their IDs and paths
 // in the curated repository; the files are stored in the curated source's folder of the library's snapshot.
 type recordCurated struct {
-	Kind       string                 `json:"kind"`
-	Repository string                 `json:"repository"`
-	Ref        string                 `json:"ref,omitempty"`
+	Kind       string `json:"kind"`
+	Repository string `json:"repository"`
+	Ref        string `json:"ref,omitempty"`
+	// Path is the folder of the repository the curated skills come from, which the keys of Skills and Files start
+	// from, or empty for the whole repository.
+	Path       string                 `json:"path,omitempty"`
 	Release    int                    `json:"release,omitempty"`
 	Commit     string                 `json:"resolvedCommit"`
 	Source     string                 `json:"source,omitempty"`
@@ -186,7 +189,7 @@ func encodeSnapshots(config rules.Configuration, snapshots map[string]snapshot, 
 			if curated.NonLibrary {
 				kind = nonLibraryKind
 			}
-			record.Curated[name] = recordCurated{Kind: kind, Repository: curated.Repository, Ref: curated.Ref.String(), Release: curated.Release, Commit: curated.Commit, Source: curated.Source, Skills: map[string]recordSkill{}, Files: map[string]string{}, Executable: []string{}}
+			record.Curated[name] = recordCurated{Kind: kind, Repository: curated.Repository, Ref: curated.Ref.String(), Path: curated.Path, Release: curated.Release, Commit: curated.Commit, Source: curated.Source, Skills: map[string]recordSkill{}, Files: map[string]string{}, Executable: []string{}}
 		}
 		for id, skill := range snapshot.Skills {
 			entry := recordSkill{Level: nullableLevel(skill.Level), Included: skill.Included, UsedBy: nonNil(skill.UsedBy), Alias: skill.Alias}
@@ -282,7 +285,7 @@ func encodeSnapshots(config rules.Configuration, snapshots map[string]snapshot, 
 // its contents, which mark the snapshots as vendored, so GitHub leaves them out of the repository's language
 // statistics. Unlike generated output, they stay expanded in pull request diffs: they hold each upstream change once.
 // A vendor folder that Trailguide 0.9 or earlier wrote has no attributes file, which the next sync adds, so a
-// missing one is no problem; an edited one is. previousVendorAttributes is the contents 0.10 through 0.12.0 wrote,
+// missing one is no problem; an edited one is. previousVendorAttributes is the contents 0.10 through 0.12 wrote,
 // which spell the product's name as two words; it is no problem either. Those releases fail on any other contents, so
 // sync writes it while the project's minTrailguideVersion allows them, as vendorAttributesFor says.
 const (
@@ -294,7 +297,7 @@ const (
 // firstOneWordRelease is the first release that writes vendorAttributes; every earlier release that writes an
 // attributes file writes previousVendorAttributes.
 var firstOneWordRelease = func() rules.ToolVersion {
-	version, err := rules.ParseToolVersion("0.12.1", "firstOneWordRelease")
+	version, err := rules.ParseToolVersion("0.13.0", "firstOneWordRelease")
 	if err != nil {
 		panic(err)
 	}
@@ -675,7 +678,7 @@ func readRecordCurated(record sourceRecord, where string) (map[string]library.Cu
 		if entry.Kind != libraryKind && entry.Kind != nonLibraryKind || !fullCommit(entry.Commit) || entry.Release < 0 || entry.Kind == nonLibraryKind && entry.Release != 0 {
 			return nil, invalidSnapshot(location, "expected the kind, repository, and full commit SHA of the revision the curated skills come from")
 		}
-		curated := library.CuratedSource{Repository: entry.Repository, Release: entry.Release, Commit: entry.Commit, Source: entry.Source, NonLibrary: entry.Kind == nonLibraryKind}
+		curated := library.CuratedSource{Repository: entry.Repository, Path: entry.Path, Release: entry.Release, Commit: entry.Commit, Source: entry.Source, NonLibrary: entry.Kind == nonLibraryKind}
 		if entry.Ref != "" {
 			var err error
 			if curated.Ref, err = rules.ParseGitRef(entry.Ref, location+".ref"); err != nil {

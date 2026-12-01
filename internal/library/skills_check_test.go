@@ -74,12 +74,12 @@ func TestSkillProblemsReportsEachInvalidSkill(t *testing.T) {
 			for id, skill := range found {
 				locations[id] = "skills/" + skill.Folder()
 			}
-			if got := skillProblems(found, locations, current, []string{"anthropic:skills/skill-creator"}, nil, map[string]string{"anthropic:skills/grill": "skills/grill"}, changes); !reflect.DeepEqual(got, test.want) {
+			if got := skillProblems(found, locations, current, []string{"anthropic:skills/skill-creator"}, nil, map[string]string{"anthropic:skills/grill": "skills/grill"}, changes, false); !reflect.DeepEqual(got, test.want) {
 				t.Fatalf("problems:\n%q\nwant\n%q", got, test.want)
 			}
 		})
 	}
-	if got := skillProblems(nil, nil, current, nil, nil, nil, changes); len(got) != 0 {
+	if got := skillProblems(nil, nil, current, nil, nil, nil, changes, false); len(got) != 0 {
 		t.Fatalf("a library without skills/ has problems: %q", got)
 	}
 }

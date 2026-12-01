@@ -113,6 +113,9 @@ type LockedCurated struct {
 	Kind       string
 	Repository string
 	Ref        string
+	// Path is the folder of the repository the skills come from, which the keys of Skills and Files start from, or
+	// empty for the whole repository.
+	Path       string
 	Release    int
 	Commit     string
 	Source     string
@@ -487,6 +490,9 @@ func lockedSourceTree(source LockedSource) (map[string]any, error) {
 			if entry.Ref != "" {
 				value["ref"] = entry.Ref
 			}
+			if entry.Path != "" {
+				value["path"] = entry.Path
+			}
 			if entry.Release != 0 {
 				value["release"] = json.Number(strconv.Itoa(entry.Release))
 			}
@@ -735,7 +741,7 @@ func parseCurated(value any, where string) (map[string]LockedCurated, error) {
 			return nil, invalid(location, "expected an object")
 		}
 		required := []string{"kind", "repository", "commit", "skills", "files", "executable"}
-		if err := lockKnownFields(entry, slices.Concat(required, []string{"ref", "release", "source"}), required, location); err != nil {
+		if err := lockKnownFields(entry, slices.Concat(required, []string{"path", "ref", "release", "source"}), required, location); err != nil {
 			return nil, err
 		}
 		var curated LockedCurated
@@ -755,6 +761,14 @@ func parseCurated(value any, where string) (map[string]LockedCurated, error) {
 		if _, present := entry["ref"]; present {
 			if curated.Ref, err = textField(entry, "ref", location); err != nil {
 				return nil, err
+			}
+		}
+		if _, present := entry["path"]; present {
+			if curated.Path, err = textField(entry, "path", location); err != nil {
+				return nil, err
+			}
+			if !ValidSourcePath(curated.Path) {
+				return nil, invalid(location+".path", "expected a folder of the repository, relative to its root")
 			}
 		}
 		if _, present := entry["release"]; present {

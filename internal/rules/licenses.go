@@ -33,7 +33,7 @@ func (l Library) ProjectLevels(used []string) trailguide.SkillLevels {
 	declared := l.Library
 	declared.Curated = map[string]trailguide.CuratedSource{}
 	for name, source := range l.Curated {
-		declared.Curated[name] = trailguide.CuratedSource{Repository: source.Repository}
+		declared.Curated[name] = trailguide.CuratedSource{Repository: source.Repository, Path: source.Path}
 	}
 	return declared.ProjectLevels(used)
 }
@@ -121,7 +121,7 @@ func ParseLibraryConfiguration(text []byte) (Configuration, error) {
 	result := Configuration{Sources: []Source{}, SkillTargets: []string{}, Library: library}
 	for _, sourceName := range slices.Sorted(maps.Keys(library.Curated)) {
 		declared := library.Curated[sourceName]
-		source := Source{Name: sourceName, Repository: declared.Repository, Ref: declared.Ref, Groups: GroupSelection{}, Rules: []string{}, Pins: map[string]Pin{}, Exclude: map[string]Exclusion{}, Skills: []string{}, SkillUses: map[string][]string{}, SkillExclude: map[string]SkillExclusion{}, SkillForks: map[string]SkillFork{}, SkillExcludeLevels: map[string]string{}}
+		source := Source{Name: sourceName, Repository: declared.Repository, Ref: declared.Ref, Path: declared.Path, Groups: GroupSelection{}, Rules: []string{}, Pins: map[string]Pin{}, Exclude: map[string]Exclusion{}, Skills: []string{}, SkillUses: map[string][]string{}, SkillExclude: map[string]SkillExclusion{}, SkillForks: map[string]SkillFork{}, SkillExcludeLevels: map[string]string{}}
 		for id, fork := range library.Forks {
 			from, skill, _ := strings.Cut(fork.From, ":")
 			if from != sourceName {
@@ -149,7 +149,7 @@ func withParsedRefs(parsed *trailguide.Library, location, manifest string) (*Lib
 		if result.Curated == nil {
 			result.Curated = map[string]CuratedSource{}
 		}
-		curated := CuratedSource{Repository: source.Repository, Manifest: manifest}
+		curated := CuratedSource{Repository: source.Repository, Path: source.Path, Manifest: manifest}
 		if source.Ref != "" {
 			var err error
 			// trailguide's parsers validated the ref with the same parser.

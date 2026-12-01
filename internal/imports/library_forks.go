@@ -91,7 +91,7 @@ func withSourceRevision(ctx context.Context, name string, declared rules.Curated
 		return err
 	}
 	defer cancel()
-	repo, err := openRepository(ctx, rules.Source{Name: name, Repository: declared.Repository}, options)
+	repo, err := openRepository(ctx, rules.Source{Name: name, Repository: declared.Repository, Path: declared.Path}, options)
 	if err != nil {
 		return err
 	}
@@ -100,7 +100,9 @@ func withSourceRevision(ctx context.Context, name string, declared rules.Curated
 			err = errors.Join(err, closeErr)
 		}
 	}()
-	revision, _, err := curatedSource{name: name, declared: declared, maintained: true}.resolve(ctx, repo)
+	origin := curatedSource{name: name, declared: declared, maintained: true}
+	defer func() { err = origin.folderProblem(err) }()
+	revision, _, err := origin.resolve(ctx, repo)
 	if err != nil {
 		return err
 	}

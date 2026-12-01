@@ -892,3 +892,14 @@ func TestNewPlanner_IgnoresARecordOfAnotherFolder(t *testing.T) {
 		}
 	}
 }
+
+func TestCuratedMove_RecordsAFolderMove(t *testing.T) {
+	commit := strings.Repeat("a", 40)
+	row := curatedMove("pstack", library.CuratedSource{Commit: commit}, library.CuratedSource{Commit: commit, Path: "pstack"}, []SkillUpdate{})
+	if row.Commit != nil || row.Path != "pstack" || row.PathMove == nil || *row.PathMove != (PathMove{From: "", To: "pstack"}) {
+		t.Fatalf("row = %+v", row)
+	}
+	if row := curatedMove("pstack", library.CuratedSource{}, library.CuratedSource{Commit: commit, Path: "pstack"}, []SkillUpdate{}); row.PathMove != nil {
+		t.Fatalf("a source the project didn't curate from before has a folder move: %+v", row)
+	}
+}

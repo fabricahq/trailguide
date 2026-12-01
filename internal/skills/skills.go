@@ -127,7 +127,16 @@ type Metadata struct {
 	// surrounding whitespace, without blank lines, in the order written; nil when the key is absent. Their IDs are
 	// unchecked: Check validates them.
 	RulesUsed, SkillsUsed []string
-	// ReservedKeys lists, sorted, the metadata keys that start with trailguide- but aren't one of the three Trailguide
+	// ForkedFrom is metadata.trailguide-forked-from as written, or empty: where a forked skill came from, which Trail
+	// Guide writes into the copies it builds and installs, and ParseForkOrigin reads. Check rejects it in a source.
+	ForkedFrom string
+	// Stack is metadata.trailguide-stack as written, or empty: the stack of a library's built skill, which library
+	// build writes. Check rejects it in a source.
+	Stack string
+	// provenanceKeys records which of the two provenance keys the frontmatter has, whatever their values, so Check
+	// rejects them in a skill's source even when a value isn't a string, which reading leaves out.
+	forkedFromKey, stackKey bool
+	// ReservedKeys lists, sorted, the metadata keys that start with trailguide- but aren't one of the five Trailguide
 	// defines, which only Check rejects; nil when there are none.
 	ReservedKeys []string
 	// Interface is the text the skill's metadata gives agents' interfaces to show; zero when it declares none.
@@ -198,8 +207,19 @@ func ReadMetadata(data []byte, location string) (Metadata, error) {
 				return Metadata{}, invalid(location+".metadata."+field.key, "expected a string; quote the value")
 			}
 		}
+		// Provenance a value can't be read from is ignored, as one in another form is, rather than failing to read
+		// a skill a consumer can't change; Check still rejects the key in a skill's source.
+		raw, forkedFrom := metadata[ForkedFromKey]
+		if forkedFrom {
+			result.forkedFromKey = true
+			readString(raw, &result.ForkedFrom)
+		}
+		if raw, stack := metadata[StackKey]; stack {
+			result.stackKey = true
+			readString(raw, &result.Stack)
+		}
 		for _, key := range slices.Sorted(maps.Keys(metadata)) {
-			if strings.HasPrefix(key, "trailguide-") && !slices.Contains([]string{TypeKey, RulesUsedKey, SkillsUsedKey}, key) {
+			if strings.HasPrefix(key, "trailguide-") && !slices.Contains([]string{TypeKey, RulesUsedKey, SkillsUsedKey, ForkedFromKey, StackKey}, key) {
 				result.ReservedKeys = append(result.ReservedKeys, key)
 			}
 		}

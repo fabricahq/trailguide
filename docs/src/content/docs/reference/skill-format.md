@@ -180,7 +180,7 @@ A skill has no version field, and no metadata key sets its version. In a library
 
 ## Metadata
 
-Trailguide reads six optional keys under `metadata`: the three `trailguide-` keys in the table below, and three keys for the [text agents show](#text-agents-show). Each value is a string, as the Agent Skills format requires, so the file stays valid everywhere skills are read.
+Trailguide reads six optional keys under `metadata` that authors write: the three `trailguide-` keys in the table below, and three keys for the [text agents show](#text-agents-show). It also writes two [provenance](#provenance) keys into the copies it builds and installs. Each value is a string, as the Agent Skills format requires, so the file stays valid everywhere skills are read.
 
 | Key | Value | Checks |
 | --- | --- | --- |
@@ -188,7 +188,29 @@ Trailguide reads six optional keys under `metadata`: the three `trailguide-` key
 | `trailguide-rules-used` | The IDs of the rules the skill applies, one per line | Each must be a current rule in this repository, or, outside a library, in a source the project names. |
 | `trailguide-skills-used` | The IDs of the skills this skill calls, one per line | Each must be a current skill in the same repository, other than this one, or, in a library, a skill the library curates, and the skills called can't form a cycle. |
 
-Other `metadata` keys, such as `author`, are preserved and ignored, apart from the [interface keys](#text-agents-show) below. Keys that start with `trailguide-` are reserved for Trailguide, so any other `trailguide-` key fails `trailguide library check`.
+Other `metadata` keys, such as `author`, are preserved and ignored, apart from the [interface keys](#text-agents-show) below. Keys that start with `trailguide-` are reserved for Trailguide, so any other `trailguide-` key fails `trailguide library check`. The two [provenance](#provenance) keys belong only in the copies Trailguide builds and installs, and fail check in a skill's source.
+
+### Provenance
+
+Trailguide writes two more `trailguide-` keys into the copies of a skill it builds and installs, never into the skill you edit. They record where the skill comes from, so projects and catalogs can show it:
+
+| Key | Value | Written by |
+| --- | --- | --- |
+| `trailguide-stack` | The name of the skill's [stack](/reference/library-schema/#skills), such as `5k` | `trailguide library build`, for a skill in `skills/src/stacks/<stack>/` |
+| `trailguide-forked-from` | Where a fork came from: the source's repository, `//`, the forked skill's path there, and `@` and the commit the fork is based on | `trailguide library build`, for a skill the library's [`skills.forks`](/reference/library-schema/#forks) records; `trailguide project sync`, `update`, and `build`, in the installed copy of a project's [fork](/reference/configuration/#fork-a-skill) |
+
+```yaml
+metadata:
+  trailguide-skill-type: playbook
+  trailguide-forked-from: "https://github.com/example/pstack.git//pstack/skills/poteto-mode@699e1e7488c53c05ca13409f40da83cd37682091"
+  trailguide-stack: "5k"
+```
+
+The `//` separates the repository from the skill's path in it, as Terraform module sources do. The commit is left out when the fork records no `basedOn`. For a skill of a source with a [`path`](/reference/configuration/#take-one-folder-of-a-repository), the skill's path starts with that folder, as it does in the repository. For a project's fork of a skill its library source [curates](/reference/configuration/#curated-skills), the repository and ID are those the skill was curated from, as `basedOn` is a commit of that repository. Neither key goes in a skill's source: `trailguide library build`, `trailguide library check`, and `trailguide project build` fail when one is there. Edit `skills.forks` instead; `trailguide library check` fails until the built copy is rebuilt. Forking a skill leaves out the provenance of the copy you fork, since your fork's own is written when it's built or installed.
+
+Projects show provenance only from skills a library publishes; a repository that isn't a library has no build to write it, so its skills show none, whatever their metadata says. Values that aren't in the forms above are ignored. Provenance alone isn't a change to a skill: when a build adds or updates it, `trailguide library check` asks for no change note, and the skill's version stays the same.
+
+Releases before provenance read both keys as unknown `trailguide-` keys and build without them, so their check would call the built skills stale and their build would strip the keys. So while [`minTrailguideVersion`](/reference/configuration/#minimum-trailguide-version) still names a release before 0.13.0, the first that writes provenance, or none, a release build that writes provenance raises it to its own version: `trailguide library build` in `library.yaml`, and, in `config.yaml` of a project that forks a skill, `trailguide project fork skill`, `trailguide project build`, and `trailguide project sync`. Older releases then refuse the repository with a message naming the release to install. Each command says when it raises the field, and warns when the repository's check workflow installs an older release. Once the field names 0.13.0 or newer, provenance raises it no further.
 
 ### Skill type
 
@@ -373,6 +395,7 @@ In every library, check fails with these problems. Rows about origin folders and
 | A `description` over 1,024 characters | `skills/src/skills/build-feature/SKILL.md: description is 1,310 characters; use at most 1,024` |
 | A `compatibility` over 500 characters, or blank | `skills/src/skills/build-feature/SKILL.md: compatibility is 612 characters; use at most 500` |
 | A field or `metadata` value that isn't a string | `skills/src/skills/build-feature/SKILL.md: metadata.trailguide-skill-type must be a string` |
+| A [provenance](#provenance) key in a skill's source | `skills/src/skills/build-feature/SKILL.md: metadata.trailguide-stack is written by Trailguide into the copies of a skill it builds and installs; remove it from the skill's source` |
 | A reserved `trailguide-` key Trailguide doesn't define | `skills/src/skills/build-feature/SKILL.md: metadata.trailguide-groups isn't a Trailguide key; use trailguide-skill-type, trailguide-rules-used, or trailguide-skills-used` |
 | A type that isn't on the canonical list | `skills/src/skills/build-feature/SKILL.md: trailguide-skill-type is design; use playbook or review, or leave it out` |
 | A cited rule that doesn't exist | `skills/src/skills/build-feature/SKILL.md: trailguide-rules-used names practices/testing/test-behaviour-not-implementation, which isn't a rule in this library` |
@@ -407,7 +430,7 @@ Check validates the format, not whether the steps are good. Use [Write a skill](
 
 ## Installed copies
 
-When a project installs a skill, Trailguide writes a copy of its folder into the folder each agent in `skills.installFor` reads, such as `.claude/skills/build-feature/`. Every file is copied as the source has it, with its executable bit, and `SKILL.md` gets two changes, plus a new `name` when the project gives the skill an [alias](/reference/configuration/#give-a-skill-another-name):
+When a project installs a skill, Trailguide writes a copy of its folder into the folder each agent in `skills.installFor` reads, such as `.claude/skills/build-feature/`. Every file is copied as the source has it, with its executable bit, and `SKILL.md` gets two changes, plus a new `name` when the project gives the skill an [alias](/reference/configuration/#give-a-skill-another-name), and, for the project's own [fork](/reference/configuration/#fork-a-skill), [`trailguide-forked-from`](#provenance) in its metadata:
 
 - A marker comment becomes the first line after the frontmatter, so the frontmatter still starts the file:
 

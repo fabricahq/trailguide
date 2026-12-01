@@ -100,6 +100,11 @@ type CuratedUpdate struct {
 	Repository string `json:"repository"`
 	// Ref is the ref the library names, or empty when it follows the newest library release.
 	Ref string `json:"ref,omitempty"`
+	// Path is the folder of the repository the curated skills come from once updated, or empty for the whole
+	// repository, and PathMove the move between the recorded folder and that one, or nil when the folder doesn't
+	// change.
+	Path     string    `json:"path,omitempty"`
+	PathMove *PathMove `json:"pathMove,omitempty"`
 	// Commit is the move from the commit the project recorded to the one the update takes the curated skills from;
 	// it is nil when the commit doesn't move. Its From is empty for a source the project didn't curate from before,
 	// and its To when the project no longer takes any skills from the source, so the update removes those it
@@ -117,6 +122,13 @@ type CuratedUpdate struct {
 	// new commit differs from the copy the replacement is based on, as SourceUpdate.ReplacedSkills lists a source's
 	// own, by their IDs in the library. It is empty, never nil, when there are none.
 	Replaced []ReplacedSkillUpdate `json:"replaced"`
+}
+
+// PathMove is the move of a curated source between two folders of its repository; an empty folder is the whole
+// repository.
+type PathMove struct {
+	From string `json:"from"`
+	To   string `json:"to"`
 }
 
 // CommitMove is the move of a source's revision between two commits.
@@ -594,7 +606,7 @@ func planOverriddenCurating(ctx context.Context, configuration rules.Configurati
 		return named
 	}
 	if recorded == nil || recorded.NonLibrary || !slices.ContainsFunc(slices.Collect(maps.Values(recorded.Curated)), func(curated library.CuratedSource) bool {
-		return moves(overridingSource(configuration, source.Name, curated.Repository))
+		return moves(overridingSource(configuration, source.Name, rules.CuratedSource{Repository: curated.Repository, Path: curated.Path}))
 	}) {
 		return []CuratedUpdate{}, nil
 	}

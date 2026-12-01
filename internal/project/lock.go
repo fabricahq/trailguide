@@ -277,7 +277,7 @@ func lockedSource(record sourceRecord, ref, where string) (trailguide.LockedSour
 		if entry.Curated == nil {
 			entry.Curated = map[string]trailguide.LockedCurated{}
 		}
-		entry.Curated[name] = trailguide.LockedCurated{Kind: curated.Kind, Repository: curated.Repository, Ref: curated.Ref, Release: curated.Release, Commit: curated.Commit, Source: curated.Source, Skills: lockedSkills(curated.Skills), Files: curated.Files, Executable: curated.Executable}
+		entry.Curated[name] = trailguide.LockedCurated{Kind: curated.Kind, Repository: curated.Repository, Ref: curated.Ref, Path: curated.Path, Release: curated.Release, Commit: curated.Commit, Source: curated.Source, Skills: lockedSkills(curated.Skills), Files: curated.Files, Executable: curated.Executable}
 	}
 	if record.Kind == nonLibraryKind {
 		return entry, nil
@@ -351,7 +351,7 @@ func entrySourceRecord(entry trailguide.LockedSource) sourceRecord {
 		if record.Curated == nil {
 			record.Curated = map[string]recordCurated{}
 		}
-		record.Curated[name] = recordCurated{Kind: curated.Kind, Repository: curated.Repository, Ref: curated.Ref, Release: curated.Release, Commit: curated.Commit, Source: curated.Source, Skills: recordSkills(curated.Skills), Files: maps.Clone(curated.Files), Executable: curated.Executable}
+		record.Curated[name] = recordCurated{Kind: curated.Kind, Repository: curated.Repository, Ref: curated.Ref, Path: curated.Path, Release: curated.Release, Commit: curated.Commit, Source: curated.Source, Skills: recordSkills(curated.Skills), Files: maps.Clone(curated.Files), Executable: curated.Executable}
 	}
 	for id, rule := range entry.Rules {
 		commit := entry.Commit

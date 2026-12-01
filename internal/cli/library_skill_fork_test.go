@@ -317,3 +317,36 @@ func TestLibraryAddSkill_ForksAnAliasedDependencyUnderItsAlias(t *testing.T) {
 		t.Fatalf("library check exit %d, want %q:\n%s%s", code, want, out, diagnostic)
 	}
 }
+
+// TestLibraryForkSkill_AsksForBlockMetadataItsBuildCanRecordTheOriginIn forks into a library of library schema
+// version 3 a skill whose metadata is a flow mapping, which library build can't add the fork's origin to, and asks
+// the author to rewrite it as a block mapping.
+func TestLibraryForkSkill_AsksForBlockMetadataItsBuildCanRecordTheOriginIn(t *testing.T) {
+	ctx := context.Background()
+	pocock, err := gitfixture.New(ctx, map[string][]byte{
+		"skills/ops/flow/SKILL.md": []byte("---\nname: flow\ndescription: Keep work flowing. Use when blocked.\nmetadata: {author: pocock}\n---\n# Flow\n"),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = pocock.Close() })
+	if _, err := pocock.Command(ctx, "tag", "stable", pocock.FirstCommit); err != nil {
+		t.Fatal(err)
+	}
+	environment, err := pocock.Route(map[string]*gitfixture.Fixture{"pocock": pocock})
+	if err != nil {
+		t.Fatal(err)
+	}
+	directory := t.TempDir()
+	manifest := filepath.Join(directory, ".trailguide", "library.yaml")
+	if err := os.MkdirAll(filepath.Dir(manifest), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(manifest, []byte("schemaVersion: 3\nname: library\nsources:\n  pocock:\n    repository: git@fixture.invalid:pocock\n    ref: stable\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	out, diagnostic, code := runCLIWithEnvironment(t, buildCLI(t), directory, environment, "library", "fork", "skill", "pocock:skills/ops/flow", "--reason", "Ours.")
+	if want := "Write the frontmatter's metadata as a block mapping, one key per line, so library build can record where the fork came from in trailguide-forked-from."; code != 0 || !strings.Contains(strings.Join(strings.Fields(out), " "), want) {
+		t.Fatalf("exit %d, want %q:\n%s%s", code, want, out, diagnostic)
+	}
+}

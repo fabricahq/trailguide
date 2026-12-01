@@ -77,6 +77,9 @@ type CuratedSource struct {
 	// project's own source's when Source overrides it; it is the zero GitRef when the curated repository follows its
 	// newest library release.
 	Ref rules.GitRef `json:"ref,omitzero"`
+	// Path is the folder of the repository the skills come from, which their IDs start from, or empty for the whole
+	// repository.
+	Path string `json:"path,omitempty"`
 	// Release is the curated repository's library release at Commit, or 0 when Commit isn't one.
 	Release int    `json:"release,omitempty"`
 	Commit  string `json:"resolvedCommit"`

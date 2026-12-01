@@ -313,3 +313,33 @@ func TestLock_RecordsASourcePath(t *testing.T) {
 		})
 	}
 }
+
+func TestLock_RecordsACuratedSourcePath(t *testing.T) {
+	lock := lockFixture()
+	curated := lock.Sources["fabrica"].Curated["pocock"]
+	curated.Path = "plugins/pocock"
+	lock.Sources["fabrica"].Curated["pocock"] = curated
+	text, err := lock.Encode()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Count(string(text), `"path": `) != 1 || !strings.Contains(string(text), `"path": "plugins/pocock"`) {
+		t.Fatalf("the lock doesn't record exactly the curated source's path:\n%s", text)
+	}
+	parsed, err := trailguide.ParseLock(text)
+	if err != nil || parsed.Sources["fabrica"].Curated["pocock"].Path != "plugins/pocock" || parsed.Sources["fabrica"].Path != "" {
+		t.Fatalf("parsed %+v, %v", parsed.Sources["fabrica"], err)
+	}
+	for _, bad := range []string{".", "../pocock", "pocock/", `a\b`} {
+		t.Run(bad, func(t *testing.T) {
+			lock := lockFixture()
+			curated := lock.Sources["fabrica"].Curated["pocock"]
+			curated.Path = bad
+			lock.Sources["fabrica"].Curated["pocock"] = curated
+			var validation *trailguide.ValidationError
+			if _, err := lock.Encode(); !errors.As(err, &validation) || validation.Location != "lock.json.sources.fabrica.curated.pocock.path" {
+				t.Fatalf("got %v; want a validation error at lock.json.sources.fabrica.curated.pocock.path", err)
+			}
+		})
+	}
+}

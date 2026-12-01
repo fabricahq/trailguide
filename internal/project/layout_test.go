@@ -449,7 +449,7 @@ func TestVendorAttributes_AnEditIsNamedAndSyncRestoresIt(t *testing.T) {
 }
 
 // TestVendorAttributes_FollowTheMinimumVersion: sync writes the vendor/.gitattributes that Trailguide 0.10 through
-// 0.12.0 wrote, which spells the product's name as two words, while minTrailguideVersion allows those releases, which
+// 0.12 wrote, which spells the product's name as two words, while minTrailguideVersion allows those releases, which
 // reject any other contents, and the current text once it shuts them out. Either text keeps the project current.
 func TestVendorAttributes_FollowTheMinimumVersion(t *testing.T) {
 	ctx := context.Background()
@@ -469,7 +469,7 @@ func TestVendorAttributes_FollowTheMinimumVersion(t *testing.T) {
 	}{
 		{"", previousVendorAttributes},
 		{"minTrailguideVersion: 0.12.0\n", previousVendorAttributes},
-		{"minTrailguideVersion: 0.12.1\n", vendorAttributes},
+		{"minTrailguideVersion: 0.13.0\n", vendorAttributes},
 		{"minTrailguideVersion: 0.12.0\n", previousVendorAttributes},
 	} {
 		writeFixture(t, root, configurationFile, strings.Replace(config, "\n", "\n"+c.minimum, 1))

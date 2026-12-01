@@ -198,6 +198,7 @@ The command:
 1. Copies the skill's folder from `vendor/`, exactly as the project installs it, with every file's executable bit, to `.trailguide/skills/<name>/`, such as `.trailguide/skills/fix-bug/`, or `.trailguide/skills/<source>/<name>/` in a library of library schema version 2: the version `lock.json` records for the source, or, for a non-library source, the locked commit. A curated skill comes from the commit the library's entry holds for the repository the library curates it from. A renamed skill's fork takes its install name, so the folder and `name` match what agents already see, and the fork's entry in step 3 replaces the skill's `skills.aliases` entry.
 2. Rewrites the fork's `trailguide-rules-used` and `trailguide-skills-used` to project IDs, such as `fabrica:practices/testing/verify-retry-limits`, because an authored skill cites rules and skills from sources by project ID. For a non-library source, it writes the skills that `skills.uses` lists for the skill into `trailguide-skills-used`. A curated skill's uses name skills of the repository it comes from, which the library curates with it, such as `fabrica:mattpocock:skills/grilling`; a curated skill that cites rules of a curated library is forked as a draft for you to remove them from, since a project takes no rules from a curated source.
 3. Adds a [`skills.forks`](/reference/configuration/#fork-a-skill) entry keyed by `skills/<name>`, with the skill as `from`, such as `from: fabrica:skills/fix-bug`, the full commit SHA it copied as `basedOn`, and your reason. For a curated skill, `from` names it through the library, such as `fabrica:mattpocock:skills/to-spec`, and `basedOn` is the commit of the repository the library curates it from. If you changed that source's configuration since its last sync, run `trailguide project sync` first.
+4. From a release, when `minTrailguideVersion` in `config.yaml` names a release before 0.13.0, or none, raises it to the running release, because older releases would strip the origin the fork's installed copy [records](/reference/skill-format/#provenance). The output says so, and warns when the repository's check workflow installs an older release; in JSON, `value.minimumRaised` and `value.raiseWarnings`.
 
 :::note[Preview]
 Skills have no versions yet, so the fork records the commit it copied as `basedOn` for every source, library or not.
@@ -368,7 +369,7 @@ Accepts the [shared options](#shared-options-and-prompts) only.
 
 Build points installed skills' links at the files they reach, using only the vendor snapshots, and fails with the same `reference-` codes as sync. It gives sync's warning for each installed skill that links to a skill the project excludes. When a snapshot lacks a linked file, such as one an older Trailguide synced, it fails with `reference-not-retained`; run `trailguide project sync`, which takes the file from the recorded revision without moving the source.
 
-Run sync first if the recorded repository, selectors, pins, or `ref` no longer match configuration, or if the vendor snapshots need repair. Build validates authored skills, and fails on an unfinished draft, as sync does.
+Run sync first if the recorded repository, selectors, pins, or `ref` no longer match configuration, or if the vendor snapshots need repair. Build validates authored skills, and fails on an unfinished draft, as sync does. In a project that forks a skill, build and sync raise `minTrailguideVersion` once, as [project fork skill](#project-fork-skill) does, and warn that they did.
 
 ### project check
 
@@ -418,6 +419,9 @@ fabrica:skills/tdd                              available    fabrica, release 7 
 tools:skills/changelog                          -            tools, not a library     installed
 skills/check-release                            -            this project             installed
 skills/review-change                            -            this project             installed
+
+Forks:
+  skills/review-change  forked from skills/review-change in https://github.com/fabricahq/public-library.git at commit 4f1c2a95e0b7
 ```
 
 Each row shows:
@@ -427,9 +431,21 @@ Each row shows:
 - **SET BY:** the library and the library release, or the commit, whose manifest set the level; `not a library` for a source without a manifest; or `this project` for an authored skill.
 - **STATUS:** `installed` for a skill the project installs, whether included, required, or used by another installed skill; `excluded` for one `skills.exclude` leaves out, by ID or by level; `replaced by` and the fork that `skills.forks` installs in its place; and `not installed` for one a source publishes that the project doesn't install.
 
+When an installed skill belongs to one of its library's [stacks](/reference/library-schema/#skills), a **STACK** column names it, with `-` for skills in none and for skills the project doesn't install. When an installed skill is a fork, a **Forks** list follows the table, with the skill it was forked from, that skill's repository, and the commit the fork is based on: for a source's skill, as its library's build recorded it, and for one of your forks, its `skills.forks` entry.
+
+```text
+SKILL                         STACK  LEVEL        SET BY                STATUS
+fabrica:skills/5k-build       5k     recommended  fabrica, release 15   installed
+fabrica:skills/5k-grill-me    5k     recommended  fabrica, release 15   installed
+fabrica:skills/ship-service   -      required     fabrica, release 15   installed
+
+Forks:
+  fabrica:skills/5k-build  forked from pstack/skills/poteto-mode in https://github.com/example/pstack.git at commit 699e1e7488c5
+```
+
 Source skills are sorted by project ID, and authored skills follow them. To install a skill that isn't installed, add it to `skills.include` and run `trailguide project sync`. A `dependency` can't be included on its own: include a skill that calls it instead.
 
-JSON output lists the skills in `value.skills`, each with its `id`, `status` (`installed`, `excluded`, `replaced`, or `not-installed`), and, where they apply, `source`, `level`, `setBy` (the `source`, `release`, and `commit` that set the level), and `replacedBy`.
+JSON output lists the skills in `value.skills`, each with its `id`, `status` (`installed`, `excluded`, `replaced`, or `not-installed`), and, where they apply, `source`, `level`, `setBy` (the `source`, `release`, and `commit` that set the level), `replacedBy`, `stack`, and `forkedFrom` (the `repository`, `skill`, and `commit` a fork came from).
 
 ### project list rules
 
@@ -554,7 +570,7 @@ After the first library release, the next steps include adding the new skill's c
 trailguide library fork skill SOURCE:SKILL [options]
 ```
 
-Copy a skill from a source the library declares into `skills/src/skills/`, then build the library's skills, so the library publishes its own version of it. In a library of library schema version 2, the fork goes in `.trailguide/skills/<source>/`, the folder for forks of that source's skills. `SOURCE:SKILL` names a source in the manifest's `sources`, or in the library's configuration in library schema version 2, and the skill's ID in its repository, such as `pstack:pstack/skills/show-me-your-work`: a skill in the source's repository at the revision its `ref` names now, or its newest library release when its `ref` is `latest-release`. The fork keeps the skill's name.
+Copy a skill from a source the library declares into `skills/src/skills/`, then build the library's skills, so the library publishes its own version of it. In a library of library schema version 2, the fork goes in `.trailguide/skills/<source>/`, the folder for forks of that source's skills. `SOURCE:SKILL` names a source in the manifest's `sources`, or in the library's configuration in library schema version 2, and the skill's ID in the source, such as `pstack:pstack/skills/show-me-your-work`, or `pstack:skills/show-me-your-work` when the source's [`path`](/reference/library-schema/#sources) is `pstack`: a skill in the source's repository at the revision its `ref` names now, or its newest library release when its `ref` is `latest-release`. The fork keeps the skill's name.
 
 | Option | Meaning |
 | --- | --- |
@@ -588,7 +604,7 @@ Build the library's skills from `skills/src/` into `skills/dist/`, and write the
 | `--directory PATH` | Directory to operate in. Defaults to your working directory; repository discovery applies. |
 | `--non-interactive` | Accepted; library build does not prompt. |
 
-Build replaces `skills/dist/` and `skills/README.md` with what the sources build, and lists each skill whose built folder changed or was removed; in JSON, `value.changed` and `value.removed`. It fails, writing nothing, with the same `invalid-skill` problems as [library check](#library-check) when `skills/src/` doesn't build, such as a link to a file outside `skills/src/`. It doesn't validate the skills' frontmatter or metadata; library check does. A library of library schema version 2 has nothing to build, so build fails with `needs-schema-3` and says to run `trailguide library migrate`. Build copies files only; it runs no commands.
+Build replaces `skills/dist/` and `skills/README.md` with what the sources build, and lists each skill whose built folder changed or was removed; in JSON, `value.changed` and `value.removed`. It fails, writing nothing, with the same `invalid-skill` problems as [library check](#library-check) when `skills/src/` doesn't build, such as a link to a file outside `skills/src/`. It writes each built skill's [provenance](/reference/skill-format/#provenance) into its `SKILL.md`, and fails with `invalid-skill` when a source's `SKILL.md` already has a provenance key, or has metadata written as a flow mapping that a stack skill or fork needs it added to. Otherwise it doesn't validate the skills' frontmatter or metadata; library check does. When the built skills record provenance and `minTrailguideVersion` in `.trailguide/library.yaml` names a release before 0.13.0, build raises it to the running release, says so, and lists `library.yaml` among the files to commit; in JSON, `value.minimumRaised`, with `value.warnings` saying when the check workflow installs an older release. A library of library schema version 2 has nothing to build, so build fails with `needs-schema-3` and says to run `trailguide library migrate`. Build copies files only; it runs no commands.
 
 Commit `skills/dist/` and `skills/README.md` with the sources. `trailguide library check` fails with `stale-build` until they're what the sources build.
 
@@ -608,7 +624,7 @@ Write a new [change note](/reference/rule-versions/#change-notes) for one or mor
 | `--replaced-by ID` | Optional with `--retire` and a single `ID`: the rule that replaces a retired rule, or the skill that replaces a retired skill. If it isn't a rule or skill in the library yet, the command warns; add it before the next library release. |
 | `--non-interactive` | Never prompt. Supply all required inputs as flags. |
 
-The command writes a new file in `.trailguide/changes/` with a unique name, such as `.trailguide/changes/2026-09-29-verify-retry-limits-7f3a9c.yaml`, and never edits or deletes existing notes. Rule IDs go in the note's `rules` map and skill IDs in its `skills` map. A rule or skill without any version is recorded as `new`. It rejects an ID that isn't a rule or skill in the library, unless `--retire` is supplied for one that has a version. It also rejects a rule that has a version but whose Markdown file and asset directory are unchanged since the latest library release, and a skill whose folder's tracked files and their modes are unchanged: edit it first, then record the change. A rule or skill that was never published can't be retired: delete it, and remove it from any pending note.
+The command writes a new file in `.trailguide/changes/` with a unique name, such as `.trailguide/changes/2026-09-29-verify-retry-limits-7f3a9c.yaml`, and never edits or deletes existing notes. Rule IDs go in the note's `rules` map and skill IDs in its `skills` map. A rule or skill without any version is recorded as `new`. It rejects an ID that isn't a rule or skill in the library, unless `--retire` is supplied for one that has a version. It also rejects a rule that has a version but whose Markdown file and asset directory are unchanged since the latest library release, and a skill whose folder's tracked files and their modes are unchanged, apart from [provenance](/reference/skill-format/#provenance) the build wrote into its `SKILL.md`: edit it first, then record the change. A rule or skill that was never published can't be retired: delete it, and remove it from any pending note.
 
 `--replaced-by` must be the same kind as the retired ID: a rule for a rule, a skill for a skill. Naming a rule to replace a skill, or the reverse, fails as a usage error with exit code `2`, such as `--replaced-by practices/testing/verify-retries is a rule, but skills/triage-bug is a skill. A skill can only be replaced by a skill.`
 

@@ -87,7 +87,9 @@ Write the test first.
 | --- | --- |
 | `Skill` | The skill's project ID and where it came from: the library release and commit, the commit of a non-library source, the curating library and the original repository for a [curated skill](/reference/configuration/#curated-skills), or "authored in this project". |
 | `Renamed from` | The skill's own `name` when your configuration gives it an [alias](/reference/configuration/#give-a-skill-another-name). |
-| `Replaces` and `Reason` | For a [fork](/reference/configuration/#fork-a-skill), the skill it replaces, the commit your copy is based on, and your configured reason. |
+| `Replaces` and `Reason` | For a [fork](/reference/configuration/#fork-a-skill), the skill it replaces, the commit your copy is based on, and your configured reason. The fork's installed `SKILL.md` records the same origin as [`trailguide-forked-from`](/reference/skill-format/#provenance). |
+| `Forked from` | For a skill its library publishes as a fork of another repository's skill, that skill, its repository, and the commit the fork is based on, as the library's build recorded them. |
+| `Stack` | The [stack](/reference/library-schema/#skills) the skill belongs to in its library. |
 | `Level` | The skill's [level](/reference/configuration/#skill-levels), the library that set it, and the library release whose manifest set it. A [dependency](/reference/configuration/#dependencies) installs only with the skills that use it. Authored skills and skills from non-library sources have no level. |
 | `Type` | Its `trailguide-skill-type`, `playbook` or `review`. |
 | `Applies` | The rules its `trailguide-rules-used` list names. |
@@ -225,6 +227,8 @@ A source that installs skills records each one, with its level, and why the proj
 
 A library skill's files and version come from the entry's `release`. A non-library source's skills come from its `commit`, and have no versions or levels.
 
+A skill's [provenance](/reference/skill-format/#provenance), its stack and where a fork came from, is in its vendored `SKILL.md`, whose digest the entry's `files` records, so the lockfile pins it without a field of its own. `generated/installed-skills.json` repeats it for each installed skill, as `stack` and `forkedFrom`.
+
 ### Curated sources in the lockfile
 
 When a library's manifest lists [curated skills](/reference/configuration/#curated-skills), the library's entry holds a `curated` object with one entry per curated source the project installs skills from. The files are stored under `vendor/<source-name>/curated/<curated-source>/`, at their paths in the curated repository:
@@ -255,7 +259,7 @@ When a library's manifest lists [curated skills](/reference/configuration/#curat
 }
 ```
 
-`ref` is the ref the library's manifest names, from the library release your project locked, and `commit` the commit your project resolved it to at its last update; `level` is the level the library sets. A skill's `usedBy` names the skills of the curated repository that use it, by their IDs there, and `usedByLibrary`, present only when the library's own skills use it, names those, sorted, by their IDs in the library. `alias`, present only when the library offers the skill under an [alias](/reference/library-schema/#aliases), is the name it installs under unless your project's `skills.aliases` names another. A curated library has a `release` too. When your project declares the curated repository as its own source, the entry still records the library's curated skills, from your source's commit: `source` names your source, and `ref` and `commit` are your source's. The library entry's `integrity` covers `curated`.
+`ref` is the ref the library's manifest names, from the library release your project locked, and `commit` the commit your project resolved it to at its last update; `level` is the level the library sets. A skill's `usedBy` names the skills of the curated repository that use it, by their IDs there, and `usedByLibrary`, present only when the library's own skills use it, names those, sorted, by their IDs in the library. `alias`, present only when the library offers the skill under an [alias](/reference/library-schema/#aliases), is the name it installs under unless your project's `skills.aliases` names another. A curated library has a `release` too. When the library takes one folder of the curated repository, the entry records it in `path`, and its skill IDs and file paths start from that folder. When your project declares the curated repository as its own source, with the same `path`, the entry still records the library's curated skills, from your source's commit: `source` names your source, and `ref` and `commit` are your source's. The library entry's `integrity` covers `curated`.
 
 ### Resolve a merge conflict in the lockfile
 

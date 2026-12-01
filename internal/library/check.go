@@ -108,7 +108,7 @@ func checkLibrary(ctx context.Context, root *os.Root, git *libraryGit, curated C
 		if input.sources, err = git.trackedSkills(ctx, input.sources, skillbuild.SourceFolder); err != nil {
 			return checkedLibrary{}, err
 		}
-		built, err := buildSkills(input.sources)
+		built, err := buildSkills(input.sources, manifestIn(input.tree.Files))
 		if err != nil {
 			return checkedLibrary{}, err
 		}
@@ -188,7 +188,7 @@ func checkLibrary(ctx context.Context, root *os.Root, git *libraryGit, curated C
 			forked[fork.From] = id
 		}
 	}
-	problems := skillProblems(found, locations, current, levels.Curated(), sources, forked, changes)
+	problems := skillProblems(found, locations, current, levels.Curated(), sources, forked, changes, input.layout.AtRoot())
 	if sources == nil {
 		// From library schema version 3 on, the library lists no dependencies: each is a skill its own skills use.
 		problems = append(problems, uncalledDependencies(found, levels.Dependencies, curatedCalls)...)

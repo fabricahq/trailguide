@@ -13,6 +13,8 @@ import (
 	"testing"
 
 	"github.com/fabricahq/trailguide/internal/filetxn"
+	"github.com/fabricahq/trailguide/internal/gitexec"
+	"github.com/fabricahq/trailguide/internal/test/gitfixture"
 )
 
 // writeFiles writes files, each a repository path and its text, under directory.
@@ -170,5 +172,147 @@ func TestBuild_SkipsFilesGitIgnoresAsCheckDoes(t *testing.T) {
 	}
 	if _, err := Check(ctx, options); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestBuild_RecordsEachSkillsProvenanceThatCheckRequires(t *testing.T) {
+	ctx := context.Background()
+	options := Options{Directory: t.TempDir(), ToolVersion: "0.12.0"}
+	if _, err := Initialize(ctx, options, "acme", nil); err != nil {
+		t.Fatal(err)
+	}
+	const commit = "699e1e7488c53c05ca13409f40da83cd37682091"
+	writeFiles(t, options.Directory, map[string]string{
+		".trailguide/library.yaml":                      "schemaVersion: 3\nminTrailguideVersion: 0.12.0\nname: acme\nsources:\n  pstack:\n    repository: https://github.com/example/pstack.git\n    ref: main\nskills:\n  forks:\n    skills/fk-build:\n      from: pstack:pstack/skills/poteto-mode\n      basedOn: \"" + commit + "\"\n      reason: We build with the FK components.\n",
+		"skills/src/stacks/fk/skills/fk-build/SKILL.md": "---\nname: fk-build\ndescription: Builds a feature. Use when building.\nmetadata:\n  trailguide-skill-type: playbook\n---\n\nBuild it.\n",
+		"skills/src/skills/plain/SKILL.md":              "---\nname: plain\ndescription: Does plain things. Use when needed.\n---\n\nPlain.\n",
+	})
+	if _, err := Build(ctx, options); err != nil {
+		t.Fatal(err)
+	}
+	fork, err := os.ReadFile(filepath.Join(options.Directory, "skills/dist/fk-build/SKILL.md"))
+	want := "---\nname: fk-build\ndescription: Builds a feature. Use when building.\nmetadata:\n  trailguide-skill-type: playbook\n  trailguide-forked-from: \"https://github.com/example/pstack.git//pstack/skills/poteto-mode@" + commit + "\"\n  trailguide-stack: \"fk\"\n---\n\nBuild it.\n"
+	if err != nil || string(fork) != want {
+		t.Fatalf("built fork = %q, %v; want %q", fork, err, want)
+	}
+	// A standalone skill that isn't a fork has no provenance to record, so it builds as written.
+	plain, err := os.ReadFile(filepath.Join(options.Directory, "skills/dist/plain/SKILL.md"))
+	if err != nil || strings.Contains(string(plain), "trailguide-") {
+		t.Fatalf("built plain skill = %q, %v", plain, err)
+	}
+	if _, err := Check(ctx, options); err != nil {
+		t.Fatal(err)
+	}
+	// The first release that writes provenance raises minTrailguideVersion to itself when building the stamped
+	// skills, so older releases, which would call them stale, refuse the library instead.
+	newer := options
+	newer.ToolVersion = "0.13.0"
+	raised, err := Build(ctx, newer)
+	manifest, _ := os.ReadFile(filepath.Join(options.Directory, ".trailguide/library.yaml"))
+	if err != nil || raised.MinimumRaised != "0.13.0" || !strings.Contains(string(manifest), "minTrailguideVersion: 0.13.0\n") {
+		t.Fatalf("build = %+v, %v; library.yaml:\n%s", raised, err, manifest)
+	}
+	if again, err := Build(ctx, newer); err != nil || again.MinimumRaised != "" || len(again.Written) != 0 {
+		t.Fatalf("a second build = %+v, %v", again, err)
+	}
+	// The raise happens once: later releases build the same skills without raising it again.
+	later := options
+	later.ToolVersion = "0.14.0"
+	if again, err := Build(ctx, later); err != nil || again.MinimumRaised != "" || len(again.Written) != 0 {
+		t.Fatalf("a later release's build = %+v, %v", again, err)
+	}
+	options = newer
+
+	// A hand edit to the recorded origin fails check, like any other edit to a built skill.
+	writeFiles(t, options.Directory, map[string]string{"skills/dist/fk-build/SKILL.md": strings.Replace(want, "poteto-mode", "other", 1)})
+	if _, err := Check(ctx, options); failureCode(err) != "stale-build" {
+		t.Fatalf("check accepted an edited origin: %v", err)
+	}
+	// Only the build writes provenance, so a source that carries it fails, at the source.
+	writeFiles(t, options.Directory, map[string]string{"skills/src/skills/plain/SKILL.md": "---\nname: plain\ndescription: Does plain things. Use when needed.\nmetadata:\n  trailguide-stack: fk\n---\n\nPlain.\n"})
+	for name, run := range map[string]func() error{
+		"build": func() error { _, err := Build(ctx, options); return err },
+		"check": func() error { _, err := Check(ctx, options); return err },
+	} {
+		if err := run(); failureCode(err) != "invalid-skill" || !strings.Contains(err.Error(), "skills/src/skills/plain/SKILL.md: metadata.trailguide-stack is written by Trailguide into the copies of a skill it builds and installs; remove it from the skill's source") {
+			t.Errorf("%s accepted a source with provenance: %v", name, err)
+		}
+	}
+	// Metadata written as a flow mapping can't take the origin, which the build says.
+	writeFiles(t, options.Directory, map[string]string{
+		"skills/src/skills/plain/SKILL.md":              "---\nname: plain\ndescription: Does plain things. Use when needed.\n---\n\nPlain.\n",
+		"skills/src/stacks/fk/skills/fk-build/SKILL.md": "---\nname: fk-build\ndescription: Builds a feature. Use when building.\nmetadata: {trailguide-skill-type: playbook}\n---\n\nBuild it.\n",
+	})
+	if _, err := Build(ctx, options); failureCode(err) != "invalid-skill" || !strings.Contains(err.Error(), "write the frontmatter's metadata as a block mapping") {
+		t.Fatalf("build = %v", err)
+	}
+}
+
+// TestBuild_RecordsTheRepositoryPathOfAForkFromAFolderSource builds a fork of a skill from a source with a path,
+// whose built copy names the skill by its path in the repository, which starts with the source's folder.
+func TestBuild_RecordsTheRepositoryPathOfAForkFromAFolderSource(t *testing.T) {
+	ctx := context.Background()
+	options := Options{Directory: t.TempDir(), ToolVersion: "0.0.0-development"}
+	if _, err := Initialize(ctx, options, "acme", nil); err != nil {
+		t.Fatal(err)
+	}
+	const commit = "699e1e7488c53c05ca13409f40da83cd37682091"
+	writeFiles(t, options.Directory, map[string]string{
+		".trailguide/library.yaml":         "schemaVersion: 3\nname: acme\nsources:\n  pstack:\n    repository: https://github.com/example/plugins.git\n    path: pstack\n    ref: main\nskills:\n  forks:\n    skills/build:\n      from: pstack:skills/poteto-mode\n      basedOn: \"" + commit + "\"\n      reason: Ours.\n",
+		"skills/src/skills/build/SKILL.md": "---\nname: build\ndescription: Builds a feature. Use when building.\n---\n\nBuild it.\n",
+	})
+	if _, err := Build(ctx, options); err != nil {
+		t.Fatal(err)
+	}
+	built, err := os.ReadFile(filepath.Join(options.Directory, "skills/dist/build/SKILL.md"))
+	if want := "trailguide-forked-from: \"https://github.com/example/plugins.git//pstack/skills/poteto-mode@" + commit + "\"\n"; err != nil || !strings.Contains(string(built), want) {
+		t.Fatalf("built fork = %q, %v; want %q", built, err, want)
+	}
+}
+
+// TestCheck_NeedsNoChangeNoteForProvenanceAlone checks a library whose latest release built its stack skill before
+// library build recorded provenance: rebuilding adds trailguide-stack to the built SKILL.md, which isn't a change to
+// the skill, while an edit to its steps still is.
+func TestCheck_NeedsNoChangeNoteForProvenanceAlone(t *testing.T) {
+	ctx := context.Background()
+	unstamped := "---\nname: grill-me\ndescription: Grill a plan. Use before building.\n---\n\nAsk hard questions.\n"
+	fixture, err := gitfixture.New(ctx, map[string][]byte{
+		".trailguide/library.yaml":                      []byte("schemaVersion: 3\nname: acme\nlicense:\n  spdxExpression: MIT\n  file: LICENSE.md\n  notices: []\n"),
+		"LICENSE.md":                                    []byte("MIT License\n"),
+		"skills/src/stacks/fk/README.md":                []byte("# FK\n"),
+		"skills/src/stacks/fk/skills/grill-me/SKILL.md": []byte(unstamped),
+		"skills/dist/.gitattributes":                    []byte(builtAttributes),
+		"skills/dist/grill-me/SKILL.md":                 []byte(unstamped),
+		"skills/README.md":                              []byte("stale\n"),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = fixture.Close() })
+	record := "Library release 1.\n---\nschemaVersion: 1\nrelease: 1\nrules: {}\nskills:\n  versions:\n    skills/grill-me: 1.0.0\n  changes:\n    skills/grill-me:\n      change: new\n      summaries:\n        - Add the skill.\n"
+	if _, err := fixture.Command(ctx, "tag", "--annotate", "--cleanup=verbatim", "--message", record, "release/1"); err != nil {
+		t.Fatal(err)
+	}
+	dir, err := fixture.Clone(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	options := Options{Directory: dir, Git: gitexec.Options{GitPath: fixture.GitPath, Environment: fixture.Environment}}
+	if _, err := Build(ctx, options); err != nil {
+		t.Fatal(err)
+	}
+	if built, err := os.ReadFile(filepath.Join(dir, "skills/dist/grill-me/SKILL.md")); err != nil || !strings.Contains(string(built), "trailguide-stack: \"fk\"") {
+		t.Fatalf("built SKILL.md = %q, %v", built, err)
+	}
+	result, err := Check(ctx, options)
+	if err != nil || len(result.PendingRelease.Skills) != 0 {
+		t.Fatalf("check = %+v, %v; want no skill changes", result.PendingRelease, err)
+	}
+	writeFiles(t, dir, map[string]string{"skills/src/stacks/fk/skills/grill-me/SKILL.md": strings.Replace(unstamped, "hard", "harder", 1)})
+	if _, err := Build(ctx, options); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Check(ctx, options); failureCode(err) != "change-notes" || !strings.Contains(err.Error(), "skills/grill-me changed since release/1") {
+		t.Fatalf("check accepted an edited skill without a note: %v", err)
 	}
 }

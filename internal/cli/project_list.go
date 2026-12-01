@@ -4,6 +4,7 @@ package cli
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/fabricahq/trailguide/internal/project"
@@ -94,7 +95,8 @@ func ruleStatus(rule project.ListedRule) string {
 }
 
 // formatSkillListing renders the listing as aligned columns: the skill, its level, the library release that set
-// it, and its status.
+// it, and its status, with the stack of each installed skill in one when any is, then where each installed fork came
+// from.
 func formatSkillListing(listing project.SkillListing) string {
 	if len(listing.Skills) == 0 {
 		return "The project has no skills, and its sources offer none.\n"
@@ -124,7 +126,30 @@ func formatSkillListing(listing project.SkillListing) string {
 		}
 		rows = append(rows, []string{skill.ID, level, setBy, status})
 	}
-	return formatColumns(rows)
+	if slices.ContainsFunc(listing.Skills, func(skill project.ListedSkill) bool { return skill.Stack != "" }) {
+		rows[0] = slices.Insert(rows[0], 1, "STACK")
+		for i, skill := range listing.Skills {
+			stack := skill.Stack
+			if stack == "" {
+				stack = "-"
+			}
+			rows[i+1] = slices.Insert(rows[i+1], 1, stack)
+		}
+	}
+	forks := [][]string{}
+	for _, skill := range listing.Skills {
+		if origin := skill.ForkedFrom; origin != nil {
+			from := "forked from " + origin.Skill + " in " + origin.Repository
+			if origin.Commit != "" {
+				from += " at commit " + shortCommit(origin.Commit)
+			}
+			forks = append(forks, []string{"  " + skill.ID, from})
+		}
+	}
+	if len(forks) == 0 {
+		return formatColumns(rows)
+	}
+	return formatColumns(rows) + "\nForks:\n" + formatColumns(forks)
 }
 
 // formatColumns aligns rows, the first of them a header, in columns two spaces apart.

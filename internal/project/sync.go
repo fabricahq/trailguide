@@ -500,13 +500,14 @@ func includeIndexes(targets map[filetxn.Target]map[string][]byte, output build.O
 }
 
 // raiseForLayoutMove sets in's configuration's minTrailguideVersion to this build's version, from a release build,
-// when before has the previous layout, under _managed/, or a configuration of schema version 2, and the field names
-// no release or an older one: the releases that wrote that layout would take the moved trees for an older layout
-// still and move them back, and those that wrote version 2 can't read version 3, so the move shuts them out with a
-// message naming the release to install. It returns the version it set, or empty, and the warning that the
-// repository's library check workflow installs an older release, which then refuses the repository, or none.
+// when the field names no release or an older one and before has the previous layout, under _managed/, or a
+// configuration of schema version 2, or the configuration needs the provenance raise needsProvenanceRaise describes:
+// the releases that wrote that layout would take the moved trees for an older layout still and move them back, and
+// those that wrote version 2 can't read version 3, so the raise shuts them out with a message naming the release to
+// install. It returns the version it set, or empty, and the warning that the repository's library check workflow
+// installs an older release, which then refuses the repository, or none.
 func raiseForLayoutMove(ctx context.Context, root *os.Root, before projectState, in *installation) (string, []string, error) {
-	if !before.previousLayout() && before.configMigration == nil {
+	if !before.previousLayout() && before.configMigration == nil && !needsProvenanceRaise(in.config) {
 		return "", nil, nil
 	}
 	version, ok := minimumRaise(in.config, in.options.ToolVersion)
@@ -532,7 +533,41 @@ func raiseForLayoutMove(ctx context.Context, root *os.Root, before projectState,
 	return version.String(), warnings, nil
 }
 
-// layoutRaiseWarning says that a move out of the previous configuration or layout set minTrailguideVersion to raised.
+// needsProvenanceRaise reports whether config forks a source's skill, whose installed copy records where it came
+// from, while its minTrailguideVersion still admits a release before rules.ProvenanceRelease, which would call that
+// copy stale and strip the record. Once the field names that release or a newer one, it no longer applies, so the
+// raise happens once.
+func needsProvenanceRaise(config rules.Configuration) bool {
+	return rules.AdmitsPreProvenance(config.MinimumVersion) && slices.ContainsFunc(config.Sources, func(source rules.Source) bool { return len(source.SkillForks) > 0 })
+}
+
+// provenanceRaise returns data, the configuration config was read from, with minTrailguideVersion raised to version,
+// this build's version, when needsProvenanceRaise applies and version is a release, the version it set, and the
+// warning that the repository's library check workflow installs an older release; edited is nil when it raises
+// nothing.
+func provenanceRaise(ctx context.Context, root *os.Root, data []byte, config rules.Configuration, version string) (edited []byte, raised string, warnings []string, err error) {
+	if !needsProvenanceRaise(config) {
+		return nil, "", nil, nil
+	}
+	release, ok := minimumRaise(config, version)
+	if !ok {
+		return nil, "", nil, nil
+	}
+	if edited, _, err = setMinimumVersion(data, config.Library, release); err != nil {
+		return nil, "", nil, err
+	}
+	workflow, err := checkWorkflowRelease(ctx, root)
+	if err != nil {
+		return nil, "", nil, err
+	}
+	if workflow != nil && workflow.Compare(release) < 0 {
+		warnings = append(warnings, library.CheckWorkflowRaiseWarning(*workflow, release))
+	}
+	return edited, release.String(), warnings, nil
+}
+
+// layoutRaiseWarning says that a move out of the previous configuration or layout, or a fork's recorded origin, set
+// minTrailguideVersion to raised.
 func layoutRaiseWarning(raised string) string {
-	return fmt.Sprintf("Set minTrailguideVersion to %s, so the older releases that wrote the previous configuration or layout refuse the project instead of misreading it or moving it back. Teammates need trailguide %s or newer.", raised, raised)
+	return fmt.Sprintf("Set minTrailguideVersion to %s, so older releases refuse the project instead of misreading its configuration or layout, moving it back, or stripping the origin a fork's installed copy records. Teammates need trailguide %s or newer.", raised, raised)
 }

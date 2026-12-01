@@ -121,7 +121,7 @@ func PlanSkillFork(ctx context.Context, source, id string, options Options) (*Sk
 		if options.ReadSkill == nil {
 			return failure("invalid-operation", "expected a reader for the library's sources", nil)
 		}
-		if plan.skill, err = options.ReadSkill(ctx, source, rules.CuratedSource{Repository: declared.Repository, Ref: declared.Ref, Manifest: manifestLocation(original)}, id); err != nil {
+		if plan.skill, err = options.ReadSkill(ctx, source, rules.CuratedSource{Repository: declared.Repository, Ref: declared.Ref, Path: declared.Path, Manifest: manifestLocation(original)}, id); err != nil {
 			return err
 		}
 		location := source + ":" + id + "/" + skills.File
@@ -296,6 +296,11 @@ func forkedLibrarySkill(data []byte, metadata skills.Metadata, name string, sour
 	for _, problem := range skills.Check(name, forked, false) {
 		fixes = append(fixes, "Fix what library check reports: "+problem+".")
 	}
+	// A library of library schema version 3 or later, whose curated is nil, builds its skills, and the build records
+	// where the fork came from in the built copy's metadata, which it can't add to a flow mapping.
+	if _, stampable := skills.Stamp(text, forked, skills.Provenance{ForkedFrom: &skills.ForkOrigin{Repository: "repository", Skill: "skill"}}); curated == nil && !stampable {
+		fixes = append(fixes, "Write the frontmatter's metadata as a block mapping, one key per line, so library build can record where the fork came from in "+skills.ForkedFromKey+".")
+	}
 	return text, fixes, nil
 }
 
@@ -442,7 +447,7 @@ func forkedSkills(ctx context.Context, manifest []byte, forks ForkReader) ([]For
 		if len(replaced) == 0 {
 			continue
 		}
-		changed, err := forks(ctx, source.Name, rules.CuratedSource{Repository: source.Repository, Ref: source.Ref, Manifest: manifestLocation(manifest)}, replaced)
+		changed, err := forks(ctx, source.Name, rules.CuratedSource{Repository: source.Repository, Ref: source.Ref, Path: source.Path, Manifest: manifestLocation(manifest)}, replaced)
 		if err != nil {
 			return nil, err
 		}
