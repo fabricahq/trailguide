@@ -121,7 +121,7 @@ func PlanSkillFork(ctx context.Context, source, id string, options Options) (*Sk
 		if options.ReadSkill == nil {
 			return failure("invalid-operation", "expected a reader for the library's sources", nil)
 		}
-		if plan.skill, err = options.ReadSkill(ctx, source, rules.CuratedSource{Repository: declared.Repository, Ref: declared.Ref, Manifest: manifestLocation(original)}, id); err != nil {
+		if plan.skill, err = options.ReadSkill(ctx, source, rules.CuratedSource{Repository: declared.Repository, Ref: declared.Ref, Path: declared.Path, Manifest: manifestLocation(original)}, id); err != nil {
 			return err
 		}
 		location := source + ":" + id + "/" + skills.File
@@ -447,7 +447,7 @@ func forkedSkills(ctx context.Context, manifest []byte, forks ForkReader) ([]For
 		if len(replaced) == 0 {
 			continue
 		}
-		changed, err := forks(ctx, source.Name, rules.CuratedSource{Repository: source.Repository, Ref: source.Ref, Manifest: manifestLocation(manifest)}, replaced)
+		changed, err := forks(ctx, source.Name, rules.CuratedSource{Repository: source.Repository, Ref: source.Ref, Path: source.Path, Manifest: manifestLocation(manifest)}, replaced)
 		if err != nil {
 			return nil, err
 		}

@@ -154,6 +154,38 @@ skills:
 	}
 }
 
+// TestCheckLibraryFile_ReadsSourcePaths reads a source's path, the folder of its repository it takes, and lets two
+// sources take different folders of one repository, or one take a folder and another the whole repository.
+func TestCheckLibraryFile_ReadsSourcePaths(t *testing.T) {
+	file := `schemaVersion: 3
+name: fab
+sources:
+  pstack: {repository: https://github.com/cursor/plugins.git, ref: main, path: pstack}
+  other: {repository: https://github.com/cursor/plugins, ref: v2, path: plugins/other}
+  whole: {repository: https://github.com/cursor/plugins.git, ref: main}
+skills:
+  recommended: [pstack:skills/architect]
+  forks:
+    skills/build: {from: other:skills/build, reason: Ours.}
+`
+	for name, parse := range map[string]func([]byte, string) (*trailguide.Library, error){"CheckLibraryFile": trailguide.CheckLibraryFile, "ParseLibraryFile": trailguide.ParseLibraryFile} {
+		t.Run(name, func(t *testing.T) {
+			library, err := parse([]byte(file), "library.yaml")
+			if err != nil {
+				t.Fatal(err)
+			}
+			want := map[string]trailguide.CuratedSource{
+				"pstack": {Repository: "https://github.com/cursor/plugins.git", Ref: "main", Path: "pstack"},
+				"other":  {Repository: "https://github.com/cursor/plugins", Ref: "v2", Path: "plugins/other"},
+				"whole":  {Repository: "https://github.com/cursor/plugins.git", Ref: "main"},
+			}
+			if !reflect.DeepEqual(library.Curated, want) {
+				t.Fatalf("curated = %+v", library.Curated)
+			}
+		})
+	}
+}
+
 // TestCheckLibraryFile_RefusesAnInvalidFile reports a *ValidationError at the file, then the field, such as
 // library.yaml: skills.aliases, and returns no library.
 func TestCheckLibraryFile_RefusesAnInvalidFile(t *testing.T) {
@@ -181,6 +213,14 @@ func TestCheckLibraryFile_RefusesAnInvalidFile(t *testing.T) {
 		"a fork of a listed skill":        {head + pstack + "skills: {recommended: [p:skills/a], forks: {skills/a: {from: p:skills/a, reason: Ours.}}}\n", at + ": skills.forks.skills/a.from"},
 		"a fork with a short basedOn":     {head + pstack + "skills: {forks: {skills/a: {from: p:skills/a, basedOn: '8105a34', reason: Ours.}}}\n", at + ": skills.forks.skills/a.basedOn"},
 		"a fork that isn't an own skill":  {head + pstack + "skills: {forks: {p:skills/a: {from: p:skills/a, reason: Ours.}}}\n", at + ": skills.forks.p:skills/a"},
+		"a path without a ref":            {head + "sources:\n  p: {repository: https://github.com/acme/p.git, path: pstack}\n", at + ": sources.p.ref"},
+		"a path with a release ref":       {head + "sources:\n  p: {repository: https://github.com/acme/p.git, ref: release/4, path: pstack}\n", at + ": sources.p.ref"},
+		"a path with latest-release":      {head + "sources:\n  p: {repository: https://github.com/acme/p.git, ref: latest-release, path: pstack}\n", at + ": sources.p.ref"},
+		"a path that climbs":              {head + "sources:\n  p: {repository: https://github.com/acme/p.git, ref: main, path: ../pstack}\n", at + ": sources.p.path"},
+		"a path with a trailing slash":    {head + "sources:\n  p: {repository: https://github.com/acme/p.git, ref: main, path: pstack/}\n", at + ": sources.p.path"},
+		"an empty path":                   {head + "sources:\n  p: {repository: https://github.com/acme/p.git, ref: main, path: ''}\n", at + ": sources.p.path"},
+		"a path that isn't text":          {head + "sources:\n  p: {repository: https://github.com/acme/p.git, ref: main, path: [a]}\n", at + ": sources.p.path"},
+		"two sources with one folder":     {head + "sources:\n  p: {repository: https://github.com/acme/p.git, ref: main, path: a}\n  q: {repository: https://github.com/acme/p, ref: v1, path: a}\n", at + ": sources.q"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			library, err := trailguide.CheckLibraryFile([]byte(test.file), at)

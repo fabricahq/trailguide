@@ -248,6 +248,28 @@ func TestBuild_RecordsEachSkillsProvenanceThatCheckRequires(t *testing.T) {
 	}
 }
 
+// TestBuild_RecordsTheRepositoryPathOfAForkFromAFolderSource builds a fork of a skill from a source with a path,
+// whose built copy names the skill by its path in the repository, which starts with the source's folder.
+func TestBuild_RecordsTheRepositoryPathOfAForkFromAFolderSource(t *testing.T) {
+	ctx := context.Background()
+	options := Options{Directory: t.TempDir(), ToolVersion: "0.0.0-development"}
+	if _, err := Initialize(ctx, options, "acme", nil); err != nil {
+		t.Fatal(err)
+	}
+	const commit = "699e1e7488c53c05ca13409f40da83cd37682091"
+	writeFiles(t, options.Directory, map[string]string{
+		".trailguide/library.yaml":         "schemaVersion: 3\nname: acme\nsources:\n  pstack:\n    repository: https://github.com/example/plugins.git\n    path: pstack\n    ref: main\nskills:\n  forks:\n    skills/build:\n      from: pstack:skills/poteto-mode\n      basedOn: \"" + commit + "\"\n      reason: Ours.\n",
+		"skills/src/skills/build/SKILL.md": "---\nname: build\ndescription: Builds a feature. Use when building.\n---\n\nBuild it.\n",
+	})
+	if _, err := Build(ctx, options); err != nil {
+		t.Fatal(err)
+	}
+	built, err := os.ReadFile(filepath.Join(options.Directory, "skills/dist/build/SKILL.md"))
+	if want := "trailguide-forked-from: \"https://github.com/example/plugins.git//pstack/skills/poteto-mode@" + commit + "\"\n"; err != nil || !strings.Contains(string(built), want) {
+		t.Fatalf("built fork = %q, %v; want %q", built, err, want)
+	}
+}
+
 // TestCheck_NeedsNoChangeNoteForProvenanceAlone checks a library whose latest release built its stack skill before
 // library build recorded provenance: rebuilding adds trailguide-stack to the built SKILL.md, which isn't a change to
 // the skill, while an edit to its steps still is.

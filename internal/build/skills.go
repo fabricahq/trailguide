@@ -49,9 +49,6 @@ type resolvedSkill struct {
 	// empty for a source's skill.
 	Source, Folder, Path string
 	BuiltFrom            bool
-	// SourcePath is the folder of Repository that a source's skill's source is, its path, which Folder starts from,
-	// or empty for the whole repository.
-	SourcePath string
 	// Name is the install name; Description, Type, and Interface are as SKILL.md declares them.
 	Name, Description, Type string
 	Interface               skills.Interface
@@ -63,8 +60,11 @@ type resolvedSkill struct {
 	// Repository, Ref, Commit, and Release identify the revision that supplied a source's skill; Release is 0 for a
 	// revision other than a library release, and NonLibrary marks a source whose repository isn't a library.
 	Repository, Ref, Commit string
-	Release                 int
-	NonLibrary              bool
+	// RepositoryPath is the folder of Repository that Folder starts from, the path of the source that supplies the
+	// skill, or of the curated source for a curated skill, or empty for the whole repository.
+	RepositoryPath string
+	Release        int
+	NonLibrary     bool
 	// Level is the skill's level in its library, or empty for an authored skill or one from another repository.
 	// LevelRelease is the library release whose manifest set it, or 0 when the library source's revision isn't one;
 	// it differs from Release for a curated skill.
@@ -220,14 +220,14 @@ func requestedRef(source rules.Source, snapshot library.Snapshot) string {
 // sourceSkill returns the origin of skill id of source, whose snapshot is snapshot: the source's repository and
 // revision for a skill it publishes, and, for a curated one, the repository and revision it was curated from.
 func sourceSkill(source rules.Source, snapshot library.Snapshot, id string) resolvedSkill {
-	skill := resolvedSkill{ID: source.Name + ":" + id, Source: source.Name, Folder: id, Vendored: snapshot.SkillFolder(id), Repository: source.Repository, SourcePath: source.Path, Ref: requestedRef(source, snapshot), Commit: snapshot.Commit, Release: snapshot.Release, NonLibrary: snapshot.NonLibrary, Level: snapshot.Skills[id].Level, Included: snapshot.Skills[id].Included}
+	skill := resolvedSkill{ID: source.Name + ":" + id, Source: source.Name, Folder: id, Vendored: snapshot.SkillFolder(id), Repository: source.Repository, RepositoryPath: source.Path, Ref: requestedRef(source, snapshot), Commit: snapshot.Commit, Release: snapshot.Release, NonLibrary: snapshot.NonLibrary, Level: snapshot.Skills[id].Level, Included: snapshot.Skills[id].Included}
 	if skill.Level != "" {
 		skill.LevelRelease = snapshot.Release
 	}
 	if name, folder, curated := library.SplitCurated(id); curated {
 		origin := snapshot.Curated[name]
-		skill.Folder, skill.Curated, skill.Override, skill.SourcePath = folder, name, origin.Source, ""
-		skill.Repository, skill.Ref, skill.Commit, skill.Release, skill.NonLibrary = origin.Repository, origin.Ref.String(), origin.Commit, origin.Release, origin.NonLibrary
+		skill.Folder, skill.Curated, skill.Override = folder, name, origin.Source
+		skill.Repository, skill.RepositoryPath, skill.Ref, skill.Commit, skill.Release, skill.NonLibrary = origin.Repository, origin.Path, origin.Ref.String(), origin.Commit, origin.Release, origin.NonLibrary
 	}
 	return skill
 }
@@ -237,8 +237,8 @@ func sourceSkill(source rules.Source, snapshot library.Snapshot, id string) reso
 // a curated skill are those it was curated from.
 func (skill resolvedSkill) forkOrigin(basedOn rules.GitRef) skills.ForkOrigin {
 	folder := skill.Folder
-	if skill.SourcePath != "" {
-		folder = skill.SourcePath + "/" + folder
+	if skill.RepositoryPath != "" {
+		folder = skill.RepositoryPath + "/" + folder
 	}
 	return skills.ForkOrigin{Repository: skill.Repository, Skill: folder, Commit: basedOn.Canonical()}
 }
@@ -567,7 +567,11 @@ func skillsIndex(resolved []resolvedSkill, excluded []excludedSkill) string {
 		case skill.Source == "":
 			facts = append(facts, "- **Skill:** `"+skill.ID+"`, authored in this project")
 		case skill.Curated != "":
-			facts = append(facts, fmt.Sprintf("- **Skill:** `%s`, curated by `%s` from %s, commit `%s`", skill.ID, skill.Source, escapeText(skill.Repository), skill.Commit))
+			from := escapeText(skill.Repository)
+			if skill.RepositoryPath != "" {
+				from = "the " + escapeText(skill.RepositoryPath) + " folder of " + from
+			}
+			facts = append(facts, fmt.Sprintf("- **Skill:** `%s`, curated by `%s` from %s, commit `%s`", skill.ID, skill.Source, from, skill.Commit))
 		case skill.Release != 0:
 			facts = append(facts, fmt.Sprintf("- **Skill:** `%s`, from release/%d, commit `%s`", skill.ID, skill.Release, skill.Commit))
 		default:

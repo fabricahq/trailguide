@@ -95,11 +95,12 @@ func SkillReadme(files map[string][]byte, source Source) (Readme, bool) {
 }
 
 // Fork is where a skill a library forked came from: Source, the name of the source in the library's manifest,
-// Repository, its repository as written, ID, the forked skill's ID in it, such as skills/tdd, BasedOn, the commit the
-// fork was copied from, or empty when the manifest records none, and Reason, why the library publishes its own
-// version.
+// Repository, its repository as written, Path, the folder of that repository the source takes, or empty for the
+// whole repository, ID, the forked skill's ID in the source, which starts from Path, such as skills/tdd, BasedOn,
+// the commit the fork was copied from, or empty when the manifest records none, and Reason, why the library
+// publishes its own version.
 type Fork struct {
-	Source, Repository, ID, BasedOn, Reason string
+	Source, Repository, Path, ID, BasedOn, Reason string
 }
 
 // Forks returns, by name, where each skill the library forked came from, as manifest, the library's manifest,
@@ -115,7 +116,7 @@ func Forks(manifest []byte) (map[string]Fork, error) {
 		forks := map[string]Fork{}
 		for id, fork := range library.Forks {
 			source, skill, _ := strings.Cut(fork.From, ":")
-			forks[strings.TrimPrefix(id, skills.Directory+"/")] = Fork{Source: source, Repository: library.Curated[source].Repository, ID: skill, BasedOn: fork.BasedOn, Reason: fork.Reason}
+			forks[strings.TrimPrefix(id, skills.Directory+"/")] = Fork{Source: source, Repository: library.Curated[source].Repository, Path: library.Curated[source].Path, ID: skill, BasedOn: fork.BasedOn, Reason: fork.Reason}
 		}
 		return forks, nil
 	}

@@ -259,8 +259,8 @@ func buildSkills(sources *filetxn.Tree, manifest []byte) (skillbuild.Library, er
 }
 
 // forkOrigins returns, by the ID of the library's own skill, where each fork that manifest, the library's
-// library.yaml, records in skills.forks came from: the source's repository, the forked skill's ID in it as the fork
-// names it, and the commit the fork is based on, when it records one.
+// library.yaml, records in skills.forks came from: the source's repository, the forked skill's path in it, its ID as
+// the fork names it after the source's path, if any, and the commit the fork is based on, when it records one.
 func forkOrigins(manifest []byte) (map[string]skills.ForkOrigin, error) {
 	config, err := rules.ParseLibraryConfiguration(manifest)
 	if err != nil {
@@ -269,7 +269,12 @@ func forkOrigins(manifest []byte) (map[string]skills.ForkOrigin, error) {
 	origins := map[string]skills.ForkOrigin{}
 	for _, source := range config.Sources {
 		for id, fork := range source.SkillForks {
-			origins[fork.As] = skills.ForkOrigin{Repository: source.Repository, Skill: id, Commit: fork.BasedOn.Canonical()}
+			// A source with a path takes one folder of the repository, which its skill IDs start from.
+			skill := id
+			if source.Path != "" {
+				skill = source.Path + "/" + id
+			}
+			origins[fork.As] = skills.ForkOrigin{Repository: source.Repository, Skill: skill, Commit: fork.BasedOn.Canonical()}
 		}
 	}
 	return origins, nil
