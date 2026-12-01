@@ -28,6 +28,8 @@ func TestInteractiveInitAsksInstallFor(t *testing.T) {
 		{"none", nil, []terminalfixture.Step{{Prompt: question, Answer: "none"}}, "installFor: []"},
 		{"retry", nil, []terminalfixture.Step{{Prompt: question, Answer: "claude"}, {Prompt: question, Answer: "codex"}}, "installFor: [codex]"},
 		{"flag", []string{"--install-for", "opencode"}, nil, "installFor: [opencode]"},
+		{"non-interactive", []string{"--non-interactive"}, nil, "installFor: [claude-code, codex]"},
+		{"json", []string{"--json"}, nil, "installFor: [claude-code, codex]"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			directory := t.TempDir()

@@ -22,7 +22,7 @@ skills:
   installFor: [claude-code, codex]
 ```
 
-For `claude-code`, Trail Guide installs into `.claude/skills/`, which Claude Code reads. For `codex`, it installs into `.agents/skills/`, which Codex, Cursor, and other agents that follow the shared convention read. `trailguide project init` asks which agents your team uses and writes both by default, and nothing is written to either folder until the project installs a skill. To skip the question, pass the agents, such as `trailguide project init --install-for claude-code,cursor`. To change them later, edit `installFor`, or rerun init with `--install-for`, then run `trailguide project sync` to install and remove copies to match.
+For `claude-code`, Trail Guide installs into `.claude/skills/`, which Claude Code reads. For `codex`, it installs into `.agents/skills/`, which Codex, Cursor, and other agents that follow the shared convention read. On a new project in a terminal, `trailguide project init` asks which agents your team uses, and it writes both by default, and nothing is written to either folder until the project installs a skill. To skip the question, pass the agents, such as `trailguide project init --install-for claude-code,cursor`. To change them later, edit `installFor`, or rerun init with `--install-for`, then run `trailguide project sync` to install and remove copies to match.
 
 To record which skills your sources require before you choose agents, set `installFor: []`. Trail Guide still records and checks every skill and lists it in `.trailguide/SKILLS.md`, but writes no installed copies, and sync warns that it installed nothing. See [Install skills for agents](/reference/configuration/#install-skills-for-agents).
 

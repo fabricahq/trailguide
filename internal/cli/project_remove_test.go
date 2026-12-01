@@ -119,12 +119,38 @@ func TestRemoveSource_RestoresTheConfigurationWhenSyncFails(t *testing.T) {
 	if out, diagnostic, code := f.run(t, "project", "create", "skill", "release-notes", "--description", "Write release notes.", "--non-interactive"); code != 0 {
 		t.Fatal(code, out, diagnostic)
 	}
+	before := projectFileContents(t, f.directory)
+	out, diagnostic, code := f.run(t, "project", "remove", "source", "team")
+	if code != 1 || !strings.Contains(diagnostic, "the sync after removing the source team failed, so .trailguide/config.yaml is back as it was") || strings.Contains(diagnostic, "No files were written") {
+		t.Fatalf("exit %d:\n%s%s", code, out, diagnostic)
+	}
+	if after := projectFileContents(t, f.directory); !reflect.DeepEqual(after, before) {
+		t.Fatal("the failed remove changed files")
+	}
+	out, _, code = f.run(t, "--json", "project", "remove", "source", "team")
+	var result struct {
+		OK    bool
+		Error struct{ Message, Location string }
+	}
+	if code != 1 || json.Unmarshal([]byte(out), &result) != nil || result.OK || !strings.Contains(result.Error.Message, "is back as it was") {
+		t.Fatalf("exit %d:\n%s", code, out)
+	}
+	if after := projectFileContents(t, f.directory); !reflect.DeepEqual(after, before) {
+		t.Fatal("the failed remove changed files")
+	}
+}
+
+// TestRemoveSource_RefusesWhileAnOwnSkillCitesARuleOfTheSource refuses while a skill of the project's own names one
+// of the source's rules in trailguide-rules-used.
+func TestRemoveSource_RefusesWhileAnOwnSkillCitesARuleOfTheSource(t *testing.T) {
+	f := newForkFixture(t)
+	f.write(t, "skills/release/SKILL.md", "---\nname: release\ndescription: Release.\nmetadata:\n  trailguide-rules-used: |\n    team:techs/go/errors\n---\n# Release\n")
 	config := string(f.read(t, "config.yaml"))
 	out, diagnostic, code := f.run(t, "project", "remove", "source", "team")
-	if code != 1 || !strings.Contains(diagnostic, "the sync after removing the source team failed, so .trailguide/config.yaml is back as it was") {
+	if code != 1 || !strings.Contains(diagnostic, "metadata.trailguide-rules-used names team:techs/go/errors, from the source team") {
 		t.Fatalf("exit %d:\n%s%s", code, out, diagnostic)
 	}
 	if string(f.read(t, "config.yaml")) != config {
-		t.Fatalf("configuration:\n%s", f.read(t, "config.yaml"))
+		t.Fatal("configuration changed")
 	}
 }

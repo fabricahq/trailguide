@@ -43,7 +43,7 @@ type RuleOptions struct {
 }
 
 // Initialize creates missing scaffolding and refreshes an unmodified managed guide; valid configuration and authored
-// files are preserved. A new configuration installs skills into both skill targets, claude and agents, and, from a
+// files are preserved. A new configuration installs skills for DefaultInstallFor, claude-code and codex, and, from a
 // release build, records options.ToolVersion as its minTrailguideVersion. It fails, writing nothing, when the project
 // still has a local/ folder, keeps vendor/ and generated/ under _managed/, where Trail Guide 0.8 and 0.9 did, which
 // sync and migrate move (layout-migration-needed), or when AGENTS.md has an edited section or broken markers.

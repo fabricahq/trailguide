@@ -5,23 +5,18 @@ package project
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"maps"
 	"os"
 	"path"
 	"slices"
 	"strings"
-	"time"
 
 	"github.com/fabricahq/trailguide/internal/filetxn"
 	"github.com/fabricahq/trailguide/internal/imports"
 	"github.com/fabricahq/trailguide/internal/rules"
 	"github.com/fabricahq/trailguide/internal/skills"
 )
-
-// restoreTimeout bounds restoring the configuration after a failed sync, which runs even after an interrupt.
-const restoreTimeout = 30 * time.Second
 
 // RemoveSourceResult reports what RemoveSource took out of the configuration, and the files the sync changed.
 type RemoveSourceResult struct {
@@ -70,43 +65,6 @@ func RemoveSource(ctx context.Context, options Options, git imports.Options, nam
 	}
 	return result, nil
 }
-
-// syncAfterEdit syncs after a command changed the configuration from before to after. When the sync fails, it
-// restores before, even when the command was interrupted, which cancels ctx, and says so: change names what the
-// command did, such as "removing the source lib", and entries what it changed, for when the restore fails too.
-func syncAfterEdit(ctx context.Context, options Options, git imports.Options, before, after []byte, change, entries string) (FileChanges, error) {
-	changes, err := Sync(ctx, options, git)
-	if err == nil || string(after) == string(before) {
-		return changes, err
-	}
-	restoreCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), restoreTimeout)
-	defer cancel()
-	if _, restoreErr := restoreConfiguration(restoreCtx, options, after, before); restoreErr != nil {
-		return FileChanges{}, fmt.Errorf("%w; restoring .trailguide/config.yaml also failed, so it still has the changes of %s (%s): restore the file from version control, or run trailguide project sync: %v", err, change, entries, restoreErr)
-	}
-	return FileChanges{}, &RestoredError{Err: err, Change: change}
-}
-
-// RestoredError reports a sync that failed after a command changed the configuration, which the command then
-// restored, so the project is as it was. Err is why the sync failed.
-type RestoredError struct {
-	Err    error
-	Change string
-}
-
-// Error says why the sync failed, and that the configuration is back as it was.
-func (e *RestoredError) Error() string {
-	cause := e.Err
-	// The sync wrote no files of its own, but the command wrote config.yaml and restored it, which this says instead.
-	var unchanged *UnchangedError
-	if errors.As(cause, &unchanged) && cause == error(unchanged) && !unchanged.Recovered {
-		cause = unchanged.Err
-	}
-	return fmt.Sprintf("%s; the sync after %s failed, so .trailguide/config.yaml is back as it was", strings.TrimSuffix(strings.TrimSpace(cause.Error()), "."), e.Change)
-}
-
-// Unwrap returns why the sync failed, so callers still recognize its code and location.
-func (e *RestoredError) Unwrap() error { return e.Err }
 
 // requireNoOwnCitations refuses to remove the source name while a skill in .trailguide/skills/ names one of its
 // skills in trailguide-skills-used or one of its rules in trailguide-rules-used, which the sync would then refuse.

@@ -201,17 +201,6 @@ func initializedFirst(result IncludeResult, err error) error {
 	return fmt.Errorf("trailguide project init ran first and its files stay: %s; then %w", strings.Join(append(append([]string{}, result.Added...), result.Changed...), ", "), err)
 }
 
-// restoreConfiguration writes previous back over the configuration when it still holds written, and changes
-// nothing when someone changed it since.
-func restoreConfiguration(ctx context.Context, options Options, written, previous []byte) (AuthoringResult, error) {
-	return editProject(ctx, options, func(_ *os.Root, original []byte, _ rules.Configuration) ([]filetxn.File, error) {
-		if string(original) != string(written) {
-			return nil, nil
-		}
-		return []filetxn.File{{Path: configurationFile, Content: previous, Previous: original}}, nil
-	})
-}
-
 // includedSource returns the name of the source that value names: a source of config, or the source of config whose
 // repository value names. When none has that repository, it returns a new source for it, at ref latest-release,
 // named after the repository, which the caller adds.

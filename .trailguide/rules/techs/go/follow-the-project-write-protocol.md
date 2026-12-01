@@ -19,7 +19,7 @@ Every operation that writes project or library files follows one protocol:
 
 Two things are forbidden: waiting for a person while holding the writer, and any check that can fail after the first write.
 
-One pattern composes two such operations instead: a command that edits only `config.yaml` and then runs a whole sync, such as `add skill`, `add rule`, and `project remove source`. The edit and the sync each follow the protocol on their own. When the sync fails, the command restores `config.yaml` through `restoreConfiguration`, which writes it back only when it still holds the edit, and the error says that it was restored.
+One pattern composes two such operations instead: a command that edits only `config.yaml` and then runs a whole sync, such as `add skill`, `add rule`, and `project remove source`. The edit and the sync each follow the protocol on their own. `syncAfterEdit` runs the sync: when it fails without committing anything, it restores `config.yaml`, only while the file still holds the edit, and the error says what happened to the file.
 
 ### Rationale
 
