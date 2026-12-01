@@ -33,11 +33,15 @@ type BuildResult struct {
 	Changed []string `json:"changed"`
 	Removed []string `json:"removed"`
 	Written []string `json:"written"`
+	// MinimumRaised is the release the build set library.yaml's minTrailguideVersion to, or empty; see raiseMinimum.
+	MinimumRaised string `json:"minimumRaised,omitempty"`
+	// Warnings says that the repository's check workflow installs a release older than MinimumRaised, or is empty.
+	Warnings []string `json:"warnings"`
 }
 
 // unbuilt returns the result of a build that didn't run, with each list empty.
 func unbuilt() BuildResult {
-	return BuildResult{Skills: []string{}, Changed: []string{}, Removed: []string{}, Written: []string{}}
+	return BuildResult{Skills: []string{}, Changed: []string{}, Removed: []string{}, Written: []string{}, Warnings: []string{}}
 }
 
 // Build builds the skills of the library in options.Directory from skills/src/ into skills/dist/, and regenerates
@@ -60,15 +64,16 @@ func Build(ctx context.Context, options Options) (BuildResult, error) {
 		if err := requireToolVersion(ctx, root, options.ToolVersion); err != nil {
 			return err
 		}
-		result, err = buildIn(ctx, root, options.Git)
+		result, err = buildIn(ctx, root, options.Git, options.ToolVersion)
 		return err
 	})
 	return result, err
 }
 
 // buildIn is Build for the library at root, whose Trail Guide directory's writer the caller holds. It builds only
-// the sources Git doesn't ignore, as library check does, running Git as options says.
-func buildIn(ctx context.Context, root *os.Root, options gitexec.Options) (BuildResult, error) {
+// the sources Git doesn't ignore, as library check does, running Git as options says, and raises the library's
+// minTrailguideVersion to version, this build's version, as raiseMinimum says.
+func buildIn(ctx context.Context, root *os.Root, options gitexec.Options, version string) (BuildResult, error) {
 	files, _, err := libraryManifest(ctx, root)
 	if err != nil {
 		return BuildResult{}, err
@@ -105,7 +110,7 @@ func buildIn(ctx context.Context, root *os.Root, options gitexec.Options) (Build
 		return BuildResult{}, err
 	}
 	output, executable := builtTree(built)
-	result := BuildResult{Skills: []string{}, Changed: []string{}, Removed: []string{}, Written: []string{}}
+	result := unbuilt()
 	for _, name := range slices.Sorted(maps.Keys(built.Skills)) {
 		result.Skills = append(result.Skills, skills.AuthoredID(name))
 	}
@@ -134,7 +139,49 @@ func buildIn(ctx context.Context, root *os.Root, options gitexec.Options) (Build
 		}
 		result.Written = append(result.Written, filepath.Join(root.Name(), filepath.FromSlash(skillbuild.Index)))
 	}
+	if err := raiseMinimum(ctx, root, built, files, version, &result); err != nil {
+		return BuildResult{}, err
+	}
 	return result, nil
+}
+
+// raiseMinimum sets minTrailguideVersion in the library's library.yaml, whose files hold it, to version, this
+// build's version, when built, the library's built skills, record provenance, version is a release, and the field
+// names no release or an older one. Releases before provenance read its keys as reserved and build without them, so
+// their check would call the built skills stale and their build would strip what this one wrote; the raise shuts
+// them out with a message naming the release to install, as moving a project's layout does. It records the raise,
+// and a warning when the repository's check workflow installs an older release, in result.
+func raiseMinimum(ctx context.Context, root *os.Root, built skillbuild.Library, files map[string][]byte, version string, result *BuildResult) error {
+	release, ok := rules.ReleaseVersion(version)
+	manifest := manifestIn(files)
+	if !ok || librarytree.ManifestName(manifest) != librarytree.LibraryFile {
+		return nil
+	}
+	if minimum, declared := rules.MinimumVersion(manifest); declared && minimum.Compare(release) >= 0 {
+		return nil
+	}
+	stamped := slices.ContainsFunc(slices.Collect(maps.Values(built.Skills)), func(skill skillbuild.Skill) bool {
+		metadata, err := skills.ReadMetadata(skill.Files[skills.File], "")
+		return err == nil && !skills.ReadProvenance(metadata).IsZero()
+	})
+	if !stamped {
+		return nil
+	}
+	raised, err := rules.SetLibraryMinimumVersion(manifest, release)
+	if err != nil {
+		return err
+	}
+	if err := filetxn.ReplaceFile(ctx, root, libraryFilePath, raised); err != nil {
+		return err
+	}
+	result.MinimumRaised = release.String()
+	result.Written = append(result.Written, filepath.Join(root.Name(), filepath.FromSlash(libraryFilePath)))
+	if installed, pinned, err := CheckWorkflowRelease(ctx, root); err != nil {
+		return err
+	} else if pinned && installed.Compare(release) < 0 {
+		result.Warnings = append(result.Warnings, CheckWorkflowRaiseWarning(installed, release))
+	}
+	return nil
 }
 
 // buildTree returns sources, the files of skills/src/, as the build reads them; nil means the folder is absent.
@@ -167,18 +214,15 @@ func buildSkills(sources *filetxn.Tree, manifest []byte) (skillbuild.Library, er
 			// Library check reports unreadable frontmatter with every other problem of the skill's SKILL.md.
 			continue
 		}
-		written := false
-		for key, value := range map[string]string{skills.ForkedFromKey: metadata.ForkedFrom, skills.StackKey: metadata.Stack} {
-			if value != "" {
-				written = true
-				problems = append(problems, skillbuild.Problem{Location: location, Problem: "metadata." + key + " is written by trailguide library build; remove it from the source"})
-			}
+		written := metadata.ProvenanceKeys()
+		for _, key := range written {
+			problems = append(problems, skillbuild.Problem{Location: location, Problem: skills.ProvenanceProblem(key)})
 		}
 		provenance := skills.Provenance{Stack: skill.Source.Stack}
 		if origin, forked := origins[skills.AuthoredID(name)]; forked {
 			provenance.ForkedFrom = &origin
 		}
-		if written || provenance.IsZero() {
+		if len(written) > 0 || provenance.IsZero() {
 			continue
 		}
 		stamped, ok := skills.Stamp(skill.Files[skills.File], metadata, provenance)

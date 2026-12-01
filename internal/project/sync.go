@@ -500,13 +500,14 @@ func includeIndexes(targets map[filetxn.Target]map[string][]byte, output build.O
 }
 
 // raiseForLayoutMove sets in's configuration's minTrailguideVersion to this build's version, from a release build,
-// when before has the previous layout, under _managed/, or a configuration of schema version 2, and the field names
-// no release or an older one: the releases that wrote that layout would take the moved trees for an older layout
-// still and move them back, and those that wrote version 2 can't read version 3, so the move shuts them out with a
-// message naming the release to install. It returns the version it set, or empty, and the warning that the
+// when before has the previous layout, under _managed/, or a configuration of schema version 2, or the configuration
+// forks a source's skill, and the field names no release or an older one: the releases that wrote that layout would take the moved trees for an older layout
+// still and move them back, those that wrote version 2 can't read version 3, and those before provenance would strip
+// the origin a fork's installed copy records, so the raise shuts them out with a message naming the release to
+// install. It returns the version it set, or empty, and the warning that the
 // repository's library check workflow installs an older release, which then refuses the repository, or none.
 func raiseForLayoutMove(ctx context.Context, root *os.Root, before projectState, in *installation) (string, []string, error) {
-	if !before.previousLayout() && before.configMigration == nil {
+	if !before.previousLayout() && before.configMigration == nil && !forksSkills(in.config) {
 		return "", nil, nil
 	}
 	version, ok := minimumRaise(in.config, in.options.ToolVersion)
@@ -532,7 +533,14 @@ func raiseForLayoutMove(ctx context.Context, root *os.Root, before projectState,
 	return version.String(), warnings, nil
 }
 
-// layoutRaiseWarning says that a move out of the previous configuration or layout set minTrailguideVersion to raised.
+// forksSkills reports whether config forks a source's skill, whose installed copy records where it came from, which
+// releases before provenance would call stale and strip.
+func forksSkills(config rules.Configuration) bool {
+	return slices.ContainsFunc(config.Sources, func(source rules.Source) bool { return len(source.SkillForks) > 0 })
+}
+
+// layoutRaiseWarning says that a move out of the previous configuration or layout, or a fork's recorded origin, set
+// minTrailguideVersion to raised.
 func layoutRaiseWarning(raised string) string {
-	return fmt.Sprintf("Set minTrailguideVersion to %s, so the older releases that wrote the previous configuration or layout refuse the project instead of misreading it or moving it back. Teammates need trailguide %s or newer.", raised, raised)
+	return fmt.Sprintf("Set minTrailguideVersion to %s, so older releases refuse the project instead of misreading its configuration or layout, moving it back, or stripping the origin a fork's installed copy records. Teammates need trailguide %s or newer.", raised, raised)
 }

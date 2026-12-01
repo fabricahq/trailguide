@@ -578,7 +578,8 @@ func (g *libraryGit) hashRepositoryFiles(ctx context.Context, paths []string) (m
 // also has, whether the skill's files differ from base's: in which files it has, in their content as Git would store
 // it, or in their executable bit. Each tree places a skill in its origin folder, or directly in the folder when
 // library schema version 1 or 3 published it, so a skill that only moved to another origin folder, or from an origin
-// folder to skills/dist/, is unchanged.
+// folder to skills/dist/, is unchanged, and so is one whose SKILL.md differs only in the provenance library build
+// writes.
 func (g *libraryGit) changedSkills(ctx context.Context, base map[string]treeEntry, tree *filetxn.Tree, names []string, folder string) (map[string]bool, error) {
 	working := map[string][]string{}
 	paths := []string{}
@@ -609,17 +610,47 @@ func (g *libraryGit) changedSkills(ctx context.Context, base map[string]treeEntr
 		slices.Sort(files)
 		previous := released[name]
 		slices.Sort(previous)
-		changed[name] = !slices.Equal(files, previous) || slices.ContainsFunc(files, func(inside string) bool {
+		if !slices.Equal(files, previous) {
+			changed[name] = true
+			continue
+		}
+		// differs lists the files whose content differs; a file whose kind or mode differs changes the skill outright.
+		var differs []string
+		for _, inside := range files {
 			file := layout.Path(name, inside)
 			entry := base[baseLayout.Path(name, inside)]
 			mode := "100644"
 			if slices.Contains(tree.Executable, file) {
 				mode = "100755"
 			}
-			return entry.kind != "blob" || entry.mode != mode || entry.object != hashes[folder+"/"+file]
-		})
+			if entry.kind != "blob" || entry.mode != mode {
+				changed[name] = true
+			} else if entry.object != hashes[folder+"/"+file] {
+				differs = append(differs, inside)
+			}
+		}
+		if changed[name] {
+			continue
+		}
+		changed[name] = len(differs) > 0
+		if slices.Equal(differs, []string{skills.File}) {
+			// Provenance alone, which the build writes from the library's manifest, isn't a change to the skill.
+			if changed[name], err = g.changedBeyondProvenance(ctx, base[baseLayout.Path(name, skills.File)].object, tree.Files[layout.Path(name, skills.File)]); err != nil {
+				return nil, err
+			}
+		}
 	}
 	return changed, nil
+}
+
+// changedBeyondProvenance reports whether working, a skill's SKILL.md, differs from object, the Git blob of its
+// released copy, in more than the provenance a library build writes into its metadata.
+func (g *libraryGit) changedBeyondProvenance(ctx context.Context, object string, working []byte) (bool, error) {
+	released, err := g.runner.Output(ctx, g.dir, []string{"cat-file", "blob", object}, maxFileBytes)
+	if err != nil {
+		return false, fmt.Errorf("read the released SKILL.md: %w", err)
+	}
+	return !bytes.Equal(skills.WithoutProvenance(released), skills.WithoutProvenance(working)), nil
 }
 
 // trackedSkills returns tree, the working tree's folder at repository path folder, without the files Git ignores and

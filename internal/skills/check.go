@@ -75,11 +75,8 @@ func Check(folder string, metadata Metadata, qualified bool) []string {
 	for _, key := range metadata.ReservedKeys {
 		problems = append(problems, fmt.Sprintf("metadata.%s isn't a Trail Guide key; use %s, %s, or %s", decode.Quote(key), TypeKey, RulesUsedKey, SkillsUsedKey))
 	}
-	if metadata.ForkedFrom != "" {
-		problems = append(problems, "metadata."+ForkedFromKey+" is written by Trail Guide from skills.forks into the copies it builds and installs; remove it")
-	}
-	if metadata.Stack != "" {
-		problems = append(problems, "metadata."+StackKey+" is written by trailguide library build from the skill's folder in skills/src/stacks/; remove it")
+	for _, key := range metadata.ProvenanceKeys() {
+		problems = append(problems, ProvenanceProblem(key))
 	}
 	problems = append(problems, checkLines(RulesUsedKey, metadata.RulesUsed, qualified, "", ruleProblem)...)
 	return append(problems, checkLines(SkillsUsedKey, metadata.SkillsUsed, qualified, AuthoredID(folder), skillProblem)...)

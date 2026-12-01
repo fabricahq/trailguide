@@ -397,7 +397,7 @@ func Initialize(ctx context.Context, options Options, name string, terms *Terms)
 			}
 			result.Moved, result.Problems = moved.Moves, moved.Problems
 			if len(moved.Problems) == 0 {
-				_, err = buildIn(ctx, root, options.Git)
+				_, err = buildIn(ctx, root, options.Git, options.ToolVersion)
 			}
 			return err
 		}); moveErr != nil {

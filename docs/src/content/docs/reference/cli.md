@@ -407,6 +407,9 @@ fabrica:skills/tdd                              available    fabrica, release 7 
 tools:skills/changelog                          -            tools, not a library     installed
 skills/check-release                            -            this project             installed
 skills/review-change                            -            this project             installed
+
+Forks:
+  skills/review-change  forked from skills/review-change in https://github.com/fabricahq/public-library.git at commit 4f1c2a95e0b7
 ```
 
 Each row shows:
@@ -419,9 +422,13 @@ Each row shows:
 When an installed skill belongs to one of its library's [stacks](/reference/library-schema/#skills), a **STACK** column names it, with `-` for skills in none and for skills the project doesn't install. When an installed skill is a fork, a **Forks** list follows the table, with the skill it was forked from, that skill's repository, and the commit the fork is based on: for a source's skill, as its library's build recorded it, and for one of your forks, its `skills.forks` entry.
 
 ```text
+SKILL                         STACK  LEVEL        SET BY                STATUS
+fabrica:skills/5k-build       5k     recommended  fabrica, release 15   installed
+fabrica:skills/5k-grill-me    5k     recommended  fabrica, release 15   installed
+fabrica:skills/ship-service   -      required     fabrica, release 15   installed
+
 Forks:
   fabrica:skills/5k-build  forked from pstack/skills/poteto-mode in https://github.com/example/pstack.git at commit 699e1e7488c5
-  skills/review-change     forked from skills/review-change in https://github.com/fabricahq/public-library.git at commit 4f1c2a95e0b7
 ```
 
 Source skills are sorted by project ID, and authored skills follow them. To install a skill that isn't installed, add it to `skills.include` and run `trailguide project sync`. A `dependency` can't be included on its own: include a skill that calls it instead.

@@ -304,6 +304,12 @@ func libraryBuiltReport(result library.BuildResult, scope authoringScope) comman
 	for _, file := range result.Written {
 		fmt.Fprintf(&out, "  %s\n", displayPath(scope.workdir, file))
 	}
+	if result.MinimumRaised != "" {
+		fmt.Fprintf(&out, "\nSet minTrailguideVersion in .trailguide/library.yaml to %s: the built skills record their provenance, which\nolder releases would call stale and strip. Teammates need trailguide %s or newer.\n", result.MinimumRaised, result.MinimumRaised)
+	}
+	for _, warning := range result.Warnings {
+		fmt.Fprintf(&out, "Warning: %s\n", warning)
+	}
 	fmt.Fprintf(&out, "\nNext: Commit skills/dist/ and skills/README.md with the sources, then validate the library:\n  %s\n", scope.command("check"))
 	return commandReport{value: result, human: out.String()}
 }

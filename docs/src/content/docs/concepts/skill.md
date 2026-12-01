@@ -52,7 +52,9 @@ metadata:
 
 A skill can also set the text an agent's interface shows for it, with the `display-name`, `short-description`, and `default-prompt` keys. They name no agent, and Trail Guide maps them into the file each agent reads, such as `agents/openai.yaml` for Codex, when it installs the skill. See [Text agents show](/reference/skill-format/#text-agents-show).
 
-All these keys are optional. The standard sets `metadata` aside for properties it doesn't define, so a skill with these keys is still a standard skill, and agents that don't read them use it as usual. For every field and check, see [Skill format](/reference/skill-format/). To write one, follow [Write a skill](/guides/write-skills/).
+When Trail Guide builds or installs a skill, it also writes the skill's [provenance](/reference/skill-format/#provenance) into the copy's `metadata`: `trailguide-stack` for a skill in a library's stack, and `trailguide-forked-from` for a fork, from the `skills.forks` entry that records it. You never write those two.
+
+All the keys you write are optional. The standard sets `metadata` aside for properties it doesn't define, so a skill with these keys is still a standard skill, and agents that don't read them use it as usual. For every field and check, see [Skill format](/reference/skill-format/). To write one, follow [Write a skill](/guides/write-skills/).
 
 ## Skill types
 

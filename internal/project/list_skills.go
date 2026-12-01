@@ -44,10 +44,11 @@ type ListedSkill struct {
 	Status string `json:"status"`
 	// ReplacedBy is the authored skill installed in place of a replaced skill, or empty.
 	ReplacedBy string `json:"replacedBy,omitempty"`
-	// ForkedFrom is where an installed skill that is a fork came from, or nil: for a source's skill, as its library's
+	// ForkedFrom is where an installed skill that is a fork came from, or nil: for a library's skill, as the library's
 	// build recorded it, and for an authored skill that replaces a source's, that skill.
 	ForkedFrom *skills.ForkOrigin `json:"forkedFrom,omitempty"`
-	// Stack is the stack of an installed source's skill, as its library's build recorded it, or empty.
+	// Stack is the stack of an installed library skill, a source's or, in a library of library schema version 3, its
+	// own, as the library's build recorded it, or empty.
 	Stack string `json:"stack,omitempty"`
 }
 
@@ -128,8 +129,16 @@ func ListSkills(ctx context.Context, options Options) (SkillListing, error) {
 			forks[fork.As] = build.ForkOrigin(source, snapshots[source.Name], id)
 		}
 	}
+	built := contentLayout(state.config).AtRoot()
 	for _, id := range slices.Sorted(maps.Keys(authored)) {
 		skill := ListedSkill{ID: id, Status: SkillInstalled}
+		if built {
+			// A library's own skills carry the provenance its build wrote, as installing them shows.
+			if metadata, err := skills.ReadMetadata(authored[id].Files[skills.File], ""); err == nil {
+				provenance := skills.ReadProvenance(metadata)
+				skill.ForkedFrom, skill.Stack = provenance.ForkedFrom, provenance.Stack
+			}
+		}
 		if origin, forked := forks[id]; forked {
 			skill.ForkedFrom = &origin
 		}

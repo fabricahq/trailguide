@@ -4,9 +4,11 @@
 package skills
 
 import (
+	"bytes"
 	"regexp"
 	"strconv"
 	"strings"
+	"unicode"
 )
 
 // ForkOrigin is where a forked skill came from: the repository that supplies the skill it forks, as the configuration
@@ -32,8 +34,10 @@ func (origin ForkOrigin) String() string {
 // commitSuffix matches the @ and full commit SHA, SHA-1 or SHA-256, that end a trailguide-forked-from value.
 var commitSuffix = regexp.MustCompile(`@([0-9a-f]{40}|[0-9a-f]{64})$`)
 
-// ParseForkOrigin reads value, a trailguide-forked-from as String writes it, and reports whether it has that form.
-// A skill ID never holds //, so the last // in value ends the repository.
+// ParseForkOrigin reads value, a trailguide-forked-from as String writes it, and reports whether it has that form:
+// a repository without control characters or spaces, and a skill ID of letters, digits, and . _ - / :, which a skill
+// ID never repeats as //, so the last // in value ends the repository. It treats malformed text as absent rather than
+// failing, since the value comes from a source's SKILL.md, which a sync shouldn't refuse over a label.
 func ParseForkOrigin(value string) (ForkOrigin, bool) {
 	var origin ForkOrigin
 	if match := commitSuffix.FindStringSubmatchIndex(value); match != nil {
@@ -45,10 +49,27 @@ func ParseForkOrigin(value string) (ForkOrigin, bool) {
 		return ForkOrigin{}, false
 	}
 	origin.Repository, origin.Skill = value[:at], value[at+2:]
-	if origin.Skill == "" || strings.ContainsAny(value, "\n\r") {
+	if !originSkill.MatchString(origin.Skill) || strings.IndexFunc(origin.Repository, func(r rune) bool { return unicode.IsControl(r) || unicode.IsSpace(r) }) >= 0 {
 		return ForkOrigin{}, false
 	}
 	return origin, true
+}
+
+// originSkill matches the skill ID of a trailguide-forked-from: a path, or a curated skill's source:path.
+var originSkill = regexp.MustCompile(`^[A-Za-z0-9._-]+(?:[/:][A-Za-z0-9._-]+)*$`)
+
+// ReadProvenance returns the provenance metadata, a SKILL.md's frontmatter, records: its trailguide-forked-from, when
+// ParseForkOrigin reads it, and its trailguide-stack, when it follows the skill name grammar, as every stack's name
+// does. It leaves out a value in neither form, so text a source wrote by hand can't reach generated guidance.
+func ReadProvenance(metadata Metadata) Provenance {
+	var provenance Provenance
+	if origin, ok := ParseForkOrigin(metadata.ForkedFrom); ok {
+		provenance.ForkedFrom = &origin
+	}
+	if ValidName(metadata.Stack) {
+		provenance.Stack = metadata.Stack
+	}
+	return provenance
 }
 
 // Provenance is what Trail Guide writes into the metadata of the copies of a skill it builds and installs, and
@@ -57,6 +78,24 @@ func ParseForkOrigin(value string) (ForkOrigin, bool) {
 type Provenance struct {
 	ForkedFrom *ForkOrigin
 	Stack      string
+}
+
+// ProvenanceKeys returns the provenance keys metadata has, in a fixed order: trailguide-forked-from, then
+// trailguide-stack.
+func (metadata Metadata) ProvenanceKeys() []string {
+	keys := []string{}
+	if metadata.ForkedFrom != "" {
+		keys = append(keys, ForkedFromKey)
+	}
+	if metadata.Stack != "" {
+		keys = append(keys, StackKey)
+	}
+	return keys
+}
+
+// ProvenanceProblem explains that key, ForkedFromKey or StackKey, doesn't belong in a skill's source.
+func ProvenanceProblem(key string) string {
+	return "metadata." + key + " is written by Trail Guide into the copies of a skill it builds and installs; remove it from the skill's source"
 }
 
 // IsZero reports whether p records nothing.
@@ -82,6 +121,16 @@ func Stamp(data []byte, metadata Metadata, provenance Provenance) ([]byte, bool)
 	}
 	stamped, err := ReadMetadata([]byte(text), "")
 	return []byte(text), err == nil && sameMetadata(stamped, metadata)
+}
+
+// WithoutProvenance returns data, a SKILL.md, without the trailguide-forked-from and trailguide-stack of its
+// frontmatter's metadata block mapping, and without that mapping when they were all it held. It returns data
+// unchanged when it has no frontmatter.
+func WithoutProvenance(data []byte) []byte {
+	if !bytes.HasPrefix(data, []byte("---\n")) && !bytes.HasPrefix(data, []byte("---\r\n")) {
+		return data
+	}
+	return []byte(withoutProvenance(string(data)))
 }
 
 // withoutProvenance returns text, a SKILL.md, without the trailguide-forked-from and trailguide-stack of its

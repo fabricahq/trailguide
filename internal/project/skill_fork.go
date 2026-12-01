@@ -282,6 +282,13 @@ func (p *SkillForkPlan) Commit(ctx context.Context, reason string) (AuthoringRes
 		if err != nil {
 			return nil, err
 		}
+		// The fork's installed copy records where it came from, which releases before provenance would call stale
+		// and strip, so they must refuse the project.
+		if version, raise := minimumRaise(config, p.options.ToolVersion); raise {
+			if edited, _, err = setMinimumVersion(edited, config.Library, version); err != nil {
+				return nil, err
+			}
+		}
 		return withSkillsGuide(ctx, root, append(slices.Clone(p.files), filetxn.File{Path: configurationFile, Content: edited, Previous: original}))
 	})
 }
@@ -332,6 +339,10 @@ func forkedSkillFile(data []byte, metadata skills.Metadata, name, source string,
 	fixes := []string{}
 	for _, problem := range skills.Check(name, forked, true) {
 		fixes = append(fixes, "Fix what build reports: "+problem+".")
+	}
+	// Build records where the fork came from in its installed copy's metadata, which it can't add to a flow mapping.
+	if _, stampable := skills.Stamp(text, forked, skills.Provenance{ForkedFrom: &skills.ForkOrigin{Repository: "repository", Skill: "skill"}}); !stampable {
+		fixes = append(fixes, "Write the frontmatter's metadata as a block mapping, one key per line, so build can record where the fork came from in "+skills.ForkedFromKey+".")
 	}
 	return text, fixes, nil
 }

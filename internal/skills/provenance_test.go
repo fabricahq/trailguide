@@ -65,7 +65,7 @@ func TestCheck_RejectsProvenanceInASource(t *testing.T) {
 		t.Fatal(err)
 	}
 	problems := skills.Check("tdd", metadata, false)
-	if len(problems) != 2 || !strings.Contains(problems[0], "trailguide-forked-from is written by Trail Guide") || !strings.Contains(problems[1], "trailguide-stack is written by trailguide library build") {
+	if len(problems) != 2 || !strings.Contains(problems[0], "trailguide-forked-from is written by Trail Guide") || !strings.Contains(problems[1], "trailguide-stack is written by Trail Guide") {
 		t.Fatalf("problems = %q", problems)
 	}
 }

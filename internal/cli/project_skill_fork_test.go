@@ -328,12 +328,16 @@ func TestForkSkill_ShowsAndDropsTheProvenanceItsLibraryRecorded(t *testing.T) {
 	stamped := "---\nname: stacked\ndescription: Build in a stack.\nmetadata:\n  trailguide-forked-from: \"https://github.com/example/pstack.git//pstack/skills/poteto-mode@" + upstream + "\"\n  trailguide-stack: \"fk\"\n---\n# Stacked\n"
 	u, commit := newSkillForkFixtureWith(t, map[string][]byte{".trailguide/skills/library/stacked/SKILL.md": []byte(stamped)})
 	index, err := os.ReadFile(filepath.Join(u.directory, ".trailguide/SKILLS.md"))
-	if err != nil || !strings.Contains(string(index), "- **Forked from:** `pstack/skills/poteto-mode` in https://github.com/example/pstack.git, commit `"+upstream+"`, by the library that publishes it\n- **Stack:** `fk`, one of the skill stacks its library publishes\n") {
+	if err != nil || !strings.Contains(string(index), "- **Forked from:** `pstack/skills/poteto-mode` in https://github.com/example/pstack.git, commit `"+upstream+"`, as the library's build recorded it\n- **Stack:** `fk`, one of the skill stacks its library publishes\n") {
 		t.Fatalf("SKILLS.md, %v:\n%s", err, index)
 	}
 	out, diagnostic, code := u.run(t, "project", "list", "skills")
 	if code != 0 || !strings.Contains(out, "SKILL                      STACK  LEVEL") || !strings.Contains(out, "team:skills/stacked        fk     available") || !strings.Contains(out, "Forks:\n  team:skills/stacked  forked from pstack/skills/poteto-mode in https://github.com/example/pstack.git at commit 699e1e7488c5\n") {
 		t.Fatalf("exit %d, stderr %q, stdout:\n%s", code, diagnostic, out)
+	}
+	out, _, _ = u.run(t, "project", "list", "skills", "--json")
+	if !strings.Contains(out, `"stack": "fk"`) || !strings.Contains(out, `"skill": "pstack/skills/poteto-mode"`) {
+		t.Fatalf("listing:\n%s", out)
 	}
 	record, err := os.ReadFile(filepath.Join(u.directory, ".trailguide/generated/installed-skills.json"))
 	if err != nil || !strings.Contains(string(record), `"stack": "fk"`) || !strings.Contains(string(record), `"skill": "pstack/skills/poteto-mode"`) {
@@ -357,5 +361,30 @@ func TestForkSkill_ShowsAndDropsTheProvenanceItsLibraryRecorded(t *testing.T) {
 	}
 	if out, diagnostic, code := u.run(t, "project", "check"); code != 0 {
 		t.Fatal(code, out, diagnostic)
+	}
+	// Only Trail Guide writes provenance, so build refuses the project's own skill when its author adds it.
+	u.write(t, "skills/stacked/SKILL.md", "---\nname: stacked\ndescription: Build in a stack.\nmetadata:\n  trailguide-stack: fk\n---\n# Stacked\n")
+	out, diagnostic, code = u.run(t, "project", "build", "--json")
+	if code != 1 || !strings.Contains(out, "metadata.trailguide-stack is written by Trail Guide") {
+		t.Fatalf("exit %d, stderr %q, stdout:\n%s", code, diagnostic, out)
+	}
+}
+
+// TestForkSkill_AsksForBlockMetadataItCanRecordTheOriginIn forks a skill whose metadata is a flow mapping, which
+// build can't add trailguide-forked-from to, so the fork is a draft that says how to fix it, instead of a fork that
+// build then refuses.
+func TestForkSkill_AsksForBlockMetadataItCanRecordTheOriginIn(t *testing.T) {
+	flow := "---\nname: flowing\ndescription: Flow.\nmetadata: {author: example}\n---\n# Flowing\n"
+	u, _ := newSkillForkFixtureWith(t, map[string][]byte{".trailguide/skills/library/flowing/SKILL.md": []byte(flow)})
+	out, diagnostic, code := u.run(t, "project", "fork", "skill", "team:skills/flowing", "--reason", "Ours.", "--non-interactive")
+	if code != 0 || !strings.Contains(out, "Write the frontmatter's metadata as a block mapping, one key per line, so build can record where the fork came from in trailguide-forked-from.") {
+		t.Fatalf("exit %d, stderr %q, stdout:\n%s", code, diagnostic, out)
+	}
+	u.write(t, "skills/flowing/SKILL.md", "---\nname: flowing\ndescription: Flow.\nmetadata:\n  author: example\n---\n# Flowing\n")
+	if out, diagnostic, code := u.run(t, "project", "build"); code != 0 {
+		t.Fatal(code, out, diagnostic)
+	}
+	if installed, err := os.ReadFile(filepath.Join(u.directory, ".claude/skills/flowing/SKILL.md")); err != nil || !strings.Contains(string(installed), "  author: example\n  trailguide-forked-from: ") {
+		t.Fatalf("installed fork, %v:\n%s", err, installed)
 	}
 }
