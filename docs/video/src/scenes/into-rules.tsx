@@ -22,7 +22,7 @@ export function IntoRules(props: SceneProps) {
   return (
     <SceneFrame durationInFrames={props.durationInFrames}>
       <AgentSession>
-        <UserMessage at={0} text="Turn this article into Trail Guide rules." />
+        <UserMessage at={0} text="Turn this article into Trailguide rules." />
         <AgentLine at={cue(props, 0.3)}>Wrote 8 rules in practices/verification:</AgentLine>
         <div
           style={{

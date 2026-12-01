@@ -1,4 +1,4 @@
-/** @fileoverview Scene 6: a library sets each skill's level, a project installs them with add skill, a repository without Trail Guide works too, and a skill the library adds arrives on the next update. */
+/** @fileoverview Scene 6: a library sets each skill's level, a project installs them with add skill, a repository without Trailguide works too, and a skill the library adds arrives on the next update. */
 import { ItemRow, LibraryCard } from '../components/cards';
 import { Reveal } from '../components/reveal';
 import { SceneFrame } from '../components/scene-frame';
@@ -22,7 +22,7 @@ function Level({ level }: { level: 'required' | 'recommended' }) {
   return <span style={{ color: level === 'required' ? COLORS.success : COLORS.action }}>{level}</span>;
 }
 
-/** Shows levels, one add for the library, one for a repository without Trail Guide, then a new library skill arriving through an update. */
+/** Shows levels, one add for the library, one for a repository without Trailguide, then a new library skill arriving through an update. */
 export function PackageManager(props: SceneProps) {
   const addAt = cue(props, 0.14);
   const addOutputAt = addAt + typingFrames(ADD_COMMAND) + 8;
@@ -83,7 +83,7 @@ export function PackageManager(props: SceneProps) {
               <>
                 <Check />
                 {' grill-me  '}
-                <Muted>from mattpocock/skills, which doesn’t use Trail Guide</Muted>
+                <Muted>from mattpocock/skills, which doesn’t use Trailguide</Muted>
               </>
             ),
           },

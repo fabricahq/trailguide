@@ -1,4 +1,4 @@
-/** @fileoverview Scene 5: a library holds skills you write and skills you curate, even from repositories that don't use Trail Guide. */
+/** @fileoverview Scene 5: a library holds skills you write and skills you curate, even from repositories that don't use Trailguide. */
 import { ItemRow, LibraryCard } from '../components/cards';
 import { Reveal } from '../components/reveal';
 import { SceneFrame } from '../components/scene-frame';
@@ -36,7 +36,7 @@ export function ALibrary(props: SceneProps) {
         </LibraryCard>
       </Reveal>
       <Reveal at={cue(props, 0.75)} style={{ fontSize: 32, color: COLORS.muted }}>
-        mattpocock/skills doesn’t use Trail Guide. It doesn’t need to.
+        mattpocock/skills doesn’t use Trailguide. It doesn’t need to.
       </Reveal>
     </SceneFrame>
   );

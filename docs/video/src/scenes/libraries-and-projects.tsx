@@ -1,4 +1,4 @@
-/** @fileoverview Scene 4: Trail Guide has libraries, which share skills and rules, and projects, which use them */
+/** @fileoverview Scene 4: Trailguide has libraries, which share skills and rules, and projects, which use them */
 import { ItemRow, LibraryCard, ProjectCard } from '../components/cards';
 import { Reveal } from '../components/reveal';
 import { SceneFrame } from '../components/scene-frame';

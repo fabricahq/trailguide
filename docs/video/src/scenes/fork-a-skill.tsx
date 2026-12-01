@@ -1,4 +1,4 @@
-/** @fileoverview Scene 7: fork a skill to change it in one project; Trail Guide copies it in and records the commit it started from. */
+/** @fileoverview Scene 7: fork a skill to change it in one project; Trailguide copies it in and records the commit it started from. */
 import { Panel } from '../components/panel';
 import { Reveal } from '../components/reveal';
 import { SceneFrame } from '../components/scene-frame';

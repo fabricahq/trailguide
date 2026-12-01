@@ -6,43 +6,43 @@ import CodeSample from './CodeSample.astro';
 import exampleRule from '../examples/make-errors-actionable.md?raw';
 ---
 <section class="text-center pt-20 pb-14 max-md:pt-12 max-md:pb-10" aria-labelledby="_top">
-  <div class="inline-flex" aria-label="Trail Guide">
+  <div class="inline-flex" aria-label="Trailguide">
     <img class="w-[280px] h-auto max-md:w-[240px] dark:hidden" src="/brand/logos/trailguide-horizontal-light.svg" alt="Trailguide" width="302" height="72" />
     <img class="w-[280px] h-auto max-md:w-[240px] hidden dark:block" src="/brand/logos/trailguide-horizontal-dark.svg" alt="Trailguide" width="302" height="72" />
   </div>
   <h1 class="my-6 text-ink text-[clamp(2.25rem,4.6vw,4rem)] font-normal tracking-[-.06em] leading-[1.08]" id="_top" data-page-title>The package manager<br class="max-md:hidden" /> for your agent skills and rules</h1>
   <p class="text-muted text-lg leading-[1.7] max-w-[42rem] mx-auto my-0 max-md:text-base">Track, update, and share the agent skills you already use. <br class="hidden md:block" />Add the granular rules your skills apply.</p>
   <div class="flex flex-wrap justify-center gap-4 mt-8">
-    <a class="cr-button primary" href="/start-here/set-up-project/">Set up Trail Guide <span aria-hidden="true">→</span></a>
+    <a class="cr-button primary" href="/start-here/set-up-project/">Set up Trailguide <span aria-hidden="true">→</span></a>
     <a class="cr-button" href="/start-here/overview/">Read the docs <span aria-hidden="true">→</span></a>
   </div>
 </section>
 <TourVideo />
-<section aria-label="How Trail Guide works">
+<section aria-label="How Trailguide works">
   <article class="grid grid-cols-[minmax(0,.9fr)_minmax(0,1.1fr)] gap-16 items-center py-16 border-b border-border-subtle max-md:grid-cols-1 max-md:gap-6 max-md:py-12">
     <div>
       <span class="cr-index">01 / INSTALL</span>
       <h2 class="my-4 text-ink text-[2rem] font-medium tracking-[-.045em] leading-[1.18]">Install skills from every repository you trust, with one tool.</h2>
-      <p class="text-muted leading-[1.7]">List your sources in one file: libraries like Fabrica’s, or any Git repository of <a class="text-ink underline-offset-4" href="https://agentskills.io">Agent Skills</a>, even one that knows nothing about Trail Guide. Take a library’s recommended skills or pick the ones you want, and Trail Guide installs them for all your agents.</p>
+      <p class="text-muted leading-[1.7]">Point Trailguide at any Git repository of <a class="text-ink underline-offset-4" href="https://agentskills.io">Agent Skills</a> and choose the skills you want. Trailguide installs them for all your agents.</p>
       <a class="inline-block mt-5 text-ink underline-offset-4" href="/guides/install-skills/">Learn how to install skills →</a>
     </div>
     <div class="min-w-0 border border-border rounded-panel overflow-hidden bg-surface">
       <header class="px-6 py-4 border-b border-border bg-surface-header">
-        <span class="cr-index">EXAMPLE PROJECT CONFIGURATION · ABBREVIATED</span>
+        <span class="cr-index">EXAMPLE PROJECT CONFIGURATION</span>
         <div class="flex items-start gap-2 mt-2 text-ink font-mono text-xs leading-[1.6] [overflow-wrap:anywhere] [&_svg]:shrink-0 [&_svg]:mt-[.1rem] [&_svg]:text-muted [&_span]:min-w-0"><svg aria-hidden="true" width="16" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z" /><path d="M14 2v6h6" /></svg><span>.trailguide/config.yaml</span></div>
       </header>
-      <pre class="m-0 px-6 py-5 overflow-auto font-mono text-ink text-[clamp(.65rem,1.1vw,.78rem)] leading-[1.7] [tab-size:4] sm:max-md:text-[.8rem]" aria-label="Project configuration that installs a library's recommended skills and two skills from a repository that doesn't use Trail Guide"><code class="p-0 border-0 bg-transparent text-inherit [font:inherit]"><span class="text-ink">sources:</span>
-<span class="text-ink">  fabrica-publiclibrary:</span>
-<span class="text-muted">    repository: https://github.com/fabricahq/public-library.git</span>
-<span class="text-muted">    ref: latest-release</span>
-<span class="text-ink">  pstack:</span>  <span class="text-muted"># doesn’t use Trail Guide</span>
+      <pre class="m-0 px-6 py-5 overflow-auto font-mono text-ink text-[clamp(.65rem,1.1vw,.78rem)] leading-[1.7] [tab-size:4] sm:max-md:text-[.8rem]" aria-label="Project configuration that installs a library's recommended skills and two skills from a repository that doesn't use Trailguide"><code class="p-0 border-0 bg-transparent text-inherit [font:inherit]"><span class="text-ink">sources:</span>
+<span class="text-ink">  pstack:</span>  <span class="text-muted"># doesn’t use Trailguide</span>
 <span class="text-muted">    repository: https://github.com/cursor/plugins.git</span>
 <span class="text-muted">    ref: main</span>
+<span class="text-ink">  fabrica-public-library:</span>
+<span class="text-muted">    repository: https://github.com/fabricahq/public-library.git</span>
+<span class="text-muted">    ref: latest-release</span>
 <span class="text-ink">skills:</span>
 <span class="text-ink">  include:</span>
-<span class="text-ink font-semibold">    - fabrica-publiclibrary:recommended</span>
 <span class="text-ink font-semibold">    - pstack:pstack/skills/architect</span>
-<span class="text-ink font-semibold">    - pstack:pstack/skills/tdd</span></code></pre>
+<span class="text-ink font-semibold">    - pstack:pstack/skills/tdd</span>
+<span class="text-ink font-semibold">    - fabrica-public-library:recommended</span></code></pre>
     </div>
   </article>
   <article class="grid grid-cols-[minmax(0,.9fr)_minmax(0,1.1fr)] gap-16 items-center py-16 border-b border-border-subtle max-md:grid-cols-1 max-md:gap-6 max-md:py-12">

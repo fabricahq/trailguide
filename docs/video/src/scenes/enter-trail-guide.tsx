@@ -1,4 +1,4 @@
-/** @fileoverview Scene 3: Trail Guide is a package manager for skills first, and adds rules for finer control. */
+/** @fileoverview Scene 3: Trailguide is a package manager for skills first, and adds rules for finer control. */
 import { Reveal } from '../components/reveal';
 import { SceneFrame } from '../components/scene-frame';
 import { Chip, Muted } from '../components/text';
@@ -11,7 +11,7 @@ const ANSWERS = [
   { number: '2', title: 'Rules', detail: 'Finer-grained guidance, when you need it', at: 0.62 },
 ] as const;
 
-/** Introduces Trail Guide and its two ideas. */
+/** Introduces Trailguide and its two ideas. */
 export function EnterTrailGuide(props: SceneProps) {
   return (
     <SceneFrame durationInFrames={props.durationInFrames}>
