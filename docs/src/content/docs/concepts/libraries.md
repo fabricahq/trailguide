@@ -44,9 +44,17 @@ The repository name is your choice. Rules can also include [supporting assets](/
 
 ## Skill levels
 
-A library sets a **level** for each skill it publishes: **required** skills install in every project that uses the library, **recommended** skills install in projects that include the library's recommendations, and **available** skills install only when a project names them. An organization can publish an **org library**, such as `<organization>/.trailguide`, whose required and recommended skills become the shared default for its projects.
+A library sets a **level** for each skill it publishes, saying how strongly it asks its projects to install it:
 
-A library can also publish skills from another repository, **curating** them, such as a third party's skill its teams should use. See [Skill levels](/concepts/skill/#skill-levels).
+| Level | What a project that uses the library gets |
+| --- | --- |
+| **Required** | Always installed. The project can't exclude or fork it. |
+| **Recommended** | Installed when the project includes the library's recommendations. |
+| **Available** | Installed only when the project names it. |
+
+A skill that no level lists is available, so a library lists only the skills it has an opinion about. An organization can publish an **org library**, such as `<organization>/.trailguide`, whose required and recommended skills become the shared default for its projects.
+
+A library can also publish skills from another repository, **curating** them, such as a third party's skill its teams should use. See [Curated skills](/reference/configuration/#curated-skills).
 
 ## How projects use a library
 
@@ -62,7 +70,7 @@ A project records the library release it took from each library, and the version
 Projects don't read skill versions yet: a library release records each skill's version, but a project installs a library's skills at the release's commit without showing their versions.
 :::
 
-A library doesn't have one version for all of its rules and skills. Each rule and skill has its own version ([rules](/concepts/rule/#how-a-rule-is-versioned), [skills](/concepts/skill/#how-a-skill-is-versioned)), so a project can see exactly which rules changed in a library release and whether work that complied with the previous version could fail the new one.
+A library doesn't have one version for all of its rules and skills. Each rule and skill has its own version ([rules](/concepts/rule/#how-a-rule-is-versioned), [skills](/reference/rule-versions/)), so a project can see exactly which rules changed in a library release and whether work that complied with the previous version could fail the new one.
 
 When an author changes a rule or skill, they add a change note saying how large the change is and what changed. A **library release** turns the pending notes into new versions at once, and can hold one change or many. Projects take only published versions, unless one deliberately takes an exact commit, so they never see changes that haven't been published.
 

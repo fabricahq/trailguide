@@ -87,7 +87,7 @@ The linked rule group page contains the rules in full, or links to their full de
 
 ### Installed skills
 
-Trailguide writes each installed skill into `.claude/skills/` and `.agents/skills/`, where coding agents find skills, and lists them in `.trailguide/SKILLS.md`. Each installed skill that cites rules ends with links to your project's version of every rule it applies. See [Skill](/concepts/skill/#how-agents-use-installed-skills).
+Trailguide writes each installed skill into `.claude/skills/` and `.agents/skills/`, where coding agents find skills, and lists them in `.trailguide/SKILLS.md`. Each installed skill that cites rules ends with links to your project's version of every rule it applies. See [Skill](/concepts/skill/#skills-and-rules).
 
 ## What Trailguide does not do
 
