@@ -3,7 +3,7 @@ title: "Set up your first project"
 description: "Write a rule for your coding agent, then reuse rules and skills written by others."
 ---
 
-We're going to enable your coding agent to get consistent instructions for how to write and review code in your codebase. In Trail Guide, that codebase is your **project**.
+We're going to enable your coding agent to get consistent instructions for how to write and review code in your codebase. In Trailguide, that codebase is your **project**.
 
 We will declare guidance in a **rule,** which is a Markdown file that explains one practice you want your agent to follow, such as testing changes to your code.
 
@@ -16,7 +16,7 @@ In this walkthrough, you'll:
 5. See how your coding agent finds the rules, then try a task.
 6. Commit the guidance and skills so everyone working on the project can use them.
 
-Start in the **project root**, the top-level directory of the codebase you want to work on. You need [Trail Guide installed](/start-here/install/), and Git to fetch the library. To publish rules for other projects to use instead, follow [Create your first library](/start-here/create-library/).
+Start in the **project root**, the top-level directory of the codebase you want to work on. You need [Trailguide installed](/start-here/install/), and Git to fetch the library. To publish rules for other projects to use instead, follow [Create your first library](/start-here/create-library/).
 
 ## 1. Set up the project
 
@@ -24,9 +24,9 @@ Start in the **project root**, the top-level directory of the codebase you want 
 trailguide project init
 ```
 
-This creates the **Trail Guide directory**, `.trailguide/`, with your **project configuration** in `.trailguide/config.yaml` and a place for the rules and skills you write yourself in `rules/` and `skills/`. In a terminal, init asks which agents your team uses, and records them in `skills.installFor`, so skills you install later are written where those agents look for them. Press Enter to keep the default, `claude-code, codex`, which covers Claude Code, Codex, and other agents that read `.agents/skills/`. Without a terminal, init uses the default; pass `--install-for` to name the agents instead, such as `--install-for claude-code,cursor`. It also adds a section to your project's `AGENTS.md`, creating the file if needed, which you'll look at in step 6. Initializing Trail Guide doesn't change your project's `README.md` or your own text in `AGENTS.md`.
+This creates the **Trailguide directory**, `.trailguide/`, with your **project configuration** in `.trailguide/config.yaml` and a place for the rules and skills you write yourself in `rules/` and `skills/`. In a terminal, init asks which agents your team uses, and records them in `skills.installFor`, so skills you install later are written where those agents look for them. Press Enter to keep the default, `claude-code, codex`, which covers Claude Code, Codex, and other agents that read `.agents/skills/`. Without a terminal, init uses the default; pass `--install-for` to name the agents instead, such as `--install-for claude-code,cursor`. It also adds a section to your project's `AGENTS.md`, creating the file if needed, which you'll look at in step 6. Initializing Trailguide doesn't change your project's `README.md` or your own text in `AGENTS.md`.
 
-Later, when you add a library, Trail Guide saves a copy of its files, at the rule versions your configuration chooses, in `vendor/`. Trail Guide prepares your own rules and the ones you include from libraries in `generated/`, with a `RULES.md` index beside `config.yaml` that helps agents find the rules to read.
+Later, when you add a library, Trailguide saves a copy of its files, at the rule versions your configuration chooses, in `vendor/`. Trailguide prepares your own rules and the ones you include from libraries in `generated/`, with a `RULES.md` index beside `config.yaml` that helps agents find the rules to read.
 
 Run the commands below from the project root. After initialization, you can also run project commands from its Git subdirectories. See [Project files](/reference/files/) for the layout.
 
@@ -160,7 +160,7 @@ trailguide project sync
 trailguide project check
 ```
 
-Trail Guide writes the skill to `.claude/skills/build-feature/` and `.agents/skills/build-feature/`, where your coding agent finds skills. It also installs any skill that `build-feature` uses, and takes the rules it cites, even from rule groups you didn't include, so its links always work. The skill comes from the same library release as your rules: sync never moves a source, so it takes new rules and skills from the library release it recorded in step 4. If the library also requires skills of every project, sync installs those too; `trailguide project list skills` shows each skill's level. Those rules are there for the skill to reference; they don't join `RULES.md`.
+Trailguide writes the skill to `.claude/skills/build-feature/` and `.agents/skills/build-feature/`, where your coding agent finds skills. It also installs any skill that `build-feature` uses, and takes the rules it cites, even from rule groups you didn't include, so its links always work. The skill comes from the same library release as your rules: sync never moves a source, so it takes new rules and skills from the library release it recorded in step 4. If the library also requires skills of every project, sync installs those too; `trailguide project list skills` shows each skill's level. Those rules are there for the skill to reference; they don't join `RULES.md`.
 
 Open `.claude/skills/build-feature/SKILL.md`. The steps come from the library. The section at the end, **Rules this skill applies**, is generated for your project: it links to your project's version of each rule the skill cites. `.trailguide/SKILLS.md` lists every installed skill. To edit a skill, don't change the installed copy, which `trailguide project check` would reject; see [Install skills](/guides/install-skills/) to fork it.
 
@@ -189,7 +189,7 @@ report the issue rather than silently skipping them or choosing a policy.
 To add, change, or update rules or skills, follow `.trailguide/generated/GUIDE.md`.
 ```
 
-Step 2 points every agent to the [skills](/concepts/skill/) you installed. Trail Guide keeps the section current whenever you run `init`, `build`, `sync`, or `update`, and never changes your text outside the markers. Don't edit the section itself; write your own instructions above or below it. To manage `AGENTS.md` yourself instead, turn the section off with [`manageAgentsFile: false`](/reference/configuration/#agentsmd-section).
+Step 2 points every agent to the [skills](/concepts/skill/) you installed. Trailguide keeps the section current whenever you run `init`, `build`, `sync`, or `update`, and never changes your text outside the markers. Don't edit the section itself; write your own instructions above or below it. To manage `AGENTS.md` yourself instead, turn the section off with [`manageAgentsFile: false`](/reference/configuration/#agentsmd-section).
 
 If your agent reads a different instruction file, have it import or link `AGENTS.md`. For Claude Code, add the line `@AGENTS.md` to `CLAUDE.md`.
 
@@ -197,7 +197,7 @@ Now ask your agent for a change as you normally would. For example, in a checkou
 
 > Fix the bug where applying an expired coupon still reduces the order total.
 
-You don't need to mention Trail Guide in each request. The project instructions tell your agent to read and apply the rules automatically.
+You don't need to mention Trailguide in each request. The project instructions tell your agent to read and apply the rules automatically.
 
 For your first task, check that the agent reads the relevant rules and validates its changes. In this example, the testing rule calls for a test covering the expired coupon. These instructions guide the agent; they don't guarantee compliance. For a more detailed implementation and review workflow, see [For agents](/for-agents/).
 

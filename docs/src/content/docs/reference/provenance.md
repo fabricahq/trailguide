@@ -3,11 +3,11 @@ title: "Provenance"
 description: "Where to find a rule's or skill's source, version, level, replacement reason, and declared license."
 ---
 
-**Provenance** is where your project's rules and skills came from. Trail Guide records it in three places in the **Trail Guide directory**, `.trailguide/`: the lockfile, `lock.json`, records what the project took from each source; `config.yaml` records what you asked for, with your pins, exclusions, replacements, and their reasons; and the generated pages your agents read show each rule's and skill's source beside its guidance.
+**Provenance** is where your project's rules and skills came from. Trailguide records it in three places in the **Trailguide directory**, `.trailguide/`: the lockfile, `lock.json`, records what the project took from each source; `config.yaml` records what you asked for, with your pins, exclusions, replacements, and their reasons; and the generated pages your agents read show each rule's and skill's source beside its guidance.
 
 Read them when you want to understand why a rule or skill is present, investigate a library update, or find out why your project replaced a rule or skill. To find and follow the rules themselves, agents start with [the generated rule index](/reference/files/#where-agents-start).
 
-This page shows where the records live, how Trail Guide creates them, and how to trace a rule or skill back to its source.
+This page shows where the records live, how Trailguide creates them, and how to trace a rule or skill back to its source.
 
 ## Where to look
 
@@ -18,11 +18,11 @@ This page shows where the records live, how Trail Guide creates them, and how to
 | `generated/rules/<source-name>/…` and `generated/rules/local/…` | Each active rule's ID, version, the rule it replaces and why, a link to its original file, and its declared license and credits. |
 | `SKILLS.md` | Each installed skill's source, release and commit, level and the library that set it, why it's installed, the skill it replaces and why, and where it's installed. |
 | `generated/libraries/<source-name>/README.md` | The source's declared license, with links to the retained license and notice files. |
-| `generated/installed-skills.json` | Which skill folders Trail Guide installed in the target folders. See [Installed skills](/reference/files/#installed-skills). |
+| `generated/installed-skills.json` | Which skill folders Trailguide installed in the target folders. See [Installed skills](/reference/files/#installed-skills). |
 
-These paths are relative to the Trail Guide directory. The **source name** is the name you gave a source in your configuration, such as `team`.
+These paths are relative to the Trailguide directory. The **source name** is the name you gave a source in your configuration, such as `team`.
 
-Trail Guide writes the lockfile and the generated files. To change what they describe, edit your configuration or authored rules and skills and run the appropriate [sync or build command](/reference/sync/).
+Trailguide writes the lockfile and the generated files. To change what they describe, edit your configuration or authored rules and skills and run the appropriate [sync or build command](/reference/sync/).
 
 ## How the records are created
 
@@ -34,7 +34,7 @@ An **active rule** is one included in that generated guidance. An excluded rule 
 
 These files describe the current result, rather than a running history of every update. They contain no changing timestamps or machine-specific paths.
 
-Trail Guide 0.6 and earlier also wrote `generated/provenance.json`, a report that repeated these facts. Trail Guide no longer writes it, and the next build or sync, which replaces `generated/`, removes it.
+Trailguide 0.6 and earlier also wrote `generated/provenance.json`, a report that repeated these facts. Trailguide no longer writes it, and the next build or sync, which replaces `generated/`, removes it.
 
 ## Trace a rule to its source
 
@@ -98,9 +98,9 @@ The skill's entry in `lock.json` records the same level and why it's installed; 
 
 ## Inspect the lockfile
 
-`lock.json` in the Trail Guide directory is the project's **lockfile**. It has one entry per source, keyed by source name, that records exactly what the project took from that source: the revision, the version of every rule, every skill, and a digest of every file in the source's **vendor snapshot**, `vendor/<source-name>/`. `trailguide project sync` restores exactly what the lockfile records, and never moves a source. Only `trailguide project update`, a new source, or a changed repository changes what an entry records.
+`lock.json` in the Trailguide directory is the project's **lockfile**. It has one entry per source, keyed by source name, that records exactly what the project took from that source: the revision, the version of every rule, every skill, and a digest of every file in the source's **vendor snapshot**, `vendor/<source-name>/`. `trailguide project sync` restores exactly what the lockfile records, and never moves a source. Only `trailguide project update`, a new source, or a changed repository changes what an entry records.
 
-A library's snapshot mirrors its Trail Guide directory, so its files keep their paths relative to the library's `.trailguide/`, such as `rules/practices/testing/verify-retry-limits.md` and `config.yaml` for the manifest. Declared license and notice files outside that directory, such as `LICENSE.md` at the repository root, keep their repository paths. A non-library source's files keep their repository paths.
+A library's snapshot mirrors its Trailguide directory, so its files keep their paths relative to the library's `.trailguide/`, such as `rules/practices/testing/verify-retry-limits.md` and `config.yaml` for the manifest. Declared license and notice files outside that directory, such as `LICENSE.md` at the repository root, keep their repository paths. A non-library source's files keep their repository paths.
 
 ```json
 {
@@ -145,16 +145,17 @@ A library's snapshot mirrors its Trail Guide directory, so its files keep their 
 
 | Field | Meaning |
 | --- | --- |
-| `lockVersion` | The lockfile format, `1`. A newer format, written by a later Trail Guide, fails with `unsupported-lock` and asks you to upgrade Trail Guide, since an older one would rewrite the project in its own format. |
-| `notice` | A reminder that Trail Guide writes the file. |
+| `lockVersion` | The lockfile format, `1`. A newer format, written by a later Trailguide, fails with `unsupported-lock` and asks you to upgrade Trailguide, since an older one would rewrite the project in its own format. |
+| `notice` | A reminder that Trailguide writes the file. |
 | `sources` | One entry per configured source, keyed by its name in configuration. |
 
 Each source's entry has these fields:
 
 | Field | Meaning |
 | --- | --- |
-| `kind` | `library` when the source's repository has a [manifest](/reference/library-schema/#the-manifest) at the locked commit, and `non-library` otherwise. Trail Guide detects it; configuration never declares it. |
+| `kind` | `library` when the source's repository has a [manifest](/reference/library-schema/#the-manifest) at the locked commit, and `non-library` otherwise. Trailguide detects it; configuration never declares it. |
 | `repository` | The source's repository address. |
+| `path` | The source's [`path`](/reference/configuration/#take-one-folder-of-a-repository), the folder of the repository it takes. The entry's skill and rule IDs and file paths are relative to it. Omitted for a source of the whole repository. Changing `path` in configuration makes the entry out of date until `trailguide project sync`. |
 | `ref` | The source's `ref` from configuration when the entry was written, such as `release/3`, `latest-release`, or `main`. Changing it to another spelling of the same revision, such as `refs/tags/release/3` for `release/3`, keeps the locked spelling, so the entry stays current. Changing it to another library release makes the entry out of date until `trailguide project update SOURCE` takes that release, and offline checks report it at `lock.json.sources.<source-name>.ref`; changing it to a branch, tag, or commit makes the entry out of date until `trailguide project sync` takes that revision. Pins and exclusions aren't locked: configuration owns them, and a pinned rule's `version` in `rules` is the pinned version. [`trailguide project list rules`](/reference/cli/#project-list-rules) shows each pin with its version, and `config.yaml` records its reason. |
 | `release` | The library release that supplied the library-wide files: the manifest, rule group metadata, shared assets, and license files. Every skill from the source, and every skill level, comes from it too. It is the newest library release when the source was added or last updated, or the library release your `ref` names, and never older than the `release` of any locked rule. `trailguide project sync` keeps it, including when you include more rules or skills: those come from this library release too. It's omitted when the source isn't a library, or its `ref` is a branch, tag, or commit rather than a library release. |
 | `commit` | The full Git commit SHA of that library release, or of the commit your `ref` resolved to. Every file in the snapshot that isn't a rule from an older release comes from it. |
@@ -178,9 +179,9 @@ For a prefix selector, the snapshot must contain every rule the prefix reaches i
 
 `integrity` is `sha256-` followed by the base64 SHA-256 of the entry's canonical form: the JSON object `{"entry": …, "name": …}`, holding the entry without `integrity` and the source's name, serialized as [RFC 8785](https://www.rfc-editor.org/rfc/rfc8785) specifies. Formatting and key order therefore don't matter, but any change to a field, an added or removed field, or moving the entry to another source's name does.
 
-Offline, `trailguide project build` and `trailguide project check` refuse an entry whose `integrity` doesn't match, or that has none, as changed outside Trail Guide, such as by hand or in a merge resolution, because its versions can't be trusted without the source. Sync, update, and a [fork](/reference/cli/#project-fork-rule) refuse it too and write nothing; no check of individual facts can establish that an edited entry is right. An entry for a source you removed from configuration is discarded with its snapshot, whatever it says, unless an authored rule needs the rule group metadata in that snapshot.
+Offline, `trailguide project build` and `trailguide project check` refuse an entry whose `integrity` doesn't match, or that has none, as changed outside Trailguide, such as by hand or in a merge resolution, because its versions can't be trusted without the source. Sync, update, and a [fork](/reference/cli/#project-fork-rule) refuse it too and write nothing; no check of individual facts can establish that an edited entry is right. An entry for a source you removed from configuration is discarded with its snapshot, whatever it says, unless an authored rule needs the rule group metadata in that snapshot.
 
-When an entry was changed outside Trail Guide, restore the one Trail Guide wrote, then sync:
+When an entry was changed outside Trailguide, restore the one Trailguide wrote, then sync:
 
 ```sh
 git checkout -- .trailguide/lock.json
@@ -258,7 +259,7 @@ When a library's manifest lists [curated skills](/reference/configuration/#curat
 
 ### Resolve a merge conflict in the lockfile
 
-When two branches each sync or update a source, merging them can leave conflict markers in `lock.json`. Trail Guide refuses the file with `lock-conflict` and names each conflicted source with the ref, release, and commit each side locked, such as `fabrica: ours ref release/3, release 3, commit 9e07…, theirs ref release/4, release 4, commit 1c5a…`.
+When two branches each sync or update a source, merging them can leave conflict markers in `lock.json`. Trailguide refuses the file with `lock-conflict` and names each conflicted source with the ref, release, and commit each side locked, such as `fabrica: ours ref release/3, release 3, commit 9e07…, theirs ref release/4, release 4, commit 1c5a…`.
 
 Resolve each conflicted source by keeping one side's whole entry, never lines from both, since a combined entry fails its integrity check. Leave the other sources as Git merged them. Then sync, which applies the merged configuration:
 
@@ -276,9 +277,9 @@ trailguide project sync --retake fabrica
 
 This works only when both sides of the file are valid JSON and you retake every conflicted source; otherwise sync still fails with `lock-conflict`. In that case, restore valid JSON first, such as by taking one whole side with `git checkout --ours -- .trailguide/lock.json`, then sync, with `--retake` for any source whose entry you don't trust.
 
-### Migrate from Trail Guide 0.5
+### Migrate from Trailguide 0.5
 
-Trail Guide 0.5 kept a record in each source's snapshot, `vendor/<source-name>/_source.json`, instead of `lock.json`. Offline, build and check refuse such a project with `lock-migration-needed`. Migrate it once, and commit the result:
+Trailguide 0.5 kept a record in each source's snapshot, `vendor/<source-name>/_source.json`, instead of `lock.json`. Offline, build and check refuse such a project with `lock-migration-needed`. Migrate it once, and commit the result:
 
 ```sh
 trailguide project sync
@@ -292,11 +293,11 @@ Sync reads each record, checks it and the vendored files as 0.5 did, writes `loc
 | `lock-migration-blocked` | `vendor/` holds a folder that belongs to no configured source. Add the source back to configuration, or delete the folder. |
 | `mixed-layout` | Both `lock.json` and a `_source.json` record are present, usually because a merge combined a migrated branch with one that wasn't. Take one branch's whole `vendor/` folder and `lock.json`, then sync. |
 
-A record changed outside Trail Guide 0.5 is refused as an edited lock entry is, and recovers the same way.
+A record changed outside Trailguide 0.5 is refused as an edited lock entry is, and recovers the same way.
 
-### Migrate from Trail Guide 0.9
+### Migrate from Trailguide 0.9
 
-Trail Guide 0.8 and 0.9 kept vendor snapshots and generated guidance under `.trailguide/_managed/`, with `RULES.md` and `SKILLS.md` in `_managed/generated/`. They now live at the top of the Trail Guide directory, in `vendor/` and `generated/`, with `RULES.md` and `SKILLS.md` beside `config.yaml`, where the `AGENTS.md` section points agents. `README.md` becomes a short page that says what each file and folder is, and the full guide moves to `generated/GUIDE.md`. Trail Guide 0.9 also kept the project's skills in origin folders, `skills/local/<name>/` and `skills/<source>/<name>/`; each now sits in `skills/<name>/`, and a fork's `skills.forks` entry alone records its source. Every command but sync and migrate, including init, build, check, and update, refuses a project in the old layout with `layout-migration-needed`, or first with `config-migration-needed`, since 0.8 and 0.9 also wrote a version 2 configuration. Move it once, and commit the result:
+Trailguide 0.8 and 0.9 kept vendor snapshots and generated guidance under `.trailguide/_managed/`, with `RULES.md` and `SKILLS.md` in `_managed/generated/`. They now live at the top of the Trailguide directory, in `vendor/` and `generated/`, with `RULES.md` and `SKILLS.md` beside `config.yaml`, where the `AGENTS.md` section points agents. `README.md` becomes a short page that says what each file and folder is, and the full guide moves to `generated/GUIDE.md`. Trailguide 0.9 also kept the project's skills in origin folders, `skills/local/<name>/` and `skills/<source>/<name>/`; each now sits in `skills/<name>/`, and a fork's `skills.forks` entry alone records its source. Every command but sync and migrate, including init, build, check, and update, refuses a project in the old layout with `layout-migration-needed`, or first with `config-migration-needed`, since 0.8 and 0.9 also wrote a version 2 configuration. Move it once, and commit the result:
 
 ```sh
 trailguide project migrate
@@ -304,13 +305,13 @@ trailguide project migrate
 
 Migrate builds from the snapshots the project already has, so it needs no network and moves no source. It writes the new folders and files, moves each skill out of its origin folder, rewriting the relative links in its Markdown for the move, refreshes `README.md`, the `AGENTS.md` section, and the installed skills, and removes `_managed/` and the emptied origin folders, in one step. When two origin folders hold a skill with the same name, migrate names both and writes nothing; keep one and run it again. Add `--dry-run` to see the changes first. `trailguide project sync` moves the project too.
 
-Those releases would take the new folders for the layout of Trail Guide 0.7 and move them back under `_managed/`, and refuse skills outside origin folders. So a release build of migrate or sync also sets [`minTrailguideVersion`](/reference/configuration/#minimum-trail-guide-version) to its own version, when the configuration names none or an older one: teammates on an older release are then told to upgrade.
+Those releases would take the new folders for the layout of Trailguide 0.7 and move them back under `_managed/`, and refuse skills outside origin folders. So a release build of migrate or sync also sets [`minTrailguideVersion`](/reference/configuration/#minimum-trailguide-version) to its own version, when the configuration names none or an older one: teammates on an older release are then told to upgrade.
 
 If both `_managed/` and either new folder are present, usually because a merge combined a migrated branch with one that wasn't, commands fail with `mixed-layout`. Take one branch's `_managed/`, `vendor/`, and `generated/` folders and `lock.json`, then run `trailguide project sync`, which moves the project if you kept `_managed/` and rebuilds it either way.
 
-Update any text of your own that points to the old paths. A pointer to `.trailguide/_managed/generated/RULES.md` or `.trailguide/generated/RULES.md` in `AGENTS.md`, outside the Trail Guide section, fails with [`agents-pointer-outdated`](/reference/files/#where-agents-start).
+Update any text of your own that points to the old paths. A pointer to `.trailguide/_managed/generated/RULES.md` or `.trailguide/generated/RULES.md` in `AGENTS.md`, outside the Trailguide section, fails with [`agents-pointer-outdated`](/reference/files/#where-agents-start).
 
-A project that Trail Guide 0.7 or earlier wrote already keeps `vendor/` and `generated/` at the top of the Trail Guide directory, so migrate has nothing to move; its next build or sync moves `RULES.md` out of `generated/`.
+A project that Trailguide 0.7 or earlier wrote already keeps `vendor/` and `generated/` at the top of the Trailguide directory, so migrate has nothing to move; its next build or sync moves `RULES.md` out of `generated/`.
 
 ### When the lockfile is missing
 
@@ -326,12 +327,12 @@ trailguide project sync --retake fabrica
 
 `trailguide project build` and `trailguide project check` compare the locked selectors with configuration and compare stored files with their digests. Version checks depend on how the source chooses versions:
 
-| Choice | What Trail Guide verifies offline |
+| Choice | What Trailguide verifies offline |
 | --- | --- |
 | Library releases, the default | Each pinned rule records its pinned version. Other rules may record any version the recorded `release` or an earlier one published. `release` is at least as new as every rule's `release`. |
 | One revision, with `ref` | For a commit SHA, `commit` equals it. For a library release `release/N`, the source records release N, and every rule records a published version from library release N or earlier. A branch's or tag's recorded commit is used without checking where it points now. |
 
-For every source, offline checks first verify the entry's [`integrity`](#integrity), so an entry changed outside Trail Guide fails until you restore the entry Trail Guide wrote or take the source again. They also verify that `rules` and `skills` list exactly the rules and skills your selectors, the levels, and the skills' dependencies reach, that each skill's dependencies and cited rules match its recorded version's metadata, and that generated guidance and installed skills show the same versions and levels. Each exclusion must name a rule in `rules` or `retiredRules`; any other exclusion could be a typo that leaves the rule you meant active, so the check reports that it names no rule the library supplies and asks you to run `trailguide project sync`, which checks it against the library.
+For every source, offline checks first verify the entry's [`integrity`](#integrity), so an entry changed outside Trailguide fails until you restore the entry Trailguide wrote or take the source again. They also verify that `rules` and `skills` list exactly the rules and skills your selectors, the levels, and the skills' dependencies reach, that each skill's dependencies and cited rules match its recorded version's metadata, and that generated guidance and installed skills show the same versions and levels. Each exclusion must name a rule in `rules` or `retiredRules`; any other exclusion could be a typo that leaves the rule you meant active, so the check reports that it names no rule the library supplies and asks you to run `trailguide project sync`, which checks it against the library.
 
 Offline checks cannot prove that a recorded version was the newest available, or that recorded versions match the library's release tags; `trailguide project update` checks the latter against the release records before it records anything. These records also cannot authenticate files against the remote repository if someone changed both the local files and their records.
 
@@ -339,11 +340,11 @@ Offline checks cannot prove that a recorded version was the newest available, or
 
 A tool written in Go, such as a catalog that shows which library versions a project holds, can read a project's rules with the `github.com/fabricahq/trailguide/trailguide/projectview` package, whose Go documentation describes its API. Its `Read` function takes the bytes of `.trailguide/config.yaml` and `.trailguide/lock.json`, and needs no other file, and no Git, filesystem, or network access, so a tool can call it on two files it fetched from a hosting service. It returns each source's revision and each rule's version, release, commit, pin, exclusion, and replacement, the same view `trailguide project list rules --json` shows. It refuses a lockfile that doesn't record what the configuration asks for, such as after someone edits a source's ref or pins without running sync, so a tool never reports a state the project hasn't taken. Given a library's current rule versions, the view's `Updates` method separates updates to active rules, updates to rules that an authored rule replaces, and updates to excluded rules, so a tool doesn't count a change the project doesn't use.
 
-The view lists the rules of the project's sources and the authored rules that replace them. Other authored rules exist only as files in `.trailguide/rules/`, so a tool that needs them reads that folder too. The package follows Trail Guide's version, and its API may change before Trail Guide 1.0.0.
+The view lists the rules of the project's sources and the authored rules that replace them. Other authored rules exist only as files in `.trailguide/rules/`, so a tool that needs them reads that folder too. The package follows Trailguide's version, and its API may change before Trailguide 1.0.0.
 
 ## Find declared licenses and source credits
 
-A library declares its license and notice files in its manifest; see [License metadata](/reference/library-schema/#license-metadata). Trail Guide keeps byte-for-byte copies of them in `generated/libraries/<source-name>/licenses/`, with notice copies numbered, such as `licenses/notices/001.md`, and the library's README in `generated/libraries/<source-name>/` lists them with the declared license expression, such as `MIT`.
+A library declares its license and notice files in its manifest; see [License metadata](/reference/library-schema/#license-metadata). Trailguide keeps byte-for-byte copies of them in `generated/libraries/<source-name>/licenses/`, with notice copies numbered, such as `licenses/notices/001.md`, and the library's README in `generated/libraries/<source-name>/` lists them with the declared license expression, such as `MIT`.
 
 Each page of a rule from that library repeats the declared license and links to those copies, under **Source and attribution**. The original files stay in the source's vendor snapshot, `vendor/<source-name>/`. A rule's own source credits, from its [attribution](/reference/rule-format/#rule-attribution), are listed there too, as links.
 

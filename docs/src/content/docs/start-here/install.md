@@ -1,9 +1,9 @@
 ---
-title: "Install Trail Guide"
-description: "Install Trail Guide with the shell script or Homebrew."
+title: "Install Trailguide"
+description: "Install Trailguide with the shell script or Homebrew."
 ---
 
-Trail Guide is a standalone binary for macOS and Linux. [Using Windows?](#installing-on-windows)
+Trailguide is a standalone binary for macOS and Linux. [Using Windows?](#installing-on-windows)
 
 ## Use the standalone installer
 
@@ -34,11 +34,11 @@ trailguide project build
 trailguide project check
 ```
 
-A library's check workflow installs the release its `minTrailguideVersion` names, which `trailguide project update` raises to the version you run. A workflow written by Trail Guide 0.8.0 or earlier pins the version that created it instead; to replace it, delete `.github/workflows/trailguide.yml` from the library and run `trailguide library init` again; see [Check changes in CI](/guides/version-rules/#check-changes-in-ci). A library created with Code Rules has `.github/workflows/code-rules.yml` instead; follow [Upgrade from Code Rules](#upgrade-from-code-rules).
+A library's check workflow installs the release its `minTrailguideVersion` names, which `trailguide project update` raises to the version you run. A workflow written by Trailguide 0.8.0 or earlier pins the version that created it instead; to replace it, delete `.github/workflows/trailguide.yml` from the library and run `trailguide library init` again; see [Check changes in CI](/guides/version-rules/#check-changes-in-ci). A library created with Code Rules has `.github/workflows/code-rules.yml` instead; follow [Upgrade from Code Rules](#upgrade-from-code-rules).
 
 ## Upgrade from Code Rules
 
-Trail Guide was called Code Rules. Its command was `code-rules`, and projects and libraries kept their files in `.code-rules/`. After you install Trail Guide, remove the old `code-rules` executable, then move each repository to the new name:
+Trailguide was called Code Rules. Its command was `code-rules`, and projects and libraries kept their files in `.code-rules/`. After you install Trailguide, remove the old `code-rules` executable, then move each repository to the new name:
 
 1. From the repository root, rename the directory, keeping everything in it:
 
@@ -48,7 +48,7 @@ Trail Guide was called Code Rules. Its command was `code-rules`, and projects an
 
    In a project that isn't in a Git repository, use `mv` instead of `git mv`.
 
-2. In `AGENTS.md`, `CLAUDE.md`, or the instruction file your agent reads, delete the section that points to `.code-rules/generated/RULES.md`. The next step adds a section to `AGENTS.md` that Trail Guide keeps current. If your agent reads `CLAUDE.md`, add the line `@AGENTS.md` to it.
+2. In `AGENTS.md`, `CLAUDE.md`, or the instruction file your agent reads, delete the section that points to `.code-rules/generated/RULES.md`. The next step adds a section to `AGENTS.md` that Trailguide keeps current. If your agent reads `CLAUDE.md`, add the line `@AGENTS.md` to it.
 3. Rebuild and check the project:
 
    ```sh
@@ -110,7 +110,7 @@ Stop if verification fails. Before extracting, compare the archive checksum with
 
 Extract the archive and move the executable into a directory on your `PATH`.
 
-To build from source instead, follow the contributing guide in the [Trail Guide repository](https://github.com/fabricahq/trailguide).
+To build from source instead, follow the contributing guide in the [Trailguide repository](https://github.com/fabricahq/trailguide).
 
 </details>
 

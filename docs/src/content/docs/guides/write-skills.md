@@ -36,7 +36,7 @@ A skill can declare one [type](/concepts/skill/#skill-types) in `trailguide-skil
 - **`playbook`**: ordered steps for carrying out one kind of engineering task, citing the rules each step applies, such as building a feature or fixing a bug.
 - **`review`**: examines existing work, such as a diff, a plan, or a test suite, against stated criteria and reports findings.
 
-Ask what the skill's main job is: a playbook changes the work, and a review judges work that already exists. A playbook can include a review step, and a review can offer to fix what it found. If neither fits, leave the type out. The type is a label for people and for catalogs that browse skills by type; Trail Guide treats every skill the same way.
+Ask what the skill's main job is: a playbook changes the work, and a review judges work that already exists. A playbook can include a review step, and a review can offer to fix what it found. If neither fits, leave the type out. The type is a label for people and for catalogs that browse skills by type; Trailguide treats every skill the same way.
 
 ## Create the skill
 
@@ -108,7 +108,7 @@ Replace the draft's body with the skill's instructions:
 - **Say when to stop.** Tell the agent what to do when a step can't be completed, such as a bug it can't reproduce, instead of leaving it to improvise.
 - **Say what to report.** End with what the agent hands back: what it changed, what it verified, and what it couldn't.
 - **Keep `SKILL.md` short.** Agents load the whole file when they use the skill. Move long background, examples, and checklists into `references/`, and link to them from the step that needs them. The Agent Skills format recommends keeping `SKILL.md` under 500 lines.
-- **Put repeatable commands in scripts.** A script in `scripts/` runs the same way every time. Make it executable and commit it with its mode; Trail Guide keeps the mode when it installs the skill.
+- **Put repeatable commands in scripts.** A script in `scripts/` runs the same way every time. Make it executable and commit it with its mode; Trailguide keeps the mode when it installs the skill.
 
 Links must stay inside the skill's folder or be absolute URLs, because each installed copy stands alone. Cite rules in `trailguide-rules-used` instead of linking to them.
 
@@ -143,7 +143,7 @@ metadata:
   default-prompt: "Use $fix-bug to reproduce and fix this bug."
 ```
 
-All three are optional. When a project installs the skill, Trail Guide writes the file each agent reads, such as `agents/openai.yaml` in the `.agents/skills/` copy for Codex. If you also need settings the keys don't cover, such as icons, tool dependencies, or a policy that stops Codex from using the skill on its own, ship your own `agents/openai.yaml` instead: projects install it as it is, and Trail Guide generates nothing for the skill. Library check warns about a shipped file that sets only the text the keys cover. In `default-prompt`, Codex recognizes the skill when the prompt names it with `$`, as in `$fix-bug`. Keep `short-description` to one line; agents still decide when to use the skill from its `description`. See [Text agents show](/reference/skill-format/#text-agents-show).
+All three are optional. When a project installs the skill, Trailguide writes the file each agent reads, such as `agents/openai.yaml` in the `.agents/skills/` copy for Codex. If you also need settings the keys don't cover, such as icons, tool dependencies, or a policy that stops Codex from using the skill on its own, ship your own `agents/openai.yaml` instead: projects install it as it is, and Trailguide generates nothing for the skill. Library check warns about a shipped file that sets only the text the keys cover. In `default-prompt`, Codex recognizes the skill when the prompt names it with `$`, as in `$fix-bug`. Keep `short-description` to one line; agents still decide when to use the skill from its `description`. See [Text agents show](/reference/skill-format/#text-agents-show).
 
 ## Example: a playbook
 

@@ -448,9 +448,9 @@ func TestVendorAttributes_AnEditIsNamedAndSyncRestoresIt(t *testing.T) {
 	}
 }
 
-// TestVendorAttributes_FollowTheMinimumVersion: sync writes the vendor/.gitattributes that Trailguide 0.10 and 0.11.1
-// wrote, which spells the product's name as two words, while minTrailguideVersion allows those releases, which reject
-// any other contents, and the current text once it shuts them out. Either text keeps the project current.
+// TestVendorAttributes_FollowTheMinimumVersion: sync writes the vendor/.gitattributes that Trailguide 0.10 through
+// 0.12.0 wrote, which spells the product's name as two words, while minTrailguideVersion allows those releases, which
+// reject any other contents, and the current text once it shuts them out. Either text keeps the project current.
 func TestVendorAttributes_FollowTheMinimumVersion(t *testing.T) {
 	ctx := context.Background()
 	f, options, git := syncProject(t)
@@ -468,9 +468,9 @@ func TestVendorAttributes_FollowTheMinimumVersion(t *testing.T) {
 		want    string
 	}{
 		{"", previousVendorAttributes},
-		{"minTrailguideVersion: 0.11.1\n", previousVendorAttributes},
-		{"minTrailguideVersion: 0.11.2\n", vendorAttributes},
-		{"minTrailguideVersion: 0.11.1\n", previousVendorAttributes},
+		{"minTrailguideVersion: 0.12.0\n", previousVendorAttributes},
+		{"minTrailguideVersion: 0.12.1\n", vendorAttributes},
+		{"minTrailguideVersion: 0.12.0\n", previousVendorAttributes},
 	} {
 		writeFixture(t, root, configurationFile, strings.Replace(config, "\n", "\n"+c.minimum, 1))
 		if _, err := Sync(ctx, options, git); err != nil {
@@ -483,8 +483,8 @@ func TestVendorAttributes_FollowTheMinimumVersion(t *testing.T) {
 	}
 }
 
-// TestSync_RefreshesTheSkillsGuideOf0Point11 replaces the skills/README.md that Trailguide 0.11 wrote, which spells
-// the product's name as two words, when nobody edited it.
+// TestSync_RefreshesTheSkillsGuideOf0Point11 replaces the skills/README.md that Trailguide 0.11 and 0.12 wrote,
+// which spells the product's name as two words, when nobody edited it.
 func TestSync_RefreshesTheSkillsGuideOf0Point11(t *testing.T) {
 	ctx := context.Background()
 	older, err := os.ReadFile(filepath.Join("testdata", "skills-guide-0.11.md"))

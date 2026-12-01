@@ -12,7 +12,7 @@ In this walkthrough, you'll:
 3. Commit the library and publish the rule's first version in a library release.
 4. Include the rule in a project and inspect the guidance its agents will read.
 
-You need [Trail Guide installed](/start-here/install/) and Git. You don't need to complete the project walkthrough first. Rules intended for only one codebase can live [in that project](/start-here/set-up-project/).
+You need [Trailguide installed](/start-here/install/) and Git. You don't need to complete the project walkthrough first. Rules intended for only one codebase can live [in that project](/start-here/set-up-project/).
 
 ## 1. Create a repository for your library
 
@@ -104,7 +104,7 @@ Library rules live under `rules/practices/` or `rules/techs/`. The manifest, and
 
 ## 3. Check the library
 
-You've written a rule. Now check that Trail Guide can read it:
+You've written a rule. Now check that Trailguide can read it:
 
 ```sh
 trailguide library check
@@ -129,7 +129,7 @@ license:
   notices: []
 ```
 
-This records your choice; Trail Guide does not supply or infer the license text. Retain any required notices for adapted material and declare them in `notices`.
+This records your choice; Trailguide does not supply or infer the license text. Retain any required notices for adapted material and declare them in `notices`.
 
 Check the library again after adding the license file and declaration:
 

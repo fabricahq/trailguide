@@ -22,7 +22,9 @@ type ruleOrigin struct {
 	Source     string `json:"source"`
 	File       string `json:"file"`
 	Repository string `json:"repository,omitempty"`
-	Ref        string `json:"ref,omitempty"`
+	// Path is the folder of Repository that the rule's source is, or empty for the whole repository.
+	Path string `json:"path,omitempty"`
+	Ref  string `json:"ref,omitempty"`
 	// Commit is the commit that supplied the rule's files.
 	Commit string `json:"resolvedCommit,omitempty"`
 	// Version is nil, and Release is 0, for a local rule or an imported rule that isn't a published version.
@@ -211,7 +213,7 @@ func resolve(config rules.Configuration, libraries map[string]Library, localFile
 			if !recorded || !validCommit(version.Commit) {
 				return resolution{}, invalid(parsed.ID, "the source snapshot records no version or commit for this rule; run trailguide project sync")
 			}
-			origin := ruleOrigin{Source: source.Name, File: parsed.Path, Repository: source.Repository, Ref: requestedRef(source, snapshot), Commit: version.Commit, Version: version.Version, Release: version.Release, legacyLayout: version.LegacyLayout, rootLayout: version.RootLayout, layout: sourceLayout}
+			origin := ruleOrigin{Source: source.Name, File: parsed.Path, Repository: source.Repository, Path: source.Path, Ref: requestedRef(source, snapshot), Commit: version.Commit, Version: version.Version, Release: version.Release, legacyLayout: version.LegacyLayout, rootLayout: version.RootLayout, layout: sourceLayout}
 			active := resolvedRule{Rule: parsed, Origin: origin, License: supplied.Catalog.License}
 			if excluded {
 				file := exclusion.ReplacedBy + ".md"

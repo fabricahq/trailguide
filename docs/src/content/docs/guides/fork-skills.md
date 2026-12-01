@@ -5,7 +5,7 @@ description: "Customize a skill you install from a source, keep your edits, and 
 
 A skill you install from a library or another repository rarely fits your project exactly. Your team may fix bugs behind a feature flag, review migrations differently, or skip a step that doesn't apply to you. You can't just edit the installed copy in `.claude/skills/`: the next sync replaces it, and `trailguide project check` reports the difference.
 
-**Forking a skill** gives your project its own copy to edit. Agents get your fork instead of the source's skill. The source keeps improving the original, though, and you probably want those improvements without losing your edits. Trail Guide records which copy your fork started from, its **`basedOn`** commit, so each update can show what the source changed since then and merge those changes into your fork.
+**Forking a skill** gives your project its own copy to edit. Agents get your fork instead of the source's skill. The source keeps improving the original, though, and you probably want those improvements without losing your edits. Trailguide records which copy your fork started from, its **`basedOn`** commit, so each update can show what the source changed since then and merge those changes into your fork.
 
 In this guide, you'll fork a skill, edit it, and bring in the source's later changes, including changes that conflict with your edits. Start with a project that already installs the skill; see [Install skills](/guides/install-skills/).
 
@@ -32,12 +32,12 @@ skills:
 
 - The key is your skill, `skills/<name>`, which agents get in place of the source's skill. Its folder is `.trailguide/skills/<name>/`, beside your own skills; this entry records that it's a fork and where it came from, and `SKILLS.md` lists it with its source.
 - `from` is the source's skill your fork replaces.
-- `basedOn` is the commit the fork copied. It's how Trail Guide tells your edits apart from the source's later changes.
+- `basedOn` is the commit the fork copied. It's how Trailguide tells your edits apart from the source's later changes.
 - `reason` tells the next person why your project doesn't use the source's skill as it is.
 
 A fork doesn't need a `skills.include` entry: forking the skill is enough to keep tracking it. You can't fork a [required skill](/reference/configuration/#skill-levels), which your organization or library expects every project to use as it is. The source's license still applies to the copied files; see [License rules](/guides/license-rules/#license-skills).
 
-The fork rewrites the skill's citations of other skills and rules to project IDs, such as `fabrica:practices/testing/verify-retry-limits`. When it can't, because the skill's frontmatter is written in a way Trail Guide can't edit, the fork is left as a draft, and the command lists what to fix. See [Fork a skill](/reference/cli/#project-fork-skill) for every step.
+The fork rewrites the skill's citations of other skills and rules to project IDs, such as `fabrica:practices/testing/verify-retry-limits`. When it can't, because the skill's frontmatter is written in a way Trailguide can't edit, the fork is left as a draft, and the command lists what to fix. See [Fork a skill](/reference/cli/#project-fork-skill) for every step.
 
 ## Edit and install your fork
 
@@ -78,13 +78,13 @@ To merge, answer yes when a terminal update asks whether to merge the changes in
 trailguide project update fabrica --yes --merge-fork fabrica:skills/fix-bug
 ```
 
-Trail Guide compares three copies of each file: the source's copy at `basedOn`, your fork, and the source's newer copy. A file only you changed keeps your version. A file only the source changed takes the source's version. A file you both changed is merged line by line, the way Git merges a branch. The merged fork, the new `basedOn`, and the installed copies are written together, so an interrupted update leaves either all of them old or all of them new.
+Trailguide compares three copies of each file: the source's copy at `basedOn`, your fork, and the source's newer copy. A file only you changed keeps your version. A file only the source changed takes the source's version. A file you both changed is merged line by line, the way Git merges a branch. The merged fork, the new `basedOn`, and the installed copies are written together, so an interrupted update leaves either all of them old or all of them new.
 
 "No text conflicts" means your edits and the source's changes touch different lines. It doesn't mean they agree. If you wrote "skip the regression test for UI bugs" and the source added "always add a regression test" ten lines away, both survive the merge and contradict each other. Read the merged `SKILL.md`, and check the diff before you commit it.
 
 ## Resolve conflicting changes
 
-When you and the source changed the same lines, Trail Guide can't decide which version you want, so it doesn't merge. The preview lists the files that conflict:
+When you and the source changed the same lines, Trailguide can't decide which version you want, so it doesn't merge. The preview lists the files that conflict:
 
 ```text
 fabrica

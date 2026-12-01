@@ -3,7 +3,7 @@ title: "Configuration"
 description: "Fields in .trailguide/config.yaml, what a repository uses as a project, and .trailguide/library.yaml, what a library publishes."
 ---
 
-Every repository that uses Trail Guide as a project has one configuration file, `.trailguide/config.yaml`. It records the repository's sources, the skills and rules it includes from them, its exceptions, and the agents to install skills for. A repository with a [manifest](#library-manifest), `.trailguide/library.yaml`, is a **library**, and publishes its authored rules and skills for other repositories. A repository can be a project, a library, or both: `config.yaml` says what it uses, and `library.yaml` what it publishes.
+Every repository that uses Trailguide as a project has one configuration file, `.trailguide/config.yaml`. It records the repository's sources, the skills and rules it includes from them, its exceptions, and the agents to install skills for. A repository with a [manifest](#library-manifest), `.trailguide/library.yaml`, is a **library**, and publishes its authored rules and skills for other repositories. A repository can be a project, a library, or both: `config.yaml` says what it uses, and `library.yaml` what it publishes.
 
 Initialize from the repository root. In Git repositories, other commands find the nearest Git root and use its `.trailguide/config.yaml`. Outside Git, run commands from the repository root. See [Working directories](/reference/cli/#working-directories).
 Sync, build, and check validate the fields below.
@@ -19,8 +19,9 @@ sources:
     repository: https://github.com/fabricahq/.trailguide.git
     ref: release/4
   pstack:
-    repository: https://github.com/example/pstack.git
+    repository: https://github.com/example/plugins.git
     ref: main
+    path: pstack
 skills:
   installFor: [claude-code, codex]
   include: [fabrica:recommended, fabrica:skills/deploy-preview, pstack:*]
@@ -39,9 +40,9 @@ rules:
       reason: Waiting on the author's response to fabricahq/.trailguide#45.
 ```
 
-This project takes Fabrica's library release 4, and installs its skills for Claude Code and Codex. It installs the skills Fabrica requires, the ones it recommends, and one other available skill, and installs Fabrica's `review-change` skill under another name. From `pstack`, a repository without a manifest, it installs every skill from the newest commit on `main` at its last update. It includes every Go rule and every testing rule from Fabrica except one, and keeps one rule at an older version.
+This project takes Fabrica's library release 4, and installs its skills for Claude Code and Codex. It installs the skills Fabrica requires, the ones it recommends, and one other available skill, and installs Fabrica's `review-change` skill under another name. From `pstack`, a plugin that the `example/plugins` repository keeps in its `pstack/` folder, it installs every skill in that folder from the newest commit on `main` at its last update. It includes every Go rule and every testing rule from Fabrica except one, and keeps one rule at an older version.
 
-Sources say only where each repository is and which revision the project takes. The top-level `skills` and `rules` sections choose from all of them, and name each skill and rule by its source, as `<source>:<id>`, such as `fabrica:skills/deploy-preview`.
+Sources say only where each repository is, which revision the project takes, and optionally which folder of it. The top-level `skills` and `rules` sections choose from all of them, and name each skill and rule by its source, as `<source>:<id>`, such as `fabrica:skills/deploy-preview`.
 
 Repository names, rule IDs, and skill IDs in examples are illustrative.
 Replace them with libraries, rules, and skills your project can access.
@@ -50,12 +51,13 @@ Replace them with libraries, rules, and skills your project can access.
 
 | Field | Meaning |
 | --- | --- |
-| `schemaVersion` | Required. `3`. A configuration of version 2, which Trail Guide 0.10 and earlier wrote, needs [`trailguide project migrate`](#move-from-version-2). |
-| `minTrailguideVersion` | Optional. The oldest Trail Guide release that may work on this repository, such as `0.11.0`. Init writes it, and update raises it, as does migrate. See [Minimum Trail Guide version](#minimum-trail-guide-version). |
-| `manageAgentsFile` | Optional. `true`, the default, has init, build, sync, and update keep a Trail Guide section in the repository's `AGENTS.md`, and check verify it. `false` leaves `AGENTS.md` alone. See [AGENTS.md section](#agentsmd-section). |
+| `schemaVersion` | Required. `3`. A configuration of version 2, which Trailguide 0.10 and earlier wrote, needs [`trailguide project migrate`](#move-from-version-2). |
+| `minTrailguideVersion` | Optional. The oldest Trailguide release that may work on this repository, such as `0.11.0`. Init writes it, and update raises it, as does migrate. See [Minimum Trailguide version](#minimum-trailguide-version). |
+| `manageAgentsFile` | Optional. `true`, the default, has init, build, sync, and update keep a Trailguide section in the repository's `AGENTS.md`, and check verify it. `false` leaves `AGENTS.md` alone. See [AGENTS.md section](#agentsmd-section). |
 | `sources` | Map of stable source names to sources. Use an empty object for a repository that uses only its authored rules and skills. |
 | `sources.<name>.repository` | Required. Explicit HTTPS or SSH Git address, including scp-style SSH. See [Repository addresses](#repository-addresses). |
 | `sources.<name>.ref` | Required. The library release to take the source from, such as `release/4`, or `latest-release`, or a branch, tag, or commit. See [Refs](#refs). |
+| `sources.<name>.path` | Optional. One folder of the repository to take as the source, such as `pstack`. IDs in the source are relative to it. Missing means the whole repository. See [Take one folder of a repository](#take-one-folder-of-a-repository). |
 | `skills.installFor` | Optional. The agents to install skills for, such as `[claude-code, codex]`. Missing means `[]`. See [Install skills for agents](#install-skills-for-agents). |
 | `skills.include` | Optional [skill selectors](#skill-selectors): `<source>:recommended`, `<source>:*`, or skill IDs. |
 | `skills.exclude` | Optional list of skills to leave out, each with an `id` and a `reason`. See [Exclude a skill](#exclude-a-skill). |
@@ -69,7 +71,7 @@ Replace them with libraries, rules, and skills your project can access.
 
 Unknown fields are rejected, at every level.
 Each ID in `skills` and `rules` starts with the name of a source the configuration declares; your own authored skills and rules appear only as the keys of `forks`. A source that `skills` and `rules` never name still installs the skills its library [requires](#skill-levels), and still supplies the skills and rules it is [forked](#fork-a-skill) from.
-Authored rules, rule groups, and skills are discovered from `rules/` and `skills/` in the Trail Guide directory; they need no configuration entry. See [Project files](/reference/files/).
+Authored rules, rule groups, and skills are discovered from `rules/` and `skills/` in the Trailguide directory; they need no configuration entry. See [Project files](/reference/files/).
 
 ## Selectors
 
@@ -135,7 +137,7 @@ A library's own skill that no level lists is available. A source without a manif
 
 ### Dependencies
 
-A curated skill that no level lists, but that one of the library's own skills names in its [`trailguide-skills-used`](/reference/skill-format/#skills-a-skill-uses), is a **dependency**: the library has it only because its skills call it, and projects shouldn't choose it on its own. The library doesn't list it anywhere; Trail Guide infers it from the skills that use it. A dependency isn't a level, and a skill is either at a level or a dependency, never both:
+A curated skill that no level lists, but that one of the library's own skills names in its [`trailguide-skills-used`](/reference/skill-format/#skills-a-skill-uses), is a **dependency**: the library has it only because its skills call it, and projects shouldn't choose it on its own. The library doesn't list it anywhere; Trailguide infers it from the skills that use it. A dependency isn't a level, and a skill is either at a level or a dependency, never both:
 
 - **It installs only with the skills that call it.** A project installs a dependency when it installs a skill that names it in [`trailguide-skills-used`](/reference/skill-format/#skills-a-skill-uses), or in the project's [`skills.uses`](#declare-the-skills-a-skill-calls), and not otherwise.
 - **A project can't choose it.** `<source>:*` and `<source>:recommended` never include it, and naming it in `include` fails validation with a message that names the library's skills that call it, so the project can include one of those instead.
@@ -197,7 +199,7 @@ rules:
 
 The source's rule leaves the generated guidance, and is still kept in the source's vendor snapshot. The `trailguide project update` preview lists a forked rule as `replaced` so you can decide whether your rule needs the same change:
 
-- With `basedOn`, whenever the library's newest version of the rule is newer than `basedOn`, whatever version the project includes. The preview lists every change after `basedOn`. To replace your rule with a fork of the newest version, overwriting your edits, pass `trailguide project update --update-fork SOURCE:RULE`, or answer yes when a terminal update asks whether to replace it; either sets `basedOn` to that version. If you merge the changes into your rule by hand instead, edit `basedOn` to the version you merged. Trail Guide never advances it otherwise, because only you know whether your rule took the changes in.
+- With `basedOn`, whenever the library's newest version of the rule is newer than `basedOn`, whatever version the project includes. The preview lists every change after `basedOn`. To replace your rule with a fork of the newest version, overwriting your edits, pass `trailguide project update --update-fork SOURCE:RULE`, or answer yes when a terminal update asks whether to replace it; either sets `basedOn` to that version. If you merge the changes into your rule by hand instead, edit `basedOn` to the version you merged. Trailguide never advances it otherwise, because only you know whether your rule took the changes in.
 - Without `basedOn`, such as for a replacement you wrote yourself, whenever the library's newest version of the rule is newer than the version the project includes, also when a pin holds the vendored copy there. The preview lists the changes since that version, which your rule may already have. Replacing your rule with a fork, as above, also records `basedOn`.
 
 A rule can't be both forked and excluded.
@@ -270,13 +272,13 @@ skills:
 
 The installed copy's `name` becomes `fabrica-review`, and it's installed in `<agent folder>/fabrica-review/`. The skill's ID doesn't change, so configuration, provenance, and update previews still call it `fabrica:skills/review-change`. Each key must be a skill the project installs, and each new name follows the [name grammar](/reference/skill-format/#skill-ids).
 
-Trail Guide doesn't rewrite the old name where skill text mentions it, such as in a skill that tells the agent to use `review-change`. Every sync, update, and build that applies an alias prints the same warning:
+Trailguide doesn't rewrite the old name where skill text mentions it, such as in a skill that tells the agent to use `review-change`. Every sync, update, and build that applies an alias prints the same warning:
 
 ```text
 Warning: fabrica:skills/review-change is installed as fabrica-review. Mentions of review-change in skill text aren't rewritten; check the skills that call it by that name.
 ```
 
-The aliased skill's own text and other skills from its source may still say `review-change`, such as a step that says to use the `review-change` skill or runs `/review-change`. After a clash, that name usually belongs to the other skill, so an agent following the old mention can run the wrong one. Check those skills, and [fork](/reference/cli/#project-fork-skill) any you need to change; a fork of an aliased skill takes its new name, and the fork's entry replaces the alias. Trail Guide doesn't rewrite mentions for you, because a bare word, `/review-change`, and ordinary prose look alike, and a wrong match would corrupt the skill.
+The aliased skill's own text and other skills from its source may still say `review-change`, such as a step that says to use the `review-change` skill or runs `/review-change`. After a clash, that name usually belongs to the other skill, so an agent following the old mention can run the wrong one. Check those skills, and [fork](/reference/cli/#project-fork-skill) any you need to change; a fork of an aliased skill takes its new name, and the fork's entry replaces the alias. Trailguide doesn't rewrite mentions for you, because a bare word, `/review-change`, and ordinary prose look alike, and a wrong match would corrupt the skill.
 
 A required skill can have an alias too, because it stays installed, without an `include` entry.
 
@@ -294,7 +296,7 @@ skills:
     pstack:skills/architect: [pstack:skills/how]
 ```
 
-Each key is a skill ID the project installs, and each value lists skill IDs from the same source. Every ID must exist there. `uses` adds to what the skill declares itself; it can't remove a call the skill declares. Trail Guide installs the listed skills alongside the skill that calls them, and the installed copy's "Skills this skill uses" line includes them. Calls can't form a cycle. Trail Guide doesn't look for calls a skill doesn't declare: `trailguide-skills-used` and `uses` are the only ways it learns of them.
+Each key is a skill ID the project installs, and each value lists skill IDs from the same source. Every ID must exist there. `uses` adds to what the skill declares itself; it can't remove a call the skill declares. Trailguide installs the listed skills alongside the skill that calls them, and the installed copy's "Skills this skill uses" line includes them. Calls can't form a cycle. Trailguide doesn't look for calls a skill doesn't declare: `trailguide-skills-used` and `uses` are the only ways it learns of them.
 
 ## Refs
 
@@ -340,7 +342,7 @@ A branch suits a [non-library source](/reference/imports/#non-library-sources), 
 
 When the commit a branch's snapshot records is no longer in the repository, such as after a force-push, sync fails with `version-not-found` and asks you to run `trailguide project update SOURCE`, which takes the branch's newest commit. When the branch itself is renamed or deleted, update fails with `version-not-found` and names the ref; sync keeps working while the repository still has the recorded commit.
 
-Sources have no declared type. Trail Guide decides when it fetches a source:
+Sources have no declared type. Trailguide decides when it fetches a source:
 
 - A source whose repository has a [manifest](#library-manifest) is a **library**. It publishes skill levels, and versioned rules and skills once it has library releases. A library without `release/<number>` tags needs a branch, tag, or commit as its `ref`.
 - A source without a manifest is a **non-library source**, such as a third party's skill collection. Every skill in it is available, it has no rules or versions, and its `ref` names a branch, tag, or commit, because it has no library releases. Naming its rules in `rules` is rejected.
@@ -352,6 +354,32 @@ All of a source's skills come from its one recorded revision, so skills that cal
 Taking a library at a revision other than a library release, such as a tag or commit with unreleased changes, opts that source out of versions for what changed: rules and skills whose files match a published version record that version, and the rest record `null`, have no version to cite, and update previews list the files that changed but no summaries of the changes. `trailguide project sync` and `trailguide project update` warn about such a source, naming its unreleased rules and skills, and `trailguide project list rules` shows those rules without a version. `trailguide project check` still passes. Update doesn't move a library source whose `ref` is a tag other than a library release, or a commit; change `ref` and run `trailguide project sync` to take another revision. A library source whose `ref` names a branch moves to the branch's newest commit, as [Refs](#refs) describes.
 
 Pins need a `ref` that names a library release, or `latest-release`. A branch, another tag, or a commit imports one revision, so `rules.pins` with one of those fails; set `ref` to a library release to pin individual rules.
+
+## Take one folder of a repository
+
+Some repositories keep several collections of skills side by side, such as a marketplace of plugins that keeps each plugin in its own folder. To take one of them, give the source a `path`:
+
+```yaml
+sources:
+  pstack:
+    repository: https://github.com/example/plugins.git
+    ref: main
+    path: pstack
+skills:
+  include: [pstack:skills/architect]
+```
+
+Trailguide then reads the folder as if it were the whole repository. Every ID in the source starts from it, so `pstack:skills/architect` names `pstack/skills/architect` in the repository, and `"pstack:*"` takes only the skills in `pstack/`. A manifest at `pstack/.trailguide/library.yaml` makes the folder a library, with its rules in `pstack/rules/`; without one, the folder is a [non-library source](/reference/imports/#non-library-sources).
+
+`path` is a folder relative to the repository root, written with `/`, such as `pstack` or `plugins/pstack`, at most 32 folders deep, without a leading or trailing `/`, `.` or `..` segments, `\`, `:`, or control characters. A folder the repository doesn't have at the revision fails sync and update with `path-not-found`, naming the path, and writes nothing.
+
+Library releases tag a whole repository, so a source with a `path` takes a branch, tag, or commit as its `ref`. A missing `ref`, `release/4`, or `latest-release` there fails validation. Rules from such a folder have no versions, as [Take one revision](#take-one-revision) describes, and sync and update warn about it for a folder that holds a library. For the same reason, [`trailguide project fork rule`](/reference/cli/#project-fork-rule) refuses a rule from a folder source; write your own rule with `trailguide project create rule` instead, starting from its text in `vendor/<source-name>/`.
+
+The folder is all Trailguide reads, so a link in one of its skills that climbs out of the folder, such as `../../shared/checklist.md`, fails sync like a link that leaves the repository. Link within the folder, or to a web address.
+
+One repository can supply several sources, one for each folder, and one for the whole repository too; declare each folder once. [`trailguide add skill`](/reference/cli/#add-skill-and-add-rule) with a repository address takes the whole repository; to take a folder, add its source with [`trailguide project add source --path`](/reference/cli/#project-add-source), then name the source. The [lockfile](/reference/provenance/#inspect-the-lockfile) records each source's `path`, so changing it makes the source out of date until `trailguide project sync` takes the new folder. Generated links to a rule's file name its path in the repository, such as `pstack/rules/techs/go/errors.md`.
+
+Trailguide 0.11 and earlier don't know `path`, and fail on it as an unknown field. When teammates may run an older release, set [`minTrailguideVersion`](#minimum-trailguide-version) to the first release with `path`, so they get an upgrade message instead.
 
 ## Pin a rule
 
@@ -382,7 +410,7 @@ A pinned rule that its library retires stays at its version, and update reports 
 
 ## Install skills for agents
 
-`skills.installFor` names the agents to install skills for. Trail Guide installs each skill into the folder each agent reads:
+`skills.installFor` names the agents to install skills for. Trailguide installs each skill into the folder each agent reads:
 
 | Value | Folder |
 | --- | --- |
@@ -398,9 +426,9 @@ skills:
 
 On a new project, `trailguide project init` asks which agents your team uses when it runs in a terminal, and writes `[claude-code, codex]` by default, which is also what it writes without a terminal or with `--non-interactive`. `--install-for` names them instead, such as `--install-for claude-code,cursor`, or `none`. Rerunning init keeps the list unless you pass `--install-for`. Each agent can appear once. Agents that read the same folder share one installed copy.
 
-`installFor: []` is valid, and so is leaving the field out. With no agents, Trail Guide still records every skill the repository includes, required skills too, lists them in `SKILLS.md`, and checks them, but writes no installed copies, and sync warns that it installed nothing. Use it to record what your sources require before you choose agents.
+`installFor: []` is valid, and so is leaving the field out. With no agents, Trailguide still records every skill the repository includes, required skills too, lists them in `SKILLS.md`, and checks them, but writes no installed copies, and sync warns that it installed nothing. Use it to record what your sources require before you choose agents.
 
-Each installed skill gets a folder `<agent folder>/<install-name>/`. Trail Guide writes and removes only the skill folders it installed, and leaves every other folder there alone, such as a skill another tool installed. Trail Guide never writes to your home directory. See [Who owns the target folders](/reference/sync/#who-owns-the-target-folders).
+Each installed skill gets a folder `<agent folder>/<install-name>/`. Trailguide writes and removes only the skill folders it installed, and leaves every other folder there alone, such as a skill another tool installed. Trailguide never writes to your home directory. See [Who owns the target folders](/reference/sync/#who-owns-the-target-folders).
 
 ## AGENTS.md section
 
@@ -414,9 +442,9 @@ sources: {}
 
 Commands then neither write nor check `AGENTS.md`. They don't remove a section they wrote earlier: delete it yourself, along with its markers, and tell your agent to read `.trailguide/RULES.md` in your own words.
 
-## Minimum Trail Guide version
+## Minimum Trailguide version
 
-Everyone who works on a repository runs their own copy of Trail Guide, and a newer release can write configuration, the lock, or generated files that an older one reads differently. `minTrailguideVersion` names the oldest release that may work on the repository:
+Everyone who works on a repository runs their own copy of Trailguide, and a newer release can write configuration, the lock, or generated files that an older one reads differently. `minTrailguideVersion` names the oldest release that may work on the repository:
 
 ```yaml
 schemaVersion: 3
@@ -424,7 +452,7 @@ minTrailguideVersion: 0.11.0
 sources: {}
 ```
 
-You don't need to maintain it in `config.yaml`. `trailguide project init` writes the version that created the configuration, and `trailguide project update` raises it to the version that ran the update, never lowering it, in the same step that writes the lock. Because a raise makes everyone else upgrade, the update's preview lists it, such as `Sets minTrailguideVersion to 0.10.0 in .trailguide/config.yaml`, and asks you to confirm it even when nothing else changes. `trailguide project migrate`, and a sync that moves a version 2 configuration or a project out of the layout of Trail Guide 0.8 and 0.9, its `_managed/` folders or its skills' origin folders, raise it the same way, because those releases can't read version 3 or would move the folders back; see [Migrate from Trail Guide 0.9](/reference/provenance/#migrate-from-trail-guide-09). Otherwise sync, build, and check never change it. Raise it by hand when you want everyone off an older release sooner, such as one with a bug that affects your repository.
+You don't need to maintain it in `config.yaml`. `trailguide project init` writes the version that created the configuration, and `trailguide project update` raises it to the version that ran the update, never lowering it, in the same step that writes the lock. Because a raise makes everyone else upgrade, the update's preview lists it, such as `Sets minTrailguideVersion to 0.10.0 in .trailguide/config.yaml`, and asks you to confirm it even when nothing else changes. `trailguide project migrate`, and a sync that moves a version 2 configuration or a project out of the layout of Trailguide 0.8 and 0.9, its `_managed/` folders or its skills' origin folders, raise it the same way, because those releases can't read version 3 or would move the folders back; see [Migrate from Trailguide 0.9](/reference/provenance/#migrate-from-trailguide-09). Otherwise sync, build, and check never change it. Raise it by hand when you want everyone off an older release sooner, such as one with a bug that affects your repository.
 
 A library's [manifest](#library-manifest), `.trailguide/library.yaml`, has its own `minTrailguideVersion`, the oldest release its author's tools may use. `trailguide library init` and `trailguide library migrate` write the version that ran them, and nothing raises it after that: raise it by hand when the library needs a newer release, such as for a library schema feature. The library's check workflow installs the release it names, so CI moves only when you raise it. Projects don't read it, and the library doesn't publish it.
 
@@ -434,9 +462,9 @@ Every project and library command reads `minTrailguideVersion` before anything e
 Error: .trailguide/config.yaml: minTrailguideVersion is 0.10.0, but this is trailguide 0.9.2; upgrade trailguide to 0.10.0 or newer, then run the command again.
 ```
 
-Upgrade Trail Guide, as [Install Trail Guide](/start-here/install/) describes, and run the command again. Development and prerelease builds don't check the field and never write it.
+Upgrade Trailguide, as [Install Trailguide](/start-here/install/) describes, and run the command again. Development and prerelease builds don't check the field and never write it.
 
-Releases that predate the field, such as 0.8.0, can't give that answer: they reject it like any field they don't know, with `Error: unknown field minTrailguideVersion.` and `Location: configuration`. The fix is the same: upgrade Trail Guide.
+Releases that predate the field, such as 0.8.0, can't give that answer: they reject it like any field they don't know, with `Error: unknown field minTrailguideVersion.` and `Location: configuration`. The fix is the same: upgrade Trailguide.
 
 ## Library manifest
 
@@ -563,15 +591,15 @@ Nested GitLab namespaces, private hosts, and explicit ports are supported.
 The `.git` suffix is optional. Git uses the caller's credentials; do not embed HTTPS credentials or SSH passwords in configuration.
 SSH usernames are allowed.
 
-Repository addresses do not accept query strings, fragments, `git::` prefixes, getter options, or `//subdirectory` selection.
+Repository addresses do not accept query strings, fragments, `git::` prefixes, getter options, or `//subdirectory` selection. To take one folder of a repository, set the source's [`path`](#take-one-folder-of-a-repository).
 Local paths, `file:`, unauthenticated `git:`, plain HTTP, and remote-helper protocols are outside this format.
 The `owner/name` shorthand isn't accepted; use `https://github.com/owner/name.git` instead.
 
-Trail Guide preserves the supplied address in `lock.json` and requires the snapshot to match it exactly.
-Two addresses name the same repository when they match after normalizing host spelling, standard GitHub.com and GitLab.com transport aliases, and optional `.git` suffixes. This decides duplicate sources, and which project source overrides a [curated source's](#curated-skills) ref.
+Trailguide preserves the supplied address in `lock.json` and requires the snapshot to match it exactly.
+Two addresses name the same repository when they match after normalizing host spelling, standard GitHub.com and GitLab.com transport aliases, and optional `.git` suffixes. This decides duplicate sources, with each source's `path`, and which project source overrides a [curated source's](#curated-skills) ref, which only a source of the whole repository does.
 GitHub path matching ignores case; generic repository paths and GitLab paths retain case.
 Other hosts retain their transport, username, port, and path distinctions.
-For example, `git@host:rules.git` is home-relative, while `ssh://git@host/rules.git` is absolute. Trail Guide does not equate them.
+For example, `git@host:rules.git` is home-relative, while `ssh://git@host/rules.git` is absolute. Trailguide does not equate them.
 
 Validation rejects ambiguous paths, including dot segments, encoded separators in URLs, malformed URI escapes, raw whitespace, and backslashes.
 SCP paths are literal Git paths, so percent signs in that form are not URI escapes.
@@ -580,7 +608,7 @@ Syntax validation does not fetch or authenticate a repository.
 Generated source links use pinned GitHub.com or GitLab.com URLs for recognized standard endpoints.
 For other hosts, they point to the retained source file under `vendor/<source>/`.
 If a relative document or image is missing from that snapshot, generation fails with instructions to retain it or supply an explicit URL.
-Trail Guide does not infer a host's web interface from its name. See [How sources work](/reference/imports/).
+Trailguide does not infer a host's web interface from its name. See [How sources work](/reference/imports/).
 
 ## Source names and IDs
 
@@ -599,8 +627,8 @@ practices/testing/test-project-contracts
 skills/fix-bug
 ```
 
-- A rule ID is the rule's path in its repository's `rules/` folder, without `.md`.
-- A skill ID is `skills/<name>` for a skill a repository authors, in a library or a project, whatever [folder](/reference/skill-format/#skill-folders) holds it, and the folder's path from the repository root for a non-library source's skill, such as `skills/engineering/to-spec`.
+- A rule ID is the rule's path in its repository's `rules/` folder, without `.md`. For a source with a [`path`](#take-one-folder-of-a-repository), that's the `rules/` folder inside the path.
+- A skill ID is `skills/<name>` for a skill a repository authors, in a library or a project, whatever [folder](/reference/skill-format/#skill-folders) holds it, and the folder's path from the repository root, or from the source's `path`, for a non-library source's skill, such as `skills/engineering/to-spec`.
 - A curated skill's project ID adds the curated source's name after the library's, as the manifest lists it. It keeps that ID when the project declares the curated repository as its own source, which only decides the commit the skill comes from.
 - Authored rules and skills have no source name.
 
@@ -642,13 +670,13 @@ Provenance retains all rule group metadata and identifies the sources supplying 
 Authored rules without either authored or included rule group metadata are errors, with the missing `_group.yaml` path in the diagnostic. When a sync or update removes the last source supplying an authored rule's rule group, it writes that rule group's last vendored metadata to `rules/<group-id>/_group.yaml` instead of failing; see [Keep the rule group of an authored rule](/reference/sync/#keep-the-rule-group-of-an-authored-rule).
 
 The generated index shows rule group names, applicability guidance, and explicit **Open group** links. Without authored metadata, guidance from multiple libraries remains labeled by source.
-Trail Guide does not silently choose one library's description over another's.
+Trailguide does not silently choose one library's description over another's.
 
 ## Conflicting rules
 
 Source-qualified IDs prevent naming collisions, but distinct rules can still require incompatible behavior in the same situation.
 Both remain active unless the repository explicitly excludes or replaces a rule under its owning source.
-Trail Guide does not infer priority from source order or interpret prose to resolve contradictions.
+Trailguide does not infer priority from source order or interpret prose to resolve contradictions.
 
 See [Resolve conflicting rules](/guides/conflicting-guidance/) for examples, an agent review prompt, and ways to resolve competing instructions.
 
@@ -656,17 +684,17 @@ See [Resolve conflicting rules](/guides/conflicting-guidance/) for examples, an 
 
 Skill decisions layer in this order, each overriding the ones before it: a library's levels, then an org library's, then the project's configuration, then each person's [personal skills](/reference/sync/#personal-skills-with-the-same-name). Required skills are a floor: the project can add, rename, and replace around them, but can't remove them.
 
-A personal skill with the same name as a skill the repository installs wins in some agents, even over a required skill. Trail Guide can't prevent that, and doesn't write to your home directory. It warns instead; see [Personal skills with the same name](/reference/sync/#personal-skills-with-the-same-name).
+A personal skill with the same name as a skill the repository installs wins in some agents, even over a required skill. Trailguide can't prevent that, and doesn't write to your home directory. It warns instead; see [Personal skills with the same name](/reference/sync/#personal-skills-with-the-same-name).
 
 ## Move from version 2
 
-Trail Guide 0.10 and earlier wrote configuration of version 2, where each source held its own `rules` and `skills`, and `skillTargets` named the folders to install into. `trailguide project migrate` moves it to version 3, and so does `trailguide project sync`, for a configuration you changed since the last sync. Every other command fails on it with `config-migration-needed` and writes nothing:
+Trailguide 0.10 and earlier wrote configuration of version 2, where each source held its own `rules` and `skills`, and `skillTargets` named the folders to install into. `trailguide project migrate` moves it to version 3, and so does `trailguide project sync`, for a configuration you changed since the last sync. Every other command fails on it with `config-migration-needed` and writes nothing:
 
 ```text
-Error: .trailguide/config.yaml: schemaVersion: the configuration is of version 2, which Trail Guide 0.10 and earlier wrote. Run trailguide project migrate once to move it to version 3, which moves each source's rules and skills to the top-level rules and skills sections, and commit the result; if you changed the configuration since the last sync, run trailguide project sync instead, which moves it too
+Error: .trailguide/config.yaml: schemaVersion: the configuration is of version 2, which Trailguide 0.10 and earlier wrote. Run trailguide project migrate once to move it to version 3, which moves each source's rules and skills to the top-level rules and skills sections, and commit the result; if you changed the configuration since the last sync, run trailguide project sync instead, which moves it too
 ```
 
-[`trailguide project migrate`](/reference/cli/#project-migrate) rewrites it in place, keeping your comments, and raises [`minTrailguideVersion`](#minimum-trail-guide-version), since older releases can't read version 3. It changes nothing else a sync would, so `trailguide project check` passes afterwards. Run `trailguide project migrate --dry-run` first to see what it changes. When a version 2 configuration is invalid in a way version 3 can't hold, such as one rule of yours replacing rules of two sources, migrate and sync fail with `config-migration-failed`, writing nothing: fix the entry it names in `config.yaml`, or rewrite the file in the version 3 shape the table below shows.
+[`trailguide project migrate`](/reference/cli/#project-migrate) rewrites it in place, keeping your comments, and raises [`minTrailguideVersion`](#minimum-trailguide-version), since older releases can't read version 3. It changes nothing else a sync would, so `trailguide project check` passes afterwards. Run `trailguide project migrate --dry-run` first to see what it changes. When a version 2 configuration is invalid in a way version 3 can't hold, such as one rule of yours replacing rules of two sources, migrate and sync fail with `config-migration-failed`, writing nothing: fix the entry it names in `config.yaml`, or rewrite the file in the version 3 shape the table below shows.
 
 | Version 2 | Version 3 |
 | --- | --- |
@@ -680,14 +708,14 @@ Error: .trailguide/config.yaml: schemaVersion: the configuration is of version 2
 
 A library's `config.yaml` with a `library` section, of [library schema version 2](/reference/library-schema/#libraries-in-library-schema-version-2), still loads, so its releases stay readable; [`trailguide library migrate`](/reference/cli/#library-migrate) moves the manifest to `library.yaml` and the rest of the configuration to version 3.
 
-Trail Guide doesn't read version 1 configuration, or a repository with a `rule-library.yaml`, at all. A version 1 configuration fails with a message that shows the version 2 shape: rewrite it in that shape by hand, then run `trailguide project migrate`. A library replaces `rule-library.yaml` and root-level `techs/`, `practices/`, and `assets/` with a [library manifest](#library-manifest), `.trailguide/library.yaml`, and the [library layout](/reference/library-schema/#library-layout).
+Trailguide doesn't read version 1 configuration, or a repository with a `rule-library.yaml`, at all. A version 1 configuration fails with a message that shows the version 2 shape: rewrite it in that shape by hand, then run `trailguide project migrate`. A library replaces `rule-library.yaml` and root-level `techs/`, `practices/`, and `assets/` with a [library manifest](#library-manifest), `.trailguide/library.yaml`, and the [library layout](/reference/library-schema/#library-layout).
 
 ## Version boundaries
 
 The top-level `schemaVersion` describes this configuration. A library's manifest, `.trailguide/library.yaml`, has its own [`schemaVersion`](/reference/library-schema/#schema-version), which describes what it publishes, and projects that import the library never read its `config.yaml`, so this schema can change without breaking a library's consumers.
-[`minTrailguideVersion`](#minimum-trail-guide-version) says which Trail Guide releases may work on the repository; the files Trail Guide writes don't record the release that wrote them.
+[`minTrailguideVersion`](#minimum-trailguide-version) says which Trailguide releases may work on the repository; the files Trailguide writes don't record the release that wrote them.
 
 Each source's `ref` and pins state which versions the project wants: `ref` names the library release or revision, and every rule without a pin follows the source's lock, which `trailguide project update` moves together with `ref`.
-The lockfile records each included rule's and skill's version, library release, and commit, or a non-library source's commit, used by offline commands. It is output Trail Guide owns, not a second version the project chooses.
+The lockfile records each included rule's and skill's version, library release, and commit, or a non-library source's commit, used by offline commands. It is output Trailguide owns, not a second version the project chooses.
 
 See [Library schema](/reference/library-schema/) for library contents and [Include rules](/guides/select-rules/#adapt-the-selection-to-your-project) for examples of exceptions.

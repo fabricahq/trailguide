@@ -1,9 +1,9 @@
 ---
 title: "Rule and rule group format"
-description: "What Trail Guide accepts in rule files, rule group metadata, and supporting assets."
+description: "What Trailguide accepts in rule files, rule group metadata, and supporting assets."
 ---
 
-This page defines what Trail Guide accepts in a rule file and in rule group metadata. The same format applies to rules in a library and to a project's own rules. For how to write a rule well, see [Rule rubric and template](/reference/rule-authoring/).
+This page defines what Trailguide accepts in a rule file and in rule group metadata. The same format applies to rules in a library and to a project's own rules. For how to write a rule well, see [Rule rubric and template](/reference/rule-authoring/).
 
 Each rule is a Markdown file, and related rules belong to a **rule group**: a directory under `rules/techs/` or `rules/practices/` that holds a `_group.yaml` file. A project keeps its own `rules/` in `.trailguide/`, and a library keeps it at the repository root; see [Library layout](/reference/library-schema/#library-layout).
 
@@ -32,7 +32,7 @@ Follow the shared [whenToRead authoring guidance](/reference/rule-authoring/#wri
 Each rule requires YAML frontmatter containing `title`, `whenToRead`, `impact`, and `impactDescription`, followed by a non-blank Markdown body.
 The builder rejects duplicate YAML keys and aliases. Unknown frontmatter fields are rejected. Accepted fields are `title`, `whenToRead`, `impact`, `impactDescription`, `tags`, and `attribution`.
 `tags` is optional: use a non-blank string of comma-separated topics or an array of unique, non-blank strings. An empty array is also accepted.
-Tags provide search terms, such as `testing` on a Go rule. Trail Guide preserves supplied tags but does not use them for selection, grouping, or enforcement. Use `whenToRead` to describe applicability.
+Tags provide search terms, such as `testing` on a Go rule. Trailguide preserves supplied tags but does not use them for selection, grouping, or enforcement. Use `whenToRead` to describe applicability.
 Use the existing impact vocabulary: `CRITICAL`, `HIGH`, `MEDIUM-HIGH`, `MEDIUM`, `LOW-MEDIUM`, or `LOW`.
 Impact describes the significance of the consequence a rule helps prevent.
 Follow the canonical [impact authoring guidance](/reference/rule-authoring/#describe-impact-through-consequences) for level definitions and examples.
@@ -63,11 +63,11 @@ Use a commit-pinned URL and describe the adaptation. These citations identify so
 Attribution in the Markdown body remains preserved. Unknown attribution-object fields are rejected.
 
 Keep attribution with the rule in metadata or prose; a separate attribution file is not required by the format.
-Declare accompanying license and notice files in the [library manifest](/reference/library-schema/#license-metadata) so Trail Guide can retain them and their links.
+Declare accompanying license and notice files in the [library manifest](/reference/library-schema/#license-metadata) so Trailguide can retain them and their links.
 
 ## Supporting assets
 
-Use two optional locations for supporting files, both in the Trail Guide directory, `.trailguide/`, of a library or a project:
+Use two optional locations for supporting files, both in the Trailguide directory, `.trailguide/`, of a library or a project:
 
 ```text
 .trailguide/
@@ -92,8 +92,8 @@ Keep the rule's obligations and exceptions in the rule itself. Use assets for ex
 Link from the rule with ordinary Markdown, such as `[Explanation](assets/verify-retries/explanation.md)`.
 Use `../../assets/retry-lifecycle.svg` from this rule to reference a shared image in the library's shared assets directory, `rules/assets/`. In a project, and in a library of library schema version 2, the shared assets directory is `.trailguide/assets/`, beside `rules/`, so the link is `../../../assets/retry-lifecycle.svg`. A link that starts with `/` resolves from the repository root in a library of library schema version 3, such as `/rules/assets/retry-lifecycle.svg`, and from `.trailguide/` otherwise, such as `/assets/retry-lifecycle.svg`.
 
-Trail Guide preserves each included rule's complete asset directory, including files that are not individually linked.
-From the library's shared assets directory, Trail Guide takes only the files an included rule or its Markdown assets link to, including files those shared files link to in turn. Shared files aren't part of a rule's [version](/reference/rule-versions/#what-a-version-covers): a project gets them from the library release that supplies its library-wide files, which `trailguide project update` moves to the newest library release. Keep a rule's obligations in the rule itself, and use shared files to explain and illustrate.
+Trailguide preserves each included rule's complete asset directory, including files that are not individually linked.
+From the library's shared assets directory, Trailguide takes only the files an included rule or its Markdown assets link to, including files those shared files link to in turn. Shared files aren't part of a rule's [version](/reference/rule-versions/#what-a-version-covers): a project gets them from the library release that supplies its library-wide files, which `trailguide project update` moves to the newest library release. Keep a rule's obligations in the rule itself, and use shared files to explain and illustrate.
 Other shared assets are omitted. Nested folders and binary files are allowed within these directories, subject to the size and file-type limits for reading a source.
 No asset is executed. Markdown assets must be UTF-8 so their standard Markdown references can be checked.
 

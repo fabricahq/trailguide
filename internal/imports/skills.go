@@ -267,6 +267,13 @@ func skillNotInRevision(source rules.Source, plan sourcePlan, field, id string) 
 		}
 		return fail("skill-not-in-revision", fmt.Sprintf("%s names %s, which isn't in %s, the revision .trailguide/lock.json records for sources.%s. Sync takes every skill from that revision. %s", field, id, revision, source.Name, next), nil)
 	}
+	if source.Path != "" {
+		hint := ""
+		if trimmed, ok := strings.CutPrefix(id, source.Path+"/"); ok {
+			hint = fmt.Sprintf("; IDs start from the folder, so the skill at %s in the repository is %s", id, trimmed)
+		}
+		return &ValidationError{Location: field, Problem: fmt.Sprintf("the source has no skill %s at %s; check the skill ID. The source takes the %s folder of its repository, so its skills are named by their path from that folder, such as skills/architect%s", id, revision, source.Path, hint)}
+	}
 	return &ValidationError{Location: field, Problem: fmt.Sprintf("the source has no skill %s at %s; check the skill ID. A library's skills are the folders in the origin folders of its .trailguide/skills/, named skills/<name>, such as skills/build-feature; another repository's are the folders that hold a SKILL.md, named by their path from the repository root", id, revision)}
 }
 

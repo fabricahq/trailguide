@@ -327,7 +327,7 @@ func withSkillsGuide(ctx context.Context, root *os.Root, files []filetxn.File) (
 // wrote, which point to folders under _managed/, the text development builds wrote before skills left their origin
 // folders, which describes those folders, the text 0.10 wrote, which names the version 2 configuration's fields, and
 // the text development builds wrote before project create skill and project fork skill, which names add skill --from,
-// and the text 0.11 wrote, which spells the product's name as two words.
+// and the text 0.11 and 0.12 wrote, which spells the product's name as two words.
 var previousSkillsGuides = []string{
 	"8a0e54f34148a1f419615dc47027a6c6e72844025abc8699fea94e3bc6026ed8",
 	"2d53a747fc9ff06df002ada45f9be5d23a6e2921bf18a9fd3031bc35c50ad773",

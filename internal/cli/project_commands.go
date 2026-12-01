@@ -246,7 +246,7 @@ func askInstallFor(f *authoringFlags) ([]string, error) {
 
 func projectSourceCommand(options Options, output *commandOutput) *cobra.Command {
 	source, sf := newAuthoringCommand("source NAME", "Configure a source of rules and skills (without fetching)", requiredArgument("source name", "team", "The name identifies this source in your project configuration."), options)
-	for name, description := range map[string]string{"repository": "Git repository URL", "ref": "Library release (release/N), latest-release, branch, tag, or full commit SHA to take the source from; defaults to the newest library release"} {
+	for name, description := range map[string]string{"repository": "Git repository URL", "ref": "Library release (release/N), latest-release, branch, tag, or full commit SHA to take the source from; defaults to the newest library release", "path": "Folder of the repository to take as the source, such as pstack; IDs in the source are relative to it, and its ref must be a branch, tag, or commit"} {
 		sf.add(source, name, description)
 	}
 	source.Long = sourceSelectionHelp + documentationHelp
@@ -268,13 +268,16 @@ func projectSourceCommand(options Options, output *commandOutput) *cobra.Command
 			return err
 		}
 		ref, chosen := sf.value("ref"), ""
+		if ref == "" && sf.value("path") != "" {
+			return &filetxn.Error{Code: "ref-required", Problem: "a source with --path takes a branch, tag, or commit as its ref, since library releases tag a whole repository; pass --ref, such as --ref main"}
+		}
 		if ref == "" {
 			if ref, err = newestReleaseRef(cmd.Context(), args[0], sf.value("repository"), options.Git); err != nil {
 				return err
 			}
 			chosen = ref
 		}
-		result, err := plan.Commit(cmd.Context(), project.SourceInput{Repository: sf.value("repository"), Ref: ref, Rules: ruleSelectors, Skills: skillSelectors})
+		result, err := plan.Commit(cmd.Context(), project.SourceInput{Repository: sf.value("repository"), Ref: ref, Path: sf.value("path"), Rules: ruleSelectors, Skills: skillSelectors})
 		if err != nil {
 			return err
 		}

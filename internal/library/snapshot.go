@@ -21,6 +21,9 @@ import (
 // Binary content remains bytes; required text is checked by the loader.
 type Snapshot struct {
 	Repository string `json:"repository"`
+	// Path is the folder of the repository the source is, or empty for the whole repository; the snapshot's files
+	// are by their paths in it.
+	Path string `json:"path,omitempty"`
 	// RetiredRules lists, sorted, the rules the library had retired, as far as the snapshot's record knows, that the
 	// source's groups or rules list selects; it is empty, never nil, when there are none. It is a fact about the
 	// library, not the source's configuration, so offline checks can tell a pin or exclusion of a retired rule from

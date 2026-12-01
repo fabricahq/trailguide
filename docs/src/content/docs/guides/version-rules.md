@@ -106,7 +106,7 @@ In a project, the versions you take are recorded in `.trailguide/lock.json`, and
 
 ## How library releases work
 
-You manage versions and library releases with three Trail Guide commands. You never set versions or create tags by hand.
+You manage versions and library releases with three Trailguide commands. You never set versions or create tags by hand.
 
 - **`trailguide library change`** records a change. You say how large the change is (major, minor, or patch) and summarize it. The command saves this in a **change note**, a small file in the library's `.trailguide/changes/` directory.
 - **`trailguide library check`** confirms that every changed rule and skill has a change note, and previews the versions the next library release will publish.
@@ -269,7 +269,7 @@ Keep everything that defines a rule's obligation in the rule itself. A rule pinn
 
 ### Move a library from the earlier layout
 
-Earlier versions of Trail Guide kept a library's files at the repository root. Library commands now fail, writing nothing, until you move them into `.trailguide/`, and their message lists each move. In one pull request:
+Earlier versions of Trailguide kept a library's files at the repository root. Library commands now fail, writing nothing, until you move them into `.trailguide/`, and their message lists each move. In one pull request:
 
 1. Move `techs/` and `practices/` to `.trailguide/rules/`, `assets/` to `.trailguide/assets/`, and `changes/` to `.trailguide/changes/`, such as with `git mv`.
 2. Delete `rule-library.yaml`, and write its `license` fields in the `library` section of `.trailguide/config.yaml`.
@@ -380,7 +380,7 @@ This library release also updates shared files, such as group descriptions or sh
 </details>
 ```
 
-Trail Guide generates all of it from the change notes and the library's changes: the counts, the sections, which appear only when they have entries, the versions, a sentence saying the library release also updates shared files when it does, except in the first library release, which adds them all, and the table. The notes never list shared files by name; the tag's release record does. A library release that changes no rules opens by saying it updates shared files instead. Each summary is copied from its note, as an item under its rule. Every paragraph and list item is one line, because GitHub shows each line break in a GitHub Release page as a new line. The only judgment in it is yours, recorded in the notes before publishing: each change level, summary, and replacement.
+Trailguide generates all of it from the change notes and the library's changes: the counts, the sections, which appear only when they have entries, the versions, a sentence saying the library release also updates shared files when it does, except in the first library release, which adds them all, and the table. The notes never list shared files by name; the tag's release record does. A library release that changes no rules opens by saying it updates shared files instead. Each summary is copied from its note, as an item under its rule. Every paragraph and list item is one line, because GitHub shows each line break in a GitHub Release page as a new line. The only judgment in it is yours, recorded in the notes before publishing: each change level, summary, and replacement.
 
 A library release that changes skills lists them in a **Skills** section of their own, after the rule sections, and adds a table of every skill's version. For a library release that changes only skills, and raises one skill's level, the page looks like this:
 
@@ -488,17 +488,17 @@ jobs:
 
 The install step reads `minTrailguideVersion` from `.trailguide/library.yaml`, or from `.trailguide/config.yaml` in a library of library schema version 2, or finds the latest release's version when the manifest names none, such as one a development build created. It reads the field with `yq`, which GitHub's Ubuntu runners include, so any YAML spelling that Trailguide accepts works, such as a quoted key or a flow mapping. It downloads that version's Linux archive and `SHA256SUMS` from the Trailguide GitHub Release page, verifies that Trailguide's release workflow built `SHA256SUMS`, and installs the archive only when `SHA256SUMS` lists that exact archive with its checksum. A release whose files were replaced, even with another genuine release's, fails the step instead of installing the wrong version. The step prints the version it installed, such as `Installed Trailguide 0.2.0.`, in the job's log and summary.
 
-To check with a newer Trail Guide, such as one that checks a feature your library started using, [upgrade Trail Guide](/start-here/install/#upgrade) and set `minTrailguideVersion` in `.trailguide/library.yaml` to the version you run; CI uses it from that pull request on. In a library of library schema version 2, `trailguide project update` raises it in `config.yaml` for you. Rerunning `trailguide library init` never changes an existing workflow.
+To check with a newer Trailguide, such as one that checks a feature your library started using, [upgrade Trailguide](/start-here/install/#upgrade) and set `minTrailguideVersion` in `.trailguide/library.yaml` to the version you run; CI uses it from that pull request on. In a library of library schema version 2, `trailguide project update` raises it in `config.yaml` for you. Rerunning `trailguide library init` never changes an existing workflow.
 
-A workflow written by Trail Guide 0.8.0 or earlier pins the version that created it, in a `version=` line of its install step. When an update raises the minimum past that version, its preview warns that the next check fails and names the line to change. To switch to a workflow that follows the minimum, delete `.github/workflows/trailguide.yml`, run `trailguide library init`, and review the difference before you commit it.
+A workflow written by Trailguide 0.8.0 or earlier pins the version that created it, in a `version=` line of its install step. When an update raises the minimum past that version, its preview warns that the next check fails and names the line to change. To switch to a workflow that follows the minimum, delete `.github/workflows/trailguide.yml`, run `trailguide library init`, and review the difference before you commit it.
 
 `trailguide library check` needs every tag and the full history to compare rules with the latest library release, so the workflow checks out with `fetch-depth: 0`.
 
 ### Raise the minimum before publishing skills
 
-A Trail Guide version without skill support doesn't check skills, and a library release it publishes records no skill versions. Before you add your library's first skill, upgrade Trail Guide and raise the minimum as described above, so CI checks the skill and every library release records it. Publish library releases with the same version or later.
+A Trailguide version without skill support doesn't check skills, and a library release it publishes records no skill versions. Before you add your library's first skill, upgrade Trailguide and raise the minimum as described above, so CI checks the skill and every library release records it. Publish library releases with the same version or later.
 
-If an older Trail Guide does publish a library release after your library has skills, its release record has no `skills` field. Trail Guide then takes skill versions from the newest library release that has one, and warns projects and authors that it did; see [Skills in the release record](/reference/rule-versions/#skills-in-the-release-record). Your next library release, published with a current Trail Guide, records the skills again.
+If an older Trailguide does publish a library release after your library has skills, its release record has no `skills` field. Trailguide then takes skill versions from the newest library release that has one, and warns projects and authors that it did; see [Skills in the release record](/reference/rule-versions/#skills-in-the-release-record). Your next library release, published with a current Trailguide, records the skills again.
 
 To make the check required before merging, add a branch ruleset in **Settings > Rules > Rulesets** that requires the `check` status check.
 
@@ -507,7 +507,7 @@ To make the check required before merging, add a branch ruleset in **Settings > 
 | Problem | What to do |
 | --- | --- |
 | `trailguide library release` stopped after pushing the tag, such as when GitHub was unavailable. | Run it again. It finds the tag on the current commit and creates the GitHub Release page. |
-| The remote refused the tag push, such as a server hook or a GitHub tag ruleset. | The error names the cause Trail Guide recognized, such as a repository rule with GitHub's error code `GH013`, a server hook that declined the tag, or denied access, but not the server's own message, which can hold anything, including credentials. Check the repository's tag rules and hooks. To read the server's message, push a test tag yourself, as [the CLI reference](/reference/cli/#library-release) shows. Fix the cause, such as getting permission to create `release/<number>` tags, then run `trailguide library release` again. The command deleted the tag it created, so the rerun starts over. |
+| The remote refused the tag push, such as a server hook or a GitHub tag ruleset. | The error names the cause Trailguide recognized, such as a repository rule with GitHub's error code `GH013`, a server hook that declined the tag, or denied access, but not the server's own message, which can hold anything, including credentials. Check the repository's tag rules and hooks. To read the server's message, push a test tag yourself, as [the CLI reference](/reference/cli/#library-release) shows. Fix the cause, such as getting permission to create `release/<number>` tags, then run `trailguide library release` again. The command deleted the tag it created, so the rerun starts over. |
 | A release tag points to a different commit. | Someone created or moved a `release/<number>` tag by hand. Don't move published tags; projects may have recorded them. Ask the tag's author, then restore it to its original commit. |
 | Check fails in a shallow clone. | Fetch the full history and tags, such as with `git fetch --unshallow --tags`, or `fetch-depth: 0` in CI. |
 | Check fails because the clone has change notes but no release tags, such as a clone made with `git clone --no-tags`. | Fetch the tags with `git fetch --tags`, or check out with `fetch-depth: 0` in CI. Without them, the library would look as if it had never published a library release. |

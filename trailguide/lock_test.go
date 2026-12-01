@@ -281,3 +281,35 @@ func TestLock_ParseLockEntriesKeepsTheOthers(t *testing.T) {
 		t.Fatalf("got %+v, %v, %v", lock, refused, err)
 	}
 }
+
+// TestLock_RecordsASourcePath round-trips the path of a source that takes one folder of its repository, writes no path
+// for a whole repository, and refuses a path that isn't a folder of the repository.
+func TestLock_RecordsASourcePath(t *testing.T) {
+	lock := lockFixture()
+	entry := lock.Sources["tools"]
+	entry.Path = "plugins/tools"
+	lock.Sources["tools"] = entry
+	text, err := lock.Encode()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Count(string(text), `"path": `) != 1 || !strings.Contains(string(text), `"path": "plugins/tools"`) {
+		t.Fatalf("the lock doesn't record exactly the one path:\n%s", text)
+	}
+	parsed, err := trailguide.ParseLock(text)
+	if err != nil || parsed.Sources["tools"].Path != "plugins/tools" || parsed.Sources["fabrica"].Path != "" {
+		t.Fatalf("parsed %+v, %v", parsed.Sources, err)
+	}
+	for _, bad := range []string{".", "../tools", "/tools", "tools/", `a\b`, "a:b", "a\tb"} {
+		t.Run(bad, func(t *testing.T) {
+			lock := lockFixture()
+			entry := lock.Sources["tools"]
+			entry.Path = bad
+			lock.Sources["tools"] = entry
+			var validation *trailguide.ValidationError
+			if _, err := lock.Encode(); !errors.As(err, &validation) || validation.Location != "lock.json.sources.tools.path" {
+				t.Fatalf("got %v; want a validation error at lock.json.sources.tools.path", err)
+			}
+		})
+	}
+}

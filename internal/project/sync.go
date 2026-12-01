@@ -111,7 +111,7 @@ func requireRefs(ctx context.Context, config rules.Configuration, recorded map[s
 		if !source.Ref.IsZero() {
 			continue
 		}
-		if snapshot, ok := recorded[source.Name]; ok && snapshot.Repository == source.Repository {
+		if snapshot, ok := recorded[source.Name]; ok && snapshot.Repository == source.Repository && snapshot.Path == source.Path {
 			release := snapshot.Release
 			if snapshot.NonLibrary {
 				release = 0

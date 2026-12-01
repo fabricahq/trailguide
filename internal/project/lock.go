@@ -269,7 +269,7 @@ func encodeLock(config rules.Configuration, records map[string]sourceRecord, pre
 // moves to the entry's releaseCommits, so it fails when rules from one library release record different commits,
 // or an unreleased rule's commit isn't the record's.
 func lockedSource(record sourceRecord, ref, where string) (trailguide.LockedSource, error) {
-	entry := trailguide.LockedSource{Kind: record.Kind, Repository: record.Repository, Ref: ref, Release: record.Release, Commit: record.Commit, Selectors: trailguide.LockSelectors{Skills: record.SkillInclude}, Skills: lockedSkills(record.Skills), AvailableSkills: map[string]trailguide.LockedAvailableSkill{}, Files: record.Files, Executable: record.Executable}
+	entry := trailguide.LockedSource{Kind: record.Kind, Repository: record.Repository, Path: record.Path, Ref: ref, Release: record.Release, Commit: record.Commit, Selectors: trailguide.LockSelectors{Skills: record.SkillInclude}, Skills: lockedSkills(record.Skills), AvailableSkills: map[string]trailguide.LockedAvailableSkill{}, Files: record.Files, Executable: record.Executable}
 	for id, skill := range record.AvailableSkills {
 		entry.AvailableSkills[id] = trailguide.LockedAvailableSkill{Level: skill.Level}
 	}
@@ -340,7 +340,7 @@ func lockedRecord(name string, entry trailguide.LockedSource) (parsedRecord, err
 // entrySourceRecord returns the record a lock entry holds, unchecked. Its rules take their commits from the entry's
 // releaseCommits, or the entry's commit when no library release published them.
 func entrySourceRecord(entry trailguide.LockedSource) sourceRecord {
-	record := sourceRecord{Kind: entry.Kind, Repository: entry.Repository, Ref: entry.Ref, Release: entry.Release, Commit: entry.Commit, Selection: entry.Selectors.Groups, RuleSelection: entry.Selectors.Rules, Groups: entry.Groups, RetiredRules: entry.RetiredRules, SkillInclude: entry.Selectors.Skills, Skills: recordSkills(entry.Skills), AvailableSkills: map[string]availableSkill{}, Files: maps.Clone(entry.Files), Executable: entry.Executable, Rules: map[string]recordRule{}}
+	record := sourceRecord{Kind: entry.Kind, Repository: entry.Repository, Path: entry.Path, Ref: entry.Ref, Release: entry.Release, Commit: entry.Commit, Selection: entry.Selectors.Groups, RuleSelection: entry.Selectors.Rules, Groups: entry.Groups, RetiredRules: entry.RetiredRules, SkillInclude: entry.Selectors.Skills, Skills: recordSkills(entry.Skills), AvailableSkills: map[string]availableSkill{}, Files: maps.Clone(entry.Files), Executable: entry.Executable, Rules: map[string]recordRule{}}
 	if entry.Kind == trailguide.KindNonLibrary {
 		record.Selection = jsonText([]string{})
 	}

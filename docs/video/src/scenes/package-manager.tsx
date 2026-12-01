@@ -1,4 +1,4 @@
-/** @fileoverview Scene 6: a library sets each skill's level, a project installs them, and a skill the library adds arrives on the next update. */
+/** @fileoverview Scene 6: a library sets each skill's level, a project installs them with add skill, a repository without Trailguide works too, and a skill the library adds arrives on the next update. */
 import { ItemRow, LibraryCard } from '../components/cards';
 import { Reveal } from '../components/reveal';
 import { SceneFrame } from '../components/scene-frame';
@@ -14,24 +14,27 @@ const SKILLS = [
 ] as const;
 
 const NEW_SKILL = 'debug-flaky-tests';
-const SYNC_COMMAND = 'trailguide project sync';
+const ADD_COMMAND = 'trailguide add skill acme-library:recommended';
+const THIRD_PARTY_COMMAND = 'trailguide add skill mattpocock:skills/productivity/grill-me';
 const UPDATE_COMMAND = 'trailguide project update';
 
 function Level({ level }: { level: 'required' | 'recommended' }) {
   return <span style={{ color: level === 'required' ? COLORS.success : COLORS.action }}>{level}</span>;
 }
 
-/** Shows levels, one sync, then a new library skill arriving through an update. */
+/** Shows levels, one add for the library, one for a repository without Trailguide, then a new library skill arriving through an update. */
 export function PackageManager(props: SceneProps) {
-  const syncAt = cue(props, 0.24);
-  const syncOutputAt = syncAt + typingFrames(SYNC_COMMAND) + 8;
-  const newSkillAt = cue(props, 0.6);
-  const updateAt = cue(props, 0.72);
+  const addAt = cue(props, 0.14);
+  const addOutputAt = addAt + typingFrames(ADD_COMMAND) + 8;
+  const thirdPartyAt = cue(props, 0.46);
+  const thirdPartyOutputAt = thirdPartyAt + typingFrames(THIRD_PARTY_COMMAND) + 8;
+  const newSkillAt = cue(props, 0.72);
+  const updateAt = cue(props, 0.8);
   const updateOutputAt = updateAt + typingFrames(UPDATE_COMMAND) + 8;
   return (
     <SceneFrame durationInFrames={props.durationInFrames}>
       <Reveal at={0}>
-        <LibraryCard name="acme/.trailguide" subtitle="Your organization’s library" visibility="private">
+        <LibraryCard name="acme-library" visibility="private">
           {SKILLS.map((skill, index) => (
             <ItemRow
               key={skill.name}
@@ -61,21 +64,28 @@ export function PackageManager(props: SceneProps) {
       <Terminal
         tag="YOUR PROJECT"
         lines={[
-          { kind: 'command', text: SYNC_COMMAND, at: syncAt },
+          { kind: 'command', text: ADD_COMMAND, at: addAt },
           {
             kind: 'output',
-            at: syncOutputAt,
+            at: addOutputAt,
             content: (
               <>
                 <Check />
-                {' 2 required skills  → .claude/skills  .agents/skills'}
+                {' 3 skills from acme-library  → .claude/skills  .agents/skills'}
               </>
             ),
           },
+          { kind: 'command', text: THIRD_PARTY_COMMAND, at: thirdPartyAt },
           {
             kind: 'output',
-            at: syncOutputAt + 10,
-            content: <Muted>{'  tdd is recommended: include recommended skills to install it'}</Muted>,
+            at: thirdPartyOutputAt,
+            content: (
+              <>
+                <Check />
+                {' grill-me  '}
+                <Muted>from mattpocock/skills, which doesn’t use Trailguide</Muted>
+              </>
+            ),
           },
           { kind: 'command', text: UPDATE_COMMAND, at: updateAt },
           {
@@ -85,7 +95,7 @@ export function PackageManager(props: SceneProps) {
               <>
                 <span style={{ color: COLORS.success }}>+</span>
                 {` ${NEW_SKILL}  `}
-                <Muted>new required skill from acme</Muted>
+                <Muted>new required skill from acme-library</Muted>
               </>
             ),
           },

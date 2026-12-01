@@ -727,7 +727,7 @@ func updateScopes(configuration rules.Configuration, recorded map[string]library
 // name a branch, so it is resolved again too, and planSourceUpdate keeps it where it was when it names a tag. A
 // library's tag, a ref that is a commit, and a source sync hasn't recorded stay where sync keeps them.
 func followsRef(source rules.Source, recorded *library.Snapshot) bool {
-	if recorded == nil || recorded.Repository != source.Repository {
+	if recorded == nil || !recordsOrigin(recorded, source) {
 		return false
 	}
 	switch source.Ref.Kind() {

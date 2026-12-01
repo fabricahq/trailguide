@@ -44,6 +44,8 @@ type Source struct {
 	// Kind is trailguide.KindLibrary or trailguide.KindNonLibrary.
 	Kind       string `json:"kind"`
 	Repository string `json:"repository"`
+	// Path is the folder of the repository the source is, or empty for the whole repository.
+	Path string `json:"path,omitempty"`
 	// Ref is the ref the configuration named when the lockfile was written, such as release/4, latest-release, or
 	// main, and Commit the full commit SHA it resolved to.
 	Ref    string `json:"ref"`
@@ -135,7 +137,7 @@ func Read(config, lock []byte) (View, error) {
 			return View{}, err
 		}
 		view.Sources = append(view.Sources, Source{
-			Name: source.Name, Kind: entry.Kind, Repository: entry.Repository, Ref: entry.Ref, Commit: entry.Commit,
+			Name: source.Name, Kind: entry.Kind, Repository: entry.Repository, Path: entry.Path, Ref: entry.Ref, Commit: entry.Commit,
 			Release: entry.Release, Groups: append([]string{}, entry.Groups...),
 		})
 		retired := map[string]bool{}
@@ -263,7 +265,7 @@ func (v View) Updates(source string, current map[string]trailguide.RuleVersion, 
 }
 
 // matchEntry checks that entry, a source's lockfile entry, records what source's configuration asks for: the same
-// repository, ref, and rule and skill selectors, and each pinned rule at its pinned version, unless its library retired
+// repository, path, ref, and rule and skill selectors, and each pinned rule at its pinned version, unless its library retired
 // it. Otherwise the configuration changed since sync or update last wrote the entry.
 func matchEntry(source rules.Source, entry trailguide.LockedSource) error {
 	unsynced := &trailguide.ValidationError{
@@ -271,7 +273,7 @@ func matchEntry(source rules.Source, entry trailguide.LockedSource) error {
 		Problem:  "the entry doesn't record what sources." + source.Name + " in the configuration asks for; run trailguide project sync, or trailguide project update " + source.Name + " for a changed ref",
 	}
 	ref, err := rules.ParseGitRef(entry.Ref, "ref")
-	if err != nil || entry.Repository != source.Repository || !source.Ref.Equal(ref) ||
+	if err != nil || entry.Repository != source.Repository || entry.Path != source.Path || !source.Ref.Equal(ref) ||
 		!slices.Equal(entry.Selectors.Rules, source.Rules) || !slices.Equal(entry.Selectors.Skills, source.Skills) {
 		return unsynced
 	}

@@ -143,11 +143,13 @@ func offeredLevels(manifest *rules.Library, used map[string][]string) trailguide
 }
 
 // overridingSource returns the project's source, other than the library source named library, that declares
-// repository, or nil when none does. Repository identity, not the source's name, decides the match.
+// repository as a whole, without a path, or nil when none does. Repository identity, not the source's name, decides
+// the match.
 func overridingSource(configuration rules.Configuration, library, repository string) *rules.Source {
 	identity := repositoryIdentity(repository)
 	for i, source := range configuration.Sources {
-		if source.Name != library && identity != "" && repositoryIdentity(source.Repository) == identity {
+		// A source with a path takes one folder of the repository, while a curated source is the whole repository.
+		if source.Name != library && source.Path == "" && identity != "" && repositoryIdentity(source.Repository) == identity {
 			return &configuration.Sources[i]
 		}
 	}
