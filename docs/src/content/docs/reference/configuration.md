@@ -396,7 +396,7 @@ skills:
   installFor: [claude-code, codex]
 ```
 
-`trailguide project init` writes `[claude-code, codex]`; `--skill-targets claude`, `agents`, or `none` changes it. Each agent can appear once. Agents that read the same folder share one installed copy.
+On a new project, `trailguide project init` asks which agents your team uses when it runs in a terminal, and writes `[claude-code, codex]` by default, which is also what it writes without a terminal or with `--non-interactive`. `--install-for` names them instead, such as `--install-for claude-code,cursor`, or `none`. Rerunning init keeps the list unless you pass `--install-for`. Each agent can appear once. Agents that read the same folder share one installed copy.
 
 `installFor: []` is valid, and so is leaving the field out. With no agents, Trail Guide still records every skill the repository includes, required skills too, lists them in `SKILLS.md`, and checks them, but writes no installed copies, and sync warns that it installed nothing. Use it to record what your sources require before you choose agents.
 

@@ -171,24 +171,6 @@ func TestAppendConfigurationSourceWritesTheSkillsEachSkillUses(t *testing.T) {
 	}
 }
 
-func TestSetConfigurationSkillTargetsKeepsOtherFields(t *testing.T) {
-	input := "# Team configuration.\nschemaVersion: 2\nsources: {} # none yet\n"
-	added, err := rules.SetConfigurationSkillTargets([]byte(input), []string{"claude", "agents"})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if want := "# Team configuration.\nschemaVersion: 2\nskillTargets: [claude, agents]\nsources: {} # none yet\n"; string(added) != want {
-		t.Fatalf("added:\n%s\nwant:\n%s", added, want)
-	}
-	replaced, err := rules.SetConfigurationSkillTargets(added, []string{})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if want := "# Team configuration.\nschemaVersion: 2\nskillTargets: []\nsources: {} # none yet\n"; string(replaced) != want {
-		t.Fatalf("replaced:\n%s\nwant:\n%s", replaced, want)
-	}
-}
-
 func TestEditConfigurationSourceRefusesRuleEditsWithoutRules(t *testing.T) {
 	input := []byte("schemaVersion: 2\nsources:\n  team:\n    repository: https://example.invalid/team.git\n    skills:\n      include: [skills/x]\n")
 	_, err := rules.EditConfigurationSource(input, "team", rules.SourceEdit{Exclude: map[string]rules.Exclusion{"techs/go/x": {Reason: "No."}}})

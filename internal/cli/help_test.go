@@ -19,7 +19,7 @@ func TestCommandOptionSections(t *testing.T) {
 		{"", "Command options", []string{"license"}, []string{"help", "json", "version"}},
 		{"project", "", nil, []string{"help", "json"}},
 		{"project add", "", nil, []string{"help", "json"}},
-		{"project init", "Command options", []string{"skill-targets"}, []string{"help", "json", "non-interactive"}},
+		{"project init", "Command options", []string{"install-for"}, []string{"help", "json", "non-interactive"}},
 		{"project sync", "Command options", []string{"retake"}, []string{"help", "json"}},
 		{"project update", "Command options", []string{"yes", "keep", "exclude", "reason"}, []string{"help", "json"}},
 		{"project build", "", nil, []string{"help", "json"}},

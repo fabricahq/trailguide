@@ -12,7 +12,6 @@ import (
 	"regexp"
 	"slices"
 	"strings"
-	"time"
 
 	"github.com/fabricahq/trailguide/internal/filetxn"
 	"github.com/fabricahq/trailguide/internal/imports"
@@ -167,17 +166,9 @@ func Include(ctx context.Context, options Options, git imports.Options, kind str
 	if err != nil {
 		return IncludeResult{}, initializedFirst(result, err)
 	}
-	changes, err := Sync(ctx, options, git)
+	left := append(slices.Sorted(maps.Keys(result.AddedSources)), result.Included...)
+	changes, err := syncAfterEdit(ctx, options, git, before, after, "adding "+strings.Join(left, ", "), strings.Join(left, ", "))
 	if err != nil {
-		if string(after) != string(before) {
-			// Restore even when the sync stopped because the command was interrupted, which cancels ctx.
-			restoreCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 30*time.Second)
-			defer cancel()
-			if _, restoreErr := restoreConfiguration(restoreCtx, options, after, before); restoreErr != nil {
-				left := append(slices.Sorted(maps.Keys(result.AddedSources)), result.Included...)
-				return IncludeResult{}, initializedFirst(result, fmt.Errorf("%w; restoring .trailguide/config.yaml also failed, so it still has what this command added (%s): run trailguide project sync, or remove those entries: %v", err, strings.Join(left, ", "), restoreErr))
-			}
-		}
 		return IncludeResult{}, initializedFirst(result, err)
 	}
 	initAdded, initChanged := result.Added, result.Changed
@@ -208,17 +199,6 @@ func initializedFirst(result IncludeResult, err error) error {
 		return err
 	}
 	return fmt.Errorf("trailguide project init ran first and its files stay: %s; then %w", strings.Join(append(append([]string{}, result.Added...), result.Changed...), ", "), err)
-}
-
-// restoreConfiguration writes previous back over the configuration when it still holds written, and changes
-// nothing when someone changed it since.
-func restoreConfiguration(ctx context.Context, options Options, written, previous []byte) (AuthoringResult, error) {
-	return editProject(ctx, options, func(_ *os.Root, original []byte, _ rules.Configuration) ([]filetxn.File, error) {
-		if string(original) != string(written) {
-			return nil, nil
-		}
-		return []filetxn.File{{Path: configurationFile, Content: previous, Previous: original}}, nil
-	})
 }
 
 // includedSource returns the name of the source that value names: a source of config, or the source of config whose

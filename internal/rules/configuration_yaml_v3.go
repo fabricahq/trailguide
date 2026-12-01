@@ -294,20 +294,8 @@ func setBasedOn(entry *yaml.Node, value *yaml.Node) {
 	entry.Content = slices.Insert(entry.Content, at, keyNode("basedOn"), value)
 }
 
-// setInstallFor sets skills.installFor of document, a version 3 configuration, to the agents that read targets,
-// keys of SkillTargetFolders, keeping the agents it already names for a target it keeps.
-func setInstallFor(document *yaml.Node, config Configuration, targets []string) {
-	agents := []string{}
-	for _, agent := range config.InstallFor {
-		if slices.Contains(targets, InstallAgents[agent]) {
-			agents = append(agents, agent)
-		}
-	}
-	for _, target := range targets {
-		if !slices.ContainsFunc(agents, func(agent string) bool { return InstallAgents[agent] == target }) {
-			agents = append(agents, TargetAgents[target])
-		}
-	}
+// writeInstallFor sets skills.installFor of document, a version 3 configuration, to agents, in flow style.
+func writeInstallFor(document *yaml.Node, agents []string) {
 	list := &yaml.Node{Kind: yaml.SequenceNode, Tag: "!!seq", Style: yaml.FlowStyle}
 	for _, agent := range agents {
 		list.Content = append(list.Content, textNode(agent))
@@ -318,6 +306,30 @@ func setInstallFor(document *yaml.Node, config Configuration, targets []string) 
 		return
 	}
 	skillFields.Content = slices.Insert(skillFields.Content, 0, keyNode("installFor"), list)
+}
+
+// SetConfigurationInstallFor sets skills.installFor of input, a version 3 configuration, to agents, keys of
+// InstallAgents, in the order given, without dropping comments. The result is validated before any bytes are
+// returned, so an unknown or repeated agent fails as the configuration would.
+func SetConfigurationInstallFor(input []byte, agents []string) ([]byte, error) {
+	document, data, err := decode.YAML(input, "configuration")
+	if err != nil {
+		return nil, err
+	}
+	config, err := ParseConfiguration(data)
+	if err != nil {
+		return nil, err
+	}
+	if config.Schema < CurrentSchema {
+		return nil, invalid("schemaVersion", fmt.Sprintf("the configuration is of version %d; run trailguide project migrate first", config.Schema))
+	}
+	writeInstallFor(document, agents)
+	return encodeConfiguration(document)
+}
+
+// InstallAgentNames lists the agents skills.installFor can name, sorted, for messages and prompts.
+func InstallAgentNames() []string {
+	return slices.Sorted(maps.Keys(InstallAgents))
 }
 
 // AddConfigurationIncludes adds selectors, each named as alias:selector, to the top-level include list of kind,

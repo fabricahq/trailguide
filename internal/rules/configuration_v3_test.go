@@ -226,7 +226,7 @@ sources:
 // TestEditConfigurationVersion3 adds a source, its fork, pins, exclusions, and a rule fork to a version 3
 // configuration, naming each entry as source:id in the top-level sections, then sets basedOn and removes them.
 func TestEditConfigurationVersion3(t *testing.T) {
-	out, err := rules.SetConfigurationSkillTargets([]byte(rules.NewConfiguration), []string{"claude", "agents"})
+	out, err := rules.SetConfigurationInstallFor([]byte(rules.NewConfiguration), []string{"claude-code", "codex"})
 	if err != nil {
 		t.Fatal(err)
 	}

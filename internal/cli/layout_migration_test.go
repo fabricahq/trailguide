@@ -202,7 +202,7 @@ func TestProjectMigrate_MovesAVersion2Configuration(t *testing.T) {
 	if code != 1 || json.Unmarshal([]byte(out), &refused) != nil || refused.OK || refused.Error.Code != "config-migration-needed" || refused.Error.Kind != "operation" {
 		t.Fatalf("build --json: exit %d\n%s%s", code, out, diagnostic)
 	}
-	for _, args := range [][]string{{"project", "init"}, {"project", "init", "--skill-targets", "claude"}} {
+	for _, args := range [][]string{{"project", "init"}, {"project", "init", "--install-for", "claude-code"}} {
 		if out, diagnostic, code := runCLI(t, binary, directory, args...); code != 1 || !strings.Contains(diagnostic, "Run trailguide project migrate once") {
 			t.Fatalf("%v: exit %d\n%s%s", args, code, out, diagnostic)
 		}

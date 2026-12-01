@@ -20,7 +20,7 @@ func TestLibraryInit_MovesAProjectsOwnRulesAndSkillsAndTheProjectStillInstallsTh
 		}
 		return out
 	}
-	run("project", "init", "--skill-targets", "claude")
+	run("project", "init", "--install-for", "claude-code")
 	run("project", "create", "group", "techs/go", "--name", "Go", "--description", "Go.", "--when-to-read", "When writing Go.")
 	run("project", "create", "skill", "fix-bug", "--description", "Fix a bug. Use when a bug is reported.", "--non-interactive")
 	skill := filepath.Join(directory, ".trailguide/skills/fix-bug/SKILL.md")

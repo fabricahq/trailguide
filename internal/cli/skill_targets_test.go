@@ -23,8 +23,9 @@ func TestInitSetsSkillTargets(t *testing.T) {
 		want string
 	}{
 		{"default", nil, "skills:\n  installFor: [claude-code, codex]\n"},
-		{"one target", []string{"--skill-targets", "claude"}, "skills:\n  installFor: [claude-code]\n"},
-		{"none", []string{"--skill-targets", "none"}, "skills:\n  installFor: []\n"},
+		{"one target", []string{"--install-for", "claude-code"}, "skills:\n  installFor: [claude-code]\n"},
+		{"none", []string{"--install-for", "none"}, "skills:\n  installFor: []\n"},
+		{"agents sharing a folder", []string{"--install-for", "cursor,opencode", "--install-for", "claude-code"}, "skills:\n  installFor: [cursor, opencode, claude-code]\n"},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			directory := t.TempDir()
@@ -48,9 +49,10 @@ func TestInitReplacesSkillTargetsOnlyWhenAsked(t *testing.T) {
 		want string
 	}{
 		{nil, "installFor: [claude-code, codex]"},
-		{[]string{"--skill-targets", "agents"}, "installFor: [codex]"},
+		{[]string{"--install-for", "codex"}, "installFor: [codex]"},
 		{nil, "installFor: [codex]"},
-		{[]string{"--skill-targets", "none"}, "installFor: []"},
+		{[]string{"--install-for", "codex"}, "installFor: [codex]"},
+		{[]string{"--install-for", "none"}, "installFor: []"},
 	} {
 		if out, diagnostic, code := runCLI(t, binary, directory, append([]string{"project", "init"}, step.args...)...); code != 0 {
 			t.Fatal(code, out, diagnostic)
@@ -64,15 +66,20 @@ func TestInitReplacesSkillTargetsOnlyWhenAsked(t *testing.T) {
 
 func TestInitRejectsInvalidSkillTargets(t *testing.T) {
 	binary := buildCLI(t)
-	for name, args := range map[string][]string{
-		"unknown":         {"--skill-targets", "cursor"},
-		"none and claude": {"--skill-targets", "none", "--skill-targets", "claude"},
-		"repeated":        {"--skill-targets", "claude", "--skill-targets", "claude"},
+	for name, test := range map[string]struct {
+		args []string
+		text string
+	}{
+		"unknown":          {[]string{"--install-for", "claude"}, `--install-for "claude" names no agent Trail Guide knows; use claude-code, codex, copilot, cursor, gemini-cli, opencode, or none`},
+		"empty":            {[]string{"--install-for", ""}, `--install-for needs an agent, or none; use claude-code, codex, copilot, cursor, gemini-cli, opencode`},
+		"none and agent":   {[]string{"--install-for", "none,codex"}, "--install-for none can't be combined with an agent"},
+		"repeated":         {[]string{"--install-for", "codex", "--install-for", "codex"}, "--install-for codex is given more than once"},
+		"earlier releases": {[]string{"--skill-targets", "claude"}, "--skill-targets is now --install-for, which names agents: claude is claude-code"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			directory := t.TempDir()
-			out, diagnostic, code := runCLI(t, binary, directory, append([]string{"project", "init"}, args...)...)
-			if code != 2 || !strings.Contains(diagnostic, "--skill-targets") {
+			out, diagnostic, code := runCLI(t, binary, directory, append([]string{"project", "init"}, test.args...)...)
+			if code != 2 || !strings.Contains(diagnostic, test.text) {
 				t.Fatal(code, out, diagnostic)
 			}
 			if entries, err := os.ReadDir(directory); err != nil || len(entries) != 0 {
@@ -93,12 +100,12 @@ func TestSync_InstallsTheSkillsOfAnAddedSource(t *testing.T) {
 		targets, warning string
 		added            []string
 	}{
-		{"claude", "", []string{"../.claude/skills/review/SKILL.md", "SKILLS.md", "vendor/tools/tools/review/SKILL.md"}},
+		{"claude-code", "", []string{"../.claude/skills/review/SKILL.md", "SKILLS.md", "vendor/tools/tools/review/SKILL.md"}},
 		{"none", "The project has no skill targets, so no copy of its 1 skill(s) was installed.", []string{"SKILLS.md", "vendor/tools/tools/review/SKILL.md"}},
 	} {
 		t.Run(test.targets, func(t *testing.T) {
 			directory := t.TempDir()
-			for _, args := range [][]string{{"project", "init", "--skill-targets", test.targets}, {"project", "add", "source", "tools", "--repository", f.Repository, "--ref", "v1.0.0", "--skills", "*", "--non-interactive"}} {
+			for _, args := range [][]string{{"project", "init", "--install-for", test.targets}, {"project", "add", "source", "tools", "--repository", f.Repository, "--ref", "v1.0.0", "--skills", "*", "--non-interactive"}} {
 				if out, diagnostic, code := runCLI(t, binary, directory, args...); code != 0 {
 					t.Fatal(args, code, out, diagnostic)
 				}
@@ -120,7 +127,7 @@ func TestSync_InstallsTheSkillsOfAnAddedSource(t *testing.T) {
 				t.Errorf("warnings = %v", result.Value.Warnings)
 			}
 			_, err := os.Stat(filepath.Join(directory, ".claude/skills/review/SKILL.md"))
-			if installed := err == nil; installed != (test.targets == "claude") {
+			if installed := err == nil; installed != (test.targets == "claude-code") {
 				t.Errorf("installed copy exists: %v", installed)
 			}
 		})
@@ -135,7 +142,7 @@ func TestCheckNamesAnEditedInstalledSkillAndItsRepair(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = f.Close() })
 	directory := t.TempDir()
-	for _, args := range [][]string{{"project", "init", "--skill-targets", "claude"}, {"project", "add", "source", "tools", "--repository", f.Repository, "--ref", "v1.0.0", "--skills", "*", "--non-interactive"}} {
+	for _, args := range [][]string{{"project", "init", "--install-for", "claude-code"}, {"project", "add", "source", "tools", "--repository", f.Repository, "--ref", "v1.0.0", "--skills", "*", "--non-interactive"}} {
 		if out, diagnostic, code := runCLI(t, binary, directory, args...); code != 0 {
 			t.Fatal(args, code, out, diagnostic)
 		}
@@ -239,7 +246,7 @@ func TestSync_NamesTheSkillAndTheUsedSkillItCannotFind(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = f.Close() })
 	directory := t.TempDir()
-	for _, args := range [][]string{{"project", "init", "--skill-targets", "claude"}, {"project", "add", "source", "pstack", "--repository", f.Repository, "--ref", "v1.0.0", "--skills", "skills/architect", "--non-interactive"}} {
+	for _, args := range [][]string{{"project", "init", "--install-for", "claude-code"}, {"project", "add", "source", "pstack", "--repository", f.Repository, "--ref", "v1.0.0", "--skills", "skills/architect", "--non-interactive"}} {
 		if out, diagnostic, code := runCLI(t, binary, directory, args...); code != 0 {
 			t.Fatal(args, code, out, diagnostic)
 		}

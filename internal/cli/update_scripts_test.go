@@ -43,7 +43,7 @@ func newScriptUpdateFixture(t *testing.T) updateFixture {
 		t.Fatal(err)
 	}
 	u := updateFixture{binary: buildCLI(t), directory: t.TempDir(), fixture: f}
-	if out, diagnostic, code := runCLI(t, u.binary, u.directory, "project", "init", "--skill-targets", "claude"); code != 0 {
+	if out, diagnostic, code := runCLI(t, u.binary, u.directory, "project", "init", "--install-for", "claude-code"); code != 0 {
 		t.Fatal(code, out, diagnostic)
 	}
 	u.write(t, "config.yaml", "schemaVersion: 3\nsources:\n  team:\n    repository: "+f.Repository+"\n    ref: release/1\nskills:\n  installFor: [claude-code]\n  include:\n    - team:skills/build-feature\nrules:\n  include:\n    - team:techs/go/*\n")
@@ -182,7 +182,7 @@ func newScriptRevisionFixture(t *testing.T) updateFixture {
 		t.Fatal(err)
 	}
 	u := updateFixture{binary: buildCLI(t), directory: t.TempDir(), fixture: f}
-	if out, diagnostic, code := runCLI(t, u.binary, u.directory, "project", "init", "--skill-targets", "claude"); code != 0 {
+	if out, diagnostic, code := runCLI(t, u.binary, u.directory, "project", "init", "--install-for", "claude-code"); code != 0 {
 		t.Fatal(code, out, diagnostic)
 	}
 	u.write(t, "config.yaml", "schemaVersion: 3\nsources:\n  team:\n    repository: "+f.Repository+"\n    ref: release/1\nskills:\n  installFor: [claude-code]\n  include:\n    - team:skills/build-feature\nrules:\n  include:\n    - team:techs/go/*\n")

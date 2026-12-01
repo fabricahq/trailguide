@@ -96,36 +96,6 @@ func AppendConfigurationSource(input []byte, alias string, source Source) ([]byt
 	return encodeConfiguration(document)
 }
 
-// SetConfigurationSkillTargets sets skillTargets to targets, keys of SkillTargetFolders in the order given, replacing
-// the field, or adding it after schemaVersion; in a version 3 configuration, it sets skills.installFor to the agents
-// that read them instead, keeping the agents it names for a target it keeps, without dropping other comments or reordering entries. The complete
-// resulting configuration is validated before any bytes are returned.
-func SetConfigurationSkillTargets(input []byte, targets []string) ([]byte, error) {
-	document, data, err := decode.YAML(input, "configuration")
-	if err != nil {
-		return nil, err
-	}
-	config, err := ParseConfiguration(data)
-	if err != nil {
-		return nil, err
-	}
-	if config.Schema >= CurrentSchema {
-		setInstallFor(document, config, targets)
-		return encodeConfiguration(document)
-	}
-	list := &yaml.Node{Kind: yaml.SequenceNode, Tag: "!!seq", Style: yaml.FlowStyle}
-	for _, target := range targets {
-		list.Content = append(list.Content, textNode(target))
-	}
-	root := document.Content[0]
-	if existing := mappingValue(root, "skillTargets"); existing != nil {
-		*existing = *list
-		return encodeConfiguration(document)
-	}
-	insertAfterSchemaVersion(root, "skillTargets", list)
-	return encodeConfiguration(document)
-}
-
 // SetConfigurationMinimumVersion sets minTrailguideVersion to version, replacing the field, or adding it after
 // schemaVersion, without dropping other comments or reordering entries. The complete resulting configuration is
 // validated before any bytes are returned.
