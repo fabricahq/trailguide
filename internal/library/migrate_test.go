@@ -151,3 +151,10 @@ func TestInitialize_RefusesToMakeALibraryWhoseContentCantMove(t *testing.T) {
 		t.Errorf("the project's rule moved: %v", err)
 	}
 }
+
+func TestUnfinishedMove_SaysWhatInitLeftAndKeepsTheCode(t *testing.T) {
+	err := unfinishedMove(failure("invalid-skill", "skills/src/ doesn't build", nil))
+	if failureCode(err) != "invalid-skill" || !strings.Contains(err.Error(), "library init wrote the library section, then couldn't move the project's own rules and skills: skills/src/ doesn't build. Finish the move by hand") {
+		t.Fatalf("got %v", err)
+	}
+}

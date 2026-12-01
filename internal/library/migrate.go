@@ -103,7 +103,7 @@ func Migrate(ctx context.Context, options Options, dryRun bool) (MigrateResult, 
 			return err
 		}
 		if len(result.Problems) == 0 {
-			result.Built, err = buildIn(ctx, root)
+			result.Built, err = buildIn(ctx, root, options.Git)
 		}
 		return err
 	})
@@ -128,7 +128,7 @@ var nestedFolders = []string{librarytree.NestedLayout.RulesFolder(), librarytree
 func planMigration(ctx context.Context, root *os.Root) (*migration, error) {
 	for _, target := range []string{librarytree.RootLayout.RulesFolder(), skillbuild.SourceFolder, skillbuild.BuiltFolder, skillbuild.Index} {
 		if _, err := root.Lstat(target); err == nil {
-			return nil, failure("migrate-conflict", target+" already exists, so the library's content can't move there; move or remove it, then run trailguide library migrate again", nil)
+			return nil, failure("migrate-conflict", target+" already exists, so the library's content can't move there; move or remove it, then run the command again", nil)
 		} else if !errors.Is(err, fs.ErrNotExist) && !errors.Is(err, syscall.ENOTDIR) {
 			return nil, err
 		}
@@ -196,7 +196,7 @@ func planMigration(ctx context.Context, root *os.Root) (*migration, error) {
 			}
 			folder := parts[0] + "/" + parts[1]
 			if other, taken := owner[parts[1]]; taken && other != folder {
-				return nil, failure("migrate-conflict", fmt.Sprintf("%s/%s/ and %s/%s/ both hold a skill named %s, but skills/src/skills/ holds one folder per name; rename or remove one, then run trailguide library migrate again", skillsFolder, other, skillsFolder, folder, parts[1]), nil)
+				return nil, failure("migrate-conflict", fmt.Sprintf("%s/%s/ and %s/%s/ both hold a skill named %s, but skills/src/skills/ holds one folder per name; rename or remove one, then run the command again", skillsFolder, other, skillsFolder, folder, parts[1]), nil)
 			}
 			owner[parts[1]] = folder
 			counts[folder]++
@@ -306,7 +306,8 @@ func (m *migration) result(dryRun bool) MigrateResult {
 }
 
 // write makes the migration in root: it writes rules/ and skills/src/, then the manifest, then removes the nested
-// folders, so an interruption leaves the old content in place to migrate again once the new folders are removed.
+// folders. An interruption before the manifest's write leaves the old content to migrate again once the new folders
+// are removed; one after it leaves only the nested folders to remove, as check's nested-content error says.
 func (m *migration) write(ctx context.Context, root *os.Root) error {
 	if len(m.rules) > 0 {
 		if err := filetxn.ReplaceTree(ctx, root, librarytree.RootLayout.RulesFolder(), m.rules, m.rulesExecutable); err != nil {

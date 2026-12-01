@@ -498,6 +498,10 @@ func (b *builder) rewrite(source Source, name, src string, units []unit) ([]byte
 				report(link, "names the README.md of skill "+other+", which stays in skills/src/ and never ships; link its SKILL.md, or a web address")
 				return ""
 			}
+			if target == folder {
+				report(link, "names the folder of skill "+other+", which library check can't follow; link its SKILL.md instead")
+				return ""
+			}
 			return to(other + strings.TrimPrefix(target, folder))
 		}
 		if parts := strings.Split(target, "/"); len(parts) > 2 && parts[0] == StacksFolder && parts[2] == SharedFolder {

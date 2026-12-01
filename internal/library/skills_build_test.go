@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -143,5 +144,31 @@ func TestCheck_RejectsContentLeftWhereSchemaVersionTwoKeptIt(t *testing.T) {
 	writeFiles(t, options.Directory, map[string]string{".trailguide/skills/acme/old/SKILL.md": "---\nname: old\ndescription: Old.\n---\n"})
 	if _, err := Check(ctx, options); failureCode(err) != "nested-content" || !strings.Contains(err.Error(), ".trailguide/skills/ isn't empty") || !strings.Contains(err.Error(), "skills/src/") || !strings.Contains(err.Error(), "remove .trailguide/skills/") {
 		t.Fatalf("got %v", err)
+	}
+}
+
+func TestBuild_SkipsFilesGitIgnoresAsCheckDoes(t *testing.T) {
+	ctx := context.Background()
+	options := Options{Directory: t.TempDir(), ToolVersion: "1.2.3"}
+	if out, err := exec.Command("git", "init", "--quiet", options.Directory).CombinedOutput(); err != nil {
+		t.Fatalf("%v: %s", err, out)
+	}
+	if _, err := Initialize(ctx, options, "acme", nil); err != nil {
+		t.Fatal(err)
+	}
+	writeFiles(t, options.Directory, map[string]string{
+		".gitignore":                         ".DS_Store\n",
+		"skills/src/.DS_Store":               "finder\n",
+		"skills/src/skills/review/.DS_Store": "finder\n",
+		"skills/src/skills/review/SKILL.md":  "---\nname: review\ndescription: Review a change. Use when a change is ready.\n---\n\nRead the diff.\n",
+	})
+	if _, err := Build(ctx, options); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(options.Directory, "skills/dist/review/.DS_Store")); !os.IsNotExist(err) {
+		t.Errorf("the build copied an ignored file: %v", err)
+	}
+	if _, err := Check(ctx, options); err != nil {
+		t.Fatal(err)
 	}
 }

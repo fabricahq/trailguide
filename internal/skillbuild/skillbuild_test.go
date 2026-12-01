@@ -118,6 +118,7 @@ func TestBuild_RejectsLinksABuiltSkillCantKeep(t *testing.T) {
 		{"a missing file", "missing.md", "names skills/src/stacks/fk/skills/a/missing.md, which doesn't exist"},
 		{"a stack's README", "../../README.md", "leaves the skill's folder for skills/src/stacks/fk/README.md"},
 		{"its own README", "README.md", "names the skill's README.md, which stays in skills/src/"},
+		{"another skill's folder", "../../../other/skills/b/", "names the folder of skill b, which library check can't follow; link its SKILL.md instead"},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			_, problems := Build(tree(map[string]string{

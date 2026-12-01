@@ -398,11 +398,11 @@ func Initialize(ctx context.Context, options Options, name string, terms *Terms)
 			}
 			result.Moved, result.Problems = moved.Moves, moved.Problems
 			if len(moved.Problems) == 0 {
-				_, err = buildIn(ctx, root)
+				_, err = buildIn(ctx, root, options.Git)
 			}
 			return err
 		}); moveErr != nil {
-			return AuthoringResult{}, moveErr
+			return AuthoringResult{}, unfinishedMove(moveErr)
 		}
 	}
 	layout, layoutErr := readLayout(ctx, root)
@@ -415,6 +415,18 @@ func Initialize(ctx context.Context, options Options, name string, terms *Terms)
 		}
 	}
 	return result, err
+}
+
+// unfinishedMove returns err, which stopped library init moving a project's own rules and skills after it wrote the
+// library section, saying what init left and how to finish, with err's code.
+func unfinishedMove(err error) error {
+	const left = "library init wrote the library section, then couldn't move the project's own rules and skills: "
+	const finish = ". Finish the move by hand, as trailguide library check explains"
+	var coded *filetxn.Error
+	if errors.As(err, &coded) {
+		return failure(coded.Code, left+coded.Problem+finish, coded.Cause)
+	}
+	return fmt.Errorf("%s%w%s", left, err, finish)
 }
 
 // requireCompleteVersion fails with invalid-version unless version, the running build's, is a complete semantic

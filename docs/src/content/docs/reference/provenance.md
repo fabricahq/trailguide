@@ -48,7 +48,7 @@ Below its title, the page shows:
 | `Version` | The rule's version, such as `1.3.0`, for a rule from a source that's a published version. The rule's entry in `lock.json` also records the library release that published it. A rule with unreleased changes, and an authored rule, has no version. |
 | `Replaces` and `Reason` | For an authored rule that replaces a library rule, the replaced rule's ID, the library version your rule is based on, as the exclusion's [`basedOn`](/reference/configuration/#exclude-or-replace-a-rule) records it, and your configured reason. |
 
-Under **Source and attribution**, the page links to the original rule: for a rule from a source, the file at the exact commit that supplied it, and for an authored rule, its file in `.trailguide/rules/`. The same section lists the declared license and source credits, explained [below](#find-declared-licenses-and-source-credits).
+Under **Source and attribution**, the page links to the original rule: for a rule from a source, the file at the exact commit that supplied it, and for an authored rule, its file in `.trailguide/rules/`, or in `rules/` in a library of library schema version 3. The same section lists the declared license and source credits, explained [below](#find-declared-licenses-and-source-credits).
 
 ### Example: explain a replacement
 

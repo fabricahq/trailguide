@@ -14,6 +14,7 @@ import (
 	"strings"
 
 	"github.com/fabricahq/trailguide/internal/filetxn"
+	"github.com/fabricahq/trailguide/internal/gitexec"
 	"github.com/fabricahq/trailguide/internal/librarytree"
 	"github.com/fabricahq/trailguide/internal/rules"
 	"github.com/fabricahq/trailguide/internal/skillbuild"
@@ -59,14 +60,15 @@ func Build(ctx context.Context, options Options) (BuildResult, error) {
 		if err := requireToolVersion(ctx, root, options.ToolVersion); err != nil {
 			return err
 		}
-		result, err = buildIn(ctx, root)
+		result, err = buildIn(ctx, root, options.Git)
 		return err
 	})
 	return result, err
 }
 
-// buildIn is Build for the library at root, whose Trail Guide directory's writer the caller holds.
-func buildIn(ctx context.Context, root *os.Root) (BuildResult, error) {
+// buildIn is Build for the library at root, whose Trail Guide directory's writer the caller holds. It builds only
+// the sources Git doesn't ignore, as library check does, running Git as options says.
+func buildIn(ctx context.Context, root *os.Root, options gitexec.Options) (BuildResult, error) {
 	files, _, err := libraryManifest(ctx, root)
 	if err != nil {
 		return BuildResult{}, err
@@ -79,6 +81,13 @@ func buildIn(ctx context.Context, root *os.Root) (BuildResult, error) {
 	if err != nil {
 		return BuildResult{}, err
 	}
+	git, err := openLibraryGit(ctx, root.Name(), options)
+	if err != nil {
+		return BuildResult{}, err
+	}
+	if sources, err = git.trackedSkills(ctx, sources, skillbuild.SourceFolder); err != nil {
+		return BuildResult{}, err
+	}
 	built, err := buildSkills(sources)
 	if err != nil {
 		return BuildResult{}, err
@@ -88,6 +97,10 @@ func buildIn(ctx context.Context, root *os.Root) (BuildResult, error) {
 		return BuildResult{}, err
 	}
 	index, err := renderIndex(built, manifest)
+	if err != nil {
+		return BuildResult{}, err
+	}
+	existing, err := readOptionalBelow(ctx, root, skillbuild.Index)
 	if err != nil {
 		return BuildResult{}, err
 	}
@@ -114,10 +127,6 @@ func buildIn(ctx context.Context, root *os.Root) (BuildResult, error) {
 			return BuildResult{}, err
 		}
 		result.Written = append(result.Written, filepath.Join(root.Name(), filepath.FromSlash(skillbuild.BuiltFolder)))
-	}
-	existing, err := readOptionalBelow(ctx, root, skillbuild.Index)
-	if err != nil {
-		return BuildResult{}, err
 	}
 	if !bytes.Equal(existing, index) {
 		if err := filetxn.ReplaceFile(ctx, root, skillbuild.Index, index); err != nil {

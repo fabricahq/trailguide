@@ -233,7 +233,7 @@ Use the [components](../../shared/components/) and the [brand tokens](../../../.
 
 ## Write the skill's page
 
-In a library, a skill's `README.md` is its page for people: GitHub shows it when someone opens the skill's folder in `skills/src/`, and catalogs such as Skillmart show it as the skill's page. Say what the skill is for and show what it produces, such as a screenshot. It never ships in the built skill, so agents don't read it, and neither do the files only it links to, such as `images/`. Give every image alt text, keep local images in the skill's folder, and keep each one at 2 MB or less; `trailguide library check` fails otherwise.
+In a library, a skill's `README.md` is its page for people: GitHub shows it when someone opens the skill's folder in `skills/src/`, and catalogs such as Skillmart show it as the skill's page. Say what the skill is for and show what it produces, such as a screenshot. It never ships in the built skill, so agents don't read it, and neither do the files only it links to, such as `images/`. Write images in Markdown, give every image alt text, keep local images in the skill's folder, and keep each one at 2 MB or less; `trailguide library check` fails otherwise, and on an HTML `<img>` tag, which it can't verify.
 
 ## Build and check the skill
 
