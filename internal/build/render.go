@@ -149,6 +149,9 @@ func sourceLink(origin ruleOrigin, outputPath string) (string, error) {
 		case origin.rootLayout:
 			file = librarytree.RootLayout.RepositoryPath(origin.File)
 		}
+		if origin.Path != "" {
+			file = origin.Path + "/" + file
+		}
 		if link, ok := repository.FileURL(origin.Commit, file, false); ok {
 			return link, nil
 		}

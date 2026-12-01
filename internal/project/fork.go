@@ -260,14 +260,14 @@ func forkLibrary(config rules.Configuration, name, id, group string) (rules.Sour
 			return rules.Source{}, nil, &ValidationError{Location: "SOURCE:RULE", Problem: "no source named " + name + " in .trailguide/config.yaml; name a configured source or the library's repository address"}
 		}
 		configured = &config.Sources[index]
-		library.Repository = configured.Repository
+		library.Repository, library.Path = configured.Repository, configured.Path
 	} else {
 		address, err := repositoryIdentity(name, "SOURCE:RULE")
 		if err != nil {
 			return rules.Source{}, nil, err
 		}
 		for i, source := range config.Sources {
-			if identity, err := repositoryIdentity(source.Repository, "sources."+source.Name+".repository"); err == nil && identity == address {
+			if identity, err := repositoryIdentity(source.Repository, "sources."+source.Name+".repository"); err == nil && identity == address && source.Path == "" {
 				configured = &config.Sources[i]
 			}
 		}

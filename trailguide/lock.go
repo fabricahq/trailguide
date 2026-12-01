@@ -11,6 +11,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"maps"
 	"slices"
 	"strconv"
@@ -50,9 +51,12 @@ type Lock struct {
 type LockedSource struct {
 	// Integrity is "sha256-" and the base64 SHA-256 of the entry's canonical form. Parse checks it; Encode computes it,
 	// ignoring this field.
-	Integrity       string
-	Kind            string
-	Repository      string
+	Integrity  string
+	Kind       string
+	Repository string
+	// Path is the folder of the repository the source is, or empty for the whole repository; the entry's skill IDs,
+	// rule IDs, and file paths are relative to it.
+	Path            string
 	Ref             string
 	Release         int
 	Commit          string
@@ -309,7 +313,7 @@ func parseLockedSource(name string, value any) (LockedSource, error) {
 	default:
 		return LockedSource{}, invalid(where+".kind", "expected library or non-library")
 	}
-	allowed := slices.Concat(required, []string{"curated"})
+	allowed := slices.Concat(required, []string{"curated", "path"})
 	if kind == KindLibrary {
 		allowed = append(allowed, "release")
 	}
@@ -323,6 +327,14 @@ func parseLockedSource(name string, value any) (LockedSource, error) {
 	}
 	if source.Ref, err = textField(entry, "ref", where); err != nil {
 		return LockedSource{}, err
+	}
+	if _, present := entry["path"]; present {
+		if source.Path, err = textField(entry, "path", where); err != nil {
+			return LockedSource{}, err
+		}
+		if source.Path == "." || !fs.ValidPath(source.Path) || strings.ContainsAny(source.Path, "\\:") {
+			return LockedSource{}, invalid(where+".path", "expected a folder of the repository, relative to its root")
+		}
 	}
 	if source.Commit, err = commitField(entry, "commit", where); err != nil {
 		return LockedSource{}, err
@@ -411,6 +423,9 @@ func lockedSourceTree(source LockedSource) (map[string]any, error) {
 		"availableSkills": availableTree(source.AvailableSkills),
 		"files":           digestsTree(source.Files),
 		"executable":      listTree(source.Executable),
+	}
+	if source.Path != "" {
+		tree["path"] = source.Path
 	}
 	selectors := map[string]any{"skills": listTree(source.Selectors.Skills)}
 	switch source.Kind {

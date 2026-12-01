@@ -91,5 +91,13 @@ Taking one revision:
   about it. --ref can't be combined with pins. Abbreviated commits
   are not supported.
 
+Taking one folder of a repository:
+  --path takes one folder as the source, such as a plugin that a repository
+  of plugins keeps in pstack/: --path pstack. Skill and rule IDs, and the
+  source's manifest, are then relative to that folder, so pstack:skills/architect
+  names pstack/skills/architect, and pstack:* takes only that folder's skills.
+  Library releases tag a whole repository, so a source with --path needs --ref
+  with a branch, tag, or commit.
+
 After adding the source, fetch it, build guidance, and install its skills:
   trailguide project sync`

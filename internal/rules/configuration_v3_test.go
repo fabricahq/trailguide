@@ -110,6 +110,13 @@ func TestParseConfiguration_Version3Problems(t *testing.T) {
 		"an excluded and forked rule":    {base + "rules: {include: [fabrica:techs/go/*], exclude: [{id: fabrica:techs/go/a, reason: R.}], forks: {techs/go/b: {from: fabrica:techs/go/a, reason: R.}}}\n", "rules.forks.techs/go/b.from", "either excluded or forked"},
 		"a version 3 shape at version 2": {"schemaVersion: 2\nsources: {}\nskills: {installFor: [codex]}\n", "schemaVersion", "set schemaVersion: 3"},
 		"a pin with a bad version":       {base + "rules: {include: [fabrica:techs/go/*], pins: [{id: fabrica:techs/go/a, version: 1, reason: R.}]}\n", "rules.pins.fabrica:techs/go/a.version", "in quotes"},
+		"a path with a release ref":      {"schemaVersion: 3\nsources:\n  pstack: {repository: https://example.com/p.git, ref: release/2, path: pstack}\n", "sources.pstack.ref", "branch, tag, or commit"},
+		"a path with latest-release":     {"schemaVersion: 3\nsources:\n  pstack: {repository: https://example.com/p.git, ref: latest-release, path: pstack}\n", "sources.pstack.ref", "branch, tag, or commit"},
+		"an absolute path":               {"schemaVersion: 3\nsources:\n  pstack: {repository: https://example.com/p.git, ref: main, path: /pstack}\n", "sources.pstack.path", "relative to its root"},
+		"a path with a trailing slash":   {"schemaVersion: 3\nsources:\n  pstack: {repository: https://example.com/p.git, ref: main, path: pstack/}\n", "sources.pstack.path", "trailing slash"},
+		"a path with dot segments":       {"schemaVersion: 3\nsources:\n  pstack: {repository: https://example.com/p.git, ref: main, path: a/../pstack}\n", "sources.pstack.path", ". and .. segments"},
+		"an empty path":                  {"schemaVersion: 3\nsources:\n  pstack: {repository: https://example.com/p.git, ref: main, path: \"\"}\n", "sources.pstack.path", "nonempty"},
+		"one folder declared twice":      {"schemaVersion: 3\nsources:\n  a: {repository: https://example.com/p.git, ref: main, path: pstack}\n  b: {repository: https://example.com/p.git, ref: dev, path: pstack}\n", "sources.b", "each folder of a repository with one source"},
 	}
 	for name, test := range tests {
 		t.Run(name, func(t *testing.T) {
@@ -119,6 +126,25 @@ func TestParseConfiguration_Version3Problems(t *testing.T) {
 				t.Fatalf("got %v; want %s: ...%s...", err, test.location, test.problem)
 			}
 		})
+	}
+}
+
+// TestParseConfiguration_SourcePaths reads a source's path, and lets one repository supply several sources, one for
+// each folder, beside a source of the whole repository.
+func TestParseConfiguration_SourcePaths(t *testing.T) {
+	config, err := rules.ParseConfigurationYAML([]byte("schemaVersion: 3\nsources:\n  plugins: {repository: https://github.com/cursor/plugins.git, ref: main}\n  pstack: {repository: https://github.com/cursor/plugins.git, ref: main, path: pstack}\n  other: {repository: https://github.com/cursor/plugins.git, ref: v1.0.0, path: plugins/other}\nskills: {include: [pstack:skills/architect, 'other:*']}\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	paths := map[string]string{}
+	for _, source := range config.Sources {
+		paths[source.Name] = source.Path
+	}
+	if want := map[string]string{"plugins": "", "pstack": "pstack", "other": "plugins/other"}; !reflect.DeepEqual(paths, want) {
+		t.Fatalf("paths = %v, want %v", paths, want)
+	}
+	if _, err := rules.ParseConfigurationYAML([]byte("schemaVersion: 2\nsources:\n  pstack: {repository: https://example.com/p.git, ref: main, path: pstack}\n")); err == nil {
+		t.Fatal("a version 2 configuration accepted a source path")
 	}
 }
 

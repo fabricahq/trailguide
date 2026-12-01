@@ -221,7 +221,8 @@ func includedSource(ctx context.Context, config rules.Configuration, value strin
 		return "", nil, err
 	}
 	for _, source := range config.Sources {
-		if existing, err := repositoryIdentity(source.Repository, source.Name); err == nil && existing == identity {
+		// A source with a path is one folder of the repository, so the whole repository is a different source.
+		if existing, err := repositoryIdentity(source.Repository, source.Name); err == nil && existing == identity && source.Path == "" {
 			return source.Name, nil, nil
 		}
 	}

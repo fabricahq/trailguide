@@ -39,3 +39,42 @@ func TestAuthoringCLIProcess(t *testing.T) {
 		t.Fatal("authoring unexpectedly fetched source", err)
 	}
 }
+
+// TestAddSourcePath records a source's --path in the configuration, and refuses --path without a branch, tag, or
+// commit ref, and a path that isn't a folder of the repository, without writing anything.
+func TestAddSourcePath(t *testing.T) {
+	binary := buildCLI(t)
+	directory := t.TempDir()
+	if _, stderr, code := runCLI(t, binary, directory, "project", "init", "--non-interactive"); code != 0 {
+		t.Fatal(code, stderr)
+	}
+	config := filepath.Join(directory, ".trailguide", "config.yaml")
+	before, err := os.ReadFile(config)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, args := range [][]string{
+		{"project", "add", "source", "pstack", "--repository", "https://github.com/cursor/plugins.git", "--path", "pstack", "--non-interactive"},
+		{"project", "add", "source", "pstack", "--repository", "https://github.com/cursor/plugins.git", "--path", "pstack", "--ref", "release/3", "--non-interactive"},
+		{"project", "add", "source", "pstack", "--repository", "https://github.com/cursor/plugins.git", "--path", "../pstack", "--ref", "main", "--non-interactive"},
+	} {
+		stdout, stderr, code := runCLI(t, binary, directory, args...)
+		if code == 0 || stdout != "" || stderr == "" {
+			t.Fatal(args, code, stdout, stderr)
+		}
+		if after, err := os.ReadFile(config); err != nil || string(after) != string(before) {
+			t.Fatalf("%v changed the configuration: %v\n%s", args, err, after)
+		}
+	}
+	args := []string{"project", "add", "source", "pstack", "--repository", "https://github.com/cursor/plugins.git", "--path", "pstack", "--ref", "main", "--skills", "skills/architect", "--non-interactive"}
+	if _, stderr, code := runCLI(t, binary, directory, args...); code != 0 {
+		t.Fatal(code, stderr)
+	}
+	after, err := os.ReadFile(config)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(after), "path: pstack") || !strings.Contains(string(after), "pstack:skills/architect") {
+		t.Fatalf("configuration:\n%s", after)
+	}
+}

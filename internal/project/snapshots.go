@@ -47,6 +47,7 @@ type sourceRecord struct {
 	Checksum      string                 `json:"checksum,omitempty"`
 	Kind          string                 `json:"kind"`
 	Repository    string                 `json:"repository"`
+	Path          string                 `json:"path,omitempty"`
 	Ref           string                 `json:"ref,omitempty"`
 	Release       int                    `json:"release,omitempty"`
 	Commit        string                 `json:"resolvedCommit"`
@@ -170,7 +171,7 @@ func encodeSnapshots(config rules.Configuration, snapshots map[string]snapshot, 
 		if snapshot.NonLibrary {
 			kind = nonLibraryKind
 		}
-		record := sourceRecord{FormatVersion: sourceRecordFormat, Kind: kind, Repository: snapshot.Repository, Ref: snapshot.Ref.String(), Release: snapshot.Release, Commit: snapshot.Commit, Selection: selection, RuleSelection: snapshot.RuleSelection, Groups: nonNil(snapshot.Groups), Rules: map[string]recordRule{}, Files: map[string]string{}}
+		record := sourceRecord{FormatVersion: sourceRecordFormat, Kind: kind, Repository: snapshot.Repository, Path: snapshot.Path, Ref: snapshot.Ref.String(), Release: snapshot.Release, Commit: snapshot.Commit, Selection: selection, RuleSelection: snapshot.RuleSelection, Groups: nonNil(snapshot.Groups), Rules: map[string]recordRule{}, Files: map[string]string{}}
 		record.RetiredRules = nonNil(snapshot.RetiredRules)
 		record.SkillInclude = nonNil(snapshot.SkillSelection)
 		record.Executable = []string{}
@@ -480,7 +481,7 @@ func readSourceRecord(data []byte, name string) (parsedRecord, error) {
 // record in diagnostics. A
 // lockfile entry is checked as the record it converts to, so both layouts share one set of rules.
 func checkRecord(record sourceRecord, name, where string) (parsedRecord, error) {
-	result := parsedRecord{Snapshot: library.Snapshot{Repository: record.Repository, Release: record.Release, Commit: record.Commit, RuleSelection: []string{}, Rules: map[string]library.ImportedRule{}, NonLibrary: record.Kind == nonLibraryKind, Skills: map[string]library.ImportedSkill{}, AvailableSkills: map[string]library.ImportedSkill{}}, digests: record.Files}
+	result := parsedRecord{Snapshot: library.Snapshot{Repository: record.Repository, Path: record.Path, Release: record.Release, Commit: record.Commit, RuleSelection: []string{}, Rules: map[string]library.ImportedRule{}, NonLibrary: record.Kind == nonLibraryKind, Skills: map[string]library.ImportedSkill{}, AvailableSkills: map[string]library.ImportedSkill{}}, digests: record.Files}
 	if record.Kind != libraryKind && record.Kind != nonLibraryKind {
 		return parsedRecord{}, invalidSnapshot(where+".kind", "expected library or non-library")
 	}
@@ -812,7 +813,7 @@ func matchSnapshotSource(source rules.Source, record parsedRecord) error {
 	if number := source.Ref.Release(); source.Repository == record.Repository && !record.lockedRef.IsZero() && !source.Ref.Equal(record.lockedRef) && number != 0 && !record.NonLibrary && record.Release != 0 && number != record.Release {
 		return invalidSnapshot(where+".ref", fmt.Sprintf("records ref %s, not %s, which sources.%s.ref names, and sync doesn't move a source; run trailguide project update %s to review the move and take it, or set sources.%s.ref back to %s", record.lockedRef, source.Ref, source.Name, source.Name, source.Name, record.lockedRef))
 	}
-	if source.Repository != record.Repository || !recordsRef(source, record) || !source.Groups.Equal(record.Selection) || !slices.Equal(source.Rules, record.RuleSelection) || !slices.Equal(source.Skills, record.SkillSelection) {
+	if source.Repository != record.Repository || source.Path != record.Path || !recordsRef(source, record) || !source.Groups.Equal(record.Selection) || !slices.Equal(source.Rules, record.RuleSelection) || !slices.Equal(source.Skills, record.SkillSelection) {
 		return invalidSnapshot(where, "source identity or selection changed; run trailguide project sync")
 	}
 	diverging := source.SkillDivergences()

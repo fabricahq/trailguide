@@ -7,9 +7,11 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io/fs"
 	"maps"
 	"slices"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/fabricahq/trailguide/internal/decode"
 	"github.com/fabricahq/trailguide/internal/errs"
@@ -84,6 +86,8 @@ func parseConfigurationV3(fields map[string]json.RawMessage) (Configuration, err
 		result.SkipAgentsFile = !*manage
 	}
 	gathered := newGathering(sources)
+	// folders maps the name of each source with a path to it.
+	folders := map[string]string{}
 	for _, name := range slices.Sorted(maps.Keys(sources)) {
 		where := "sources." + name
 		source, err := decode.Object(sources[name], where)
@@ -95,8 +99,16 @@ func parseConfigurationV3(fields map[string]json.RawMessage) (Configuration, err
 				return Configuration{}, invalid(where+"."+field, "a version 3 source names only its repository and ref; select its "+field+" in the top-level "+field+" section, naming each as "+name+":id, as trailguide project migrate does")
 			}
 		}
-		if err := decode.KnownFields(source, []string{"repository", "ref"}, where); err != nil {
+		if err := decode.KnownFields(source, []string{"repository", "ref", "path"}, where); err != nil {
 			return Configuration{}, err
+		}
+		if raw, ok := source["path"]; ok {
+			folder, err := ParseSourcePath(raw, where+".path")
+			if err != nil {
+				return Configuration{}, err
+			}
+			folders[name] = folder
+			delete(source, "path")
 		}
 		gathered.sources[name] = source
 	}
@@ -116,9 +128,12 @@ func parseConfigurationV3(fields map[string]json.RawMessage) (Configuration, err
 		if err != nil {
 			return Configuration{}, err
 		}
-		source, err := parseSource(name, data, repositories)
+		source, err := parseSource(name, data, folders[name], repositories)
 		if err != nil {
 			return Configuration{}, gathered.translate(err)
+		}
+		if source.Path != "" && source.Ref.FollowsReleases() {
+			return Configuration{}, invalid("sources."+name+".ref", "a source with a path takes a branch, tag, or commit as its ref, such as main; library releases tag a whole repository, so "+source.Ref.String()+" can't select a folder of one")
 		}
 		source.Schema = CurrentSchema
 		result.Sources = append(result.Sources, source)
@@ -596,4 +611,27 @@ func parseInstallFor(input json.RawMessage) ([]string, []string, error) {
 	}
 	slices.Sort(targets)
 	return agents, targets, nil
+}
+
+// ParseSourcePath validates raw, a source's path at location: a folder of the repository, relative to its root and
+// written with forward slashes, such as pstack or plugins/pstack, without a leading or trailing slash, dot segments,
+// backslashes, colons, or control characters. It returns the path as written.
+func ParseSourcePath(raw json.RawMessage, location string) (string, error) {
+	folder, err := decode.Text(raw, location)
+	if err != nil {
+		return "", err
+	}
+	if err := ValidateSourcePath(folder, location); err != nil {
+		return "", err
+	}
+	return folder, nil
+}
+
+// ValidateSourcePath checks folder, a source's path at location, as ParseSourcePath describes.
+func ValidateSourcePath(folder, location string) error {
+	if folder == "" || folder == "." || !fs.ValidPath(folder) || strings.ContainsAny(folder, "\\:\x00") || !utf8.ValidString(folder) ||
+		strings.ContainsFunc(folder, func(r rune) bool { return r < 32 || r == 127 }) || len(strings.Split(folder, "/")) > 32 {
+		return invalid(location, fmt.Sprintf("expected a folder of the repository, relative to its root, such as pstack or plugins/pstack, without a leading or trailing slash or . and .. segments, got %s", decode.Quote(folder)))
+	}
+	return nil
 }
