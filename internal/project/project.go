@@ -95,6 +95,16 @@ func Build(ctx context.Context, options Options) (FileChanges, error) {
 		if err != nil {
 			return err
 		}
+		// The installed copy of a fork records where it came from, so build raises the minimum as sync does; sync
+		// moves a configuration of schema version 2 first.
+		var edited []byte
+		var raised string
+		var raiseWarnings []string
+		if before.configMigration == nil {
+			if edited, raised, raiseWarnings, err = provenanceRaise(ctx, root, before.configBytes, before.config, options.ToolVersion); err != nil {
+				return err
+			}
+		}
 		installs, err := planSkillFolders(ctx, root, before.generated, output)
 		if err != nil {
 			return err
@@ -113,6 +123,12 @@ func Build(ctx context.Context, options Options) (FileChanges, error) {
 		targets := map[filetxn.Target]map[string][]byte{filetxn.Generated: output.Files}
 		includeIndexes(targets, output)
 		maps.Copy(targets, installs.targets)
+		if edited != nil {
+			targets[filetxn.Config] = map[string][]byte{configurationFile: edited}
+			changes.Changed = append(changes.Changed, configurationFile)
+			slices.Sort(changes.Changed)
+			changes.Warnings = append(append(changes.Warnings, layoutRaiseWarning(raised)), raiseWarnings...)
+		}
 		includeProjectGuide(targets, guide, &changes)
 		agents.include(targets, &changes)
 		return w.ApplyModes(targets, installs.executable, func() error {

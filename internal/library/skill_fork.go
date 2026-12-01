@@ -296,6 +296,11 @@ func forkedLibrarySkill(data []byte, metadata skills.Metadata, name string, sour
 	for _, problem := range skills.Check(name, forked, false) {
 		fixes = append(fixes, "Fix what library check reports: "+problem+".")
 	}
+	// A library of library schema version 3 or later, whose curated is nil, builds its skills, and the build records
+	// where the fork came from in the built copy's metadata, which it can't add to a flow mapping.
+	if _, stampable := skills.Stamp(text, forked, skills.Provenance{ForkedFrom: &skills.ForkOrigin{Repository: "repository", Skill: "skill"}}); curated == nil && !stampable {
+		fixes = append(fixes, "Write the frontmatter's metadata as a block mapping, one key per line, so library build can record where the fork came from in "+skills.ForkedFromKey+".")
+	}
 	return text, fixes, nil
 }
 

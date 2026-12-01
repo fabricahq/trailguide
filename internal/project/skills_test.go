@@ -77,8 +77,12 @@ func readRepositoryFile(t *testing.T, options Options, name string) string {
 }
 
 // withRaisedMinimum returns config, a configuration's text, with the minTrailguideVersion that update writes for test
-// builds, version 1.2.3, after schemaVersion.
+// builds, version 1.2.3, after schemaVersion, unless it has it already.
 func withRaisedMinimum(config string) string {
+	if strings.Contains(config, "\nminTrailguideVersion: 1.2.3\n") {
+		// A command before the update, such as forking a skill, raised it already.
+		return config
+	}
 	return strings.Replace(config, "schemaVersion: 3\n", "schemaVersion: 3\nminTrailguideVersion: 1.2.3\n", 1)
 }
 

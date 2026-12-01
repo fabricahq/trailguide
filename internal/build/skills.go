@@ -60,8 +60,8 @@ type resolvedSkill struct {
 	// Repository, Ref, Commit, and Release identify the revision that supplied a source's skill; Release is 0 for a
 	// revision other than a library release, and NonLibrary marks a source whose repository isn't a library.
 	Repository, Ref, Commit string
-	// RepositoryPath is the folder of Repository that supplied a curated skill, which Folder starts from, or empty
-	// for the whole repository.
+	// RepositoryPath is the folder of Repository that Folder starts from, the path of the source that supplies the
+	// skill, or of the curated source for a curated skill, or empty for the whole repository.
 	RepositoryPath string
 	Release        int
 	NonLibrary     bool
@@ -91,6 +91,13 @@ type resolvedSkill struct {
 	Uses, UsedBy []string
 	// Replaces is the source's skill an authored skill is installed in place of, or nil when it replaces none.
 	Replaces *skillReplacement
+	// ForkedFrom is where a forked skill came from, or nil for a skill that isn't a fork: for a source's skill, or the
+	// built skill of a library of library schema version 3, the trailguide-forked-from its library's build wrote;
+	// for any other authored skill that replaces a source's, the skill it replaces, which its installed copy records.
+	ForkedFrom *skills.ForkOrigin
+	// Stack is the stack of a source's skill, or of the built skill of a library of library schema version 3, as the
+	// trailguide-stack its library's build wrote records it, or empty.
+	Stack string
 }
 
 // skillResolution is the skills a project installs, as resolveSkills resolves them.
@@ -213,7 +220,7 @@ func requestedRef(source rules.Source, snapshot library.Snapshot) string {
 // sourceSkill returns the origin of skill id of source, whose snapshot is snapshot: the source's repository and
 // revision for a skill it publishes, and, for a curated one, the repository and revision it was curated from.
 func sourceSkill(source rules.Source, snapshot library.Snapshot, id string) resolvedSkill {
-	skill := resolvedSkill{ID: source.Name + ":" + id, Source: source.Name, Folder: id, Vendored: snapshot.SkillFolder(id), Repository: source.Repository, Ref: requestedRef(source, snapshot), Commit: snapshot.Commit, Release: snapshot.Release, NonLibrary: snapshot.NonLibrary, Level: snapshot.Skills[id].Level, Included: snapshot.Skills[id].Included}
+	skill := resolvedSkill{ID: source.Name + ":" + id, Source: source.Name, Folder: id, Vendored: snapshot.SkillFolder(id), Repository: source.Repository, RepositoryPath: source.Path, Ref: requestedRef(source, snapshot), Commit: snapshot.Commit, Release: snapshot.Release, NonLibrary: snapshot.NonLibrary, Level: snapshot.Skills[id].Level, Included: snapshot.Skills[id].Included}
 	if skill.Level != "" {
 		skill.LevelRelease = snapshot.Release
 	}
@@ -223,6 +230,42 @@ func sourceSkill(source rules.Source, snapshot library.Snapshot, id string) reso
 		skill.Repository, skill.RepositoryPath, skill.Ref, skill.Commit, skill.Release, skill.NonLibrary = origin.Repository, origin.Path, origin.Ref.String(), origin.Commit, origin.Release, origin.NonLibrary
 	}
 	return skill
+}
+
+// forkOrigin returns where a fork of skill, a source's skill, based on its copy at basedOn, the zero GitRef when the
+// fork records none, came from: its repository, and its path there, its ID after the source's path, if any, which for
+// a curated skill are those it was curated from.
+func (skill resolvedSkill) forkOrigin(basedOn rules.GitRef) skills.ForkOrigin {
+	folder := skill.Folder
+	if skill.RepositoryPath != "" {
+		folder = skill.RepositoryPath + "/" + folder
+	}
+	return skills.ForkOrigin{Repository: skill.Repository, Skill: folder, Commit: basedOn.Canonical()}
+}
+
+// ForkOrigin returns where the project's fork of skill id of source, whose snapshot is snapshot, came from, as the
+// fork's installed copy records it in trailguide-forked-from.
+func ForkOrigin(source rules.Source, snapshot library.Snapshot, id string) skills.ForkOrigin {
+	return sourceSkill(source, snapshot, id).forkOrigin(source.SkillForks[id].BasedOn)
+}
+
+// SourceProvenance returns what the library's build recorded of skill id of snapshot, a source's snapshot, in its
+// SKILL.md, as skills.ReadProvenance reads it: where a fork came from and the skill's stack. It's zero for a skill
+// the snapshot doesn't hold, such as one the project doesn't install, one whose frontmatter it can't read, and one
+// from a repository that isn't a library, which has no build to record them.
+func SourceProvenance(snapshot library.Snapshot, id string) skills.Provenance {
+	data, installed := snapshot.SkillFiles(id)[skills.File]
+	if !installed || snapshot.NonLibrary {
+		return skills.Provenance{}
+	}
+	if name, _, curated := library.SplitCurated(id); curated && snapshot.Curated[name].NonLibrary {
+		return skills.Provenance{}
+	}
+	metadata, err := skills.ReadMetadata(data, "")
+	if err != nil {
+		return skills.Provenance{}
+	}
+	return skills.ReadProvenance(metadata)
 }
 
 // withoutCuratedCopies drops from resolved each skill a project source installs that is also a curated skill
@@ -246,11 +289,14 @@ func withoutCuratedCopies(resolved []resolvedSkill) ([]resolvedSkill, map[string
 	return kept, aliases
 }
 
-// describeSkill reads skill's SKILL.md, at location for diagnostics, for its install name, description, type, and
-// cited rules. A non-empty rename, the name the source's skills.rename gives the skill, is its install name, and the
-// name it replaces is recorded as RenamedFrom unless they're the same; the replaced name needn't follow the name
-// grammar, so a rename can install a skill whose own name agents couldn't find it by. An authored skill must also be complete, without the draft marker, and its frontmatter must pass skills.Check, which reports its first problem; a
-// source's skills were checked by their library, or, from a repository that isn't a library, install as they are.
+// describeSkill reads skill's SKILL.md, at location for diagnostics, for its install name, description, type, cited
+// rules, and provenance. A non-empty rename, the name the source's skills.rename gives the skill, is its install
+// name, and the name it replaces is recorded as RenamedFrom unless they're the same; the replaced name needn't follow
+// the name grammar, so a rename can install a skill whose own name agents couldn't find it by. An authored skill must
+// also be complete, without the draft marker, and its frontmatter must pass skills.Check, which reports its first
+// problem, apart from the provenance a library's build writes into its built skills; a source's skills were checked
+// by their library, or, from a repository that isn't a library, install as they are. recordProvenance then records
+// the skill's provenance, writing a project fork's origin into its SKILL.md, and fails when it can't.
 func describeSkill(skill *resolvedSkill, rename, location string) error {
 	data, ok := skill.Files.Files[skills.File]
 	if !ok {
@@ -264,9 +310,17 @@ func describeSkill(skill *resolvedSkill, rename, location string) error {
 		if rules.HasDraftMarker(data) {
 			return invalid(location, "complete the draft and remove its trailguide:draft marker")
 		}
-		if problems := skills.Check(path.Base(skill.Folder), metadata, true); len(problems) > 0 {
+		checked := metadata
+		if skill.BuiltFrom {
+			// The library's build wrote them, and library check checks them.
+			checked = checked.Unstamped()
+		}
+		if problems := skills.Check(path.Base(skill.Folder), checked, true); len(problems) > 0 {
 			return invalid(location, problems[0])
 		}
+	}
+	if err := skill.recordProvenance(metadata, location); err != nil {
+		return err
 	}
 	original := metadata.Name
 	if original == "" {
@@ -282,6 +336,32 @@ func describeSkill(skill *resolvedSkill, rename, location string) error {
 		skill.Name = name
 	}
 	skill.Description, skill.Type, skill.Interface, skill.RulesUsed, skill.SkillsUsed = metadata.Description, metadata.Type, metadata.Interface, metadata.RulesUsed, metadata.SkillsUsed
+	return nil
+}
+
+// recordProvenance sets skill.ForkedFrom and skill.Stack. For a library's skill, a source's from a library release
+// or the built skill of a library of library schema version 3, they are what metadata, the skill's SKILL.md
+// frontmatter, records, which its library's build wrote; skills.ReadProvenance leaves out values in neither key's
+// form. A repository that isn't a library has no build to write them, so its skills record none. For another authored
+// skill that replaces a source's skill, ForkedFrom is that skill, which it writes into the skill's SKILL.md, at
+// location for diagnostics, failing when it can't.
+func (skill *resolvedSkill) recordProvenance(metadata skills.Metadata, location string) error {
+	if skill.BuiltFrom || skill.Source != "" && !skill.NonLibrary {
+		provenance := skills.ReadProvenance(metadata)
+		skill.ForkedFrom, skill.Stack = provenance.ForkedFrom, provenance.Stack
+		return nil
+	}
+	if skill.Source != "" || skill.Replaces == nil {
+		return nil
+	}
+	origin := skill.Replaces.Upstream.forkOrigin(skill.Replaces.BasedOn)
+	stamped, ok := skills.Stamp(skill.Files.Files[skills.File], metadata, skills.Provenance{ForkedFrom: &origin})
+	if !ok {
+		return invalid(location, "Trail Guide can't record where the fork came from in its installed copy's metadata, as "+skills.ForkedFromKey+"; write the frontmatter's metadata as a block mapping, one key per line")
+	}
+	skill.Files.Files = maps.Clone(skill.Files.Files)
+	skill.Files.Files[skills.File] = stamped
+	skill.ForkedFrom = &origin
 	return nil
 }
 
@@ -354,6 +434,10 @@ func renderSkills(resolved []resolvedSkill, excluded []excludedSkill) (map[strin
 		Commit  *string  `json:"commit"`
 		Targets []string `json:"targets"`
 		Digest  string   `json:"digest"`
+		// ForkedFrom is where a forked skill came from, and Stack the stack of a library's skill; older releases of
+		// Trail Guide ignore both.
+		ForkedFrom *skills.ForkOrigin `json:"forkedFrom,omitempty"`
+		Stack      string             `json:"stack,omitempty"`
 	}
 	records := []record{}
 	for _, skill := range resolved {
@@ -362,7 +446,7 @@ func renderSkills(resolved []resolvedSkill, excluded []excludedSkill) (map[strin
 			folders[target] = skill.installedAt(target, installed)
 		}
 		// The digest covers the copy every target gets, without an interface file generated for one target.
-		entry := record{Name: skill.Name, ID: skill.ID, Targets: skill.Targets, Digest: folderDigest(installed)}
+		entry := record{Name: skill.Name, ID: skill.ID, Targets: skill.Targets, Digest: folderDigest(installed), ForkedFrom: skill.ForkedFrom, Stack: skill.Stack}
 		if skill.NonLibrary || skill.Curated != "" {
 			entry.Commit = &skill.Commit
 		}
@@ -500,6 +584,12 @@ func skillsIndex(resolved []resolvedSkill, excluded []excludedSkill) string {
 			facts = append(facts, "- **Renamed from:** `"+skill.RenamedFrom+"`, by the project's configuration. Its own text and other skills from `"+skill.Source+"` may still call it `"+skill.RenamedFrom+"`; they mean this skill.")
 		}
 		facts = append(facts, replacementFacts(skill.Replaces)...)
+		if skill.ForkedFrom != nil && skill.Replaces == nil {
+			facts = append(facts, forkFact(*skill.ForkedFrom))
+		}
+		if skill.Stack != "" {
+			facts = append(facts, "- **Stack:** `"+skill.Stack+"`, one of the skill stacks its library publishes")
+		}
 		if skill.Level != "" {
 			setBy := "`" + skill.Source + "`"
 			if skill.LevelRelease != 0 {
@@ -552,6 +642,16 @@ func skillsIndex(resolved []resolvedSkill, excluded []excludedSkill) string {
 		sections = append(sections, "## Excluded skills", "The project's configuration excludes these skills, so they aren't installed. Their sources still supply them, so updates can show their changes.", strings.Join(items, "\n"))
 	}
 	return strings.Join(sections, "\n\n") + "\n"
+}
+
+// forkFact returns the SKILLS.md line that says where a fork its library publishes came from.
+func forkFact(origin skills.ForkOrigin) string {
+	// ReadProvenance accepts only skill IDs and stack names without Markdown syntax, so they stay in code spans.
+	fact := "- **Forked from:** `" + origin.Skill + "` in " + escapeText(origin.Repository)
+	if origin.Commit != "" {
+		fact += ", commit `" + origin.Commit + "`"
+	}
+	return fact + ", as the library's build recorded it"
 }
 
 // replacementFacts returns the SKILLS.md lines that say which skill an authored skill replaces, the commit it was

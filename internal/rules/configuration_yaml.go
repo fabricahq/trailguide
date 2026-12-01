@@ -120,6 +120,32 @@ func SetConfigurationMinimumVersion(input []byte, version ToolVersion) ([]byte, 
 	return encodeConfiguration(document)
 }
 
+// SetLibraryMinimumVersion is SetConfigurationMinimumVersion for input, a library's .trailguide/library.yaml.
+func SetLibraryMinimumVersion(input []byte, version ToolVersion) ([]byte, error) {
+	location := librarytree.RepositoryPath(librarytree.LibraryFile)
+	document, _, err := decode.YAML(input, location)
+	if err != nil {
+		return nil, err
+	}
+	if _, err := ParseLibraryFile(input, location); err != nil {
+		return nil, err
+	}
+	root := document.Content[0]
+	if existing := mappingValue(root, MinimumVersionField); existing != nil {
+		existing.Value = version.String()
+	} else {
+		insertAfterSchemaVersion(root, MinimumVersionField, &yaml.Node{Kind: yaml.ScalarNode, Tag: "!!str", Value: version.String()})
+	}
+	output, err := encodeYAML(document)
+	if err != nil {
+		return nil, err
+	}
+	if _, err := ParseLibraryFile(output, location); err != nil {
+		return nil, err
+	}
+	return output, nil
+}
+
 // insertAfterSchemaVersion adds key and value to the top-level mapping root after schemaVersion, or first when it has
 // none, writing the mapping in block style.
 func insertAfterSchemaVersion(root *yaml.Node, key string, value *yaml.Node) {

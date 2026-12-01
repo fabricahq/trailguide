@@ -211,6 +211,7 @@ A stack's name follows the skill name grammar. Two skills can't share a name, ev
 Links decide what a built skill holds. Library build starts from the skill's folder and follows the links in its Markdown files:
 
 - The skill's own files ship as they are, keeping their links, except its `README.md` and the files only the `README.md` links to.
+- The built `SKILL.md` records the skill's [provenance](/reference/skill-format/#provenance) in its `metadata`: `trailguide-stack` for a skill in a stack, and `trailguide-forked-from` for a [fork](#forks).
 - A link into the library's `shared/`, or its own stack's `shared/`, copies that file or folder to the top of the built skill under its own name, and points the link at the copy. A copied Markdown file's links to other shared files point at their copies too.
 - A link to another of the library's skills points at that skill's built folder, such as `../fk-review-ui/SKILL.md`.
 
@@ -292,6 +293,8 @@ skills:
 | `reason` | Required. Why the library publishes its own version. |
 
 A level can list the fork, but not the skill it forks, since the library publishes the fork in its place. For the same reason, a skill of the library's own that names the forked skill in `trailguide-skills-used` must name the fork instead, and `trailguide library check` fails until it does. When `skills.aliases` gives the forked skill an alias, `trailguide library fork skill` names the fork by the alias, so projects keep installing it under that name, and removes the alias. `trailguide library check` compares the fork with the source's skill at the source's `ref`, and lists what changed upstream since `basedOn`.
+
+`skills.forks` is the only place you record where a fork came from. `trailguide library build` writes it into the fork's built `SKILL.md` as `trailguide-forked-from`, with the source's `repository`, the skill's ID there, and `basedOn`, so every project that installs the fork, and every catalog that lists it, can name its origin without your writing it again; see [Provenance](/reference/skill-format/#provenance).
 
 ### Name clashes
 
