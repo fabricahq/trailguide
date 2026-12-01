@@ -268,6 +268,13 @@ func rewriteMovedLinks(from, to string, data []byte, moved map[string]string) ([
 		if next, moves := movedPath(target, moved); moves {
 			after = next
 		}
+		if !absolute {
+			// A link whose text still names its target from the new place, such as one to a file that moves with
+			// it, keeps its text, so the move changes no bytes it doesn't have to.
+			if kept, _, _, err := rules.RelativeTarget(destination.Value, to); err == nil && kept == after {
+				continue
+			}
+		}
 		value := rules.RelativeLink(to, after)
 		if absolute {
 			value = "/" + rules.EncodeLinkPath(after)
