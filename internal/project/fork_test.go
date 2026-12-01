@@ -328,7 +328,7 @@ func TestFork_RefusesWithoutWriting(t *testing.T) {
 	}{
 		{"unknown version", "techs/go/errors", "team@1.2.0", "Ours.", f.git, "", code("version-not-found")},
 		{"existing local rule, before reading the library", "techs/go/existing", "team@1.0.0", "Ours.", unreachable, "", code("already-exists")},
-		{"unknown source", "techs/go/errors", "other@1.0.0", "Ours.", f.git, "", location("--from")},
+		{"unknown source", "techs/go/errors", "other@1.0.0", "Ours.", f.git, "", location("SOURCE:RULE")},
 		{"license link", "techs/go/licensed", "team@1.0.0", "Ours.", f.git, "", message("links to LICENSE")},
 		{"missing reason", "techs/go/errors", "team@1.0.0", "", f.git, "", location("--reason")},
 		{"configuration changed after planning", "techs/go/errors", "team@1.0.0", "Ours.", f.git, "# Edited.\n", code("concurrent-change")},

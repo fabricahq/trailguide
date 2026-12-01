@@ -58,6 +58,9 @@ func addLibraryCommands(root *cobra.Command, options Options, output *commandOut
 	add := &cobra.Command{Use: "add", Short: "Add a library group, rule, or skill"}
 	library.AddCommand(add)
 	add.AddCommand(libraryGroupCommand(options, output), libraryRuleCommand(options, output), librarySkillCommand(options, output))
+	fork := &cobra.Command{Use: "fork", Short: "Fork a skill from a source the library declares"}
+	library.AddCommand(fork)
+	fork.AddCommand(libraryForkSkillCommand(options, output))
 }
 
 // libraryInitCommand reads explicit publisher terms before creating library-owned files.

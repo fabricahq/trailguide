@@ -122,7 +122,7 @@ func readFiles(t *testing.T, directory string) map[string]string {
 func TestProjectMigrate_MovesSkillsOutOfTheirOriginFolders(t *testing.T) {
 	binary := buildCLI(t)
 	directory := t.TempDir()
-	for _, args := range [][]string{{"project", "init"}, {"project", "add", "skill", "tidy", "--description", "Tidy up.", "--non-interactive"}} {
+	for _, args := range [][]string{{"project", "init"}, {"project", "create", "skill", "tidy", "--description", "Tidy up.", "--non-interactive"}} {
 		if out, diagnostic, code := runCLI(t, binary, directory, args...); code != 0 {
 			t.Fatalf("%v: exit %d\n%s%s", args, code, out, diagnostic)
 		}

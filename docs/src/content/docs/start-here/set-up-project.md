@@ -37,7 +37,7 @@ A rule you write in `.trailguide/rules/` belongs to this project. Let's add one 
 First create its rule group. A rule group collects related rules and tells agents when to read them:
 
 ```sh
-trailguide project add group practices/testing \
+trailguide project create group practices/testing \
   --name Testing \
   --description 'Tests for the behavior this project provides.' \
   --when-to-read 'When adding or changing behavior, fixing bugs, or reviewing tests.'
@@ -46,7 +46,7 @@ trailguide project add group practices/testing \
 Use the CLI to create a draft rule in that rule group:
 
 ```sh
-trailguide project add rule practices/testing/test-changed-behavior \
+trailguide project create rule practices/testing/test-changed-behavior \
   --title 'Test changed behavior' \
   --when-to-read 'When adding or changing externally visible behavior.' \
   --impact HIGH \

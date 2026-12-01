@@ -84,7 +84,9 @@ func commandsInHelpOrder(cmd *cobra.Command) []*cobra.Command {
 		"trailguide": {"project", "library"},
 		"project":    {"init", "add", "sync", "update", "build", "check", "migrate"},
 		"library":    {"init", "add", "build", "check", "migrate"},
-		"add":        {"rule", "group", "source", "skill"},
+		"add":        {"skill", "rule", "group", "source"},
+		"create":     {"skill", "group", "rule"},
+		"fork":       {"skill", "rule"},
 	}[cmd.Name()]
 	commands := cmd.Commands()
 	ordered := make([]*cobra.Command, 0, len(commands))

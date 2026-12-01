@@ -59,14 +59,14 @@ func TestAuthoringReportSharesNextSteps(t *testing.T) {
 						run(scope, "init")
 					}
 					if action == "rule" || action == "body-rule" {
-						run(scope, "add", "group", "techs/go", "--name", "Go", "--description", "Go guidance.", "--when-to-read", "When editing Go.")
+						run(scope, authorVerb(scope), "group", "techs/go", "--name", "Go", "--description", "Go guidance.", "--when-to-read", "When editing Go.")
 					}
 					args := []string{scope, "init"}
 					switch action {
 					case "group":
-						args = []string{scope, "add", "group", "techs/go", "--name", "Go", "--description", "Go guidance.", "--when-to-read", "When editing Go."}
+						args = []string{scope, authorVerb(scope), "group", "techs/go", "--name", "Go", "--description", "Go guidance.", "--when-to-read", "When editing Go."}
 					case "rule", "body-rule":
-						args = []string{scope, "add", "rule", "techs/go/errors", "--title", "Return errors", "--impact", "HIGH", "--impact-description", "Preserve failures.", "--when-to-read", "When calling functions."}
+						args = []string{scope, authorVerb(scope), "rule", "techs/go/errors", "--title", "Return errors", "--impact", "HIGH", "--impact-description", "Preserve failures.", "--when-to-read", "When calling functions."}
 						if action == "body-rule" {
 							if err := os.WriteFile(filepath.Join(directory, "body.md"), []byte("Return failures to callers.\n"), 0600); err != nil {
 								t.Fatal(err)
@@ -121,7 +121,7 @@ func TestCommandErrorKindsDoNotDependOnExecutionOrder(t *testing.T) {
 	directory := t.TempDir()
 	for _, args := range [][]string{
 		{"project", "init"},
-		{"project", "add", "group", "techs/go", "--name", "Go", "--description", "Go guidance.", "--when-to-read", "When editing Go."},
+		{"project", "create", "group", "techs/go", "--name", "Go", "--description", "Go guidance.", "--when-to-read", "When editing Go."},
 	} {
 		if out, diagnostic, code := invokeReport(t, context.Background(), directory, args...); code != 0 {
 			t.Fatal(code, out, diagnostic)
@@ -135,13 +135,13 @@ func TestCommandErrorKindsDoNotDependOnExecutionOrder(t *testing.T) {
 		empty, cancel bool
 	}{
 		{name: "unknown flag", args: []string{"project", "build", "--bad"}, exit: 2, kind: "usage", code: "invalid-arguments"},
-		{name: "missing argument", args: []string{"project", "add", "rule"}, exit: 2, kind: "usage", code: "invalid-arguments"},
-		{name: "missing input", args: []string{"project", "add", "group", "techs/python"}, exit: 2, kind: "usage", code: "invalid-arguments"},
+		{name: "missing argument", args: []string{"project", "create", "rule"}, exit: 2, kind: "usage", code: "invalid-arguments"},
+		{name: "missing input", args: []string{"project", "create", "group", "techs/python"}, exit: 2, kind: "usage", code: "invalid-arguments"},
 		{name: "missing project", args: []string{"project", "build"}, exit: 1, kind: "operation", code: "needs-init", empty: true},
-		{name: "missing group", args: []string{"project", "add", "rule", "techs/python/errors"}, exit: 1, kind: "operation", code: "missing-group"},
-		{name: "duplicate", args: []string{"project", "add", "group", "techs/go"}, exit: 1, kind: "operation", code: "already-exists"},
-		{name: "invalid extension", args: []string{"project", "add", "rule", "techs/go/errors.md"}, exit: 2, kind: "usage", code: "invalid-rule-path"},
-		{name: "missing body", args: []string{"project", "add", "rule", "techs/go/errors", "--title", "Errors", "--when-to-read", "When calling", "--impact", "HIGH", "--impact-description", "Preserve errors", "--body-file", "absent.md"}, exit: 1, kind: "operation"},
+		{name: "missing group", args: []string{"project", "create", "rule", "techs/python/errors"}, exit: 1, kind: "operation", code: "missing-group"},
+		{name: "duplicate", args: []string{"project", "create", "group", "techs/go"}, exit: 1, kind: "operation", code: "already-exists"},
+		{name: "invalid extension", args: []string{"project", "create", "rule", "techs/go/errors.md"}, exit: 2, kind: "usage", code: "invalid-rule-path"},
+		{name: "missing body", args: []string{"project", "create", "rule", "techs/go/errors", "--title", "Errors", "--when-to-read", "When calling", "--impact", "HIGH", "--impact-description", "Preserve errors", "--body-file", "absent.md"}, exit: 1, kind: "operation"},
 		{name: "cancelled", args: []string{"project", "build"}, exit: 130, kind: "cancelled", cancel: true},
 		{name: "stale check", args: []string{"project", "check"}, exit: 1, kind: "out-of-date"},
 	} {

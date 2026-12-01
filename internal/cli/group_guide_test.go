@@ -37,18 +37,18 @@ func TestGroupGuides(t *testing.T) {
 				return out
 			}
 			run(init...)
-			run(prefix, "add", "group", "techs/go", "--name", "Go", "--description", "Go conventions.", "--when-to-read", "When editing Go.")
+			run(prefix, authorVerb(prefix), "group", "techs/go", "--name", "Go", "--description", "Go conventions.", "--when-to-read", "When editing Go.")
 			if err := os.WriteFile(filepath.Join(directory, "body.md"), []byte("Return errors to the caller.\n"), 0600); err != nil {
 				t.Fatal(err)
 			}
-			args := []string{prefix, "add", "rule", "techs/go/errors", "--title", "Return errors", "--impact", "HIGH", "--impact-description", "Preserve failures.", "--when-to-read", "When calling functions.", "--body-file", "body.md"}
+			args := []string{prefix, authorVerb(prefix), "rule", "techs/go/errors", "--title", "Return errors", "--impact", "HIGH", "--impact-description", "Preserve failures.", "--when-to-read", "When calling functions.", "--body-file", "body.md"}
 
 			run(args...)
 			guide, err := os.ReadFile(filepath.Join(groupDir, "README.md"))
 			if err != nil {
 				t.Fatal(err)
 			}
-			for _, text := range []string{"techs/go", "_group.yaml", "Instructions for agents", "trailguide " + prefix + " add rule"} {
+			for _, text := range []string{"techs/go", "_group.yaml", "Instructions for agents", "trailguide " + prefix + " " + authorVerb(prefix) + " rule"} {
 				if !strings.Contains(string(guide), text) {
 					t.Fatalf("guide missing %q", text)
 				}
@@ -62,7 +62,7 @@ func TestGroupGuides(t *testing.T) {
 				run("project", "build")
 				run("project", "check")
 			}
-			out, diagnostic, code := runCLI(t, binary, directory, prefix, "add", "group", "techs/go", "--name", "Changed", "--description", "Changed", "--when-to-read", "Changed")
+			out, diagnostic, code := runCLI(t, binary, directory, prefix, authorVerb(prefix), "group", "techs/go", "--name", "Changed", "--description", "Changed", "--when-to-read", "Changed")
 			if code != 1 {
 				t.Fatal(code, out, diagnostic)
 			}

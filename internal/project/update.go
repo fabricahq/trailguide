@@ -245,7 +245,7 @@ func (p *UpdatePlan) Preview(ctx context.Context, decisions []UpdateDecision) (U
 // exclusion for each excluded one, and the new basedOn of each replaced fork, in the same transaction that replaces
 // vendor and generated output and each replaced fork's local rule and asset directory, so recovery restores or
 // finishes them together. A kept rule stays at its current version. Each fork is read from the library before the
-// transaction, as trailguide project add rule --from reads it. It fails with concurrent-change, writing nothing,
+// transaction, as trailguide project fork rule reads it. It fails with concurrent-change, writing nothing,
 // when the configuration, local rules, vendor or generated output, or managed guide changed after planning.
 func (p *UpdatePlan) Apply(ctx context.Context, decisions []UpdateDecision) (UpdateResult, error) {
 	// recovered reports that the writer first recovered an interrupted earlier command, which changed files.
@@ -531,13 +531,13 @@ func forkDecisionRefusal(configuration rules.Configuration, decision UpdateDecis
 		case forked:
 			return invalidArguments(where + "the project forks this skill, and --update-fork replaces only a rule's fork, discarding its edits. To merge the source's changes into " + fork.As + ", keeping your edits, pass --merge-fork " + decision.Source + ":" + decision.Rule)
 		}
-		return invalidArguments(where + "no rules.forks entry replaces this rule with a rule of yours; to fork the rule, run trailguide project add rule " + decision.Rule + " --from " + decision.Source + "@VERSION")
+		return invalidArguments(where + "no rules.forks entry replaces this rule with a rule of yours; to fork the rule, run trailguide project fork rule " + decision.Source + ":" + decision.Rule)
 	}
 	switch {
 	case replaced:
 		return invalidArguments(where + "a local rule replaces this rule, and --merge-fork merges only into a forked skill. To replace your rule with a fork of the newest version, discarding your edits, pass --update-fork " + decision.Source + ":" + decision.Rule)
 	case !forked:
-		return invalidArguments(where + "skills.forks has no entry for this skill, so no skill of yours replaces it; to fork it, run trailguide project add skill --from " + decision.Source + ":" + decision.Rule)
+		return invalidArguments(where + "skills.forks has no entry for this skill, so no skill of yours replaces it; to fork it, run trailguide project fork skill " + decision.Source + ":" + decision.Rule)
 	case fork.BasedOn.IsZero():
 		return invalidArguments(where + source.SkillForkLocation(decision.Rule) + " records no basedOn, the commit your fork was copied from, so Trail Guide can't tell your fork's edits from the source's changes. Set basedOn to that commit, or merge the changes into " + fork.As + " by hand")
 	}
@@ -562,7 +562,7 @@ type forkUpdate struct {
 
 // read reads the forked version from the library of the source in configuration, from the library release that
 // planning the update found published it, and prepares the fork's files at the local rule's path, exactly as
-// trailguide project add rule --from writes a fork there.
+// trailguide project fork rule writes a fork there.
 func (f *forkUpdate) read(ctx context.Context, update imports.Update, configuration rules.Configuration, options imports.Options) error {
 	index := slices.IndexFunc(configuration.Sources, func(source rules.Source) bool { return source.Name == f.source })
 	library := rules.Source{Name: f.source, Repository: configuration.Sources[index].Repository}

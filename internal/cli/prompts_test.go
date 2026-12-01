@@ -39,7 +39,7 @@ func TestInteractiveAuthoring(t *testing.T) {
 			if _, stderr, code := runCLI(t, binary, directory, "project", "init"); code != 0 {
 				t.Fatal(stderr)
 			}
-			args := append([]string{"project", "add", "group", "techs/go"}, tc.flags...)
+			args := append([]string{"project", "create", "group", "techs/go"}, tc.flags...)
 			result, err := terminalfixture.Run(context.Background(), binary, directory, args, tc.steps)
 			if err != nil {
 				t.Fatal(err, result)
@@ -130,7 +130,7 @@ func TestLongTerminalPaste(t *testing.T) {
 		t.Fatal(stderr)
 	}
 	description := strings.Repeat("x", 2000)
-	result, err := terminalfixture.Run(context.Background(), binary, directory, []string{"project", "add", "group", "techs/go", "--name", "Go", "--when-to-read", "When editing Go."}, []terminalfixture.Step{{Prompt: "Group description:", Answer: description}})
+	result, err := terminalfixture.Run(context.Background(), binary, directory, []string{"project", "create", "group", "techs/go", "--name", "Go", "--when-to-read", "When editing Go."}, []terminalfixture.Step{{Prompt: "Group description:", Answer: description}})
 	if err != nil || result.ExitCode != 0 {
 		t.Fatal(err, result)
 	}
@@ -151,7 +151,7 @@ func TestInteractiveRuleRecoversDeadWriter(t *testing.T) {
 			if _, stderr, code := runCLI(t, binary, directory, kind, "init"); code != 0 {
 				t.Fatal(stderr)
 			}
-			if _, stderr, code := runCLI(t, binary, directory, kind, "add", "group", "techs/go", "--name", "Go", "--description", "Go guidance.", "--when-to-read", "When editing Go."); code != 0 {
+			if _, stderr, code := runCLI(t, binary, directory, kind, authorVerb(kind), "group", "techs/go", "--name", "Go", "--description", "Go guidance.", "--when-to-read", "When editing Go."); code != 0 {
 				t.Fatal(stderr)
 			}
 			process := exec.Command("/usr/bin/true")
@@ -170,7 +170,7 @@ func TestInteractiveRuleRecoversDeadWriter(t *testing.T) {
 			if err := os.WriteFile(filepath.Join(lock, "owner.json"), owner, 0600); err != nil {
 				t.Fatal(err)
 			}
-			args := []string{kind, "add", "rule", "techs/go/errors", "--title", "Return errors", "--impact", "HIGH", "--impact-description", "Preserve failures.", "--when-to-read", "When calling functions."}
+			args := []string{kind, authorVerb(kind), "rule", "techs/go/errors", "--title", "Return errors", "--impact", "HIGH", "--impact-description", "Preserve failures.", "--when-to-read", "When calling functions."}
 			result, err := terminalfixture.Run(context.Background(), binary, directory, args, nil)
 			if err != nil || result.ExitCode != 0 {
 				t.Fatal(err, result)

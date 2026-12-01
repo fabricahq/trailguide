@@ -12,7 +12,7 @@ import (
 func TestRemovedCommandsAreRejected(t *testing.T) {
 	binary := buildCLI(t)
 	for _, path := range []string{
-		"init", "add", "add source team", "local", "local add group techs/go",
+		"init", "add source team", "local", "local add group techs/go",
 		"local add rule techs/go/errors", "build", "sync", "check", "help", "completion",
 		"project add library team", "project add repository team", "project local", "library sync", "library add source",
 		"__complete", "__completeNoDesc",

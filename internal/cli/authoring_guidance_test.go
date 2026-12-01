@@ -39,7 +39,7 @@ func TestRuleAuthoringGuidance(t *testing.T) {
 					return out
 				}
 				run(scope, "init")
-				groupOutput := run(scope, "add", "group", "techs/go", "--name", "Go", "--description", "Go guidance.", "--when-to-read", "When writing Go.")
+				groupOutput := run(scope, authorVerb(scope), "group", "techs/go", "--name", "Go", "--description", "Go guidance.", "--when-to-read", "When writing Go.")
 				steps := []terminalfixture.Step{
 					{Prompt: "Rule title:", Answer: "Return errors to the caller"},
 					{Prompt: "When to read:", Answer: "When calling fallible operations."},
@@ -53,7 +53,7 @@ func TestRuleAuthoringGuidance(t *testing.T) {
 						break
 					}
 				}
-				if !strings.HasPrefix(example, "trailguide "+scope+" add rule techs/go/my-rule") {
+				if !strings.HasPrefix(example, "trailguide "+scope+" "+authorVerb(scope)+" rule techs/go/my-rule") {
 					t.Fatal("missing group-specific rule command", groupOutput)
 				}
 				// Follow the displayed command after choosing a slug; retain its quoted location options.
@@ -139,7 +139,7 @@ func TestRuleAuthoringGuidance(t *testing.T) {
 				if err := os.WriteFile(bodyFile, []byte("Preserve error context.\n"), 0600); err != nil {
 					t.Fatal(err)
 				}
-				out := run(scope, "add", "rule", "techs/go/context", "--title", "Preserve context", "--when-to-read", "When returning errors.", "--impact", "HIGH", "--impact-description", "Keep failures actionable.", "--body-file", bodyFile)
+				out := run(scope, authorVerb(scope), "rule", "techs/go/context", "--title", "Preserve context", "--when-to-read", "When returning errors.", "--impact", "HIGH", "--impact-description", "Keep failures actionable.", "--body-file", bodyFile)
 				if !strings.Contains(out, "Rule created from --body-file.\nAdded:\n") || strings.Contains(out, "Replace <...>") || strings.Contains(out, "Example rule:") {
 					t.Fatal("wrong supplied-body guidance", out)
 				}

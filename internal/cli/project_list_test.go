@@ -75,9 +75,9 @@ func TestProjectListRules_ListsAuthoredRulesInBothOutputModes(t *testing.T) {
 	}
 	for _, args := range [][]string{
 		{"project", "init"},
-		{"project", "add", "group", "techs/go", "--name", "Go", "--description", "Go guidance.", "--when-to-read", "When editing Go."},
-		{"project", "add", "rule", "techs/go/errors", "--title", "Return errors", "--impact", "HIGH", "--impact-description", "Preserve failures.", "--when-to-read", "When calling functions.", "--body-file", "body.md"},
-		{"project", "add", "rule", "techs/go/naming", "--title", "Name things", "--impact", "LOW", "--impact-description", "Read easily.", "--when-to-read", "When naming."},
+		{"project", "create", "group", "techs/go", "--name", "Go", "--description", "Go guidance.", "--when-to-read", "When editing Go."},
+		{"project", "create", "rule", "techs/go/errors", "--title", "Return errors", "--impact", "HIGH", "--impact-description", "Preserve failures.", "--when-to-read", "When calling functions.", "--body-file", "body.md"},
+		{"project", "create", "rule", "techs/go/naming", "--title", "Name things", "--impact", "LOW", "--impact-description", "Read easily.", "--when-to-read", "When naming."},
 	} {
 		if out, diagnostic, code := invokeReport(t, ctx, directory, append(args, "--non-interactive")...); code != 0 {
 			t.Fatalf("%v: exit %d\n%s%s", args, code, out, diagnostic)

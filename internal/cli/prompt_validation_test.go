@@ -20,7 +20,7 @@ func TestInteractiveImpactRetry(t *testing.T) {
 	for _, scope := range []string{"project", "library"} {
 		t.Run(scope, func(t *testing.T) {
 			dir := t.TempDir()
-			for _, args := range [][]string{{scope, "init"}, {scope, "add", "group", "practices/testing", "--name", "Testing", "--description", "Testing guidance", "--when-to-read", "When testing"}} {
+			for _, args := range [][]string{{scope, "init"}, {scope, authorVerb(scope), "group", "practices/testing", "--name", "Testing", "--description", "Testing guidance", "--when-to-read", "When testing"}} {
 				if _, stderr, code := runCLI(t, binary, dir, args...); code != 0 {
 					t.Fatal(code, stderr)
 				}
@@ -33,7 +33,7 @@ func TestInteractiveImpactRetry(t *testing.T) {
 				{Prompt: impactPrompt, Answer: "HIGH"},
 				{Prompt: "Why it matters:", Answer: "Keep this rationale"},
 			}
-			result, err := terminalfixture.Run(context.Background(), binary, dir, []string{scope, "add", "rule", "practices/testing/my-rule"}, steps)
+			result, err := terminalfixture.Run(context.Background(), binary, dir, []string{scope, authorVerb(scope), "rule", "practices/testing/my-rule"}, steps)
 			if err != nil || result.ExitCode != 0 {
 				t.Fatal(err, result)
 			}
@@ -96,12 +96,12 @@ func TestSourceAnswerRetry(t *testing.T) {
 func TestInvalidExplicitImpact(t *testing.T) {
 	binary := buildCLI(t)
 	dir := t.TempDir()
-	for _, args := range [][]string{{"project", "init"}, {"project", "add", "group", "practices/testing", "--name", "Testing", "--description", "Testing guidance", "--when-to-read", "When testing"}} {
+	for _, args := range [][]string{{"project", "init"}, {"project", "create", "group", "practices/testing", "--name", "Testing", "--description", "Testing guidance", "--when-to-read", "When testing"}} {
 		if _, stderr, code := runCLI(t, binary, dir, args...); code != 0 {
 			t.Fatal(stderr)
 		}
 	}
-	args := []string{"project", "add", "rule", "practices/testing/my-rule", "--title", "My rule", "--when-to-read", "When testing", "--impact", "dfadf", "--impact-description", "Keep coverage"}
+	args := []string{"project", "create", "rule", "practices/testing/my-rule", "--title", "My rule", "--when-to-read", "When testing", "--impact", "dfadf", "--impact-description", "Keep coverage"}
 	for _, structured := range []bool{false, true} {
 		command := append([]string(nil), args...)
 		if structured {

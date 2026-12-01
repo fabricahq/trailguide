@@ -71,7 +71,7 @@ func newSkillForkFixtureWith(t *testing.T, extra map[string][]byte) (updateFixtu
 // fork.
 func TestForkSkill_InstallsTheForkInPlaceOfTheSkill(t *testing.T) {
 	u, commit := newSkillForkFixture(t)
-	out, diagnostic, code := u.run(t, "project", "add", "skill", "--from", "team:skills/build-feature", "--reason", "We build with make.", "--non-interactive")
+	out, diagnostic, code := u.run(t, "project", "fork", "skill", "team:skills/build-feature", "--reason", "We build with make.", "--non-interactive")
 	want := "Skill forked from team:skills/build-feature at commit " + commit[:12] + ".\nAdded:\n  .trailguide/skills/build-feature/SKILL.md\n  .trailguide/skills/build-feature/scripts/run.sh\nChanged:\n  .trailguide/config.yaml\n\n" +
 		"Next: Edit the forked skill to change its steps. A fork has no version: it changes\nonly when you edit it. The source's license still applies to the copied files.\n" +
 		"config.yaml now forks team:skills/build-feature as skills/build-feature, based on commit " + commit[:12] + ";\ntrailguide project update lists the source's later changes to it.\n\n" +
@@ -149,7 +149,7 @@ func TestForkSkill_InstallsTheForkInPlaceOfTheSkill(t *testing.T) {
 func TestForkSkill_ForksASkillItCantAdaptAsADraftToFinish(t *testing.T) {
 	ship := "---\nname: ship\ndescription: Ship a feature.\nmetadata: {trailguide-skills-used: \"skills/build-feature\"}\n---\n# Ship\n"
 	u, _ := newSkillForkFixtureWith(t, map[string][]byte{".trailguide/skills/library/ship/SKILL.md": []byte(ship)})
-	out, diagnostic, code := u.run(t, "project", "add", "skill", "--from", "team:skills/ship", "--reason", "We ship with make.", "--non-interactive")
+	out, diagnostic, code := u.run(t, "project", "fork", "skill", "team:skills/ship", "--reason", "We ship with make.", "--non-interactive")
 	for _, want := range []string{
 		"Until you finish it, trailguide project build refuses it.\nIn the fork:\n",
 		"  - Name the skill ship, and cite the source's skills and rules with the source's name, such as team:skills/tdd;",
@@ -160,7 +160,7 @@ func TestForkSkill_ForksASkillItCantAdaptAsADraftToFinish(t *testing.T) {
 		}
 	}
 	j, _ := newSkillForkFixtureWith(t, map[string][]byte{".trailguide/skills/library/ship/SKILL.md": []byte(ship)})
-	out, diagnostic, code = j.run(t, "project", "add", "skill", "--from", "team:skills/ship", "--reason", "We ship with make.", "--json")
+	out, diagnostic, code = j.run(t, "project", "fork", "skill", "team:skills/ship", "--reason", "We ship with make.", "--json")
 	var result struct {
 		OK    bool
 		Value struct {
@@ -194,13 +194,13 @@ func TestForkSkill_RejectsMissingAndExtraInputs(t *testing.T) {
 		args    []string
 		message string
 	}{
-		{[]string{"--reason", "Ours."}, "missing skill name: name the skill to create, such as release-checklist, or fork a skill with --from SOURCE:SKILL."},
-		{[]string{"build-feature", "--from", "team:skills/build-feature"}, "trailguide project add skill takes a skill name or --from, not both: a fork keeps the source skill's name, so leave out build-feature."},
-		{[]string{"--from", "team:skills/build-feature", "--description", "Ours.", "--reason", "Ours."}, "--description doesn't apply to a fork, which keeps the source skill's frontmatter"},
-		{[]string{"--from", "skills/build-feature", "--reason", "Ours."}, `"skills/build-feature": expected SOURCE:SKILL`},
-		{[]string{"--from", "team:skills/build-feature"}, "--reason is required: the fork replaces team's skills/build-feature, and its skills.forks entry records why"},
+		{[]string{"--reason", "Ours."}, "missing skill to fork."},
+		{[]string{"team:skills/build-feature", "team:skills/other", "--reason", "Ours."}, "expected one skill to fork; received 2 arguments."},
+		{[]string{"team:skills/build-feature", "--description", "Ours.", "--reason", "Ours."}, "unknown flag: --description"},
+		{[]string{"skills/build-feature", "--reason", "Ours."}, `"skills/build-feature": expected SOURCE:SKILL`},
+		{[]string{"team:skills/build-feature"}, "--reason is required: the fork replaces team's skills/build-feature, and its skills.forks entry records why"},
 	} {
-		out, diagnostic, code := u.run(t, append([]string{"project", "add", "skill", "--non-interactive"}, test.args...)...)
+		out, diagnostic, code := u.run(t, append([]string{"project", "fork", "skill", "--non-interactive"}, test.args...)...)
 		if code != 2 || out != "" || !strings.Contains(diagnostic, test.message) {
 			t.Errorf("%v: exit %d, stdout %q, stderr:\n%s\nwant %q", test.args, code, out, diagnostic, test.message)
 		}
@@ -218,7 +218,7 @@ func TestForkSkill_PointsLinksAtInstalledSkillsAndListsTheOthers(t *testing.T) {
 		".trailguide/skills/library/review/SKILL.md": []byte("---\nname: review\ndescription: Review a change.\n---\n# Review\n\nCompare with [build](../build-feature/SKILL.md) and read the [guide](../../../../docs/guide.md).\n"),
 		"docs/guide.md": []byte("# Guide\n"),
 	})
-	out, diagnostic, code := u.run(t, "project", "add", "skill", "--from", "team:skills/review", "--reason", "Ours.", "--non-interactive")
+	out, diagnostic, code := u.run(t, "project", "fork", "skill", "team:skills/review", "--reason", "Ours.", "--non-interactive")
 	if code != 0 || diagnostic != "" {
 		t.Fatal(code, out, diagnostic)
 	}
@@ -264,7 +264,7 @@ func TestForkSkill_ListsLinksToSiblingSkillsWithoutSkillTargets(t *testing.T) {
 	if out, diagnostic, code := u.run(t, "project", "sync"); code != 0 {
 		t.Fatal(code, out, diagnostic)
 	}
-	out, diagnostic, code := u.run(t, "project", "add", "skill", "--from", "team:skills/review", "--reason", "Ours.", "--non-interactive")
+	out, diagnostic, code := u.run(t, "project", "fork", "skill", "team:skills/review", "--reason", "Ours.", "--non-interactive")
 	if want := "  - In SKILL.md, replace the link to ../build-feature/SKILL.md. It reaches .trailguide/skills/library/build-feature/SKILL.md in team"; code != 0 || !strings.Contains(out, want) {
 		t.Fatalf("exit %d, stderr %q, stdout lacks %q:\n%s", code, diagnostic, want, out)
 	}
@@ -278,7 +278,7 @@ func TestForkSkill_MergesUpdatesIntoAForkOfASourceWhoseNameHasADoubledHyphen(t *
 	u.write(t, "config.yaml", "schemaVersion: 3\nsources:\n  team--tools:\n    repository: "+u.fixture.Repository+"\n    ref: release/1\nskills:\n  installFor: [claude-code]\n  include:\n    - team--tools:*\n")
 	for _, args := range [][]string{
 		{"project", "sync"},
-		{"project", "add", "skill", "--from", "team--tools:skills/build-feature", "--reason", "We build with make.", "--non-interactive"},
+		{"project", "fork", "skill", "team--tools:skills/build-feature", "--reason", "We build with make.", "--non-interactive"},
 		{"project", "build"},
 	} {
 		if out, diagnostic, code := u.run(t, args...); code != 0 {

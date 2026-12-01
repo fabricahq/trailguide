@@ -105,7 +105,7 @@ Installed skills are output too: Trail Guide writes a copy of each installed ski
 Think of authored content and `vendor/` as inputs, and `generated/` and the installed skills as the output for your agents.
 For example, when you replace a library rule, its vendored copy stays in `vendor/`, your replacement lives in `rules/`, and `generated/` presents the replacement to your agent.
 
-A repository that's a library of [library schema version 3](/reference/library-schema/) keeps its own rules and skills at the repository root, in `rules/` and `skills/src/`, not in the Trail Guide directory. There, the project commands that write authored content, such as `trailguide project add rule` and `trailguide project add skill --from`, refuse with `library-content-at-root` and name the `trailguide library` command to use instead.
+A repository that's a library of [library schema version 3](/reference/library-schema/) keeps its own rules and skills at the repository root, in `rules/` and `skills/src/`, not in the Trail Guide directory. There, the project commands that write authored content, such as `trailguide project create rule` and `trailguide project fork skill`, refuse with `library-content-at-root` and name the `trailguide library` command to use instead.
 
 ## What to edit
 
@@ -124,7 +124,7 @@ A repository that's a library of [library schema version 3](/reference/library-s
 | Skill folders that Trail Guide installed in `.claude/skills/` and `.agents/skills/` | `trailguide project sync`, `trailguide project update`, and `trailguide project build` | Provide installed copies of skills where agents look for them. |
 | Other folders in `.claude/skills/` and `.agents/skills/` | You, or the tool that installed them | Trail Guide never changes or removes them. |
 
-Keep your changes in configuration and authored content. Edits in `vendor/`, `generated/`, or an installed skill folder will be replaced or removed. To change a skill you include from a source, [fork it](/reference/cli/#fork-a-skill) into `skills/`.
+Keep your changes in configuration and authored content. Edits in `vendor/`, `generated/`, or an installed skill folder will be replaced or removed. To change a skill you include from a source, [fork it](/reference/cli/#project-fork-skill) into `skills/`.
 Commit configuration, authored content, `lock.json`, both managed directories, and the installed skill folders, so your team, CI, and every fresh checkout use the same rules and skills offline.
 Commit the project instructions and README as well.
 If your `.gitignore` excludes a target folder, such as with `/.claude/`, change the line to `/.claude/*` and add the exception `!/.claude/skills/`, or `trailguide project check` reports the missing folders. Git can't re-include a folder inside an excluded folder, so `!/.claude/skills/` alone doesn't work after `/.claude/`.
@@ -195,7 +195,7 @@ metadata:
   trailguide-skills-used: |
     skills/tdd
 ---
-<!-- trailguide:installed fabrica:skills/build-feature 1.3.0. Do not edit; fork it with trailguide project add skill --from. -->
+<!-- trailguide:installed fabrica:skills/build-feature 1.3.0. Do not edit; fork it with trailguide project fork skill. -->
 
 1. Read the spec and name the slice you're building.
 ```

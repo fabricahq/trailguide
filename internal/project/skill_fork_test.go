@@ -149,8 +149,8 @@ func TestPlanSkillFork_RefusesWhatItCannotFork(t *testing.T) {
 	for _, test := range []struct {
 		from, location, problem string
 	}{
-		{"other:skills/review", "--from", "no source named other in .trailguide/config.yaml"},
-		{"team:skills/missing", "--from", "source team doesn't install skill skills/missing, as its last sync recorded"},
+		{"other:skills/review", "SOURCE:SKILL", "no source named other in .trailguide/config.yaml"},
+		{"team:skills/missing", "SOURCE:SKILL", "source team doesn't install skill skills/missing, as its last sync recorded"},
 		{"team:skills/review", "skills.exclude.team:skills/review", "the source already excludes this skill"},
 	} {
 		source, err := ParseSkillForkSource(test.from)

@@ -14,7 +14,7 @@ In this guide, you'll fork a skill, edit it, and bring in the source's later cha
 Fork `skills/fix-bug` from the `fabrica` source, and say why:
 
 ```sh
-trailguide project add skill \
+trailguide project create skill \
   --from fabrica:skills/fix-bug \
   --reason 'We fix bugs behind a feature flag first.' \
   --non-interactive
@@ -38,7 +38,7 @@ skills:
 
 A fork doesn't need a `skills.include` entry: forking the skill is enough to keep tracking it. You can't fork a [required skill](/reference/configuration/#skill-levels), which your organization or library expects every project to use as it is. The source's license still applies to the copied files; see [License rules](/guides/license-rules/#license-skills).
 
-The fork rewrites the skill's citations of other skills and rules to project IDs, such as `fabrica:practices/testing/verify-retry-limits`. When it can't, because the skill's frontmatter is written in a way Trail Guide can't edit, the fork is left as a draft, and the command lists what to fix. See [Fork a skill](/reference/cli/#fork-a-skill) for every step.
+The fork rewrites the skill's citations of other skills and rules to project IDs, such as `fabrica:practices/testing/verify-retry-limits`. When it can't, because the skill's frontmatter is written in a way Trail Guide can't edit, the fork is left as a draft, and the command lists what to fix. See [Fork a skill](/reference/cli/#project-fork-skill) for every step.
 
 ## Edit and install your fork
 
@@ -124,9 +124,9 @@ Rules can be [forked](/guides/select-rules/#replace-a-rule) too, but their updat
 
 ## Fork a skill in a library
 
-A library can fork a skill from one of its own sources, such as a third party's skill it publishes with changes, with `trailguide library add skill --from`. The fork goes in `skills/src/skills/<name>/`, beside the library's own skills, and the library's skills index names the source it came from. When you move that source's `ref`, `trailguide library check` lists what the source changed since `basedOn`. A library merges those changes by hand, runs `trailguide library build`, then sets `basedOn`; `trailguide project update --merge-fork` doesn't merge into a library's fork. See [Write a skill](/guides/write-skills/#in-a-library).
+A library can fork a skill from one of its own sources, such as a third party's skill it publishes with changes, with `trailguide library fork skill`. The fork goes in `skills/src/skills/<name>/`, beside the library's own skills, and the library's skills index names the source it came from. When you move that source's `ref`, `trailguide library check` lists what the source changed since `basedOn`. A library merges those changes by hand, runs `trailguide library build`, then sets `basedOn`; `trailguide project update --merge-fork` doesn't merge into a library's fork. See [Write a skill](/guides/write-skills/#in-a-library).
 
 ## Next steps
 
-- If you want every option and refusal of the fork and merge commands, see [project add skill](/reference/cli/#fork-a-skill) and [Merge a source's changes into a forked skill](/reference/cli/#merge-a-sources-changes-into-a-forked-skill).
+- If you want every option and refusal of the fork and merge commands, see [project create skill](/reference/cli/#project-fork-skill) and [Merge a source's changes into a forked skill](/reference/cli/#merge-a-sources-changes-into-a-forked-skill).
 - If you want the full `skills.forks` format, see [Configuration](/reference/configuration/#fork-a-skill).

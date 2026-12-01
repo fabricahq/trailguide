@@ -1,4 +1,4 @@
-// Share how library add skill and project add skill create a draft skill: their arguments, inputs, and report.
+// Share how library add skill and project create skill create a draft skill: their arguments, inputs, and report.
 
 package cli
 
@@ -15,25 +15,22 @@ import (
 // example is a skill name for the error that asks for one.
 func skillArguments(example string) cobra.PositionalArgs {
 	return func(cmd *cobra.Command, args []string) error {
-		fork := cmd.Flags().Changed("from")
 		switch {
+		case cmd.Flags().Changed("from"):
+			return fmt.Errorf("library add skill --from is now trailguide library fork skill %s; run that instead", cmd.Flag("from").Value.String())
 		case len(args) > 1:
 			return fmt.Errorf("expected one skill name; received %d arguments.\n\nUsage:\n  %s", len(args), cmd.UseLine())
-		case len(args) == 1 && fork:
-			return fmt.Errorf("%s takes a skill name or --from, not both: a fork keeps the source skill's name, so leave out %s.\n\nUsage:\n  %s", cmd.CommandPath(), args[0], cmd.UseLine())
-		case len(args) == 0 && !fork:
-			return fmt.Errorf("missing skill name: name the skill to create, such as %s, or fork a skill with --from SOURCE:SKILL.\n\nUsage:\n  %s", example, cmd.UseLine())
+		case len(args) == 0:
+			return fmt.Errorf("missing skill name: name the skill to create, such as %s; to fork a source's skill, run trailguide library fork skill SOURCE:SKILL.\n\nUsage:\n  %s", example, cmd.UseLine())
 		}
 		return nil
 	}
 }
 
-// addSkillFlags registers the options that create a skill; a fork takes --from and --reason instead.
+// addSkillFlags registers the options that create a skill.
 func (f *authoringFlags) addSkillFlags(cmd *cobra.Command) {
 	f.add(cmd, "description", "What the skill does and when to use it, at most 1,024 characters")
 	f.add(cmd, "type", "The skill's type, playbook or review, recorded as trailguide-skill-type; leave it out for neither")
-	f.add(cmd, "from", "Fork this skill instead, as `SOURCE:SKILL`: a source and the skill's ID in it")
-	f.add(cmd, "reason", "For a fork: why you use your own version instead of the source's skill")
 	f.prompts = map[string]string{"description": "Description (what the skill does, then when to use it)"}
 }
 

@@ -27,7 +27,7 @@ func TestHumanErrorDisplay(t *testing.T) {
 			// Redirected output stays plain even when the environment declares a color terminal.
 			t.Setenv("TERM", tc.terminal.Type)
 			t.Setenv("NO_COLOR", "")
-			result, err := tc.terminal.Run(context.Background(), binary, t.TempDir(), []string{"project", "add", "rule"}, nil)
+			result, err := tc.terminal.Run(context.Background(), binary, t.TempDir(), []string{"project", "create", "rule"}, nil)
 			if err != nil || result.ExitCode != 2 {
 				t.Fatal(err, result)
 			}

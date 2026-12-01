@@ -106,11 +106,11 @@ Assert the observable result, such as an order's new total, rather than which pr
 Then add the rule to a rule group:
 
 ```sh
-trailguide project add group practices/testing \
+trailguide project create group practices/testing \
   --name Testing \
   --description 'Tests for the behavior this project provides.' \
   --when-to-read 'When adding or changing behavior, fixing bugs, or reviewing tests.'
-trailguide project add rule practices/testing/test-changed-behavior \
+trailguide project create rule practices/testing/test-changed-behavior \
   --title 'Test changed behavior' \
   --when-to-read 'When adding or changing externally visible behavior.' \
   --impact HIGH \

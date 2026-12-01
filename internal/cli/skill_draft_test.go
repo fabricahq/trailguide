@@ -71,13 +71,13 @@ func TestAddSkill_RefusesInvalidInputsBeforePrompting(t *testing.T) {
 			{[]string{"Fix_Bug"}, `skill name "Fix_Bug": a skill name uses 1 to 64 lowercase letters, digits, and hyphens`},
 			{[]string{"fix-bug", "--description", strings.Repeat("a", 1025)}, "--description: the description is 1025 characters; use at most 1024"},
 			{[]string{"fix-bug", "--type", "design"}, `--type: the type is "design"; use playbook or review, or leave it out`},
-			{[]string{"fix-bug", "--reason", "Ours."}, "--reason doesn't apply to a new skill"},
-			{[]string{"fix-bug", "--from", "team:skills/fix-bug"}, "takes a skill name or --from, not both: a fork keeps the source skill's name, so leave out fix-bug."},
-			{nil, "missing skill name: name the skill to create"},
+			{[]string{"fix-bug", "--reason", "Ours."}, "unknown flag: --reason"},
+			{nil, "missing skill name"},
 			{[]string{"fix-bug", "--non-interactive"}, "--description is required"},
 		} {
 			// A pseudo-terminal makes every command interactive, so a prompt would show in the transcript.
-			result, err := terminalfixture.Run(context.Background(), binary, directory, append([]string{scope, "add", "skill"}, test.args...), nil)
+			verb := map[string]string{"library": "add", "project": "create"}[scope]
+			result, err := terminalfixture.Run(context.Background(), binary, directory, append([]string{scope, verb, "skill"}, test.args...), nil)
 			if err != nil {
 				t.Fatal(err, result)
 			}
@@ -98,7 +98,7 @@ func TestProjectAddSkill_PromptsForTheDescriptionAndBuildRefusesTheDraft(t *test
 		t.Fatalf("exit %d:\n%s%s", code, out, diagnostic)
 	}
 	steps := []terminalfixture.Step{{Prompt: "Description (what the skill does, then when to use it):", Answer: "   "}, {Prompt: "Description (what the skill does, then when to use it):", Answer: "Fix a reported bug: prove it with a regression test."}}
-	result, err := terminalfixture.Run(context.Background(), binary, directory, []string{"project", "add", "skill", "fix-bug", "--type", "playbook"}, steps)
+	result, err := terminalfixture.Run(context.Background(), binary, directory, []string{"project", "create", "skill", "fix-bug", "--type", "playbook"}, steps)
 	if err != nil || result.ExitCode != 0 || !strings.Contains(result.Transcript, "Adding a project-only skill at: .trailguide/skills/fix-bug/") || !strings.Contains(result.Transcript, "the description is blank") {
 		t.Fatal(err, result)
 	}
@@ -120,11 +120,11 @@ func TestProjectAddSkill_PromptsForTheDescriptionAndBuildRefusesTheDraft(t *test
 
 func TestProjectAddSkill_WarnsWhenASourcesSkillHasTheName(t *testing.T) {
 	u, _ := newSkillForkFixture(t)
-	out, diagnostic, code := u.run(t, "project", "add", "skill", "build-feature", "--description", "Build a feature our way.")
+	out, diagnostic, code := u.run(t, "project", "create", "skill", "build-feature", "--description", "Build a feature our way.")
 	if code != 0 || !strings.Contains(out, "The project installs team:skills/build-feature as build-feature too, so trailguide project sync and build fail with skill-name-clash") {
 		t.Fatalf("exit %d:\n%s%s", code, out, diagnostic)
 	}
-	out, diagnostic, code = u.run(t, "project", "add", "skill", "release-notes", "--description", "Write release notes.")
+	out, diagnostic, code = u.run(t, "project", "create", "skill", "release-notes", "--description", "Write release notes.")
 	if code != 0 || strings.Contains(out, "skill-name-clash") {
 		t.Fatalf("exit %d:\n%s%s", code, out, diagnostic)
 	}
@@ -135,7 +135,7 @@ func TestProjectAddSkill_WarnsWhenASourcesSkillHasTheName(t *testing.T) {
 func TestProjectAddSkill_DoesNotWarnAboutASkillTheProjectNowExcludes(t *testing.T) {
 	u, _ := newSkillForkFixture(t)
 	u.write(t, "config.yaml", "schemaVersion: 3\nsources:\n  team:\n    repository: "+u.fixture.Repository+"\n    ref: release/1\nskills:\n  installFor: [claude-code]\n  include:\n    - team:*\n  exclude:\n    - id: team:skills/build-feature\n      reason: We write our own.\n")
-	out, diagnostic, code := u.run(t, "project", "add", "skill", "build-feature", "--description", "Build a feature our way.")
+	out, diagnostic, code := u.run(t, "project", "create", "skill", "build-feature", "--description", "Build a feature our way.")
 	if code != 0 || strings.Contains(out, "skill-name-clash") {
 		t.Fatalf("exit %d:\n%s%s", code, out, diagnostic)
 	}

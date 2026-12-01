@@ -97,7 +97,7 @@ func TestCommands_IgnoreTheEmptyDirectoriesAnInterruptedForkUpdateLeaves(t *test
 				{"project", "check"},
 				{"project", "sync"},
 				{"project", "update"},
-				{"project", "add", "rule", "techs/go/naming", "--from", "team@1.1.0", "--reason", "Ours."},
+				{"project", "fork", "rule", "team:techs/go/naming@1.1.0", "--reason", "Ours."},
 				{"project", "build"},
 			}
 			// A fork update that recovered has already replaced the fork, so only the others still have one to do.

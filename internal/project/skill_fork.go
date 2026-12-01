@@ -39,12 +39,12 @@ func ParseSkillForkSource(value string) (SkillForkSource, error) {
 	source, skill, found := strings.Cut(value, ":")
 	curatedFrom, id, curated := library.SplitCurated(skill)
 	if !found || source == "" || skill == "" || curated && (curatedFrom == "" || id == "") {
-		return SkillForkSource{}, &ValidationError{Location: "--from", Problem: fmt.Sprintf("%q: expected SOURCE:SKILL, a configured source and the skill's ID in it, such as fabrica:skills/fix-bug, or fabrica:mattpocock:skills/to-spec for a skill its library curates", value)}
+		return SkillForkSource{}, &ValidationError{Location: "SOURCE:SKILL", Problem: fmt.Sprintf("%q: expected SOURCE:SKILL, a configured source and the skill's ID in it, such as fabrica:skills/fix-bug, or fabrica:mattpocock:skills/to-spec for a skill its library curates", value)}
 	}
 	if !curated {
 		id = skill
 	}
-	if err := skills.ValidateID(id, "--from"); err != nil {
+	if err := skills.ValidateID(id, "SOURCE:SKILL"); err != nil {
 		return SkillForkSource{}, err
 	}
 	return SkillForkSource{Source: source, Skill: skill}, nil
@@ -89,7 +89,7 @@ type SkillForkPlan struct {
 func PlanSkillFork(ctx context.Context, from SkillForkSource, options Options) (*SkillForkPlan, error) {
 	plan := &SkillForkPlan{from: from}
 	options, err := planProjectAuthoring(ctx, options, func(root *os.Root, config rules.Configuration) error {
-		if err := requireNestedContent(config, "project add skill --from", "fork it into the library with trailguide library add skill --from "+from.String()+" instead"); err != nil {
+		if err := requireNestedContent(config, "project fork skill", "fork it into the library with trailguide library fork skill "+from.String()+" instead"); err != nil {
 			return err
 		}
 		original, config, err := configuration(ctx, root)
@@ -99,7 +99,7 @@ func PlanSkillFork(ctx context.Context, from SkillForkSource, options Options) (
 		plan.configBytes = original
 		index := slices.IndexFunc(config.Sources, func(source rules.Source) bool { return source.Name == from.Source })
 		if index < 0 {
-			return &ValidationError{Location: "--from", Problem: "no source named " + from.Source + " in .trailguide/config.yaml; name a configured source"}
+			return &ValidationError{Location: "SOURCE:SKILL", Problem: "no source named " + from.Source + " in .trailguide/config.yaml; name a configured source"}
 		}
 		source := config.Sources[index]
 		if _, excluded := source.SkillExclude[from.Skill]; excluded {
@@ -121,11 +121,11 @@ func PlanSkillFork(ctx context.Context, from SkillForkSource, options Options) (
 		}
 		snapshot := snapshots[source.Name]
 		if snapshot.Skills[from.Skill].Level == skills.LevelRequired {
-			return &ValidationError{Location: "--from", Problem: rules.RequiredSkillProblem(source.Name, from.Skill, snapshot.Release)}
+			return &ValidationError{Location: "SOURCE:SKILL", Problem: rules.RequiredSkillProblem(source.Name, from.Skill, snapshot.Release)}
 		}
 		plan.lock = lock
 		if _, installed := snapshot.Skills[from.Skill]; !installed {
-			return &ValidationError{Location: "--from", Problem: fmt.Sprintf("source %s doesn't install skill %s, as its last sync recorded; name a skill its skills.include selects, and if you just added it, run trailguide project sync first", source.Name, from.Skill)}
+			return &ValidationError{Location: "SOURCE:SKILL", Problem: fmt.Sprintf("source %s doesn't install skill %s, as its last sync recorded; name a skill its skills.include selects, and if you just added it, run trailguide project sync first", source.Name, from.Skill)}
 		}
 		files := snapshot.SkillFiles(from.Skill)
 		location := librarytree.Vendor + "/" + source.Name + "/" + snapshot.SkillFolder(from.Skill) + "/" + skills.File
@@ -147,7 +147,7 @@ func PlanSkillFork(ctx context.Context, from SkillForkSource, options Options) (
 				for _, user := range snapshot.Skills[from.Skill].UsedBy {
 					users = append(users, source.Name+":"+user)
 				}
-				return &ValidationError{Location: "--from", Problem: fmt.Sprintf("%s's library doesn't list %s, so the project installs it only because %s uses it, and can't fork it on its own; fork the skill that uses it instead, or ask the library's maintainer to list it", source.Name, from.Skill, strings.Join(users, " and "))}
+				return &ValidationError{Location: "SOURCE:SKILL", Problem: fmt.Sprintf("%s's library doesn't list %s, so the project installs it only because %s uses it, and can't fork it on its own; fork the skill that uses it instead, or ask the library's maintainer to list it", source.Name, from.Skill, strings.Join(users, " and "))}
 			}
 			id, prefix, qualifyRules, uses = curatedID, source.Name+":"+curatedFrom, false, nil
 			plan.commit = origin.Commit

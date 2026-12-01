@@ -107,11 +107,11 @@ func TestCommandsDiscoverRepositoryRoot(t *testing.T) {
 					t.Fatal(args, code, out, diagnostic)
 				}
 			}
-			run("add", "group", "techs/go", "--name", "Go", "--description", "Go rules", "--when-to-read", "Writing Go")
+			run(authorVerb(scope), "group", "techs/go", "--name", "Go", "--description", "Go rules", "--when-to-read", "Writing Go")
 			if err := os.WriteFile(filepath.Join(child, "body.md"), []byte("Return errors to callers.\n"), 0600); err != nil {
 				t.Fatal(err)
 			}
-			run("add", "rule", "techs/go/errors", "--title", "Errors", "--when-to-read", "Writing Go", "--impact", "HIGH", "--impact-description", "Avoid lost failures", "--body-file", "body.md")
+			run(authorVerb(scope), "rule", "techs/go/errors", "--title", "Errors", "--when-to-read", "Writing Go", "--impact", "HIGH", "--impact-description", "Avoid lost failures", "--body-file", "body.md")
 			if scope == "project" {
 				run("build")
 				run("sync")

@@ -43,6 +43,15 @@ type authoringScope struct {
 	workdir   string
 }
 
+// author is the verb that writes a rule or group of the scope's own: create in a project, where add installs a
+// source's, and add in a library.
+func (s authoringScope) author() string {
+	if s.library {
+		return "add"
+	}
+	return "create"
+}
+
 func (s authoringScope) command(action string) string {
 	if !s.library {
 		return "trailguide project " + action
@@ -107,7 +116,7 @@ func projectInitializedReport(result project.AuthoringResult, workdir string) co
 		}
 	} else if len(result.Written()) > 0 {
 		steps = []nextStep{
-			{Instruction: "Start with a project-only rule (example):", Commands: []string{"trailguide project add group practices/testing", "trailguide project add rule practices/testing/my-rule"}},
+			{Instruction: "Start with a project-only rule (example):", Commands: []string{"trailguide project create group practices/testing", "trailguide project create rule practices/testing/my-rule"}},
 			{Instruction: "Or use a shared library or skills repository (example):", Commands: []string{"trailguide project add source team", "trailguide project sync"}},
 			{Instruction: "AGENTS.md tells your coding agent to read the rules. If your agent reads another file, such as CLAUDE.md, import or link AGENTS.md there; see .trailguide/README.md."},
 		}
@@ -187,7 +196,7 @@ func groupCreatedReport(added, changed, warnings []string, groupPath string, sco
 		action = "check"
 	}
 	steps := []nextStep{
-		{Instruction: "Next: Add a rule to this group (replace my-rule with your rule's slug):", Commands: []string{scope.command("add rule " + groupPath + "/my-rule")}},
+		{Instruction: "Next: Add a rule to this group (replace my-rule with your rule's slug):", Commands: []string{scope.command(scope.author() + " rule " + groupPath + "/my-rule")}},
 		{Instruction: ruleReadyHeading(scope.library), Commands: []string{scope.command(action)}},
 	}
 	return authoredReport(&out, added, changed, warnings, steps)

@@ -10,7 +10,7 @@ A project's `.trailguide/config.yaml` is at schema version 3: `sources` name onl
 - `cfg-dry-run` lists `config.yaml` as the one change, and writes nothing.
 - `cfg-migrate` rewrites the configuration to version 3, keeping comments, moving `skillTargets`, `rename`, skill forks, and rule replacements, and leaves the project current.
 - `cfg-shape` refuses version 2 fields in a version 3 configuration, and an ID that names no source, each at its version 3 location.
-- `cfg-fork` writes a skill fork from `project add skill --from` as a `skills.forks` entry keyed by the fork, with `from`.
+- `cfg-fork` writes a skill fork from `project fork skill` as a `skills.forks` entry keyed by the fork, with `from`.
 - `cfg-raise` makes a release build of migrate set `minTrailguideVersion` to its own version, so the 0.10.0 release refuses the migrated project with `upgrade-required`.
 
 ## How to get to it (user POV)
@@ -36,7 +36,7 @@ Preconditions:
 - **Again.** `TG_LAB=<lab> tg-lab run cfg-again -- trailguide project migrate` says `Nothing to migrate: the configuration is of version 3`.
 - **Sync.** In a second project set up like the old project, add `--skills tidy` with `trailguide-0.10.0 project add source ...` or edit the source's `skills.include` without syncing, then run `TG_LAB=<lab> tg-lab run cfg-sync -- trailguide project sync`. Exit 0; `config.yaml` is at `schemaVersion: 3` with the comment kept, and `trailguide project check` says `Status: up to date.` In such a project, `trailguide project migrate` fails, naming `trailguide project sync`.
 - **Shape.** In the migrated project, move `include` back under `sources.skills.skills` and run `TG_LAB=<lab> tg-lab run cfg-shape-source -- trailguide project check`: exit 1 at `sources.skills.skills`, saying a version 3 source names only its repository and ref. Restore it, change one include to `other:review`, and run `TG_LAB=<lab> tg-lab run cfg-shape-source-name -- trailguide project check`: exit 1 at `skills.include[0]`, naming the configuration's sources. Restore the file with `tg-lab exec -- git checkout .trailguide/config.yaml`.
-- **Fork.** In the fresh project after `trailguide project sync`, run `TG_LAB=<lab> tg-lab run cfg-fork -- trailguide project add skill --from skills:review --reason 'Ours.' --non-interactive`. `cat .trailguide/config.yaml` shows `skills.forks.skills/review` with `from: skills:review`, `basedOn`, and `reason: Ours.`, and `trailguide project build` then `project check` pass.
+- **Fork.** In the fresh project after `trailguide project sync`, run `TG_LAB=<lab> tg-lab run cfg-fork -- trailguide project fork skill skills:review --reason 'Ours.' --non-interactive`. `cat .trailguide/config.yaml` shows `skills.forks.skills/review` with `from: skills:review`, `basedOn`, and `reason: Ours.`, and `trailguide project build` then `project check` pass.
 - **Raise.** Build this checkout as a release with `TG_LAB=<lab> tg-lab version 0.11.0`. In a third project synced and committed by `trailguide-0.10.0`, run `TG_LAB=<lab> tg-lab run cfg-raise -- trailguide-0.11.0 project migrate`. It says `Set minTrailguideVersion to 0.11.0`. Then `TG_LAB=<lab> tg-lab run cfg-raise-old -- trailguide-0.10.0 project sync` exits 1 with `minTrailguideVersion is 0.11.0, but this is trailguide 0.10.0`.
 
 ## Gotchas

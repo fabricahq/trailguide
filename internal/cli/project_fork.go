@@ -1,8 +1,9 @@
-// Collect a fork's library, version, and reason, then fork the rule through project.PlanFork.
+// Collect a fork's source, version, and reason, then fork the rule through project.PlanFork.
 
 package cli
 
 import (
+	"context"
 	"fmt"
 	"strings"
 
@@ -10,22 +11,15 @@ import (
 	"github.com/spf13/cobra"
 )
 
-// forkRuleOptions are the options of project add rule that write a new rule, which a fork copies from the library.
-var forkRuleOptions = []string{"title", "when-to-read", "impact", "impact-description", "body-file"}
-
-// forkRule forks rule id from the library and version that --from names. It asks for the reason in a terminal when
-// the project imports the rule from that library and --reason is missing.
-func forkRule(cmd *cobra.Command, id string, f *authoringFlags, options Options, output *commandOutput) error {
-	for _, name := range forkRuleOptions {
-		if cmd.Flags().Changed(name) {
-			return usage(fmt.Errorf("--%s doesn't apply to a fork, which copies the library rule's metadata and text; omit it, or omit --from to write a new rule", name))
-		}
-	}
-	from, err := project.ParseForkSource(f.value("from"))
-	if err != nil {
-		return usage(err)
-	}
+// forkRule forks the rule that argument names, SOURCE:RULE[@VERSION], taking the version the project records for
+// the source's rule when argument names none. It asks for the reason in a terminal when the project includes the rule
+// from that source and --reason is missing.
+func forkRule(cmd *cobra.Command, argument string, f *authoringFlags, options Options, output *commandOutput) error {
 	target, err := f.options(cmd.Context(), false)
+	if err != nil {
+		return err
+	}
+	id, from, err := ruleForkTarget(cmd.Context(), argument, target)
 	if err != nil {
 		return err
 	}
@@ -65,4 +59,35 @@ func ruleForkedReport(result project.AuthoringResult, id string, from project.Fo
 	}
 	steps := []nextStep{{Instruction: instruction}, {Instruction: "Then rebuild this project's guidance:", Commands: []string{"trailguide project build", "trailguide project check"}}}
 	return authoredReport(&out, result.Added, result.Changed, result.Warnings, steps)
+}
+
+// ruleForkTarget reads argument, SOURCE:RULE[@VERSION], splitting at the last colon, because repository addresses
+// contain colons, and returns the rule's ID and the source and version to fork. Without a version, it takes the
+// version of the source's rule that the project's lock records, which a source the project doesn't have can't supply.
+func ruleForkTarget(ctx context.Context, argument string, target project.Options) (string, project.ForkSource, error) {
+	colon := strings.LastIndex(argument, ":")
+	if colon <= 0 || colon == len(argument)-1 {
+		return "", project.ForkSource{}, usage(fmt.Errorf("%q: expected SOURCE:RULE, such as fabrica:techs/go/wrap-errors, optionally with @VERSION", argument))
+	}
+	source, id := argument[:colon], argument[colon+1:]
+	if at := strings.LastIndex(id, "@"); at >= 0 {
+		from, err := project.ParseForkSource(source + id[at:])
+		if err != nil {
+			return "", project.ForkSource{}, usage(err)
+		}
+		return id[:at], from, nil
+	}
+	listing, err := project.ListRules(ctx, target)
+	if err != nil {
+		return "", project.ForkSource{}, err
+	}
+	for _, rule := range listing.Rules {
+		if rule.Source == source && rule.Path == id {
+			if rule.Version == nil {
+				return "", project.ForkSource{}, usage(fmt.Errorf("%s has unreleased changes in the project's copy, so it has no version to fork; name one, such as %s@1.0.0", argument, argument))
+			}
+			return id, project.ForkSource{Library: source, Version: *rule.Version}, nil
+		}
+	}
+	return "", project.ForkSource{}, usage(fmt.Errorf("the project's sources have no rule %s to fork; check the ID with trailguide project list rules, or name a version of a library's rule, such as %s@1.0.0", argument, argument))
 }

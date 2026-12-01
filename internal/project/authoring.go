@@ -226,7 +226,7 @@ func AddLocalGroup(ctx context.Context, id string, metadata trailguide.GroupMeta
 		return AuthoringResult{}, err
 	}
 	return editProject(ctx, options, func(root *os.Root, _ []byte, config rules.Configuration) ([]filetxn.File, error) {
-		if err := requireNestedContent(config, "project add group", "run trailguide library add group "+id+" instead"); err != nil {
+		if err := requireNestedContent(config, "project create group", "run trailguide library add group "+id+" instead"); err != nil {
 			return nil, err
 		}
 		if err := checkLocalGroup(ctx, root, id); err != nil {
@@ -281,7 +281,7 @@ func AddLocalRule(ctx context.Context, id string, metadata rules.RuleMetadata, o
 	}
 
 	return editProject(ctx, options.Options, func(root *os.Root, _ []byte, config rules.Configuration) ([]filetxn.File, error) {
-		if err := requireNestedContent(config, "project add rule", "run trailguide library add rule "+id+" instead"); err != nil {
+		if err := requireNestedContent(config, "project create rule", "run trailguide library add rule "+id+" instead"); err != nil {
 			return nil, err
 		}
 		if err := checkLocalRule(ctx, root, config, id); err != nil {
@@ -322,7 +322,7 @@ func failure(code, problem string, cause error) error {
 }
 
 func groupFiles(directory, id string, metadata []byte, projectGuideName string) []filetxn.File {
-	instructions := fmt.Sprintf("## Add or edit rules\n\nFollow [the project guide](../../../%s) for commands to run from the project root.\nUse `trailguide project add rule %s/<rule-name>` to add a rule. Edit existing rule files directly.\nRun trailguide project build and trailguide project check from the project root after local changes, then inspect [the resolved rules](../../../%s).\nUse the resolved rules when working on the project: they include imported guidance and apply exclusions and replacements.\n", projectGuideName, id, librarytree.RulesIndex)
+	instructions := fmt.Sprintf("## Add or edit rules\n\nFollow [the project guide](../../../%s) for commands to run from the project root.\nUse `trailguide project create rule %s/<rule-name>` to add a rule. Edit existing rule files directly.\nRun trailguide project build and trailguide project check from the project root after local changes, then inspect [the resolved rules](../../../%s).\nUse the resolved rules when working on the project: they include imported guidance and apply exclusions and replacements.\n", projectGuideName, id, librarytree.RulesIndex)
 	return []filetxn.File{{Path: path.Join(directory, "_group.yaml"), Content: metadata}, {Path: path.Join(directory, "README.md"), Content: rules.GroupGuide(id, instructions)}}
 }
 

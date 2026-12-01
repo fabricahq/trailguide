@@ -4,9 +4,11 @@
 package rules
 
 import (
+	"fmt"
 	"maps"
 	"slices"
 
+	"github.com/fabricahq/trailguide/internal/decode"
 	"go.yaml.in/yaml/v4"
 )
 
@@ -316,4 +318,38 @@ func setInstallFor(document *yaml.Node, config Configuration, targets []string) 
 		return
 	}
 	skillFields.Content = slices.Insert(skillFields.Content, 0, keyNode("installFor"), list)
+}
+
+// AddConfigurationIncludes adds selectors, each named as alias:selector, to the top-level include list of kind,
+// "skills" or "rules", of input, a version 3 configuration that declares the source alias, skipping each selector the
+// list already holds, without dropping comments. It returns the configuration and the qualified selectors it added,
+// validating the result before returning any bytes.
+func AddConfigurationIncludes(input []byte, alias, kind string, selectors []string) ([]byte, []string, error) {
+	document, data, err := decode.YAML(input, "configuration")
+	if err != nil {
+		return nil, nil, err
+	}
+	config, err := ParseConfiguration(data)
+	if err != nil {
+		return nil, nil, err
+	}
+	if config.Schema < CurrentSchema {
+		return nil, nil, invalid("schemaVersion", fmt.Sprintf("the configuration is of version %d; run trailguide project migrate first", config.Schema))
+	}
+	if !slices.ContainsFunc(config.Sources, func(source Source) bool { return source.Name == alias }) {
+		return nil, nil, invalid("sources."+alias, "source doesn't exist")
+	}
+	fields := section(document.Content[0], kind)
+	existing := mappingValue(fields, "include")
+	added := []string{}
+	for _, selector := range selectors {
+		qualified := QualifiedID(alias, selector)
+		if existing != nil && slices.ContainsFunc(existing.Content, func(node *yaml.Node) bool { return node.Value == qualified }) || slices.Contains(added, qualified) {
+			continue
+		}
+		added = append(added, qualified)
+	}
+	appendToList(fields, "include", added)
+	output, err := encodeConfiguration(document)
+	return output, added, err
 }

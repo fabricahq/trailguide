@@ -86,7 +86,7 @@ func TestPlanSkillFork_RefusesACuratedSkillTheLibraryDoesNotList(t *testing.T) {
 	}
 	_, err = PlanSkillFork(ctx, source, b.options)
 	var invalid errs.ValidationError
-	if !errors.As(err, &invalid) || invalid.ValidationLocation() != "--from" || !strings.Contains(invalid.ValidationProblem(), "only because team:pocock:skills/engineering/to-spec uses it") {
+	if !errors.As(err, &invalid) || invalid.ValidationLocation() != "SOURCE:SKILL" || !strings.Contains(invalid.ValidationProblem(), "only because team:pocock:skills/engineering/to-spec uses it") {
 		t.Fatalf("got %v; want a refusal naming the skill that uses it", err)
 	}
 }

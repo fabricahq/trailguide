@@ -406,7 +406,7 @@ func TestUpdate_RejectsInvalidRequestsWithoutWriting(t *testing.T) {
 		{[]string{"--merge-fork", "team:techs/go/loaders"}, 2, "--merge-fork team:techs/go/loaders: a local rule replaces this rule, and --merge-fork merges only into a forked skill. To replace your rule with a fork of the newest version, discarding your edits, pass --update-fork team:techs/go/loaders"},
 		{[]string{"--merge-fork", "skills/build-feature"}, 2, "--merge-fork \"skills/build-feature\": expected SOURCE:SKILL"},
 		{[]string{"--merge-fork", "team:skills/build-feature", "--update-fork", "team:skills/build-feature"}, 2, "--update-fork and --merge-fork both name team:skills/build-feature"},
-		{[]string{"--update-fork", "team:techs/go/errors", "--yes"}, 2, "Error: --update-fork team:techs/go/errors: no rules.forks entry replaces this rule with a rule of yours; to fork the rule, run trailguide project add rule techs/go/errors --from team@VERSION. No files were written.\n"},
+		{[]string{"--update-fork", "team:techs/go/errors", "--yes"}, 2, "Error: --update-fork team:techs/go/errors: no rules.forks entry replaces this rule with a rule of yours; to fork the rule, run trailguide project fork rule team:techs/go/errors. No files were written.\n"},
 		{[]string{"--update-fork", "other:techs/go/loaders", "--yes"}, 2, "--update-fork other:techs/go/loaders: no source named other in .trailguide/config.yaml"},
 		{[]string{"team:techs/go/naming", "--update-fork", "team:techs/go/loaders", "--yes"}, 2, "--update-fork team:techs/go/loaders: the update doesn't list this rule as replaced"},
 		{[]string{"--incorporated", "team:techs/go/loaders"}, 2, "unknown flag: --incorporated"},

@@ -111,7 +111,7 @@ After sync, each installed skill appears in several places. Trail Guide writes a
 
 An installed copy matches the library's folder, scripts and their executable bits included, with two additions to `SKILL.md`:
 
-- A marker comment as the first line after the frontmatter, naming the skill's project ID and version, such as `<!-- trailguide:installed fabrica:skills/build-feature 1.3.0. Do not edit; fork it with trailguide project add skill --from. -->`.
+- A marker comment as the first line after the frontmatter, naming the skill's project ID and version, such as `<!-- trailguide:installed fabrica:skills/build-feature 1.3.0. Do not edit; fork it with trailguide project fork skill. -->`.
 - When the skill cites rules, a generated section at the end, **Rules this skill applies**, which links to your project's version of each rule the skill cites, and a **Skills this skill uses** line when it calls others.
 
 Links that leave the skill's folder are changed so they still reach their file from the installed copy: a link to a skill you also install points at its installed copy, under the name you give it, or at your fork of it, and any other link points at a reading copy in `generated/references/`. Web links stay as they are.
@@ -268,7 +268,7 @@ You can't pin a skill to a version either: all of a source's skills come from on
 To change what an included skill says, fork it into your project:
 
 ```sh
-trailguide project add skill \
+trailguide project create skill \
   --from fabrica:skills/fix-bug \
   --reason 'We use our own bug workflow.' \
   --non-interactive
@@ -292,7 +292,7 @@ Edit the fork, then run `trailguide project build`. Agents get your fork in plac
 Create a skill for this project alone:
 
 ```sh
-trailguide project add skill review-migration \
+trailguide project create skill review-migration \
   --description 'Review a database migration for safety before it merges. Use when a change adds or edits a migration.' \
   --type review \
   --non-interactive

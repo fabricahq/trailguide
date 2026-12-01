@@ -18,7 +18,7 @@ An installed skill's local Markdown links keep working offline in every target. 
 - Run `trailguide project sync` after adding a source whose skills link to other files.
 - Open an installed copy in `.claude/skills/` or `.agents/skills/` and follow its links.
 - Run `trailguide project build` and `trailguide project check` without network access.
-- Write a skill with `trailguide project add skill NAME`, link it to a file, and run `trailguide project build`.
+- Write a skill with `trailguide project create skill NAME`, link it to a file, and run `trailguide project build`.
 
 ## Driving it with tg-lab
 
@@ -40,7 +40,7 @@ Preconditions:
 - **Offline.** Move the remote away with `TG_LAB=<lab> tg-lab exec -- mv <lab>/remotes/refs <lab>/remotes/refs.offline`, then run `TG_LAB=<lab> tg-lab run refs-offline-build -- trailguide project build` and `TG_LAB=<lab> tg-lab run refs-offline-check -- trailguide project check`. Both exit 0. Move it back afterwards.
 - **Not retained.** Only a project synced by a CLI from before skill links can lack the copies; deleting a vendor file by hand trips the lockfile's integrity check instead, which has no `reference-not-retained` code. Build v0.8.0, the last release without skill links, into the lab: `mkdir <lab>/old && git -C <checkout> archive v0.8.0 | tar -x -C <lab>/old && (cd <lab>/old && go build -o <lab>/old/trailguide ./cmd/trailguide)`. In a fresh project with the same source, run `TG_LAB=<lab> tg-lab run refs-old-sync -- <lab>/old/trailguide project sync`, then `TG_LAB=<lab> tg-lab run refs-not-retained -- trailguide project build --json`. Exit 1 with error code `reference-not-retained`, a `reference` object, and a message that names `trailguide project sync`. Run `TG_LAB=<lab> tg-lab run refs-repair -- trailguide project sync`; exit 0, `lock.json` keeps its commit, and `project check` passes again.
 - **Missing reading copies.** Run `TG_LAB=<lab> tg-lab exec -- rm -rf .trailguide/generated/references`, then `TG_LAB=<lab> tg-lab run refs-copies-check -- trailguide project check` (exit 1) and `TG_LAB=<lab> tg-lab run refs-copies-build -- trailguide project build` (exit 0, writes them back from the vendor snapshot).
-- **Authored skill.** Run `TG_LAB=<lab> tg-lab exec -- trailguide project add skill helper --description "Help with things." --non-interactive`, replace the body of `.trailguide/skills/helper/SKILL.md` (removing the `trailguide:draft` marker) with a link to `[readme](../../../README.md)` after creating `README.md` at the project root, and run `TG_LAB=<lab> tg-lab run refs-authored -- trailguide project build`. Exit 0; the installed copy's link resolves to the project's `README.md`. Change the link to `missing.md` and build again: exit 1 with `reference-missing`.
+- **Authored skill.** Run `TG_LAB=<lab> tg-lab exec -- trailguide project create skill helper --description "Help with things." --non-interactive`, replace the body of `.trailguide/skills/helper/SKILL.md` (removing the `trailguide:draft` marker) with a link to `[readme](../../../README.md)` after creating `README.md` at the project root, and run `TG_LAB=<lab> tg-lab run refs-authored -- trailguide project build`. Exit 0; the installed copy's link resolves to the project's `README.md`. Change the link to `missing.md` and build again: exit 1 with `reference-missing`.
 
 ## Gotchas
 

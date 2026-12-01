@@ -82,6 +82,10 @@ func Run(ctx context.Context, args []string, streams Streams, options Options) i
 		return cmd.Help()
 	}
 	root.AddCommand(newProjectCommand(options, output))
+	// add skill and add rule are top-level too, so the install line a library's page shows stays short.
+	add := &cobra.Command{Use: "add", Short: "Install a source's skills or rules (same as project add skill and project add rule)"}
+	add.AddCommand(includeCommand("skill", options, output), includeCommand("rule", options, output))
+	root.AddCommand(add)
 	addLibraryCommands(root, options, output)
 	// Discover the output mode even when Cobra stops at an earlier invalid argument.
 	classifyArguments(root)

@@ -117,7 +117,7 @@ rules:
 
 Your rule lives at `.trailguide/rules/techs/typescript/prefer-interfaces.md`.
 
-To start from the library's text instead of writing your own, [fork the rule](/reference/cli/#fork-a-library-rule), which copies it into `.trailguide/rules/` and writes the `rules.forks` entry for you, with the forked version as `basedOn`. With `basedOn`, `trailguide project update` lists the library's changes after that version, so you can decide whether your rule needs them; see [Fork a rule](/reference/configuration/#fork-a-rule).
+To start from the library's text instead of writing your own, [fork the rule](/reference/cli/#project-fork-rule), which copies it into `.trailguide/rules/` and writes the `rules.forks` entry for you, with the forked version as `basedOn`. With `basedOn`, `trailguide project update` lists the library's changes after that version, so you can decide whether your rule needs them; see [Fork a rule](/reference/configuration/#fork-a-rule).
 
 The resolved rule uses your complete definition, including its ID, title, reading cue, impact, body, attribution, and asset references.
 In this example, the generated ID is `techs/typescript/prefer-interfaces`.

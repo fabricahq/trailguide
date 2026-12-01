@@ -1,6 +1,6 @@
 # Fork a skill with links
 
-A user forks an installed skill with `trailguide project add skill --from SOURCE:SKILL`, which copies its folder, linked files inside it included, into `.trailguide/skills/<name>/`, and records its source in a `skills.forks` entry. The fork installs in place of the source's skill, and links from other installed skills into the forked skill reach the fork's files. When the fork lacks a file another skill links to, build fails with `reference-replacement-missing` and names the repairs.
+A user forks an installed skill with `trailguide project fork skill SOURCE:SKILL`, which copies its folder, linked files inside it included, into `.trailguide/skills/<name>/`, and records its source in a `skills.forks` entry. The fork installs in place of the source's skill, and links from other installed skills into the forked skill reach the fork's files. When the fork lacks a file another skill links to, build fails with `reference-replacement-missing` and names the repairs.
 
 ## Sub-features
 
@@ -13,7 +13,7 @@ A user forks an installed skill with `trailguide project add skill --from SOURCE
 
 ## How to get to it (user POV)
 
-- Run `trailguide project add skill --from SOURCE:SKILL --reason TEXT`, then `trailguide project build`.
+- Run `trailguide project fork skill SOURCE:SKILL --reason TEXT`, then `trailguide project build`.
 - Edit or delete files in the fork under `.trailguide/skills/<name>/`, then build.
 
 ## Driving it with tg-lab
@@ -24,12 +24,12 @@ Preconditions:
 - A remote with `skills/review/SKILL.md` linking to `[checklist](references/checklist.md)`, `skills/review/references/checklist.md`, and `skills/audit/SKILL.md` linking to `[checklist](../review/references/checklist.md)`. Give non-library skills `license: MIT`, or use a library remote.
 - A fresh project with the source at `--ref main`, including both skills, synced and committed.
 
-- **Fork.** Run `TG_LAB=<lab> tg-lab run fork-copy -- trailguide project add skill --from SRC:skills/review --reason "Our review." --non-interactive`. Exit 0; `.trailguide/skills/review/SKILL.md` and `references/checklist.md` exist, and `config.yaml` has a `skills.forks.skills/review` entry with `from: SRC:skills/review`, `basedOn`, and `reason: Our review.`
+- **Fork.** Run `TG_LAB=<lab> tg-lab run fork-copy -- trailguide project fork skill SRC:skills/review --reason "Our review." --non-interactive`. Exit 0; `.trailguide/skills/review/SKILL.md` and `references/checklist.md` exist, and `config.yaml` has a `skills.forks.skills/review` entry with `from: SRC:skills/review`, `basedOn`, and `reason: Our review.`
 - **Install.** Run `TG_LAB=<lab> tg-lab run fork-install -- trailguide project build`, then `TG_LAB=<lab> tg-lab run fork-install-show -- head -8 .claude/skills/review/SKILL.md`. The marker names the fork, not the source's skill.
 - **Links follow the fork.** Edit `.trailguide/skills/review/references/checklist.md`, build, and run `TG_LAB=<lab> tg-lab run fork-links -- sh -c 'cat .claude/skills/audit/SKILL.md'`. The `checklist` link resolves to the installed fork's file, which has the edit.
 - **Missing in fork.** Delete `.trailguide/skills/review/references/checklist.md` and its link from the fork's `SKILL.md`, then run `TG_LAB=<lab> tg-lab run fork-missing -- trailguide project build --json`. Exit 1, `error.code` is `reference-replacement-missing`, and the message names `audit`'s link and the repairs. `git status --short` shows no change under `.claude/` or `.agents/`.
 
-- **Sibling and outside links.** With a remote whose `skills/alpha/SKILL.md` links to `[beta](../beta/SKILL.md)` and `[guide](../../docs/guide.md)`, and a project installing `alpha` and `beta`, run `TG_LAB=<lab> tg-lab run fork-outside -- trailguide project add skill --from SRC:skills/alpha --reason Ours. --non-interactive`. The output lists the `guide` link under `In the fork:`, and the next step is `trailguide project sync`. Remove that link and the `trailguide:draft` line, then run `TG_LAB=<lab> tg-lab run fork-sibling -- trailguide project sync` and `cat .claude/skills/alpha/SKILL.md`: the `beta` link reaches `.claude/skills/beta/SKILL.md`. With `skills.aliases` giving beta another name, the fork's link uses that name.
+- **Sibling and outside links.** With a remote whose `skills/alpha/SKILL.md` links to `[beta](../beta/SKILL.md)` and `[guide](../../docs/guide.md)`, and a project installing `alpha` and `beta`, run `TG_LAB=<lab> tg-lab run fork-outside -- trailguide project fork skill SRC:skills/alpha --reason Ours. --non-interactive`. The output lists the `guide` link under `In the fork:`, and the next step is `trailguide project sync`. Remove that link and the `trailguide:draft` line, then run `TG_LAB=<lab> tg-lab run fork-sibling -- trailguide project sync` and `cat .claude/skills/alpha/SKILL.md`: the `beta` link reaches `.claude/skills/beta/SKILL.md`. With `skills.aliases` giving beta another name, the fork's link uses that name.
 
 ## Gotchas
 

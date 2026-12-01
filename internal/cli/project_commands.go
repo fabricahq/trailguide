@@ -63,9 +63,13 @@ func newProjectCommand(options Options, output *commandOutput) *cobra.Command {
 		command.AddCommand(cmd)
 	}
 	command.AddCommand(projectInitCommand(options, output), projectUpdateCommand(options, output), projectMigrateCommand(options, output))
-	add := &cobra.Command{Use: "add", Short: "Add a project-only rule, project-only group, or source, or fork a skill"}
-	add.AddCommand(projectSourceCommand(options, output), projectGroupCommand(options, output), projectRuleCommand(options, output), projectSkillCommand(options, output))
-	command.AddCommand(add, projectListCommand(options, output))
+	add := &cobra.Command{Use: "add", Short: "Add a source, or install a source's skills or rules"}
+	add.AddCommand(projectSourceCommand(options, output), includeCommand("skill", options, output), includeCommand("rule", options, output), retiredCommand("group", "trailguide project create group"))
+	create := &cobra.Command{Use: "create", Short: "Write a skill, rule, or rule group of your own"}
+	create.AddCommand(projectCreateSkillCommand(options, output), projectRuleCommand(options, output), projectGroupCommand(options, output))
+	fork := &cobra.Command{Use: "fork", Short: "Copy a source's skill or rule to replace it with your own"}
+	fork.AddCommand(projectForkSkillCommand(options, output), projectForkRuleCommand(options, output))
+	command.AddCommand(add, create, fork, projectListCommand(options, output))
 	for _, child := range command.Commands() {
 		child.GroupID = "main"
 		if child.Name() == "build" || child.Name() == "check" || child.Name() == "migrate" {
@@ -266,7 +270,7 @@ func newestReleaseRef(ctx context.Context, name, repository string, git imports.
 }
 
 func projectGroupCommand(options Options, output *commandOutput) *cobra.Command {
-	group, gf := newAuthoringCommand("group GROUP_PATH", "Create a project-only rule group", requiredArgument("group path", "practices/testing", "Use a category and group slug, such as practices/testing or techs/go."), options)
+	group, gf := newAuthoringCommand("group GROUP_PATH", "Write a rule group of your own", requiredArgument("group path", "practices/testing", "Use a category and group slug, such as practices/testing or techs/go."), options)
 	gf.addGroupFlags(group, "")
 	group.RunE = func(cmd *cobra.Command, args []string) error {
 		target, err := gf.options(cmd.Context(), false)
@@ -292,18 +296,9 @@ func projectGroupCommand(options Options, output *commandOutput) *cobra.Command 
 }
 
 func projectRuleCommand(options Options, output *commandOutput) *cobra.Command {
-	rule, rf := newAuthoringCommand("rule RULE_PATH", "Create a project-only rule or unfinished draft", requiredArgument("rule path", "practices/testing/my-rule", "Include the group path and rule slug, without .md."), options)
+	rule, rf := newAuthoringCommand("rule RULE_PATH", "Write a rule of your own, or an unfinished draft", requiredArgument("rule path", "practices/testing/my-rule", "Include the group path and rule slug, without .md."), options)
 	rf.addRuleFlags(rule)
-	rule.Long = strings.TrimSuffix(rule.Long, documentationHelp) + "\n\nTo fork one version of a library rule instead, copying it into this project so\nyou can change what it says, use --from LIBRARY@VERSION (e.g. team@1.3.0) with\nthe library rule's ID as RULE_PATH. When the project imports the rule from that\nlibrary, the fork replaces it, and --reason records why." + documentationHelp
-	rf.add(rule, "from", "Fork `LIBRARY@VERSION` of a library rule, such as team@1.3.0, instead of writing one")
-	rf.add(rule, "reason", "Why the project uses the fork instead of the rule it imports; required when it imports the rule")
 	rule.RunE = func(cmd *cobra.Command, args []string) error {
-		if cmd.Flags().Changed("from") {
-			return forkRule(cmd, args[0], rf, options, output)
-		}
-		if cmd.Flags().Changed("reason") {
-			return usage(fmt.Errorf("--reason applies only to a fork; add --from LIBRARY@VERSION, or omit --reason"))
-		}
 		target, err := rf.options(cmd.Context(), false)
 		if err != nil {
 			return err
@@ -322,6 +317,17 @@ func projectRuleCommand(options Options, output *commandOutput) *cobra.Command {
 		}
 		output.report = ruleCreatedReport(result.Added, result.Changed, result.Warnings, body == nil, authoringScope{workdir: rf.directory}, args[0], false)
 		return nil
+	}
+	return rule
+}
+
+// projectForkRuleCommand registers project fork rule, which copies one version of a library rule into the project.
+func projectForkRuleCommand(options Options, output *commandOutput) *cobra.Command {
+	rule, rf := newAuthoringCommand("rule SOURCE:RULE[@VERSION]", "Copy a library rule to replace it with your own", requiredArgument("rule to fork", "fabrica:techs/go/wrap-errors", "Name a source and the rule's ID in it, and optionally a version, such as fabrica:techs/go/wrap-errors@1.3.0."), options)
+	rule.Long = rule.Short + ".\n\nCopies one version of the rule into .trailguide/rules/, under the same ID, so you\ncan change what it says. Without @VERSION, it forks the version the project's\nlast sync recorded for the source. SOURCE is a source of the project, or a\nlibrary's repository address, which needs @VERSION. When the project includes\nthe rule from that source, the fork replaces it: config.yaml gets a rules.forks\nentry keyed by your rule, with the source's rule as from, the forked version as\nbasedOn, and --reason." + documentationHelp
+	rf.add(rule, "reason", "Why the project uses the fork instead of the rule it includes; required when it includes the rule")
+	rule.RunE = func(cmd *cobra.Command, args []string) error {
+		return forkRule(cmd, args[0], rf, options, output)
 	}
 	return rule
 }

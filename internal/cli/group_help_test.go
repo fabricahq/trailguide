@@ -14,7 +14,7 @@ func TestGroupHelpSections(t *testing.T) {
 	directory := t.TempDir()
 	for _, scope := range []string{"project", "library"} {
 		t.Run(scope, func(t *testing.T) {
-			path := []string{scope, "add", "group"}
+			path := []string{scope, authorVerb(scope), "group"}
 			for _, args := range [][]string{
 				append(append([]string{}, path...), "--help"),
 				append(append([]string{}, path...), "-h"),
@@ -43,7 +43,7 @@ func TestGroupHelpSections(t *testing.T) {
 					t.Fatal("missing common options", out)
 				}
 				common, example, found := strings.Cut(remainder, "Example:\n")
-				if !found || !strings.Contains(example, "trailguide "+scope+" add group practices/testing --name \"Testing\"") {
+				if !found || !strings.Contains(example, "trailguide "+scope+" "+authorVerb(scope)+" group practices/testing --name \"Testing\"") {
 					t.Fatal("incorrect example", out)
 				}
 				for _, flag := range []string{"--name", "--description", "--when-to-read"} {
