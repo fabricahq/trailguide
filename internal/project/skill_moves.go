@@ -1,4 +1,4 @@
-// Move a project's authored skills out of the origin folders Trail Guide 0.9 and 0.10 kept them in.
+// Move a project's authored skills out of the origin folders Trail Guide 0.9 kept them in.
 
 package project
 
@@ -19,7 +19,7 @@ import (
 type skillMove struct{ origin, name string }
 
 // flattenedSkills returns tree, a project's skills/ folder, with each skill that sits in an origin folder, as Trail
-// Guide 0.9 and 0.10 kept them, moved directly into skills/ and its Markdown links rewritten for the move, and the
+// Guide 0.9 kept them, moved directly into skills/ and its Markdown links rewritten for the move, and the
 // moves, sorted by name. It returns tree and no moves when no skill sits in an origin folder. It fails for the first
 // problem a move can't fix, such as two skills with one name, which the project must settle by hand.
 func flattenedSkills(tree *filetxn.Tree) (*filetxn.Tree, []skillMove, error) {

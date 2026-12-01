@@ -17,7 +17,7 @@ Trail Guide generates the rules, but your coding agent reads them only when its 
 
 If your agent reads another instruction file, such as Claude Code's `CLAUDE.md`, have that file import or link `AGENTS.md`. A `CLAUDE.md` containing the line `@AGENTS.md` imports it.
 
-If `AGENTS.md` already points to `.trailguide/RULES.md` outside the markers, Trail Guide leaves the file alone. To have Trail Guide maintain it instead, delete that section and run `trailguide project build`. A pointer to `.trailguide/generated/RULES.md` or `.trailguide/_managed/generated/RULES.md`, where Trail Guide 0.10 and earlier kept the rules, makes commands fail until you change its path or delete that section.
+If `AGENTS.md` already points to `.trailguide/RULES.md` outside the markers, Trail Guide leaves the file alone. To have Trail Guide maintain it instead, delete that section and run `trailguide project build`. A pointer to `.trailguide/generated/RULES.md` or `.trailguide/_managed/generated/RULES.md`, where Trail Guide 0.9 and earlier kept the rules, makes commands fail until you change its path or delete that section.
 
 To manage `AGENTS.md` yourself, set `manageAgentsFile: false` in `.trailguide/config.yaml`; commands then neither write nor check it.
 

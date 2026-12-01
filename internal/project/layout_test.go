@@ -1,4 +1,4 @@
-// Test moving a project's managed trees out of _managed/, where Trail Guide 0.8 to 0.10 kept them, and the skills/
+// Test moving a project's managed trees out of _managed/, where Trail Guide 0.8 and 0.9 kept them, and the skills/
 // guide.
 
 package project
@@ -20,7 +20,7 @@ import (
 	"github.com/fabricahq/trailguide/internal/rules"
 )
 
-// toPreviousLayout moves the managed trees of the project at root under _managed/, where Trail Guide 0.8 to 0.10
+// toPreviousLayout moves the managed trees of the project at root under _managed/, where Trail Guide 0.8 and 0.9
 // kept them, with RULES.md and SKILLS.md in generated/, and drops the files those versions didn't write.
 func toPreviousLayout(t *testing.T, root *os.Root) {
 	t.Helper()
@@ -42,7 +42,7 @@ func toPreviousLayout(t *testing.T, root *os.Root) {
 			t.Fatal(err)
 		}
 	}
-	// The AGENTS.md section Trail Guide 0.10 wrote points into _managed/.
+	// The AGENTS.md section Trail Guide 0.9 wrote points into _managed/.
 	agents := filepath.Join(filepath.Dir(root.Name()), agentsFile)
 	data, err := os.ReadFile(agents)
 	if errors.Is(err, fs.ErrNotExist) {
@@ -54,7 +54,7 @@ func toPreviousLayout(t *testing.T, root *os.Root) {
 	if err != nil || !section.found() {
 		t.Fatalf("AGENTS.md has no section to replace: %v", err)
 	}
-	inner, err := os.ReadFile(filepath.Join("testdata", "agents-section-0.10.md"))
+	inner, err := os.ReadFile(filepath.Join("testdata", "agents-section-0.9.md"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -65,7 +65,7 @@ func toPreviousLayout(t *testing.T, root *os.Root) {
 }
 
 // TestMigrate_MovesTheManagedTreesOutOfManaged: every other command but sync refuses a project whose vendor/ and
-// generated/ are under _managed/, where Trail Guide 0.8 to 0.10 kept them, writing nothing; a dry run reports the
+// generated/ are under _managed/, where Trail Guide 0.8 and 0.9 kept them, writing nothing; a dry run reports the
 // move without writing; and migrate moves them to the top of the Trail Guide directory, with RULES.md and SKILLS.md
 // beside the configuration, in one transaction, offline, keeping the lockfile and every vendored file. The moved
 // project is current offline, and a second migrate changes nothing.

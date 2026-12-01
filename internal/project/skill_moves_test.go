@@ -1,4 +1,4 @@
-// Test moving a project's authored skills out of the origin folders Trail Guide 0.9 and 0.10 kept them in.
+// Test moving a project's authored skills out of the origin folders Trail Guide 0.9 kept them in.
 
 package project
 
@@ -16,7 +16,7 @@ import (
 )
 
 // toOriginFolders moves each of skills, a map from a skill folder directly in the project's skills/ to its origin,
-// into skills/<origin>/, as Trail Guide 0.9 and 0.10 kept them.
+// into skills/<origin>/, as Trail Guide 0.9 kept them.
 func toOriginFolders(t *testing.T, root *os.Root, skills map[string]string) {
 	t.Helper()
 	for name, origin := range skills {
@@ -30,7 +30,7 @@ func toOriginFolders(t *testing.T, root *os.Root, skills map[string]string) {
 }
 
 // TestMigrate_MovesSkillsOutOfTheirOriginFolders: every command but sync and migrate refuses a project whose skills
-// sit in origin folders, as Trail Guide 0.9 and 0.10 kept them, and so does adding a skill, writing nothing; a dry
+// sit in origin folders, as Trail Guide 0.9 kept them, and so does adding a skill, writing nothing; a dry
 // run reports the moves without writing; and migrate moves each skill to skills/<name>/ in one transaction, keeping
 // its executable bits and rewriting its links for the move, then removes the emptied origin folders. The moved
 // project is current offline, and a second migrate changes nothing.

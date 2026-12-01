@@ -88,7 +88,7 @@ func isLegacyRoot(root *os.Root) bool {
 type Target string
 
 // Vendor and Generated are the managed trees, at the top of the Trail Guide directory. PreviousVendor and
-// PreviousGenerated are where Trail Guide 0.8 to 0.10 kept them, under _managed/: sync and migrate remove them, with
+// PreviousGenerated are where Trail Guide 0.8 and 0.9 kept them, under _managed/: sync and migrate remove them, with
 // a nil file map, when they move a project to the current layout, and recovery finishes or restores a transaction
 // those versions journaled for them.
 const (

@@ -294,9 +294,9 @@ Sync reads each record, checks it and the vendored files as 0.5 did, writes `loc
 
 A record changed outside Trail Guide 0.5 is refused as an edited lock entry is, and recovers the same way.
 
-### Migrate from Trail Guide 0.10
+### Migrate from Trail Guide 0.9
 
-Trail Guide 0.8 to 0.10 kept vendor snapshots and generated guidance under `.trailguide/_managed/`, with `RULES.md` and `SKILLS.md` in `_managed/generated/`. They now live at the top of the Trail Guide directory, in `vendor/` and `generated/`, with `RULES.md` and `SKILLS.md` beside `config.yaml`, where the `AGENTS.md` section points agents. `README.md` becomes a short page that says what each file and folder is, and the full guide moves to `generated/GUIDE.md`. Trail Guide 0.9 and 0.10 also kept the project's skills in origin folders, `skills/local/<name>/` and `skills/<source>/<name>/`; each now sits in `skills/<name>/`, and a fork's `skills.forks` entry alone records its source. Every command but sync and migrate, including init, build, check, and update, refuses a project in the old layout with `layout-migration-needed`. Move it once, and commit the result:
+Trail Guide 0.8 and 0.9 kept vendor snapshots and generated guidance under `.trailguide/_managed/`, with `RULES.md` and `SKILLS.md` in `_managed/generated/`. They now live at the top of the Trail Guide directory, in `vendor/` and `generated/`, with `RULES.md` and `SKILLS.md` beside `config.yaml`, where the `AGENTS.md` section points agents. `README.md` becomes a short page that says what each file and folder is, and the full guide moves to `generated/GUIDE.md`. Trail Guide 0.9 also kept the project's skills in origin folders, `skills/local/<name>/` and `skills/<source>/<name>/`; each now sits in `skills/<name>/`, and a fork's `skills.forks` entry alone records its source. Every command but sync and migrate, including init, build, check, and update, refuses a project in the old layout with `layout-migration-needed`. Move it once, and commit the result:
 
 ```sh
 trailguide project migrate

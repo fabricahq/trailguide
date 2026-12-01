@@ -278,7 +278,7 @@ func LayoutProblems(files, directories []string, origins Origins) []LayoutProble
 // flatLayoutProblems returns every problem in a skills/ folder without origin folders, whose file and directory
 // paths, relative to skills/, are files and directories, sorted by location: a file directly in skills/ other than
 // its guide, a folder whose name breaks the skill name grammar or that has no SKILL.md, and two skills with one name.
-// A skill in an origin folder, as Trail Guide 0.9 to 0.10 kept them, is a problem with MoveTo set to the folder
+// A skill in an origin folder, as Trail Guide 0.9 kept them, is a problem with MoveTo set to the folder
 // directly in skills/ that it moves to, unless another skill already has its name.
 func flatLayoutProblems(files, directories []string) []LayoutProblem {
 	problems := []LayoutProblem{}
@@ -335,7 +335,7 @@ func flatLayoutProblems(files, directories []string) []LayoutProblem {
 			continue
 		}
 		for _, file := range slices.Sorted(slices.Values(inOrigin[folder])) {
-			add(folder+"/"+file, "Trail Guide 0.9 and 0.10 kept skills in a folder for their origin, which holds only skill folders; move this file into a skill's folder", "")
+			add(folder+"/"+file, "Trail Guide 0.9 kept skills in a folder for their origin, which holds only skill folders; move this file into a skill's folder", "")
 		}
 		slices.Sort(inner)
 		for _, name := range inner {
@@ -353,7 +353,7 @@ func flatLayoutProblems(files, directories []string) []LayoutProblem {
 			continue
 		}
 		seen[m.name] = location
-		add(location, fmt.Sprintf("Trail Guide 0.9 and 0.10 kept skills in a folder for their origin; this one moves to %s/%s/", Directory, m.name), Directory+"/"+m.name)
+		add(location, fmt.Sprintf("Trail Guide 0.9 kept skills in a folder for their origin; this one moves to %s/%s/", Directory, m.name), Directory+"/"+m.name)
 	}
 	slices.SortFunc(problems, func(a, b LayoutProblem) int { return strings.Compare(a.Location, b.Location) })
 	return problems

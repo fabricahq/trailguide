@@ -181,7 +181,7 @@ func managedTarget(target Target) bool {
 	return target == Vendor || target == Generated || previousManagedTarget(target)
 }
 
-// previousManagedTarget reports whether target is a managed tree where Trail Guide 0.8 to 0.10 kept it.
+// previousManagedTarget reports whether target is a managed tree where Trail Guide 0.8 and 0.9 kept it.
 func previousManagedTarget(target Target) bool {
 	return target == PreviousVendor || target == PreviousGenerated
 }

@@ -1,4 +1,4 @@
-// Check that commands refuse a project in the layout Trail Guide 0.8 to 0.10 wrote until migrate moves it.
+// Check that commands refuse a project in the layout Trail Guide 0.8 and 0.9 wrote until migrate moves it.
 
 package cli
 

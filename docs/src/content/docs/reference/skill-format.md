@@ -69,7 +69,7 @@ Each skill folder holds a `SKILL.md` file and anything the skill bundles. The Ag
 
 `skills/` holds only skill folders and an optional `README.md`. A skill folder can't contain another skill's `SKILL.md`, and it can't contain `_group.yaml`. Skills don't belong to rule groups, so a skill folder is never inside `rules/`.
 
-Trail Guide 0.9 and 0.10 kept a project's skills in origin folders: `skills/local/<name>/` for the project's own skills, and `skills/<source>/<name>/` for a fork of that source's skill. In a project that still keeps any there, every project command but `trailguide project sync` and `trailguide project migrate` fails with `layout-migration-needed` and writes nothing, and so does `trailguide project add skill`. Run migrate once, offline, to move each skill to `skills/<name>/` and remove the emptied origin folders:
+Trail Guide 0.9 kept a project's skills in origin folders: `skills/local/<name>/` for the project's own skills, and `skills/<source>/<name>/` for a fork of that source's skill. In a project that still keeps any there, every project command but `trailguide project sync` and `trailguide project migrate` fails with `layout-migration-needed` and writes nothing, and so does `trailguide project add skill`. Run migrate once, offline, to move each skill to `skills/<name>/` and remove the emptied origin folders:
 
 ```sh
 trailguide project migrate --dry-run

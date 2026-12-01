@@ -257,14 +257,14 @@ type projectState struct {
 	indexes map[string][]byte
 	// directory is the Trail Guide directory's path, beside the files outside it that authored skills link to.
 	directory string
-	// skillMoves are the authored skills that sit in origin folders, as Trail Guide 0.9 and 0.10 kept them, which
+	// skillMoves are the authored skills that sit in origin folders, as Trail Guide 0.9 kept them, which
 	// sync and migrate move directly into skills/. skills then holds the folder as it is after the moves, and
 	// storedSkills as it is on disk.
 	skillMoves   []skillMove
 	storedSkills *filetxn.Tree
 }
 
-// previousLayout reports whether the project keeps anything where Trail Guide 0.8 to 0.10 did, which sync and
+// previousLayout reports whether the project keeps anything where Trail Guide 0.8 and 0.9 did, which sync and
 // migrate move: vendor/ and generated/ under _managed/, or authored skills in origin folders.
 func (s projectState) previousLayout() bool { return s.layout.previous || len(s.skillMoves) > 0 }
 

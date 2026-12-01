@@ -28,7 +28,7 @@ import (
 // library's own skills and the source's name for a fork, or, in a project, directly in skills/. It fails for the first
 // problem skills.Read reports that no move fixes. Otherwise, a library whose skill folders sit directly in skills/, as
 // Trail Guide 0.8 and earlier kept them, fails with skillFolderMoves, and a project whose skills sit in origin
-// folders, as Trail Guide 0.9 and 0.10 kept them, fails with skillsMigrationNeeded. A nil tree has none. In a library
+// folders, as Trail Guide 0.9 kept them, fails with skillsMigrationNeeded. A nil tree has none. In a library
 // of library schema version 3, tree is skills/dist/, whose skills skills.ReadBuilt reads.
 func authoredSkills(config rules.Configuration, tree *filetxn.Tree) (map[string]skills.Skill[[]byte], error) {
 	if tree == nil {
@@ -323,7 +323,7 @@ func withSkillsGuide(ctx context.Context, root *os.Root, files []filetxn.File) (
 	return append(files, *refresh), nil
 }
 
-// previousSkillsGuides are the SHA-256 digests of the skills/README.md texts that Trail Guide 0.8 and 0.9 to 0.10
+// previousSkillsGuides are the SHA-256 digests of the skills/README.md texts that Trail Guide 0.8 and 0.9
 // wrote, which point to folders under _managed/, and the text development builds wrote before skills left their
 // origin folders, which describes those folders.
 var previousSkillsGuides = []string{

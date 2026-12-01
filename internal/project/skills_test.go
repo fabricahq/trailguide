@@ -453,7 +453,7 @@ func TestBuild_RejectsInvalidAuthoredSkills(t *testing.T) {
 }
 
 // TestProjectCommands_RefuseSkillsInOriginFolders runs build and plans an update in a project that keeps its skills
-// in origin folders, as Trail Guide 0.9 and 0.10 did: one of its own, and a fork of a source's skill. Both fail with
+// in origin folders, as Trail Guide 0.9 did: one of its own, and a fork of a source's skill. Both fail with
 // layout-migration-needed before they read a source, so a terminal asks no question it would then throw away.
 func TestProjectCommands_RefuseSkillsInOriginFolders(t *testing.T) {
 	ctx := context.Background()

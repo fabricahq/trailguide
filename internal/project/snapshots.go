@@ -278,7 +278,7 @@ func encodeSnapshots(config rules.Configuration, snapshots map[string]snapshot, 
 // vendorAttributesFile is the Git attributes file encodeSnapshots writes in the vendor folder, and vendorAttributes
 // its contents, which mark the snapshots as vendored, so GitHub leaves them out of the repository's language
 // statistics. Unlike generated output, they stay expanded in pull request diffs: they hold each upstream change once.
-// A vendor folder that Trail Guide 0.10 or earlier wrote has no attributes file, which the next sync adds, so a
+// A vendor folder that Trail Guide 0.9 or earlier wrote has no attributes file, which the next sync adds, so a
 // missing one is no problem; an edited one is.
 const (
 	vendorAttributesFile = ".gitattributes"
