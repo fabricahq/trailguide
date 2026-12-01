@@ -36,7 +36,7 @@ export function ALibrary(props: SceneProps) {
         </LibraryCard>
       </Reveal>
       <Reveal at={cue(props, 0.75)} style={{ fontSize: 32, color: COLORS.muted }}>
-        mattpocock/skills doesn’t use Trailguide. Every project that uses acme-library still gets tdd.
+        mattpocock/skills doesn’t use Trailguide. Projects that take acme-library’s recommended skills get tdd too.
       </Reveal>
     </SceneFrame>
   );

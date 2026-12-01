@@ -63,7 +63,7 @@ export const SCENES = [
   {
     id: 'package-manager',
     narration:
-      'Mark each skill required or recommended. A project installs them with one command, trailguide add skill, into every agent’s folder, and records where each came from. It works with any repository of skills, too, even one that knows nothing about Trailguide. When a source adds a skill, every project picks it up on its next trailguide project update.',
+      'Mark each skill required or recommended. A project installs them with one command, trailguide add skill, into every agent’s folder, and records where each came from. It works with any repository of skills, too, even one that knows nothing about Trailguide. When the library adds a required skill, every project that uses it picks it up on its next trailguide project update.',
   },
   {
     id: 'fork-a-skill',
