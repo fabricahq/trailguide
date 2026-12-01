@@ -43,7 +43,7 @@ When Trailguide builds or installs a skill, it records the skill's [provenance](
 
 ## Skill types
 
-A skill type says what a skill is for, so skills are easier to search and browse, such as in a catalog like [Skillmart](https://skillmart.fabricahq.com). We keep the list short, because removing or redefining a type later would break the skills that use it. A skill can declare one type or none:
+A skill type says what a skill is for, so skills are easier to search and browse, such as in a catalog like [Skillmart](https://rulemart.fabricahq.com). We keep the list short, because removing or redefining a type later would break the skills that use it. A skill can declare one type or none:
 
 | Type | What the skill does | Examples |
 | --- | --- | --- |
