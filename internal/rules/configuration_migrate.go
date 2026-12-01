@@ -3,6 +3,7 @@
 package rules
 
 import (
+	"fmt"
 	"reflect"
 	"slices"
 	"strconv"
@@ -90,12 +91,16 @@ func MigrateConfiguration(input []byte) ([]byte, error) {
 		installFor.HeadComment, installFor.LineComment = key.HeadComment, key.LineComment
 		skillFields.Content = append(skillFields.Content, installFor, agents)
 	}
-	moveSkills(skillFields, sourceSkills)
+	if err := moveSkills(skillFields, sourceSkills); err != nil {
+		return nil, err
+	}
 	if len(skillFields.Content) > 0 {
 		root.Content = append(root.Content, keyNode("skills"), skillFields)
 	}
 	ruleFields := &yaml.Node{Kind: yaml.MappingNode, Tag: "!!map"}
-	moveRules(ruleFields, sourceRules)
+	if err := moveRules(ruleFields, sourceRules); err != nil {
+		return nil, err
+	}
 	if len(ruleFields.Content) > 0 {
 		root.Content = append(root.Content, keyNode("rules"), ruleFields)
 	}
@@ -178,7 +183,7 @@ func qualifyEntries(list *yaml.Node, name string) []*yaml.Node {
 }
 
 // moveSkills adds each source's skills entries to skillFields, the version 3 skills section.
-func moveSkills(skillFields *yaml.Node, sections []sourceSection) {
+func moveSkills(skillFields *yaml.Node, sections []sourceSection) error {
 	lists := map[string]*yaml.Node{}
 	list := func(key string, kind yaml.Kind) *yaml.Node {
 		if lists[key] == nil {
@@ -186,6 +191,7 @@ func moveSkills(skillFields *yaml.Node, sections []sourceSection) {
 		}
 		return lists[key]
 	}
+	taken := map[string]bool{}
 	for _, field := range []string{"include", "exclude", "forks", "aliases", "uses"} {
 		for i := range sections {
 			section := &sections[i]
@@ -208,12 +214,11 @@ func moveSkills(skillFields *yaml.Node, sections []sourceSection) {
 				for i := 0; forks != nil && i+1 < len(forks.Content); i += 2 {
 					key, fork := forks.Content[i], forks.Content[i+1]
 					as := mappingValue(fork, "as")
-					entry := &yaml.Node{Kind: yaml.MappingNode, Tag: "!!map", Content: []*yaml.Node{keyNode("from"), qualify(textNode(key.Value), name)}}
-					for _, kept := range []string{"basedOn", "reason"} {
-						if node := mappingValue(fork, kept); node != nil {
-							entry.Content = append(entry.Content, keyNode(kept), node)
-						}
+					if taken[as.Value] {
+						return invalid("sources."+name+".skills.forks."+key.Value+".as", fmt.Sprintf("another fork is also %s, and version %d keys each fork by your skill; give each fork its own skill", as.Value, CurrentSchema))
 					}
+					taken[as.Value] = true
+					entry := forkEntry(fork, qualify(textNode(key.Value), name), "as")
 					newKey := textNode(as.Value)
 					newKey.HeadComment, newKey.LineComment, newKey.FootComment = key.HeadComment, key.LineComment, key.FootComment
 					target := list("forks", yaml.MappingNode)
@@ -239,11 +244,12 @@ func moveSkills(skillFields *yaml.Node, sections []sourceSection) {
 			}
 		}
 	}
+	return nil
 }
 
 // moveRules adds each source's rules entries to ruleFields, the version 3 rules section, turning each exclusion with
 // replacedBy into a rules.forks entry.
-func moveRules(ruleFields *yaml.Node, sections []sourceSection) {
+func moveRules(ruleFields *yaml.Node, sections []sourceSection) error {
 	lists := map[string]*yaml.Node{}
 	list := func(key string, kind yaml.Kind) *yaml.Node {
 		if lists[key] == nil {
@@ -251,6 +257,7 @@ func moveRules(ruleFields *yaml.Node, sections []sourceSection) {
 		}
 		return lists[key]
 	}
+	taken := map[string]bool{}
 	for _, field := range []string{"include", "exclude", "pins", "forks"} {
 		for i := range sections {
 			section := &sections[i]
@@ -273,7 +280,7 @@ func moveRules(ruleFields *yaml.Node, sections []sourceSection) {
 				if exclude == nil {
 					continue
 				}
-				for _, entry := range exclude.Content {
+				for k, entry := range exclude.Content {
 					replacement := mappingValue(entry, "replacedBy")
 					switch {
 					case field == "exclude" && replacement == nil:
@@ -281,13 +288,12 @@ func moveRules(ruleFields *yaml.Node, sections []sourceSection) {
 						target := list("exclude", yaml.SequenceNode)
 						target.Content = append(target.Content, entry)
 					case field == "forks" && replacement != nil:
-						id := mappingValue(entry, "id")
-						fork := &yaml.Node{Kind: yaml.MappingNode, Tag: "!!map", Content: []*yaml.Node{keyNode("from"), qualify(textNode(id.Value), name)}}
-						for _, kept := range []string{"basedOn", "reason"} {
-							if node := mappingValue(entry, kept); node != nil {
-								fork.Content = append(fork.Content, keyNode(kept), node)
-							}
+						if taken[replacement.Value] {
+							return invalid(fmt.Sprintf("sources.%s.rules.exclude[%d].replacedBy", name, k), fmt.Sprintf("another exclusion is also replaced by %s, and version %d keys each fork by your rule; give each its own rule", replacement.Value, CurrentSchema))
 						}
+						taken[replacement.Value] = true
+						id := mappingValue(entry, "id")
+						fork := forkEntry(entry, qualify(textNode(id.Value), name), "id", "replacedBy")
 						target := list("forks", yaml.MappingNode)
 						key := textNode(replacement.Value)
 						key.HeadComment = entry.HeadComment
@@ -300,6 +306,28 @@ func moveRules(ruleFields *yaml.Node, sections []sourceSection) {
 	for _, key := range []string{"exclude", "forks"} {
 		dropEmpty(ruleFields, key)
 	}
+	return nil
+}
+
+// forkEntry returns a version 3 fork entry naming from, with entry's basedOn and reason fields, keeping their keys and
+// comments, and with the comments of entry's dropped fields moved onto from's key.
+func forkEntry(entry, from *yaml.Node, dropped ...string) *yaml.Node {
+	fromKey := keyNode("from")
+	fork := &yaml.Node{Kind: yaml.MappingNode, Tag: "!!map", Content: []*yaml.Node{fromKey, from}}
+	for _, kept := range []string{"basedOn", "reason"} {
+		for i := 0; i+1 < len(entry.Content); i += 2 {
+			if entry.Content[i].Value == kept {
+				fork.Content = append(fork.Content, entry.Content[i], entry.Content[i+1])
+			}
+		}
+	}
+	for i := 0; i+1 < len(entry.Content); i += 2 {
+		if slices.Contains(dropped, entry.Content[i].Value) {
+			moveComments(fromKey, entry.Content[i+1])
+			moveComments(fromKey, entry.Content[i])
+		}
+	}
+	return fork
 }
 
 // sameProjectConfiguration reports whether before, a version 2 configuration, and after, its version 3 migration,

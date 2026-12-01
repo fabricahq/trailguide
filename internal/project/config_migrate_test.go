@@ -4,6 +4,7 @@ package project
 
 import (
 	"context"
+	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -128,5 +129,36 @@ func TestMigrate_ReportsALibraryConfiguration(t *testing.T) {
 	result, err := Migrate(ctx, options, false)
 	if err != nil || result.Migrated || !result.LibraryConfiguration {
 		t.Fatalf("got %+v, %v; want nothing migrated and the library configuration reported", result, err)
+	}
+}
+
+// TestMigrate_RefreshesTheSkillsGuideOf0Point10: the skills/README.md that Trail Guide 0.10 wrote names version 2
+// fields, so migrating its configuration replaces the guide too, when nobody edited it.
+func TestMigrate_RefreshesTheSkillsGuideOf0Point10(t *testing.T) {
+	ctx := context.Background()
+	older, err := os.ReadFile(filepath.Join("testdata", "skills-guide-0.10.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	f, options, git := syncProject(t)
+	root, err := openProject(ctx, options, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer root.Close()
+	configuration := strings.ReplaceAll(version2Configuration, "REPOSITORY", f.Repository)
+	writeFixture(t, root, "rules/techs/go/our-errors.md", forkedRule("Our own rule."))
+	writeFixture(t, root, configurationFile, inVersion3(t, configuration))
+	if _, err := Sync(ctx, options, git); err != nil {
+		t.Fatal(err)
+	}
+	writeFixture(t, root, configurationFile, configuration)
+	writeFixture(t, root, "skills/README.md", string(older))
+	result, err := Migrate(ctx, options, false)
+	if err != nil || !slices.Contains(result.Changed, "skills/README.md") {
+		t.Fatalf("got %+v, %v; want skills/README.md changed", result.Changed, err)
+	}
+	if data, err := root.ReadFile("skills/README.md"); err != nil || string(data) != skillsGuide {
+		t.Fatalf("skills/README.md:\n%s\n%v", data, err)
 	}
 }

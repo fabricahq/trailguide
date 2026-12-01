@@ -96,7 +96,8 @@ func InitializeWithSkillTargets(ctx context.Context, options Options, skillTarge
 			return nil, err
 		}
 		if old != nil {
-			if skillTargets != nil && !slices.Equal(config.SkillTargets, skillTargets) {
+			// Version 3 keeps its targets sorted, so the comparison is of sets, and an unchanged set keeps its formatting.
+			if skillTargets != nil && !slices.Equal(sortedCopy(config.SkillTargets), sortedCopy(skillTargets)) {
 				data, err := rules.SetConfigurationSkillTargets(old, skillTargets)
 				if err != nil {
 					return nil, err
@@ -323,4 +324,9 @@ func failure(code, problem string, cause error) error {
 func groupFiles(directory, id string, metadata []byte, projectGuideName string) []filetxn.File {
 	instructions := fmt.Sprintf("## Add or edit rules\n\nFollow [the project guide](../../../%s) for commands to run from the project root.\nUse `trailguide project add rule %s/<rule-name>` to add a rule. Edit existing rule files directly.\nRun trailguide project build and trailguide project check from the project root after local changes, then inspect [the resolved rules](../../../%s).\nUse the resolved rules when working on the project: they include imported guidance and apply exclusions and replacements.\n", projectGuideName, id, librarytree.RulesIndex)
 	return []filetxn.File{{Path: path.Join(directory, "_group.yaml"), Content: metadata}, {Path: path.Join(directory, "README.md"), Content: rules.GroupGuide(id, instructions)}}
+}
+
+// sortedCopy returns a sorted copy of values.
+func sortedCopy(values []string) []string {
+	return slices.Sorted(slices.Values(values))
 }

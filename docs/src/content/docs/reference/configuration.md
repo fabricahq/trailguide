@@ -406,9 +406,11 @@ Each installed skill gets a folder `<agent folder>/<install-name>/`. Trail Guide
 
 By default, project commands keep a section in the repository's `AGENTS.md` that tells agents to read the project's rules and skills; see [Where agents start](/reference/files/#where-agents-start). To manage your agent instructions yourself, turn it off:
 
+```yaml
 schemaVersion: 3
 manageAgentsFile: false
 sources: {}
+```
 
 Commands then neither write nor check `AGENTS.md`. They don't remove a section they wrote earlier: delete it yourself, along with its markers, and tell your agent to read `.trailguide/RULES.md` in your own words.
 
@@ -416,11 +418,13 @@ Commands then neither write nor check `AGENTS.md`. They don't remove a section t
 
 Everyone who works on a repository runs their own copy of Trail Guide, and a newer release can write configuration, the lock, or generated files that an older one reads differently. `minTrailguideVersion` names the oldest release that may work on the repository:
 
+```yaml
 schemaVersion: 3
 minTrailguideVersion: 0.11.0
 sources: {}
+```
 
-You don't need to maintain it in `config.yaml`. `trailguide project init` writes the version that created the configuration, and `trailguide project update` raises it to the version that ran the update, never lowering it, in the same step that writes the lock. Because a raise makes everyone else upgrade, the update's preview lists it, such as `Sets minTrailguideVersion to 0.10.0 in .trailguide/config.yaml`, and asks you to confirm it even when nothing else changes. `trailguide project migrate`, and a sync that moves a project out of the layout of Trail Guide 0.8 and 0.9, its `_managed/` folders or its skills' origin folders, raise it the same way, because those releases would move them back; see [Migrate from Trail Guide 0.9](/reference/provenance/#migrate-from-trail-guide-09). Otherwise sync, build, and check never change it. Raise it by hand when you want everyone off an older release sooner, such as one with a bug that affects your repository.
+You don't need to maintain it in `config.yaml`. `trailguide project init` writes the version that created the configuration, and `trailguide project update` raises it to the version that ran the update, never lowering it, in the same step that writes the lock. Because a raise makes everyone else upgrade, the update's preview lists it, such as `Sets minTrailguideVersion to 0.10.0 in .trailguide/config.yaml`, and asks you to confirm it even when nothing else changes. `trailguide project migrate`, and a sync that moves a version 2 configuration or a project out of the layout of Trail Guide 0.8 and 0.9, its `_managed/` folders or its skills' origin folders, raise it the same way, because those releases can't read version 3 or would move the folders back; see [Migrate from Trail Guide 0.9](/reference/provenance/#migrate-from-trail-guide-09). Otherwise sync, build, and check never change it. Raise it by hand when you want everyone off an older release sooner, such as one with a bug that affects your repository.
 
 A library's [manifest](#library-manifest), `.trailguide/library.yaml`, has its own `minTrailguideVersion`, the oldest release its author's tools may use. `trailguide library init` and `trailguide library migrate` write the version that ran them, and nothing raises it after that: raise it by hand when the library needs a newer release, such as for a library schema feature. The library's check workflow installs the release it names, so CI moves only when you raise it. Projects don't read it, and the library doesn't publish it.
 
@@ -659,10 +663,10 @@ A personal skill with the same name as a skill the repository installs wins in s
 Trail Guide 0.10 and earlier wrote configuration of version 2, where each source held its own `rules` and `skills`, and `skillTargets` named the folders to install into. `trailguide project migrate` moves it to version 3, and so does `trailguide project sync`, for a configuration you changed since the last sync. Every other command fails on it with `config-migration-needed` and writes nothing:
 
 ```text
-Error: .trailguide/config.yaml: schemaVersion: the configuration is of version 2, which Trail Guide 0.10 and earlier wrote. Run trailguide project migrate once to move it to version 3, which moves each source's rules and skills to the top-level rules and skills sections, and commit the result
+Error: .trailguide/config.yaml: schemaVersion: the configuration is of version 2, which Trail Guide 0.10 and earlier wrote. Run trailguide project migrate once to move it to version 3, which moves each source's rules and skills to the top-level rules and skills sections, and commit the result; if you changed the configuration since the last sync, run trailguide project sync instead, which moves it too
 ```
 
-[`trailguide project migrate`](/reference/cli/#project-migrate) rewrites it in place, keeping your comments, and raises [`minTrailguideVersion`](#minimum-trail-guide-version), since older releases can't read version 3. It changes nothing else a sync would, so `trailguide project check` passes afterwards. Run `trailguide project migrate --dry-run` first to see what it changes.
+[`trailguide project migrate`](/reference/cli/#project-migrate) rewrites it in place, keeping your comments, and raises [`minTrailguideVersion`](#minimum-trail-guide-version), since older releases can't read version 3. It changes nothing else a sync would, so `trailguide project check` passes afterwards. Run `trailguide project migrate --dry-run` first to see what it changes. When a version 2 configuration is invalid in a way version 3 can't hold, such as one rule of yours replacing rules of two sources, migrate and sync fail with `config-migration-failed`, writing nothing: fix the entry it names in `config.yaml`, or rewrite the file in the version 3 shape the table below shows.
 
 | Version 2 | Version 3 |
 | --- | --- |

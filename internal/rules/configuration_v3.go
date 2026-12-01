@@ -481,8 +481,11 @@ func (g *gathering) rules(input json.RawMessage) error {
 			return err
 		}
 	}
+	// excluded holds each rule rules.exclude names, so a fork of one says what it conflicts with.
+	excluded := map[string]bool{}
 	if raw, ok := fields["exclude"]; ok {
 		err := g.entries(raw, "rules.exclude", "a rule", "fabrica:techs/go/wrap-errors", func(i int, name, id, full string, entry map[string]json.RawMessage) error {
+			excluded[full] = true
 			for _, field := range []string{"replacedBy", "basedOn"} {
 				if _, ok := entry[field]; ok {
 					return invalid(fmt.Sprintf("rules.exclude[%d].%s", i, field), "a rule of yours used in place of a source's rule is a rules.forks entry, keyed by your rule's ID, such as techs/go/our-errors: {from: "+full+", basedOn: \"1.0.0\", reason: ...}; move it there")
@@ -502,6 +505,7 @@ func (g *gathering) rules(input json.RawMessage) error {
 		if err != nil {
 			return invalid("rules.forks", "expected a mapping of your rules' IDs to forks, such as techs/go/our-errors: {from: fabrica:techs/go/wrap-errors, reason: ...}")
 		}
+		forkOf := map[string]string{}
 		for _, own := range slices.Sorted(maps.Keys(forks)) {
 			where := "rules.forks." + own
 			fields, err := decode.Object(forks[own], where)
@@ -522,6 +526,13 @@ func (g *gathering) rules(input json.RawMessage) error {
 			if err != nil {
 				return err
 			}
+			if other, taken := forkOf[from]; taken {
+				return invalid(where+".from", fmt.Sprintf("%s already forks %s; one rule of yours replaces each source's rule", other, from))
+			}
+			if excluded[from] {
+				return invalid(where+".from", fmt.Sprintf("rules.exclude also names %s; a rule is either excluded or forked, so remove one of the entries", from))
+			}
+			forkOf[from] = own
 			entry := map[string]json.RawMessage{"replacedBy": mustJSON(own)}
 			for _, field := range []string{"basedOn", "reason"} {
 				if raw, ok := fields[field]; ok {

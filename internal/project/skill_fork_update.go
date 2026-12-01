@@ -74,7 +74,7 @@ func (p *UpdatePlan) mergeSkillForks(ctx context.Context, sources []imports.Sour
 		row := previewSkillRow(sources, forks[i].source, forks[i].id)
 		result := p.skillMerges[forks[i].source+":"+row.ID+"@"+row.To]
 		if len(result.conflicts) > 0 {
-			return invalidArguments(fmt.Sprintf("--merge-fork %s:%s: your fork's edits and the source's changes since commit %s touch the same lines of %s, so Trail Guide can't merge them. Merge the source's changes into %s by hand, then set skills.forks.%s.basedOn to %q", forks[i].source, forks[i].id, shortSHA(row.BasedOn), strings.Join(result.conflicts, ", "), row.LocalSkill, row.LocalSkill, row.To))
+			return invalidArguments(fmt.Sprintf("--merge-fork %s:%s: your fork's edits and the source's changes since commit %s touch the same lines of %s, so Trail Guide can't merge them. Merge the source's changes into %s by hand, then set %s to %q", forks[i].source, forks[i].id, shortSHA(row.BasedOn), strings.Join(result.conflicts, ", "), row.LocalSkill, row.BasedOnField, row.To))
 		}
 		forks[i].files = result.merged
 	}

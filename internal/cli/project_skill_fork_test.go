@@ -120,7 +120,7 @@ func TestForkSkill_InstallsTheForkInPlaceOfTheSkill(t *testing.T) {
 			}
 		}
 	}
-	wantRow := map[string]any{"id": "skills/build-feature", "localSkill": "skills/build-feature", "basedOn": commit, "from": commit, "to": later, "files": []any{"SKILL.md"}, "merge": "no-conflicts"}
+	wantRow := map[string]any{"id": "skills/build-feature", "localSkill": "skills/build-feature", "basedOn": commit, "basedOnField": "skills.forks.skills/build-feature.basedOn", "from": commit, "to": later, "files": []any{"SKILL.md"}, "merge": "no-conflicts"}
 	if err := json.Unmarshal([]byte(out), &preview); err != nil || code != 0 || len(preview.Value.Sources) != 1 || !reflect.DeepEqual(preview.Value.Sources[0].ReplacedSkills, []map[string]any{wantRow}) {
 		t.Fatalf("exit %d, %v:\n%s", code, err, out)
 	}

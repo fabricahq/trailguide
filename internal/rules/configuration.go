@@ -200,11 +200,17 @@ func ParseConfiguration(input json.RawMessage) (Configuration, error) {
 	if versioned && schema == CurrentSchema {
 		return parseConfigurationV3(fields)
 	}
-	if err := decode.KnownFields(fields, []string{"schemaVersion", MinimumVersionField, "skillTargets", "manageAgentsFile", "sources", "library"}, "configuration"); err != nil {
-		return Configuration{}, err
-	}
 	if !versioned || schema != 2 {
 		return Configuration{}, invalid("schemaVersion", "expected version 3, or version 2, which Trail Guide 0.10 and earlier wrote")
+	}
+	// Top-level skills and rules sections are version 3's, so a file in that shape is most likely missing the version.
+	for _, field := range []string{"skills", "rules"} {
+		if _, ok := fields[field]; ok {
+			return Configuration{}, invalid("schemaVersion", fmt.Sprintf("the top-level %s section is version 3's; set schemaVersion: %d", field, CurrentSchema))
+		}
+	}
+	if err := decode.KnownFields(fields, []string{"schemaVersion", MinimumVersionField, "skillTargets", "manageAgentsFile", "sources", "library"}, "configuration"); err != nil {
+		return Configuration{}, err
 	}
 	sources, err := decode.Object(fields["sources"], "sources")
 	if err != nil {

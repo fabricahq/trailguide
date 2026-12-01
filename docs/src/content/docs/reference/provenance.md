@@ -46,7 +46,7 @@ Below its title, the page shows:
 | --- | --- |
 | `Rule ID` | The rule's project ID. |
 | `Version` | The rule's version, such as `1.3.0`, for a rule from a source that's a published version. The rule's entry in `lock.json` also records the library release that published it. A rule with unreleased changes, and an authored rule, has no version. |
-| `Replaces` and `Reason` | For an authored rule that replaces a library rule, the replaced rule's ID, the library version your rule is based on, as the exclusion's [`basedOn`](/reference/configuration/#fork-a-rule) records it, and your configured reason. |
+| `Replaces` and `Reason` | For an authored rule that replaces a library rule, the replaced rule's ID, the library version your rule is based on, as the `rules.forks` entry's [`basedOn`](/reference/configuration/#fork-a-rule) records it, and your configured reason. |
 
 Under **Source and attribution**, the page links to the original rule: for a rule from a source, the file at the exact commit that supplied it, and for an authored rule, its file in `.trailguide/rules/`, or in `rules/` in a library of library schema version 3. The same section lists the declared license and source credits, explained [below](#find-declared-licenses-and-source-credits).
 
@@ -296,7 +296,7 @@ A record changed outside Trail Guide 0.5 is refused as an edited lock entry is, 
 
 ### Migrate from Trail Guide 0.9
 
-Trail Guide 0.8 and 0.9 kept vendor snapshots and generated guidance under `.trailguide/_managed/`, with `RULES.md` and `SKILLS.md` in `_managed/generated/`. They now live at the top of the Trail Guide directory, in `vendor/` and `generated/`, with `RULES.md` and `SKILLS.md` beside `config.yaml`, where the `AGENTS.md` section points agents. `README.md` becomes a short page that says what each file and folder is, and the full guide moves to `generated/GUIDE.md`. Trail Guide 0.9 also kept the project's skills in origin folders, `skills/local/<name>/` and `skills/<source>/<name>/`; each now sits in `skills/<name>/`, and a fork's `skills.forks` entry alone records its source. Every command but sync and migrate, including init, build, check, and update, refuses a project in the old layout with `layout-migration-needed`. Move it once, and commit the result:
+Trail Guide 0.8 and 0.9 kept vendor snapshots and generated guidance under `.trailguide/_managed/`, with `RULES.md` and `SKILLS.md` in `_managed/generated/`. They now live at the top of the Trail Guide directory, in `vendor/` and `generated/`, with `RULES.md` and `SKILLS.md` beside `config.yaml`, where the `AGENTS.md` section points agents. `README.md` becomes a short page that says what each file and folder is, and the full guide moves to `generated/GUIDE.md`. Trail Guide 0.9 also kept the project's skills in origin folders, `skills/local/<name>/` and `skills/<source>/<name>/`; each now sits in `skills/<name>/`, and a fork's `skills.forks` entry alone records its source. Every command but sync and migrate, including init, build, check, and update, refuses a project in the old layout with `layout-migration-needed`, or first with `config-migration-needed`, since 0.8 and 0.9 also wrote a version 2 configuration. Move it once, and commit the result:
 
 ```sh
 trailguide project migrate

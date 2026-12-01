@@ -89,24 +89,27 @@ func TestParseConfiguration_Version3(t *testing.T) {
 func TestParseConfiguration_Version3Problems(t *testing.T) {
 	base := "schemaVersion: 3\nsources:\n  fabrica: {repository: https://github.com/fabricahq/public-library.git, ref: release/4}\n"
 	tests := map[string]struct{ text, location, problem string }{
-		"a source with its own rules":  {"schemaVersion: 3\nsources:\n  fabrica: {repository: https://example.com/a.git, ref: main, rules: {include: [techs/go/*]}}\n", "sources.fabrica.rules", "names only its repository and ref"},
-		"skillTargets":                 {base + "skillTargets: [claude]\n", "skillTargets", "skills.installFor"},
-		"a library section":            {base + "library: {name: x}\n", "library", "library.yaml"},
-		"an unknown agent":             {base + "skills: {installFor: [claude]}\n", "skills.installFor[0]", "claude-code"},
-		"an ID without a source":       {base + "skills: {include: [skills/review]}\n", "skills.include[0]", "by its source and ID"},
-		"an unknown source":            {base + "skills: {include: [team:skills/review]}\n", "skills.include[0]", "sources are fabrica"},
-		"a skill included twice":       {base + "skills: {include: [fabrica:skills/a, fabrica:skills/a]}\n", "skills.include[1]", "more than once"},
-		"rename":                       {base + "skills: {rename: {fabrica:skills/a: b}}\n", "skills.rename", "skills.aliases"},
-		"a bad alias":                  {base + "skills: {include: [fabrica:skills/a], aliases: {fabrica:skills/a: Bad}}\n", "skills.aliases.fabrica:skills/a", "name grammar"},
-		"a fork without from":          {base + "skills: {forks: {skills/a: {reason: Ours.}}}\n", "skills.forks.skills/a.from", "fabrica:skills/fix-bug"},
-		"a fork with a bad key":        {base + "skills: {forks: {a: {from: fabrica:skills/a, reason: Ours.}}}\n", "skills.forks.a", ""},
-		"two forks of one skill":       {base + "skills: {forks: {skills/a: {from: fabrica:skills/x, reason: A.}, skills/b: {from: fabrica:skills/x, reason: B.}}}\n", "skills.forks.skills/b.from", "already forks"},
-		"uses across sources":          {"schemaVersion: 3\nsources:\n  a: {repository: https://example.com/a.git, ref: main}\n  b: {repository: https://example.com/b.git, ref: main}\nskills: {include: ['a:*'], uses: {a:skills/x: [b:skills/y]}}\n", "skills.uses.a:skills/x[0]", "its own source"},
-		"an exclusion with replacedBy": {base + "rules: {include: [fabrica:techs/go/*], exclude: [{id: fabrica:techs/go/a, reason: R., replacedBy: techs/go/b}]}\n", "rules.exclude[0].replacedBy", "rules.forks"},
-		"a rule fork without a reason": {base + "rules: {include: [fabrica:techs/go/*], forks: {techs/go/b: {from: fabrica:techs/go/a}}}\n", "rules.forks.techs/go/b.reason", ""},
-		"a pin without rules":          {base + "rules: {pins: [{id: fabrica:techs/go/a, version: \"1.0.0\", reason: R.}]}\n", "rules", "include"},
-		"an excluded and forked skill": {base + "skills: {include: [fabrica:*], exclude: [{id: fabrica:skills/a, reason: R.}], forks: {skills/b: {from: fabrica:skills/a, reason: R.}}}\n", "skills.forks.skills/b", "also excludes"},
-		"a pin with a bad version":     {base + "rules: {include: [fabrica:techs/go/*], pins: [{id: fabrica:techs/go/a, version: 1, reason: R.}]}\n", "rules.pins.fabrica:techs/go/a.version", "in quotes"},
+		"a source with its own rules":    {"schemaVersion: 3\nsources:\n  fabrica: {repository: https://example.com/a.git, ref: main, rules: {include: [techs/go/*]}}\n", "sources.fabrica.rules", "names only its repository and ref"},
+		"skillTargets":                   {base + "skillTargets: [claude]\n", "skillTargets", "skills.installFor"},
+		"a library section":              {base + "library: {name: x}\n", "library", "library.yaml"},
+		"an unknown agent":               {base + "skills: {installFor: [claude]}\n", "skills.installFor[0]", "claude-code"},
+		"an ID without a source":         {base + "skills: {include: [skills/review]}\n", "skills.include[0]", "by its source and ID"},
+		"an unknown source":              {base + "skills: {include: [team:skills/review]}\n", "skills.include[0]", "sources are fabrica"},
+		"a skill included twice":         {base + "skills: {include: [fabrica:skills/a, fabrica:skills/a]}\n", "skills.include[1]", "more than once"},
+		"rename":                         {base + "skills: {rename: {fabrica:skills/a: b}}\n", "skills.rename", "skills.aliases"},
+		"a bad alias":                    {base + "skills: {include: [fabrica:skills/a], aliases: {fabrica:skills/a: Bad}}\n", "skills.aliases.fabrica:skills/a", "name grammar"},
+		"a fork without from":            {base + "skills: {forks: {skills/a: {reason: Ours.}}}\n", "skills.forks.skills/a.from", "fabrica:skills/fix-bug"},
+		"a fork with a bad key":          {base + "skills: {forks: {a: {from: fabrica:skills/a, reason: Ours.}}}\n", "skills.forks.a", ""},
+		"two forks of one skill":         {base + "skills: {forks: {skills/a: {from: fabrica:skills/x, reason: A.}, skills/b: {from: fabrica:skills/x, reason: B.}}}\n", "skills.forks.skills/b.from", "already forks"},
+		"uses across sources":            {"schemaVersion: 3\nsources:\n  a: {repository: https://example.com/a.git, ref: main}\n  b: {repository: https://example.com/b.git, ref: main}\nskills: {include: ['a:*'], uses: {a:skills/x: [b:skills/y]}}\n", "skills.uses.a:skills/x[0]", "its own source"},
+		"an exclusion with replacedBy":   {base + "rules: {include: [fabrica:techs/go/*], exclude: [{id: fabrica:techs/go/a, reason: R., replacedBy: techs/go/b}]}\n", "rules.exclude[0].replacedBy", "rules.forks"},
+		"a rule fork without a reason":   {base + "rules: {include: [fabrica:techs/go/*], forks: {techs/go/b: {from: fabrica:techs/go/a}}}\n", "rules.forks.techs/go/b.reason", ""},
+		"a pin without rules":            {base + "rules: {pins: [{id: fabrica:techs/go/a, version: \"1.0.0\", reason: R.}]}\n", "rules", "include"},
+		"an excluded and forked skill":   {base + "skills: {include: [fabrica:*], exclude: [{id: fabrica:skills/a, reason: R.}], forks: {skills/b: {from: fabrica:skills/a, reason: R.}}}\n", "skills.forks.skills/b", "also excludes"},
+		"two forks of one rule":          {base + "rules: {include: [fabrica:techs/go/*], forks: {techs/go/b: {from: fabrica:techs/go/a, reason: B.}, techs/go/c: {from: fabrica:techs/go/a, reason: C.}}}\n", "rules.forks.techs/go/c.from", "already forks"},
+		"an excluded and forked rule":    {base + "rules: {include: [fabrica:techs/go/*], exclude: [{id: fabrica:techs/go/a, reason: R.}], forks: {techs/go/b: {from: fabrica:techs/go/a, reason: R.}}}\n", "rules.forks.techs/go/b.from", "either excluded or forked"},
+		"a version 3 shape at version 2": {"schemaVersion: 2\nsources: {}\nskills: {installFor: [codex]}\n", "schemaVersion", "set schemaVersion: 3"},
+		"a pin with a bad version":       {base + "rules: {include: [fabrica:techs/go/*], pins: [{id: fabrica:techs/go/a, version: 1, reason: R.}]}\n", "rules.pins.fabrica:techs/go/a.version", "in quotes"},
 	}
 	for name, test := range tests {
 		t.Run(name, func(t *testing.T) {
@@ -296,5 +299,59 @@ rules:
 	}
 	if _, err := rules.EditConfigurationSource(out, "team", rules.SourceEdit{SkillForks: map[string]rules.SkillFork{"skills/build": {As: "skills/build2", Reason: "Again."}}}); err == nil || !strings.Contains(err.Error(), "skills.forks.skills/build:") {
 		t.Errorf("forking a forked skill: %v", err)
+	}
+}
+
+// TestMigrateConfiguration_KeepsCommentsInsideForks keeps the comments on a fork's basedOn and reason, and moves those
+// on the fields version 3 drops, as, id, and replacedBy, onto the fork's from.
+func TestMigrateConfiguration_KeepsCommentsInsideForks(t *testing.T) {
+	input := `schemaVersion: 2
+sources:
+  team:
+    repository: https://example.com/team.git
+    ref: release/4
+    rules:
+      include: [techs/go/*]
+      exclude:
+        - id: techs/go/a
+          # Ours since the outage.
+          replacedBy: techs/go/ours
+          # The copy we started from.
+          basedOn: "1.0.0"
+          reason: Ours.
+    skills:
+      forks:
+        skills/fix:
+          as: skills/our-fix # renamed for clarity
+          # Why we forked.
+          reason: Ours.
+`
+	out, err := rules.MigrateConfiguration([]byte(input))
+	if err != nil {
+		t.Fatal(err)
+	}
+	text := string(out)
+	for _, want := range []string{"# Ours since the outage.\n      from: team:techs/go/a", "# The copy we started from.\n      basedOn:", "# renamed for clarity\n      from: team:skills/fix", "# Why we forked.\n      reason: Ours."} {
+		if !strings.Contains(text, want) {
+			t.Errorf("missing %q in:\n%s", want, text)
+		}
+	}
+}
+
+// TestMigrateConfiguration_RefusesTwoForksOfOneRuleOrSkill: version 3 keys each fork by the project's own rule or
+// skill, so two version 2 entries that name the same one fail at the second, in version 2's terms.
+func TestMigrateConfiguration_RefusesTwoForksOfOneRuleOrSkill(t *testing.T) {
+	tests := map[string]struct{ input, location string }{
+		"rules":  {"schemaVersion: 2\nsources:\n  a: {repository: https://example.com/a.git, ref: main, rules: {include: [techs/go/*], exclude: [{id: techs/go/x, reason: R., replacedBy: techs/go/ours}, {id: techs/go/y, reason: R., replacedBy: techs/go/ours}]}}\n", "sources.a.rules.exclude[1].replacedBy"},
+		"skills": {"schemaVersion: 2\nsources:\n  a: {repository: https://example.com/a.git, ref: main, skills: {forks: {skills/x: {as: skills/ours, reason: R.}, skills/y: {as: skills/ours, reason: R.}}}}\n", "sources.a.skills.forks.skills/y.as"},
+	}
+	for name, test := range tests {
+		t.Run(name, func(t *testing.T) {
+			_, err := rules.MigrateConfiguration([]byte(test.input))
+			var validation errs.ValidationError
+			if !errors.As(err, &validation) || validation.ValidationLocation() != test.location {
+				t.Fatalf("got %v; want a problem at %s", err, test.location)
+			}
+		})
 	}
 }

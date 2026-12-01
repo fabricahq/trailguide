@@ -358,7 +358,7 @@ In every library, check fails with these problems. Rows about origin folders and
 | A skill folder without `SKILL.md` | `skills/engineering/build-feature: missing SKILL.md; each folder in an origin folder is a skill, so add its SKILL.md or move the folder out of skills/` |
 | Two skills with the same name in different origin folders | `skills/pstack/build-feature: skills/engineering/build-feature is also a skill named build-feature, and a skill's name is its ID, skills/build-feature; rename one of them` |
 | A fork outside its source's folder | `skills/engineering/show-me-your-work: this skill forks a skill of the source pstack, so it sits in that source's folder; move it to skills/pstack/show-me-your-work/` |
-| A skill in a source's folder that forks none of its skills | `skills/pstack/review: this skill forks no skill of the source pstack, so it's one of the repository's own skills; move it to skills/engineering/review/, or record the fork in skills.forks` |
+| A skill in a source's folder that forks none of its skills | `skills/pstack/review: this skill forks no skill of the source pstack, so it's one of the repository's own skills; move it to skills/engineering/review/, or record the fork in sources.pstack.skills.forks` |
 | A skill inside another skill's folder | `skills/src/skills/build-feature/steps/SKILL.md: a skill folder can't contain another skill; move it to its own folder in skills/` |
 | Rule group metadata in a skill folder | `skills/src/skills/build-feature/_group.yaml: a skill folder can't contain group metadata` |
 | A symbolic link, submodule, or Git LFS pointer | `skills/src/skills/build-feature/scripts/verify.sh: symbolic links, submodules, and Git LFS pointers aren't supported in a skill folder` |

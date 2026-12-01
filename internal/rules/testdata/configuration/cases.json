@@ -511,6 +511,20 @@
     }
   },
   {
+    "id": "configuration-version-3-shape-at-version-2",
+    "operation": "configuration",
+    "input": "{\"schemaVersion\": 2, \"sources\": {}, \"rules\": {\"include\": [\"team:techs/go/*\"]}}",
+    "location": "configuration",
+    "expected": {
+      "ok": false,
+      "error": {
+        "name": "ValidationError",
+        "message": "schemaVersion: the top-level rules section is version 3's; set schemaVersion: 3",
+        "location": "schemaVersion"
+      }
+    }
+  },
+  {
     "id": "configuration-malformed",
     "operation": "configuration",
     "input": "{",

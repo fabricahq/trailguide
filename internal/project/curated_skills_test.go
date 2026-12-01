@@ -294,6 +294,28 @@ func TestSync_InstallsTheCuratedSkillsALibrarysSkillUses(t *testing.T) {
 	}
 }
 
+// TestSync_KeepsTheProjectsUsesOutOfCuratedSkills: the project's skills.uses names its library source's own skills,
+// so curating the library's skills neither applies nor checks them against the curated skills.
+func TestSync_KeepsTheProjectsUsesOutOfCuratedSkills(t *testing.T) {
+	ctx := context.Background()
+	authored := map[string][]byte{
+		".trailguide/skills/library/add-skill/SKILL.md": usingSkill("add-skill"),
+		".trailguide/skills/library/plan/SKILL.md":      usingSkill("plan"),
+	}
+	b := newCuratingWith(t, teamSkills, authored, `{"schemaVersion":3,"skills":{"include":["team:skills/add-skill","team:skills/plan"],"installFor":["claude-code"],"uses":{"team:skills/add-skill":["team:skills/plan"]}},"sources":{"team":{"repository":TEAM}}}`)
+	if _, err := Sync(ctx, b.options, b.git); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"add-skill", "plan", "deploy"} {
+		if !exists(t, b.options, ".claude/skills/"+name+"/SKILL.md") {
+			t.Errorf("didn't install %s", name)
+		}
+	}
+	if result, err := Check(ctx, b.options); err != nil || !result.Current() {
+		t.Fatalf("check = %+v, %v", result, err)
+	}
+}
+
 func TestSync_WarnsWhenTheProjectExcludesACuratedSkillALibrarysSkillUses(t *testing.T) {
 	ctx := context.Background()
 	authored := map[string][]byte{".trailguide/skills/library/add-skill/SKILL.md": usingSkill("add-skill", "pocock:skills/productivity/grilling")}

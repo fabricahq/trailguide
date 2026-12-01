@@ -324,7 +324,7 @@ func TestUpdate_ListsChangesToAReplacedSkill(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			want := []imports.ReplacedSkillUpdate{{ID: "skills/build-feature", LocalSkill: "skills/build-feature", BasedOn: basedOn, From: commit, To: later, Files: []string{"SKILL.md", "scripts/check.sh"}}}
+			want := []imports.ReplacedSkillUpdate{{ID: "skills/build-feature", LocalSkill: "skills/build-feature", BasedOn: basedOn, BasedOnField: "skills.forks.skills/build-feature.basedOn", From: commit, To: later, Files: []string{"SKILL.md", "scripts/check.sh"}}}
 			// Only a fork with basedOn has an unedited copy to merge the source's changes into.
 			if recorded {
 				want[0].Merge = imports.SkillMergeNoConflicts
@@ -574,7 +574,7 @@ func TestUpdate_KeepsAForkOfASkillItsSourceDeletes(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			want := []imports.ReplacedSkillUpdate{{ID: "skills/build-feature", LocalSkill: "skills/build-feature", BasedOn: commit, From: commit, To: later, Files: []string{}, Removed: true}}
+			want := []imports.ReplacedSkillUpdate{{ID: "skills/build-feature", LocalSkill: "skills/build-feature", BasedOn: commit, BasedOnField: "skills.forks.skills/build-feature.basedOn", From: commit, To: later, Files: []string{}, Removed: true}}
 			if len(applied.Sources) != 1 || !reflect.DeepEqual(applied.Sources[0].ReplacedSkills, want) {
 				t.Fatalf("update = %+v\nwant replaced skills %+v", applied.Sources, want)
 			}

@@ -222,3 +222,52 @@ func TestProjectMigrate_MovesAVersion2Configuration(t *testing.T) {
 		t.Fatalf("check: exit %d\n%s%s", code, out, diagnostic)
 	}
 }
+
+// TestProjectMigrate_ExplainsWhatItCantMove: a configuration with a library section stays at version 2 until library
+// migrate moves its manifest out, which project migrate says in each output mode, and a version 2 configuration that
+// version 3 can't hold fails with config-migration-failed, writing nothing.
+func TestProjectMigrate_ExplainsWhatItCantMove(t *testing.T) {
+	binary := buildCLI(t)
+	directory := t.TempDir()
+	if out, diagnostic, code := runCLI(t, binary, directory, "project", "init"); code != 0 {
+		t.Fatalf("init: exit %d\n%s%s", code, out, diagnostic)
+	}
+	config := filepath.Join(directory, ".trailguide", "config.yaml")
+	if err := os.WriteFile(config, []byte("schemaVersion: 2\nsources: {}\nlibrary: {schemaVersion: 2, name: library}\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	out, diagnostic, code := runCLI(t, binary, directory, "project", "migrate")
+	if code != 0 || !strings.Contains(out, "Run trailguide library migrate.") {
+		t.Fatalf("migrate: exit %d\n%s%s", code, out, diagnostic)
+	}
+	out, diagnostic, code = runCLI(t, binary, directory, "project", "migrate", "--json")
+	var library struct {
+		OK    bool `json:"ok"`
+		Value struct {
+			Migrated             bool `json:"migrated"`
+			LibraryConfiguration bool `json:"libraryConfiguration"`
+		} `json:"value"`
+	}
+	if code != 0 || json.Unmarshal([]byte(out), &library) != nil || !library.OK || library.Value.Migrated || !library.Value.LibraryConfiguration {
+		t.Fatalf("migrate --json: exit %d\n%s%s", code, out, diagnostic)
+	}
+	conflicting := "schemaVersion: 2\nskillTargets: [claude]\nsources:\n  a:\n    repository: https://example.com/a.git\n    ref: main\n    rules: {include: [techs/go/*], exclude: [{id: techs/go/x, reason: R., replacedBy: techs/go/ours}]}\n  b:\n    repository: https://example.com/b.git\n    ref: main\n    rules: {include: [techs/go/*], exclude: [{id: techs/go/x, reason: R., replacedBy: techs/go/ours}]}\n"
+	if err := os.WriteFile(config, []byte(conflicting), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	out, diagnostic, code = runCLI(t, binary, directory, "project", "migrate", "--json")
+	var failed struct {
+		OK    bool `json:"ok"`
+		Error struct {
+			Code    string `json:"code"`
+			Kind    string `json:"kind"`
+			Message string `json:"message"`
+		} `json:"error"`
+	}
+	if code != 1 || json.Unmarshal([]byte(out), &failed) != nil || failed.OK || failed.Error.Code != "config-migration-failed" || failed.Error.Kind != "operation" || !strings.Contains(failed.Error.Message, "sources.b.rules.exclude[0].replacedBy") {
+		t.Fatalf("migrate --json: exit %d\n%s%s", code, out, diagnostic)
+	}
+	if data, err := os.ReadFile(config); err != nil || string(data) != conflicting {
+		t.Fatalf("a failed migrate changed config.yaml:\n%s\n%v", data, err)
+	}
+}

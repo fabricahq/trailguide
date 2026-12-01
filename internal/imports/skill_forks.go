@@ -25,6 +25,8 @@ type ReplacedSkillUpdate struct {
 	// BasedOn is the commit the fork was copied from, as skills.forks records it, or empty when it records none; the
 	// row then compares with From.
 	BasedOn string `json:"basedOn,omitempty"`
+	// BasedOnField is the configuration field that records BasedOn, such as skills.forks.skills/review.basedOn.
+	BasedOnField string `json:"basedOnField"`
 	// From is the commit the source record locks, and To the commit the update takes the source's skills from.
 	From string `json:"from"`
 	To   string `json:"to"`
@@ -208,7 +210,7 @@ func (r *repository) replacedRows(ctx context.Context, source string, forks map[
 		if err != nil {
 			return nil, err
 		}
-		row := ReplacedSkillUpdate{ID: prefix + id, LocalSkill: fork.As, BasedOn: fork.BasedOn.Canonical(), From: from, To: commit, Files: []string{}}
+		row := ReplacedSkillUpdate{ID: prefix + id, LocalSkill: fork.As, BasedOn: fork.BasedOn.Canonical(), BasedOnField: where(id), From: from, To: commit, Files: []string{}}
 		switch {
 		case found:
 			row.Files = differentEntries(before, after)
