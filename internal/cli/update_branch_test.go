@@ -24,7 +24,7 @@ func newBranchUpdateFixture(t *testing.T) (updateFixture, string, string) {
 	}
 	t.Cleanup(func() { _ = f.Close() })
 	u := updateFixture{binary: buildCLI(t), directory: t.TempDir(), fixture: f}
-	if out, diagnostic, code := runCLI(t, u.binary, u.directory, "project", "init", "--skill-targets", "claude"); code != 0 {
+	if out, diagnostic, code := runCLI(t, u.binary, u.directory, "project", "init", "--install-for", "claude-code"); code != 0 {
 		t.Fatal(code, out, diagnostic)
 	}
 	u.write(t, "config.yaml", "schemaVersion: 3\nsources:\n  skills:\n    repository: "+f.Repository+"\n    ref: main\nskills:\n  installFor: [claude-code]\n  include:\n    - skills:*\n")

@@ -33,7 +33,7 @@ func writeTestFile(t *testing.T, directory, name, text string) {
 func TestSyncUpdateAndCheck_WarnAboutAPersonalSkillWithAnInstalledSkillsName(t *testing.T) {
 	ctx := context.Background()
 	directory, home := t.TempDir(), t.TempDir()
-	if out, diagnostic, code := invokeWithHome(t, ctx, directory, home, "project", "init", "--skill-targets", "claude"); code != 0 {
+	if out, diagnostic, code := invokeWithHome(t, ctx, directory, home, "project", "init", "--install-for", "claude-code"); code != 0 {
 		t.Fatal(code, out, diagnostic)
 	}
 	writeTestFile(t, directory, ".trailguide/skills/tidy/SKILL.md", "---\nname: tidy\ndescription: Tidy up.\n---\n# Tidy\n")

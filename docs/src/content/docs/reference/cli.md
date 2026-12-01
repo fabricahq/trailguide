@@ -21,12 +21,12 @@ Create `.trailguide/config.yaml`, the authored `rules/` and `skills/` directorie
 
 | Option | Meaning |
 | --- | --- |
-| `--skill-targets TARGET` | Where to install skills: `claude` for `.claude/skills/`, `agents` for `.agents/skills/`, or `none`. Repeat for both targets. `none` can't be combined with a target. |
-| `--non-interactive` | Accepted; init runs without prompts even when this flag is omitted. |
+| `--install-for AGENT` | The agents to install skills for: `claude-code`, `codex`, `copilot`, `cursor`, `gemini-cli`, `opencode`, or `none`. Repeat it or separate agents with commas. `none` can't be combined with an agent. |
+| `--non-interactive` | Don't ask which agents to install for; use the default. |
 
-A new configuration gets `schemaVersion: 3`, the running release as [`minTrailguideVersion`](/reference/configuration/#minimum-trail-guide-version), and [`skills.installFor`](/reference/configuration/#install-skills-for-agents) `[claude-code, codex]`: `--skill-targets claude` writes `[claude-code]`, `agents` writes `[codex]`, and `none` writes `[]`. Init creates no target folders: sync writes them when the repository first installs a skill.
+A new configuration gets `schemaVersion: 3`, the running release as [`minTrailguideVersion`](/reference/configuration/#minimum-trail-guide-version), and [`skills.installFor`](/reference/configuration/#install-skills-for-agents) `[claude-code, codex]`. In a terminal, init asks which agents your team uses, with that list as the default; `--install-for` answers the question, and `none` writes `[]`. Init creates no target folders: sync writes them when the repository first installs a skill.
 
-Rerunning init on an existing configuration changes `skills.installFor` only when you pass `--skill-targets`. A version 2 configuration fails with `config-migration-needed` until [migrate](#project-migrate) moves it to version 3; see [Move from version 2](/reference/configuration/#move-from-version-2).
+Rerunning init on an existing configuration changes `skills.installFor` only when you pass `--install-for`, and doesn't ask. A version 2 configuration fails with `config-migration-needed` until [migrate](#project-migrate) moves it to version 3; see [Move from version 2](/reference/configuration/#move-from-version-2).
 
 Init does not fetch sources or generate rule guidance. It refuses to overwrite a manually edited Trail Guide guide or `AGENTS.md` section, and leaves an `AGENTS.md` that already points to `RULES.md` outside the section alone. For file locations and ownership, see [Project and rule group guides](/reference/files/#project-and-rule-group-guides).
 
@@ -83,6 +83,16 @@ The repository address and selectors are illustrative; replace them with a sourc
 Without `--ref`, the command lists the repository's `release/<number>` tags, writes the newest as the source's `ref`, such as `ref: release/4`, and says so; `trailguide project update` later moves it to each newer release you confirm. A repository without library releases fails with `ref-required` and writes nothing; pass the branch, tag, or commit to take it from. To hold individual rules, add entries to `rules.pins`, naming each rule as `source:id`, or use `trailguide project update --keep`; see [Choose versions](/reference/configuration/#choose-versions).
 
 Sync checks the source when it first reads it. A source without `ref` fails with `ref-required`, naming the library release to write when there is one. `rules` on a non-library source fails, because it has no rules. A `--ref` that names no branch, tag, or commit fails with `version-not-found`, a branch of a library warns that the source takes changes the library hasn't released, and a skill from a non-library source with no license terms fails with `license-not-found`; see [License rules](/guides/license-rules/#license-skills). An existing source name or repository fails before writing anything; declare each repository once.
+
+### project remove source
+
+```sh
+trailguide project remove source NAME
+```
+
+Remove a source you no longer take skills or rules from. The command removes `sources.NAME` from `config.yaml`, with every entry of the `skills` and `rules` sections that names it as `NAME:id`: include selectors, exclude and pin entries, aliases, uses, and the forks whose `from` names it. Then it syncs, so the source's installed skills, generated rules, and vendor snapshot leave the project when it returns. It lists each entry it removed, then the sync's changes; in JSON output, `value.entries` lists them as the section and the entry, such as `rules.include team:techs/go/*`.
+
+A skill or rule of your own that forked one of the source's keeps its files, and is yours alone from then on: the command says so for each, and lists them in `value.skillForks` and `value.ruleForks`. When the source supplied the metadata of a rule group that your own rules still use, sync writes that `_group.yaml` into your rules and warns. A name that is no source of the project fails, listing the project's sources, and writes nothing. When the sync fails, the command restores `config.yaml`.
 
 ### project create group
 
@@ -791,7 +801,7 @@ Invalid interactive answers repeat the same question while retaining earlier ans
 
 Both init commands, both check commands, `trailguide project list skills`, `trailguide project list rules`, and `trailguide library release` run without prompts. Of these, `trailguide library check` and `trailguide library release` accept `--non-interactive`; `trailguide project check`, `trailguide project sync`, `trailguide project update`, `trailguide project build`, `trailguide project list skills`, and `trailguide project list rules` do not need or accept it.
 
-String options accept one value and cannot be repeated, except `--rules`, `--skills`, `--skill-targets`, `--keep`, `--exclude`, `--update-fork`, and `--merge-fork`, which accept repeated values. For a value beginning with `-`, use the equals form, such as `--description='-prefixed text'`.
+String options accept one value and cannot be repeated, except `--rules`, `--skills`, `--install-for`, `--keep`, `--exclude`, `--update-fork`, and `--merge-fork`, which accept repeated values. For a value beginning with `-`, use the equals form, such as `--description='-prefixed text'`.
 
 Scaffolding commands validate paths and detect collisions before writing. They preserve existing authored files and roll back failed creation attempts. They do not publish content or convert arbitrary third-party material. For the authoring workflow, see [Set up your first project](/start-here/set-up-project/) or [Create your first library](/start-here/create-library/).
 

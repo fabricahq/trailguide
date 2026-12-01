@@ -69,7 +69,7 @@ func newProjectCommand(options Options, output *commandOutput) *cobra.Command {
 	create.AddCommand(projectCreateSkillCommand(options, output), projectRuleCommand(options, output), projectGroupCommand(options, output))
 	fork := &cobra.Command{Use: "fork", Short: "Copy a source's skill or rule to replace it with your own"}
 	fork.AddCommand(projectForkSkillCommand(options, output), projectForkRuleCommand(options, output))
-	command.AddCommand(add, create, fork, projectListCommand(options, output))
+	command.AddCommand(add, create, fork, projectRemoveCommand(options, output), projectListCommand(options, output))
 	for _, child := range command.Commands() {
 		child.GroupID = "main"
 		if child.Name() == "build" || child.Name() == "check" || child.Name() == "migrate" {
@@ -166,19 +166,30 @@ func englishList(items []string) string {
 
 func projectInitCommand(options Options, output *commandOutput) *cobra.Command {
 	initialize, f := newAuthoringCommand("init", "Set up trailguide in this project", cobra.NoArgs, options)
-	initialize.Long = initialize.Short + "\n\nCreates the .trailguide/ directory at the Git repository root, with the project\nconfiguration, config.yaml, and a README.md that says what each file is for;\nthe first build adds the full guide, generated/GUIDE.md. It also adds a section\nto AGENTS.md that tells your coding agent to read the rules, creating the file\nif needed. Run it from the repository root; outside Git, run it from the\nproject root. Running it again keeps your configuration and rules, and\nrefreshes an outdated, unedited README.md and section.\n\nA new configuration installs skills into .claude/skills/ and .agents/skills/.\nChoose others with --skill-targets: repeat it for claude and agents, or pass\nnone to install no copies. On an existing configuration, init changes the skill\ntargets only when you pass --skill-targets.\n\nLearn more: https://trailguide.fabricahq.com/start-here/set-up-project/"
-	var skillTargets []string
-	initialize.Flags().StringArrayVar(&skillTargets, "skill-targets", nil, "Where to install skills (repeat): claude for .claude/skills/, agents for .agents/skills/, or none")
+	initialize.Long = initialize.Short + "\n\nCreates the .trailguide/ directory at the Git repository root, with the project\nconfiguration, config.yaml, and a README.md that says what each file is for;\nthe first build adds the full guide, generated/GUIDE.md. It also adds a section\nto AGENTS.md that tells your coding agent to read the rules, creating the file\nif needed. Run it from the repository root; outside Git, run it from the\nproject root. Running it again keeps your configuration and rules, and\nrefreshes an outdated, unedited README.md and section.\n\nA new configuration installs skills for the agents your team uses, in the\nfolders they read: init asks which ones in a terminal, and otherwise installs\nfor claude-code and codex. Name them with --install-for, repeated or separated\nby commas, or pass none to install no copies. On an existing configuration,\ninit changes skills.installFor only when you pass --install-for.\n\nLearn more: https://trailguide.fabricahq.com/start-here/set-up-project/"
+	var installFor []string
+	initialize.Flags().StringSliceVar(&installFor, "install-for", nil, "Agents to install skills for (repeat or separate with commas): "+strings.Join(rules.InstallAgentNames(), ", ")+", or none")
+	// --skill-targets named folders in earlier releases; it stays hidden to name --install-for instead.
+	initialize.Flags().StringArray("skill-targets", nil, "")
+	_ = initialize.Flags().MarkHidden("skill-targets")
 	initialize.RunE = func(cmd *cobra.Command, _ []string) error {
-		targets, err := parseSkillTargetFlags(skillTargets, cmd.Flags().Changed("skill-targets"))
+		if cmd.Flags().Changed("skill-targets") {
+			return usage(fmt.Errorf("--skill-targets is now --install-for, which names agents: claude is claude-code, agents is codex or another agent that reads .agents/skills/, and none stays none"))
+		}
+		agents, err := parseInstallFor(installFor, cmd.Flags().Changed("install-for"))
 		if err != nil {
-			return err
+			return usage(err)
 		}
 		target, err := f.options(cmd.Context(), true)
 		if err != nil {
 			return err
 		}
-		result, err := project.InitializeWithSkillTargets(cmd.Context(), target, targets)
+		if agents == nil && !project.Initialized(target.Directory) && f.interactive() {
+			if agents, err = askInstallFor(f); err != nil {
+				return err
+			}
+		}
+		result, err := project.InitializeWithInstallFor(cmd.Context(), target, agents)
 		if err != nil {
 			return err
 		}
@@ -188,27 +199,44 @@ func projectInitCommand(options Options, output *commandOutput) *cobra.Command {
 	return initialize
 }
 
-// parseSkillTargetFlags returns the skill targets --skill-targets names, an empty list for none, or nil when the
-// flag wasn't passed, so init keeps or defaults them.
-func parseSkillTargetFlags(values []string, passed bool) ([]string, error) {
+// parseInstallFor returns the agents --install-for names, an empty list for none, or nil when the flag wasn't
+// passed, so init keeps, asks for, or defaults them.
+func parseInstallFor(values []string, passed bool) ([]string, error) {
 	if !passed {
 		return nil, nil
 	}
-	targets := []string{}
+	agents := []string{}
 	for _, value := range values {
+		value = strings.TrimSpace(value)
 		switch {
 		case value == "none" && len(values) > 1:
-			return nil, usage(fmt.Errorf("--skill-targets none can't be combined with a skill target"))
+			return nil, fmt.Errorf("--install-for none can't be combined with an agent")
 		case value == "none":
-		case value != "claude" && value != "agents":
-			return nil, usage(fmt.Errorf("--skill-targets must be claude, for .claude/skills/, agents, for .agents/skills/, or none, got %q", value))
-		case slices.Contains(targets, value):
-			return nil, usage(fmt.Errorf("--skill-targets %s is given more than once; give each skill target once", value))
+		case rules.InstallAgents[value] == "":
+			return nil, fmt.Errorf("--install-for %q names no agent Trail Guide knows; use %s, or none", value, strings.Join(rules.InstallAgentNames(), ", "))
+		case slices.Contains(agents, value):
+			return nil, fmt.Errorf("--install-for %s is given more than once; give each agent once", value)
 		default:
-			targets = append(targets, value)
+			agents = append(agents, value)
 		}
 	}
-	return targets, nil
+	return agents, nil
+}
+
+// askInstallFor asks which agents the team uses, defaulting to project.DefaultInstallFor for an empty answer.
+func askInstallFor(f *authoringFlags) ([]string, error) {
+	label := fmt.Sprintf("Which agents does your team use? Skills install into the folders they read.\nChoose from %s, separated by commas, or none [%s]:", strings.Join(rules.InstallAgentNames(), ", "), strings.Join(project.DefaultInstallFor, ", "))
+	answer, err := f.askValidated(label, func(answer string) error {
+		if strings.TrimSpace(answer) == "" {
+			return nil
+		}
+		_, err := parseInstallFor(strings.Split(answer, ","), true)
+		return err
+	})
+	if err != nil || strings.TrimSpace(answer) == "" {
+		return nil, err
+	}
+	return parseInstallFor(strings.Split(answer, ","), true)
 }
 
 func projectSourceCommand(options Options, output *commandOutput) *cobra.Command {

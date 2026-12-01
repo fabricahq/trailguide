@@ -111,7 +111,7 @@ func TestSync_WarnsWhenTheProjectExcludesACuratedSkillALibrarysSkillUses(t *test
 		t.Fatal(err)
 	}
 	u := updateFixture{binary: buildCLI(t), directory: t.TempDir(), fixture: team}
-	if out, diagnostic, code := runCLI(t, u.binary, u.directory, "project", "init", "--skill-targets", "claude"); code != 0 {
+	if out, diagnostic, code := runCLI(t, u.binary, u.directory, "project", "init", "--install-for", "claude-code"); code != 0 {
 		t.Fatal(code, out, diagnostic)
 	}
 	u.write(t, "config.yaml", "schemaVersion: 3\nsources:\n  team:\n    repository: git@fixture.invalid:team\n    ref: release/1\nskills:\n  installFor: [claude-code]\n  include:\n    - team:skills/add-skill\n  exclude:\n    - id: team:pocock:skills/ops/deploy\n      reason: Not wanted.\n")

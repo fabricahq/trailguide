@@ -22,7 +22,7 @@ skills:
   installFor: [claude-code, codex]
 ```
 
-For `claude-code`, Trail Guide installs into `.claude/skills/`, which Claude Code reads. For `codex`, it installs into `.agents/skills/`, which Codex, Cursor, and other agents that follow the shared convention read. `trailguide project init` writes both, and nothing is written to either folder until the project installs a skill.
+For `claude-code`, Trail Guide installs into `.claude/skills/`, which Claude Code reads. For `codex`, it installs into `.agents/skills/`, which Codex, Cursor, and other agents that follow the shared convention read. `trailguide project init` asks which agents your team uses and writes both by default, and nothing is written to either folder until the project installs a skill. To change the list later, edit `installFor` and run `trailguide project sync`, or answer init's question with `--install-for`, such as `trailguide project init --install-for claude-code,cursor`.
 
 To record which skills your sources require before you choose agents, set `installFor: []`. Trail Guide still records and checks every skill and lists it in `.trailguide/SKILLS.md`, but writes no installed copies, and sync warns that it installed nothing. See [Install skills for agents](/reference/configuration/#install-skills-for-agents).
 
@@ -265,7 +265,7 @@ skills:
 
 An excluded skill isn't installed, but it stays in `vendor/`, so updates can show you its changes. When another installed skill calls it, sync warns that the skill it calls isn't installed. When another installed skill links to it, sync keeps the linked files for reading and warns; see [When a skill links to a skill you exclude](#when-a-skill-links-to-a-skill-you-exclude).
 
-You can't exclude or fork a [required skill](/reference/configuration/#skill-levels): sync fails and names the library that requires it. Required skills are your organization's floor; to diverge from one, stop using the source.
+You can't exclude or fork a [required skill](/reference/configuration/#skill-levels): sync fails and names the library that requires it. Required skills are your organization's floor; to diverge from one, [stop using the source](#stop-using-a-source).
 
 You can't pin a skill to a version either: all of a source's skills come from one revision and move together when the source updates. To keep a skill as it is, [fork it](#fork-a-skill), or leave the source at the library release its `ref` names, which holds every rule and skill from that source. See [Update skills](/guides/update/#update-skills).
 
@@ -318,6 +318,16 @@ Rename or remove your personal skill to use the project's.
 ```
 
 Trail Guide never writes to your home directory, and the warning doesn't fail the command. See [Personal skills with the same name](/reference/sync/#personal-skills-with-the-same-name).
+
+## Stop using a source
+
+To stop taking skills and rules from a source, remove it:
+
+```sh
+trailguide project remove source fabrica
+```
+
+The command removes the source from `config.yaml`, with every `skills` and `rules` entry that names it, such as `fabrica:recommended` in `skills.include`, and syncs, so its installed skills and generated rules leave the project. A skill you forked from it stays in `.trailguide/skills/`, as your own. See [project remove source](/reference/cli/#project-remove-source).
 
 ## Commit the installed skills
 

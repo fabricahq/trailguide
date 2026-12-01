@@ -51,15 +51,15 @@ type RuleOptions struct {
 // the changed files, or the added ones when it created it; a failure there comes after the other files were written,
 // and running init again finishes it.
 func Initialize(ctx context.Context, options Options) (AuthoringResult, error) {
-	return InitializeWithSkillTargets(ctx, options, nil)
+	return InitializeWithInstallFor(ctx, options, nil)
 }
 
-// DefaultSkillTargets are the skill targets a new configuration installs skills into.
-var DefaultSkillTargets = []string{"claude", "agents"}
+// DefaultInstallFor lists the agents a new configuration installs skills for.
+var DefaultInstallFor = []string{"claude-code", "codex"}
 
-// InitializeWithSkillTargets is Initialize, except that a non-nil skillTargets, a list of skill target names that
-// may be empty, sets skillTargets in a new configuration and replaces it in an existing one.
-func InitializeWithSkillTargets(ctx context.Context, options Options, skillTargets []string) (AuthoringResult, error) {
+// InitializeWithInstallFor is Initialize, except that a non-nil installFor, a list of agents skills.installFor can
+// name that may be empty, sets skills.installFor in a new configuration and replaces it in an existing one.
+func InitializeWithInstallFor(ctx context.Context, options Options, installFor []string) (AuthoringResult, error) {
 	root, err := openProject(ctx, options, true)
 	if err != nil {
 		return AuthoringResult{}, err
@@ -96,9 +96,9 @@ func InitializeWithSkillTargets(ctx context.Context, options Options, skillTarge
 			return nil, err
 		}
 		if old != nil {
-			// Version 3 keeps its targets sorted, so the comparison is of sets, and an unchanged set keeps its formatting.
-			if skillTargets != nil && !slices.Equal(sortedCopy(config.SkillTargets), sortedCopy(skillTargets)) {
-				data, err := rules.SetConfigurationSkillTargets(old, skillTargets)
+			// The comparison is of sets, so an unchanged set keeps its order and formatting.
+			if installFor != nil && !slices.Equal(sortedCopy(config.InstallFor), sortedCopy(installFor)) {
+				data, err := rules.SetConfigurationInstallFor(old, installFor)
 				if err != nil {
 					return nil, err
 				}
@@ -123,10 +123,10 @@ func InitializeWithSkillTargets(ctx context.Context, options Options, skillTarge
 		}
 		agents.close()
 		if old == nil {
-			if skillTargets == nil {
-				skillTargets = DefaultSkillTargets
+			if installFor == nil {
+				installFor = DefaultInstallFor
 			}
-			data, err := rules.SetConfigurationSkillTargets([]byte(rules.NewConfiguration), skillTargets)
+			data, err := rules.SetConfigurationInstallFor([]byte(rules.NewConfiguration), installFor)
 			if err != nil {
 				return nil, err
 			}
