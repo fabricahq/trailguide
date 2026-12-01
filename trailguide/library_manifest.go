@@ -40,7 +40,8 @@ const OldestLibrarySchemaVersion = 2
 // and the sources its skills curate from.
 type Library struct {
 	// SchemaVersion is the library schema version the manifest declares, from OldestLibrarySchemaVersion to
-	// LibrarySchemaVersion, which decides where the library keeps its files, as SkillBuiltPath and RepositoryPath say.
+	// LibrarySchemaVersion, which decides where the library keeps its files, as Library.RepositoryPath places them
+	// and, for its skills, package skillcatalog does.
 	SchemaVersion int `json:"schemaVersion"`
 	// Name is the library's name. In library schema version 2, it names the folder of its own skills,
 	// .trailguide/skills/<name>/. It is a source name: a lowercase letter, then lowercase letters, digits, and
