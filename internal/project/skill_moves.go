@@ -64,8 +64,8 @@ func atStoredPaths(err error, moves []skillMove) error {
 // skillMove is an authored skill that moves from its origin folder, skills/<origin>/<name>, to skills/<name>.
 type skillMove struct{ origin, name string }
 
-// flattenedSkills returns tree, a project's skills/ folder, with each skill that sits in an origin folder, as Trail
-// Guide 0.9 kept them, moved directly into skills/ and its Markdown links rewritten for the move, and the
+// flattenedSkills returns tree, a project's skills/ folder, with each skill that sits in an origin folder, as
+// Trailguide 0.9 kept them, moved directly into skills/ and its Markdown links rewritten for the move, and the
 // moves, sorted by name. A link into skills/<source>/<name>, for any of sources, the project's source names, names
 // skills/<name> too, where the flat layout links to the skill source installs. It returns tree and no moves when no
 // skill sits in an origin folder. It fails for the first problem a move can't fix, such as two skills with one name,

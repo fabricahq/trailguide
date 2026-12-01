@@ -1,5 +1,5 @@
-// Test moving the managed trees from _managed/, where Trailguide 0.8 and 0.9 kept them, to the top of the Trail
-// Guide directory, with RULES.md and SKILLS.md beside them, in one transaction.
+// Test moving the managed trees from _managed/, where Trailguide 0.8 and 0.9 kept them, to the top of the
+// Trailguide directory, with RULES.md and SKILLS.md beside them, in one transaction.
 
 package filetxn
 
@@ -10,8 +10,9 @@ import (
 	"testing"
 )
 
-// TestApply_MovesTheManagedTreesFromThePreviousLayout writes both trees and the index files at the top of the Trail
-// Guide directory and removes the trees from _managed/ in one transaction, which a failed input check leaves undone.
+// TestApply_MovesTheManagedTreesFromThePreviousLayout writes both trees and the index files at the top of the
+// Trailguide directory and removes the trees from _managed/ in one transaction, which a failed input check leaves
+// undone.
 func TestApply_MovesTheManagedTreesFromThePreviousLayout(t *testing.T) {
 	for _, interrupted := range []bool{false, true} {
 		root := openProject(t)

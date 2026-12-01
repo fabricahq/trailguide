@@ -297,8 +297,9 @@ func TestMigrate_RaisesTheMinimumVersion(t *testing.T) {
 	if err != nil || !strings.Contains(string(config), "minTrailguideVersion: 0.11.0") {
 		t.Fatalf("config.yaml:\n%s\n%v", config, err)
 	}
-	if attributes, err := root.ReadFile("vendor/.gitattributes"); err != nil || string(attributes) != vendorAttributes {
-		t.Fatalf("vendor/.gitattributes = %q, %v; want %q", attributes, err, vendorAttributes)
+	// 0.11.0 and 0.11.1 still work on the project, and reject any other attributes.
+	if attributes, err := root.ReadFile("vendor/.gitattributes"); err != nil || string(attributes) != previousVendorAttributes {
+		t.Fatalf("vendor/.gitattributes = %q, %v; want %q", attributes, err, previousVendorAttributes)
 	}
 	requireCurrent(t, options)
 }
@@ -436,7 +437,7 @@ func TestVendorAttributes_AnEditIsNamedAndSyncRestoresIt(t *testing.T) {
 	if _, err := Sync(ctx, options, git); err != nil {
 		t.Fatal(err)
 	}
-	if data, err := root.ReadFile("vendor/.gitattributes"); err != nil || string(data) != vendorAttributes {
+	if data, err := root.ReadFile("vendor/.gitattributes"); err != nil || string(data) != previousVendorAttributes {
 		t.Fatalf("vendor/.gitattributes = %q, %v; want it restored", data, err)
 	}
 	if err := root.Remove("vendor/.gitattributes"); err != nil {
@@ -447,12 +448,12 @@ func TestVendorAttributes_AnEditIsNamedAndSyncRestoresIt(t *testing.T) {
 	}
 }
 
-// TestVendorAttributes_SyncKeepsTheFileOf0Point11: the vendor/.gitattributes that Trailguide 0.10 and 0.11 wrote,
-// which spells the product's name as two words, keeps the project current, and sync keeps it, since those releases
-// fail on any other contents.
-func TestVendorAttributes_SyncKeepsTheFileOf0Point11(t *testing.T) {
+// TestVendorAttributes_FollowTheMinimumVersion: sync writes the vendor/.gitattributes that Trailguide 0.10 and 0.11.1
+// wrote, which spells the product's name as two words, while minTrailguideVersion allows those releases, which reject
+// any other contents, and the current text once it shuts them out. Either text keeps the project current.
+func TestVendorAttributes_FollowTheMinimumVersion(t *testing.T) {
 	ctx := context.Background()
-	_, options, git := syncProject(t)
+	f, options, git := syncProject(t)
 	if _, err := Sync(ctx, options, git); err != nil {
 		t.Fatal(err)
 	}
@@ -461,18 +462,25 @@ func TestVendorAttributes_SyncKeepsTheFileOf0Point11(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer root.Close()
-	writeFixture(t, root, "vendor/.gitattributes", previousVendorAttributes)
-	if _, err := Build(ctx, options); err != nil {
-		t.Fatalf("build with the attributes file 0.11 wrote: %v", err)
+	config := "schemaVersion: 3\nsources:\n  team:\n    repository: " + f.Repository + "\n    ref: release/1\n"
+	for _, c := range []struct {
+		minimum string
+		want    string
+	}{
+		{"", previousVendorAttributes},
+		{"minTrailguideVersion: 0.11.1\n", previousVendorAttributes},
+		{"minTrailguideVersion: 0.11.2\n", vendorAttributes},
+		{"minTrailguideVersion: 0.11.1\n", previousVendorAttributes},
+	} {
+		writeFixture(t, root, configurationFile, strings.Replace(config, "\n", "\n"+c.minimum, 1))
+		if _, err := Sync(ctx, options, git); err != nil {
+			t.Fatalf("%q: %v", c.minimum, err)
+		}
+		if data, err := root.ReadFile("vendor/.gitattributes"); err != nil || string(data) != c.want {
+			t.Fatalf("%q: vendor/.gitattributes = %q, %v; want %q", c.minimum, data, err, c.want)
+		}
+		requireCurrent(t, options)
 	}
-	requireCurrent(t, options)
-	if _, err := Sync(ctx, options, git); err != nil {
-		t.Fatal(err)
-	}
-	if data, err := root.ReadFile("vendor/.gitattributes"); err != nil || string(data) != previousVendorAttributes {
-		t.Fatalf("vendor/.gitattributes = %q, %v; want it kept", data, err)
-	}
-	requireCurrent(t, options)
 }
 
 // TestSync_RefreshesTheSkillsGuideOf0Point11 replaces the skills/README.md that Trailguide 0.11 wrote, which spells

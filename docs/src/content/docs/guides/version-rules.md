@@ -449,7 +449,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ github.token }}
-      GIT_COMMITTER_NAME: Trail Guide Bot
+      GIT_COMMITTER_NAME: Trailguide Bot
       GIT_COMMITTER_EMAIL: trailguide-bot@noreply.invalid
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -461,7 +461,7 @@ jobs:
       - run: trailguide library release
 ```
 
-The job needs only permission to push tags. It tags as Trail Guide Bot, set through Git's identity variables.
+The job needs only permission to push tags. It tags as Trailguide Bot, set through Git's identity variables.
 
 ## Check changes in CI
 
@@ -486,7 +486,7 @@ jobs:
       - run: trailguide library check
 ```
 
-The install step reads `minTrailguideVersion` from `.trailguide/library.yaml`, or from `.trailguide/config.yaml` in a library of library schema version 2, or finds the latest release's version when the manifest names none, such as one a development build created. It reads the field with `yq`, which GitHub's Ubuntu runners include, so any YAML spelling that Trail Guide accepts works, such as a quoted key or a flow mapping. It downloads that version's Linux archive and `SHA256SUMS` from the Trail Guide GitHub Release page, verifies that Trail Guide's release workflow built `SHA256SUMS`, and installs the archive only when `SHA256SUMS` lists that exact archive with its checksum. A release whose files were replaced, even with another genuine release's, fails the step instead of installing the wrong version. The step prints the version it installed, such as `Installed Trail Guide 0.2.0.`, in the job's log and summary.
+The install step reads `minTrailguideVersion` from `.trailguide/library.yaml`, or from `.trailguide/config.yaml` in a library of library schema version 2, or finds the latest release's version when the manifest names none, such as one a development build created. It reads the field with `yq`, which GitHub's Ubuntu runners include, so any YAML spelling that Trailguide accepts works, such as a quoted key or a flow mapping. It downloads that version's Linux archive and `SHA256SUMS` from the Trailguide GitHub Release page, verifies that Trailguide's release workflow built `SHA256SUMS`, and installs the archive only when `SHA256SUMS` lists that exact archive with its checksum. A release whose files were replaced, even with another genuine release's, fails the step instead of installing the wrong version. The step prints the version it installed, such as `Installed Trailguide 0.2.0.`, in the job's log and summary.
 
 To check with a newer Trail Guide, such as one that checks a feature your library started using, [upgrade Trail Guide](/start-here/install/#upgrade) and set `minTrailguideVersion` in `.trailguide/library.yaml` to the version you run; CI uses it from that pull request on. In a library of library schema version 2, `trailguide project update` raises it in `config.yaml` for you. Rerunning `trailguide library init` never changes an existing workflow.
 

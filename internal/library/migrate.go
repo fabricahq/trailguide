@@ -69,8 +69,8 @@ type MigrateResult struct {
 	Built         BuildResult `json:"built"`
 }
 
-// Migrate moves the library in options.Directory from library schema version 2 to 3, under the writer of its Trail
-// Guide directory: it moves .trailguide/rules/ to rules/, .trailguide/assets/ to rules/assets/, and each skill in
+// Migrate moves the library in options.Directory from library schema version 2 to 3, under the writer of its
+// Trailguide directory: it moves .trailguide/rules/ to rules/, .trailguide/assets/ to rules/assets/, and each skill in
 // .trailguide/skills/<origin>/<name>/, or, as a project keeps them, .trailguide/skills/<name>/, to
 // skills/src/skills/<name>/, rewrites each link a moved Markdown file makes
 // to a file that moves, moves the library section of .trailguide/config.yaml to .trailguide/library.yaml, as

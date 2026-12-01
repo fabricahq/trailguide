@@ -13,8 +13,8 @@ import (
 	"testing"
 )
 
-// lockSync is what sync installs: the new lockfile and the vendor tree without the per-source record of Trail
-// Guide 0.5.
+// lockSync is what sync installs: the new lockfile and the vendor tree without the per-source record of
+// Trailguide 0.5.
 var lockSync = map[Target]map[string][]byte{
 	Lock:   {"lock.json": []byte("new lock")},
 	Vendor: {"team/rule.md": []byte("new rule")},

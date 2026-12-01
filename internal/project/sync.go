@@ -168,7 +168,6 @@ func install(ctx context.Context, root *os.Root, w *filetxn.Writer, before proje
 	if err != nil {
 		return FileChanges{}, err
 	}
-	keepVendorAttributes(vendor, before.vendor)
 	kept, err := keptGroupMetadata(in.config, before, in.stored, in.imported)
 	if err != nil {
 		return FileChanges{}, err

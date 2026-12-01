@@ -154,8 +154,8 @@ type agentsPlan struct {
 // the section is current, or when the file has no section but already points to the project's RULES.md, as the block
 // Trailguide once asked users to paste does: that file stays the project's until its pointer is removed. It fails
 // with agents-pointer-outdated when such a file points to generated/RULES.md or _managed/generated/RULES.md, where
-// Trailguide 0.9 and earlier kept it, with agents-section-edited when the section's lines changed since Trail
-// Guide wrote them, and with agents-section-invalid when its markers are broken.
+// Trailguide 0.9 and earlier kept it, with agents-section-edited when the section's lines changed since
+// Trailguide wrote them, and with agents-section-invalid when its markers are broken.
 func planAgentsSection(ctx context.Context, root *os.Root, config rules.Configuration, toolVersion string) (plan agentsPlan, err error) {
 	if config.SkipAgentsFile {
 		return agentsPlan{}, nil
