@@ -1,4 +1,4 @@
-/** @fileoverview Scene 5: a library holds skills you write and skills you curate, even from repositories that don't use Trail Guide. */
+/** @fileoverview Scene 5: a library holds skills you write, and curates and recommends skills from other repositories, even ones that don't use Trailguide. */
 import { ItemRow, LibraryCard } from '../components/cards';
 import { Reveal } from '../components/reveal';
 import { SceneFrame } from '../components/scene-frame';
@@ -10,7 +10,7 @@ const SKILLS = [
   { name: 'write-tests', origin: 'written by your team', isCurated: false },
   { name: 'review-change', origin: 'written by your team', isCurated: false },
   { name: 'release-checklist', origin: 'written by your team', isCurated: false },
-  { name: 'tdd', origin: 'curated from mattpocock/skills', isCurated: true },
+  { name: 'tdd', origin: 'curated from mattpocock/skills · recommended', isCurated: true },
 ] as const;
 
 /** Shows a library's skills and where each came from. */
@@ -23,7 +23,7 @@ export function ALibrary(props: SceneProps) {
         </Headline>
       </Reveal>
       <Reveal at={cue(props, 0.12)}>
-        <LibraryCard name="acme/.trailguide" subtitle="Your organization’s library" visibility="private">
+        <LibraryCard name="acme-library" visibility="private">
           {SKILLS.map((skill) => (
             <Reveal key={skill.name} at={skill.isCurated ? cue(props, 0.55) : cue(props, 0.3)}>
               <ItemRow
@@ -36,7 +36,7 @@ export function ALibrary(props: SceneProps) {
         </LibraryCard>
       </Reveal>
       <Reveal at={cue(props, 0.75)} style={{ fontSize: 32, color: COLORS.muted }}>
-        mattpocock/skills doesn’t use Trail Guide. It doesn’t need to.
+        mattpocock/skills doesn’t use Trailguide. Projects that take acme-library’s recommended skills get tdd too.
       </Reveal>
     </SceneFrame>
   );

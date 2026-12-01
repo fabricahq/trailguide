@@ -3,7 +3,7 @@ title: "Install skills"
 description: "Install skills from libraries and other repositories into the folders your agents read, and manage their levels, names, and exceptions."
 ---
 
-A **[skill](/concepts/skill/)** tells an agent how to carry out one kind of task, step by step, and which rules each step applies. Installing skills with Trail Guide gives every checkout of your project the same skills, from the revisions you choose, beside the rules they cite.
+A **[skill](/concepts/skill/)** tells an agent how to carry out one kind of task, step by step, and which rules each step applies. Installing skills with Trailguide gives every checkout of your project the same skills, from the revisions you choose, beside the rules they cite.
 
 Skills come from **sources**: the repositories your project takes skills and rules from. A source is usually a [library](/concepts/libraries/), but any Git repository of skill folders works too.
 
@@ -13,7 +13,7 @@ Start with a project that already has a `.trailguide/` directory. If you haven't
 
 ## Check which agents get skills
 
-Trail Guide installs a copy of each skill into the folders your agents read. `skills.installFor` in `.trailguide/config.yaml` names the agents:
+Trailguide installs a copy of each skill into the folders your agents read. `skills.installFor` in `.trailguide/config.yaml` names the agents:
 
 ```yaml
 schemaVersion: 3
@@ -22,9 +22,9 @@ skills:
   installFor: [claude-code, codex]
 ```
 
-For `claude-code`, Trail Guide installs into `.claude/skills/`, which Claude Code reads. For `codex`, it installs into `.agents/skills/`, which Codex, Cursor, and other agents that follow the shared convention read. On a new project in a terminal, `trailguide project init` asks which agents your team uses, and it writes both by default, and nothing is written to either folder until the project installs a skill. To skip the question, pass the agents, such as `trailguide project init --install-for claude-code,cursor`. To change them later, edit `installFor`, or rerun init with `--install-for`, then run `trailguide project sync` to install and remove copies to match.
+For `claude-code`, Trailguide installs into `.claude/skills/`, which Claude Code reads. For `codex`, it installs into `.agents/skills/`, which Codex, Cursor, and other agents that follow the shared convention read. On a new project in a terminal, `trailguide project init` asks which agents your team uses, and it writes both by default, and nothing is written to either folder until the project installs a skill. To skip the question, pass the agents, such as `trailguide project init --install-for claude-code,cursor`. To change them later, edit `installFor`, or rerun init with `--install-for`, then run `trailguide project sync` to install and remove copies to match.
 
-To record which skills your sources require before you choose agents, set `installFor: []`. Trail Guide still records and checks every skill and lists it in `.trailguide/SKILLS.md`, but writes no installed copies, and sync warns that it installed nothing. See [Install skills for agents](/reference/configuration/#install-skills-for-agents).
+To record which skills your sources require before you choose agents, set `installFor: []`. Trailguide still records and checks every skill and lists it in `.trailguide/SKILLS.md`, but writes no installed copies, and sync warns that it installed nothing. See [Install skills for agents](/reference/configuration/#install-skills-for-agents).
 
 ## Add a library
 
@@ -107,12 +107,12 @@ Add `--json` to get the list for scripts. See [project list skills](/reference/c
 
 ## What lands where
 
-After sync, each installed skill appears in several places. Trail Guide writes all of them, so don't edit them by hand:
+After sync, each installed skill appears in several places. Trailguide writes all of them, so don't edit them by hand:
 
 - **`.claude/skills/build-feature/`** and **`.agents/skills/build-feature/`**: the installed copies your agents load, one folder per target.
 - **`.trailguide/vendor/fabrica/skills/build-feature/`**: the original files, as the library published that version.
 - **`.trailguide/SKILLS.md`**: one entry per installed skill, with its description, ID and version, level and the library that set it, type, installed paths, how many rules it applies, the skills it calls, and why it's installed.
-- **`.trailguide/generated/installed-skills.json`**: which folders in the targets Trail Guide installed.
+- **`.trailguide/generated/installed-skills.json`**: which folders in the targets Trailguide installed.
 - **`.trailguide/generated/references/fabrica/`**: a reading copy of each file an installed skill links to outside its own folder, such as a sibling skill it compares itself with or a shared checklist. These copies aren't skills: agents reach them only by following the links.
 
 An installed copy matches the library's folder, scripts and their executable bits included, with two additions to `SKILL.md`:
@@ -124,20 +124,20 @@ Links that leave the skill's folder are changed so they still reach their file f
 
 Don't edit installed copies: the next sync replaces them, and `trailguide project check` reports the difference. To change a skill, [fork it](#fork-a-skill).
 
-Trail Guide writes only the skill folders it installs. Other folders in `.claude/skills/` and `.agents/skills/`, such as a skill another tool installed, stay as they are. When one of them has the name of a skill you install, sync fails with `skill-folder-not-managed` instead of overwriting it. See [Installed skills](/reference/files/#installed-skills) and [Who owns the target folders](/reference/sync/#who-owns-the-target-folders).
+Trailguide writes only the skill folders it installs. Other folders in `.claude/skills/` and `.agents/skills/`, such as a skill another tool installed, stay as they are. When one of them has the name of a skill you install, sync fails with `skill-folder-not-managed` instead of overwriting it. See [Installed skills](/reference/files/#installed-skills) and [Who owns the target folders](/reference/sync/#who-owns-the-target-folders).
 
 `RULES.md` gains one line pointing to `SKILLS.md`, so agents whose tools don't load skills from the target folders still find them through the instructions in your `AGENTS.md`.
 
 ## Skills a skill calls, and the rules it cites
 
-A skill can call other skills and cite rules. When you install it, Trail Guide installs those too:
+A skill can call other skills and cite rules. When you install it, Trailguide installs those too:
 
 - **Skills it calls.** Every skill in its `trailguide-skills-used` list, and the skills those call, from the same repository and revision, or, for a skill the library [curates](/reference/configuration/#curated-skills), from the repository the library curates it from. `SKILLS.md` says each was installed because another skill uses it.
 - **Rules it cites.** Every rule in its `trailguide-rules-used` list, from the same library, even ones your rule `include` doesn't name. These cited rules are reference-only: each gets its generated rule file, and the installed skill links to it, but `RULES.md` doesn't list it. Installing a skill never widens the rules your agents apply to all work.
 
 If you exclude or replace a cited rule, the installed skill follows your choice: it links to your replacement, or says the rule is excluded by this project, with your reason. A cited rule your project also includes is an ordinary rule.
 
-When a skill calls another without saying so in `trailguide-skills-used`, as many third-party skills do, declare the call under `skills.uses`, so Trail Guide installs both:
+When a skill calls another without saying so in `trailguide-skills-used`, as many third-party skills do, declare the call under `skills.uses`, so Trailguide installs both:
 
 ```yaml
 skills:
@@ -145,7 +145,7 @@ skills:
     pstack:skills/architect: [pstack:skills/how]
 ```
 
-Trail Guide doesn't search skill text for calls it wasn't told about. See [Declare the skills a skill calls](/reference/configuration/#declare-the-skills-a-skill-calls).
+Trailguide doesn't search skill text for calls it wasn't told about. See [Declare the skills a skill calls](/reference/configuration/#declare-the-skills-a-skill-calls).
 
 ## When a skill links to a skill you exclude
 
@@ -172,7 +172,7 @@ Error: sources.fabrica: .trailguide/skills/fabrica/redesign/references/steps.md:
 
 Choose the repair the message lists. When the file is missing from the source, the source's maintainer fixes the link; `trailguide library check` reports it in their library.
 
-A project synced with an older Trail Guide has no copies of the files its skills link to, so build and check fail with `reference-not-retained`. They work offline, so they never fetch the files themselves. Take them from the revision your lockfile records, without moving any source:
+A project synced with an older Trailguide has no copies of the files its skills link to, so build and check fail with `reference-not-retained`. They work offline, so they never fetch the files themselves. Take them from the revision your lockfile records, without moving any source:
 
 ```sh
 trailguide project sync
@@ -200,13 +200,13 @@ skills:
   include: [pstack:skills/architect]
 ```
 
-Then run `trailguide project sync`. You don't declare what kind of source it is: Trail Guide finds that the repository has no library manifest, so it's a **non-library source**.
+Then run `trailguide project sync`. You don't declare what kind of source it is: Trailguide finds that the repository has no library manifest, so it's a **non-library source**.
 
 - **Every skill is available.** Nothing installs until you name it, or include `pstack:*` for every skill in the repository.
 - **A ref is required.** A non-library source has no library releases, so `ref` must name a branch, tag, or commit. With a branch, sync installs the newest commit on it the first time and records it; later syncs keep that commit, and `trailguide project update` moves to the branch's newest commit and shows which skill folders and files changed.
 - **IDs are paths.** Each folder with a `SKILL.md` is a skill, and its ID is the folder's path in the repository, such as `skills/architect`.
-- **Expect warnings, not failures.** Trail Guide checks these skills leniently: where one doesn't follow the Agent Skills format, sync warns and installs it as it is. A non-library source has no rules or versions, so naming its rules in `rules` is rejected.
-- **Check the license.** Trail Guide looks for terms in the skill's `license` field, then a `LICENSE*` file in its folder, then `LICENSE*` and `NOTICE*` files at the repository root. When a skill has none, sync fails with `license-not-found`; ask the owner to add a license, or stop including the skill.
+- **Expect warnings, not failures.** Trailguide checks these skills leniently: where one doesn't follow the Agent Skills format, sync warns and installs it as it is. A non-library source has no rules or versions, so naming its rules in `rules` is rejected.
+- **Check the license.** Trailguide looks for terms in the skill's `license` field, then a `LICENSE*` file in its folder, then `LICENSE*` and `NOTICE*` files at the repository root. When a skill has none, sync fails with `license-not-found`; ask the owner to add a license, or stop including the skill.
 
 Some repositories keep several collections side by side, such as a marketplace that keeps each plugin in its own folder. To take one folder, add `--path` with a branch, tag, or commit `--ref`:
 
@@ -220,7 +220,7 @@ trailguide project add source pstack \
 
 IDs then start from the folder, so `pstack:skills/architect` names `pstack/skills/architect`, and `pstack:*` takes only that folder's skills. See [Take one folder of a repository](/reference/configuration/#take-one-folder-of-a-repository).
 
-Trail Guide never runs a skill's scripts. Before you install or update a skill from a repository you don't control, read its files, scripts included: your agents may run them. To help, the `trailguide project update` preview flags each new or changed executable script and warns you to read it; see [Update skills](/guides/update/#update-skills).
+Trailguide never runs a skill's scripts. Before you install or update a skill from a repository you don't control, read its files, scripts included: your agents may run them. To help, the `trailguide project update` preview flags each new or changed executable script and warns you to read it; see [Update skills](/guides/update/#update-skills).
 
 ## Try a newer version of a curated skill
 
@@ -255,7 +255,7 @@ skills:
     fabrica:skills/review-change: fabrica-review
 ```
 
-The installed copy is now `fabrica-review`, in `.claude/skills/fabrica-review/`. Its ID stays `fabrica:skills/review-change`. Trail Guide doesn't rewrite the old name where other skills mention it, so every sync that applies the alias warns:
+The installed copy is now `fabrica-review`, in `.claude/skills/fabrica-review/`. Its ID stays `fabrica:skills/review-change`. Trailguide doesn't rewrite the old name where other skills mention it, so every sync that applies the alias warns:
 
 ```text
 Warning: fabrica:skills/review-change is installed as fabrica-review. Mentions of review-change in skill text aren't rewritten; check the skills that call it by that name.
@@ -329,7 +329,7 @@ Warning: your personal skill ~/.claude/skills/build-feature has the same name as
 Rename or remove your personal skill to use the project's.
 ```
 
-Trail Guide never writes to your home directory, and the warning doesn't fail the command. See [Personal skills with the same name](/reference/sync/#personal-skills-with-the-same-name).
+Trailguide never writes to your home directory, and the warning doesn't fail the command. See [Personal skills with the same name](/reference/sync/#personal-skills-with-the-same-name).
 
 ## Stop using a source
 
@@ -349,7 +349,7 @@ Commit `.trailguide/` and the installed skill folders together:
 git add .trailguide .claude/skills .agents/skills
 ```
 
-Committed copies give every checkout, CI job, and fresh cloud session the same skills without running sync. Run `trailguide project check` in CI: it fails when an installed copy differs from what sync would write, when a folder Trail Guide installed is missing, or when `generated/installed-skills.json` is out of date.
+Committed copies give every checkout, CI job, and fresh cloud session the same skills without running sync. Run `trailguide project check` in CI: it fails when an installed copy differs from what sync would write, when a folder Trailguide installed is missing, or when `generated/installed-skills.json` is out of date.
 
 If your `.gitignore` excludes a target folder, such as with `/.claude/`, check reports the folders as missing in every fresh checkout. Add an exception for the skills folder. Git can't re-include a folder inside an excluded folder, so first change the ignore line to exclude the folder's contents instead:
 

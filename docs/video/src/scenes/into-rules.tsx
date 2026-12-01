@@ -1,4 +1,4 @@
-/** @fileoverview Scene 10: the agent turns the article into one rule per recommendation. */
+/** @fileoverview Scene 11: the agent turns the article into one rule per recommendation. */
 import { AgentLine, AgentSession, UserMessage } from '../components/chat';
 import { Reveal } from '../components/reveal';
 import { SceneFrame } from '../components/scene-frame';
@@ -22,7 +22,7 @@ export function IntoRules(props: SceneProps) {
   return (
     <SceneFrame durationInFrames={props.durationInFrames}>
       <AgentSession>
-        <UserMessage at={0} text="Turn this article into Trail Guide rules." />
+        <UserMessage at={0} text="Turn this article into Trailguide rules." />
         <AgentLine at={cue(props, 0.3)}>Wrote 8 rules in practices/verification:</AgentLine>
         <div
           style={{

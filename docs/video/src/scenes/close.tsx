@@ -1,4 +1,4 @@
-/** @fileoverview Scene 14: the Trail Guide name, tagline, and site. */
+/** @fileoverview Scene 15: the Trailguide name, tagline, and site. */
 import { Img } from 'remotion';
 import { Reveal } from '../components/reveal';
 import { SceneFrame } from '../components/scene-frame';

@@ -3,6 +3,10 @@
 @import '@astrojs/starlight-tailwind';
 @import 'tailwindcss/theme.css' layer(theme);
 @import 'tailwindcss/utilities.css' layer(utilities) source('../');
+/* Markdown pages carry no utilities, and their YAML examples such as `[fabrica:practices/*]`
+   look like arbitrary properties whose `/*` comments out every later rule. */
+@source not '../content/**/*.md';
+@source not '../examples/**/*.md';
 
 /* Match Starlight's md/lg layout cutoffs and its smaller file-tree cutoff.
    See @astrojs/starlight/dist/style/util.css and user-components/FileTree.astro. */

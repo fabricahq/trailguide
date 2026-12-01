@@ -61,7 +61,7 @@ See [Rule and skill versions](/reference/rule-versions/) for the tag format, [Ve
 
 ## How agents identify and use it
 
-When you build or sync a project, Trail Guide combines its own rules and the rules it includes from sources into generated rule group files. Each rule group file contains the rules in full, or summaries with links to the full rules when the rule group is large. The project's exclusions and replacements determine which rules appear.
+When you build or sync a project, Trailguide combines its own rules and the rules it includes from sources into generated rule group files. Each rule group file contains the rules in full, or summaries with links to the full rules when the rule group is large. The project's exclusions and replacements determine which rules appear.
 
 Agents read the generated guidance in this order:
 
