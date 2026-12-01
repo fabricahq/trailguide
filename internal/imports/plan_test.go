@@ -873,3 +873,18 @@ func TestUnreleasedWarning_AFolderSourceHasNoReleases(t *testing.T) {
 		}
 	}
 }
+
+// TestNewPlanner_IgnoresARecordOfAnotherFolder plans a source without its recorded snapshot when the snapshot was
+// taken from another folder of the repository, so no commit or rule record of that folder carries over.
+func TestNewPlanner_IgnoresARecordOfAnotherFolder(t *testing.T) {
+	recorded := &library.Snapshot{Repository: "https://example.com/mono.git", Path: "team"}
+	for path, kept := range map[string]bool{"team": true, "other": false, "": false} {
+		source := rules.Source{Name: "team", Repository: "https://example.com/mono.git", Path: path}
+		if got := newPlanner(context.Background(), nil, source, recorded).recorded != nil; got != kept {
+			t.Errorf("path %q: kept the record = %v, want %v", path, got, kept)
+		}
+		if followsRef(source, recorded) && !kept {
+			t.Errorf("path %q: update follows the ref of another folder's record", path)
+		}
+	}
+}

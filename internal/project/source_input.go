@@ -62,7 +62,7 @@ func parseSourceInput(input SourceInput) (rules.Source, error) {
 			return rules.Source{}, err
 		}
 		if source.Ref, err = ParseSourceRef(input.Ref); err == nil && source.Ref.FollowsReleases() {
-			return rules.Source{}, &ValidationError{Location: "--ref", Problem: "a source with --path takes a branch, tag, or commit as its ref, such as main; library releases tag a whole repository, so " + source.Ref.String() + " can't select a folder of one"}
+			return rules.Source{}, &ValidationError{Location: "--ref", Problem: rules.PathRefProblem(source.Ref)}
 		}
 	}
 	if source.Ref, err = ParseSourceRef(input.Ref); err != nil {

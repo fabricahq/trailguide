@@ -332,7 +332,7 @@ func parseLockedSource(name string, value any) (LockedSource, error) {
 		if source.Path, err = textField(entry, "path", where); err != nil {
 			return LockedSource{}, err
 		}
-		if source.Path == "." || !fs.ValidPath(source.Path) || strings.ContainsAny(source.Path, "\\:") {
+		if source.Path == "." || !fs.ValidPath(source.Path) || strings.ContainsAny(source.Path, "\\:") || strings.ContainsFunc(source.Path, func(r rune) bool { return r < 32 || r == 127 }) {
 			return LockedSource{}, invalid(where+".path", "expected a folder of the repository, relative to its root")
 		}
 	}

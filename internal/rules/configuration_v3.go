@@ -96,7 +96,7 @@ func parseConfigurationV3(fields map[string]json.RawMessage) (Configuration, err
 		}
 		for _, field := range []string{"rules", "skills"} {
 			if _, ok := source[field]; ok {
-				return Configuration{}, invalid(where+"."+field, "a version 3 source names only its repository and ref; select its "+field+" in the top-level "+field+" section, naming each as "+name+":id, as trailguide project migrate does")
+				return Configuration{}, invalid(where+"."+field, "a version 3 source names only its repository, ref, and optional path; select its "+field+" in the top-level "+field+" section, naming each as "+name+":id, as trailguide project migrate does")
 			}
 		}
 		if err := decode.KnownFields(source, []string{"repository", "ref", "path"}, where); err != nil {
@@ -132,8 +132,8 @@ func parseConfigurationV3(fields map[string]json.RawMessage) (Configuration, err
 		if err != nil {
 			return Configuration{}, gathered.translate(err)
 		}
-		if source.Path != "" && source.Ref.FollowsReleases() {
-			return Configuration{}, invalid("sources."+name+".ref", "a source with a path takes a branch, tag, or commit as its ref, such as main; library releases tag a whole repository, so "+source.Ref.String()+" can't select a folder of one")
+		if source.Path != "" && (source.Ref.IsZero() || source.Ref.FollowsReleases()) {
+			return Configuration{}, invalid("sources."+name+".ref", PathRefProblem(source.Ref))
 		}
 		source.Schema = CurrentSchema
 		result.Sources = append(result.Sources, source)
@@ -613,9 +613,18 @@ func parseInstallFor(input json.RawMessage) ([]string, []string, error) {
 	return agents, targets, nil
 }
 
+// PathRefProblem explains why a source with a path can't take ref, a library release, latest-release, or the zero
+// GitRef for no ref at all.
+func PathRefProblem(ref GitRef) string {
+	if ref.IsZero() {
+		return "a source with a path needs a ref: a branch, tag, or commit, such as main; library releases tag a whole repository, so a folder of one has none"
+	}
+	return "a source with a path takes a branch, tag, or commit as its ref, such as main; library releases tag a whole repository, so " + ref.String() + " can't select a folder of one"
+}
+
 // ParseSourcePath validates raw, a source's path at location: a folder of the repository, relative to its root and
 // written with forward slashes, such as pstack or plugins/pstack, without a leading or trailing slash, dot segments,
-// backslashes, colons, or control characters. It returns the path as written.
+// backslashes, colons, or control characters, and at most maxPathSegments folders deep. It returns the path as written.
 func ParseSourcePath(raw json.RawMessage, location string) (string, error) {
 	folder, err := decode.Text(raw, location)
 	if err != nil {
@@ -627,11 +636,14 @@ func ParseSourcePath(raw json.RawMessage, location string) (string, error) {
 	return folder, nil
 }
 
+// maxPathSegments is the most folders a source's path may name.
+const maxPathSegments = 32
+
 // ValidateSourcePath checks folder, a source's path at location, as ParseSourcePath describes.
 func ValidateSourcePath(folder, location string) error {
 	if folder == "" || folder == "." || !fs.ValidPath(folder) || strings.ContainsAny(folder, "\\:\x00") || !utf8.ValidString(folder) ||
-		strings.ContainsFunc(folder, func(r rune) bool { return r < 32 || r == 127 }) || len(strings.Split(folder, "/")) > 32 {
-		return invalid(location, fmt.Sprintf("expected a folder of the repository, relative to its root, such as pstack or plugins/pstack, without a leading or trailing slash or . and .. segments, got %s", decode.Quote(folder)))
+		strings.ContainsFunc(folder, func(r rune) bool { return r < 32 || r == 127 }) || len(strings.Split(folder, "/")) > maxPathSegments {
+		return invalid(location, fmt.Sprintf("expected a folder of the repository, relative to its root, such as pstack or plugins/pstack, at most %d folders deep, without a leading or trailing slash, . and .. segments, backslashes, colons, or control characters, got %s", maxPathSegments, decode.Quote(folder)))
 	}
 	return nil
 }

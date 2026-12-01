@@ -89,34 +89,39 @@ func TestParseConfiguration_Version3(t *testing.T) {
 func TestParseConfiguration_Version3Problems(t *testing.T) {
 	base := "schemaVersion: 3\nsources:\n  fabrica: {repository: https://github.com/fabricahq/public-library.git, ref: release/4}\n"
 	tests := map[string]struct{ text, location, problem string }{
-		"a source with its own rules":    {"schemaVersion: 3\nsources:\n  fabrica: {repository: https://example.com/a.git, ref: main, rules: {include: [techs/go/*]}}\n", "sources.fabrica.rules", "names only its repository and ref"},
-		"skillTargets":                   {base + "skillTargets: [claude]\n", "skillTargets", "skills.installFor"},
-		"a library section":              {base + "library: {name: x}\n", "library", "library.yaml"},
-		"an unknown agent":               {base + "skills: {installFor: [claude]}\n", "skills.installFor[0]", "claude-code"},
-		"an ID without a source":         {base + "skills: {include: [skills/review]}\n", "skills.include[0]", "by its source and ID"},
-		"an unknown source":              {base + "skills: {include: [team:skills/review]}\n", "skills.include[0]", "sources are fabrica"},
-		"a skill included twice":         {base + "skills: {include: [fabrica:skills/a, fabrica:skills/a]}\n", "skills.include[1]", "more than once"},
-		"rename":                         {base + "skills: {rename: {fabrica:skills/a: b}}\n", "skills.rename", "skills.aliases"},
-		"a bad alias":                    {base + "skills: {include: [fabrica:skills/a], aliases: {fabrica:skills/a: Bad}}\n", "skills.aliases.fabrica:skills/a", "name grammar"},
-		"a fork without from":            {base + "skills: {forks: {skills/a: {reason: Ours.}}}\n", "skills.forks.skills/a.from", "fabrica:skills/fix-bug"},
-		"a fork with a bad key":          {base + "skills: {forks: {a: {from: fabrica:skills/a, reason: Ours.}}}\n", "skills.forks.a", ""},
-		"two forks of one skill":         {base + "skills: {forks: {skills/a: {from: fabrica:skills/x, reason: A.}, skills/b: {from: fabrica:skills/x, reason: B.}}}\n", "skills.forks.skills/b.from", "already forks"},
-		"uses across sources":            {"schemaVersion: 3\nsources:\n  a: {repository: https://example.com/a.git, ref: main}\n  b: {repository: https://example.com/b.git, ref: main}\nskills: {include: ['a:*'], uses: {a:skills/x: [b:skills/y]}}\n", "skills.uses.a:skills/x[0]", "its own source"},
-		"an exclusion with replacedBy":   {base + "rules: {include: [fabrica:techs/go/*], exclude: [{id: fabrica:techs/go/a, reason: R., replacedBy: techs/go/b}]}\n", "rules.exclude[0].replacedBy", "rules.forks"},
-		"a rule fork without a reason":   {base + "rules: {include: [fabrica:techs/go/*], forks: {techs/go/b: {from: fabrica:techs/go/a}}}\n", "rules.forks.techs/go/b.reason", ""},
-		"a pin without rules":            {base + "rules: {pins: [{id: fabrica:techs/go/a, version: \"1.0.0\", reason: R.}]}\n", "rules", "include"},
-		"an excluded and forked skill":   {base + "skills: {include: [fabrica:*], exclude: [{id: fabrica:skills/a, reason: R.}], forks: {skills/b: {from: fabrica:skills/a, reason: R.}}}\n", "skills.forks.skills/b", "also excludes"},
-		"two forks of one rule":          {base + "rules: {include: [fabrica:techs/go/*], forks: {techs/go/b: {from: fabrica:techs/go/a, reason: B.}, techs/go/c: {from: fabrica:techs/go/a, reason: C.}}}\n", "rules.forks.techs/go/c.from", "already forks"},
-		"an excluded and forked rule":    {base + "rules: {include: [fabrica:techs/go/*], exclude: [{id: fabrica:techs/go/a, reason: R.}], forks: {techs/go/b: {from: fabrica:techs/go/a, reason: R.}}}\n", "rules.forks.techs/go/b.from", "either excluded or forked"},
-		"a version 3 shape at version 2": {"schemaVersion: 2\nsources: {}\nskills: {installFor: [codex]}\n", "schemaVersion", "set schemaVersion: 3"},
-		"a pin with a bad version":       {base + "rules: {include: [fabrica:techs/go/*], pins: [{id: fabrica:techs/go/a, version: 1, reason: R.}]}\n", "rules.pins.fabrica:techs/go/a.version", "in quotes"},
-		"a path with a release ref":      {"schemaVersion: 3\nsources:\n  pstack: {repository: https://example.com/p.git, ref: release/2, path: pstack}\n", "sources.pstack.ref", "branch, tag, or commit"},
-		"a path with latest-release":     {"schemaVersion: 3\nsources:\n  pstack: {repository: https://example.com/p.git, ref: latest-release, path: pstack}\n", "sources.pstack.ref", "branch, tag, or commit"},
-		"an absolute path":               {"schemaVersion: 3\nsources:\n  pstack: {repository: https://example.com/p.git, ref: main, path: /pstack}\n", "sources.pstack.path", "relative to its root"},
-		"a path with a trailing slash":   {"schemaVersion: 3\nsources:\n  pstack: {repository: https://example.com/p.git, ref: main, path: pstack/}\n", "sources.pstack.path", "trailing slash"},
-		"a path with dot segments":       {"schemaVersion: 3\nsources:\n  pstack: {repository: https://example.com/p.git, ref: main, path: a/../pstack}\n", "sources.pstack.path", ". and .. segments"},
-		"an empty path":                  {"schemaVersion: 3\nsources:\n  pstack: {repository: https://example.com/p.git, ref: main, path: \"\"}\n", "sources.pstack.path", "nonempty"},
-		"one folder declared twice":      {"schemaVersion: 3\nsources:\n  a: {repository: https://example.com/p.git, ref: main, path: pstack}\n  b: {repository: https://example.com/p.git, ref: dev, path: pstack}\n", "sources.b", "each folder of a repository with one source"},
+		"a source with its own rules":     {"schemaVersion: 3\nsources:\n  fabrica: {repository: https://example.com/a.git, ref: main, rules: {include: [techs/go/*]}}\n", "sources.fabrica.rules", "names only its repository, ref, and optional path"},
+		"skillTargets":                    {base + "skillTargets: [claude]\n", "skillTargets", "skills.installFor"},
+		"a library section":               {base + "library: {name: x}\n", "library", "library.yaml"},
+		"an unknown agent":                {base + "skills: {installFor: [claude]}\n", "skills.installFor[0]", "claude-code"},
+		"an ID without a source":          {base + "skills: {include: [skills/review]}\n", "skills.include[0]", "by its source and ID"},
+		"an unknown source":               {base + "skills: {include: [team:skills/review]}\n", "skills.include[0]", "sources are fabrica"},
+		"a skill included twice":          {base + "skills: {include: [fabrica:skills/a, fabrica:skills/a]}\n", "skills.include[1]", "more than once"},
+		"rename":                          {base + "skills: {rename: {fabrica:skills/a: b}}\n", "skills.rename", "skills.aliases"},
+		"a bad alias":                     {base + "skills: {include: [fabrica:skills/a], aliases: {fabrica:skills/a: Bad}}\n", "skills.aliases.fabrica:skills/a", "name grammar"},
+		"a fork without from":             {base + "skills: {forks: {skills/a: {reason: Ours.}}}\n", "skills.forks.skills/a.from", "fabrica:skills/fix-bug"},
+		"a fork with a bad key":           {base + "skills: {forks: {a: {from: fabrica:skills/a, reason: Ours.}}}\n", "skills.forks.a", ""},
+		"two forks of one skill":          {base + "skills: {forks: {skills/a: {from: fabrica:skills/x, reason: A.}, skills/b: {from: fabrica:skills/x, reason: B.}}}\n", "skills.forks.skills/b.from", "already forks"},
+		"uses across sources":             {"schemaVersion: 3\nsources:\n  a: {repository: https://example.com/a.git, ref: main}\n  b: {repository: https://example.com/b.git, ref: main}\nskills: {include: ['a:*'], uses: {a:skills/x: [b:skills/y]}}\n", "skills.uses.a:skills/x[0]", "its own source"},
+		"an exclusion with replacedBy":    {base + "rules: {include: [fabrica:techs/go/*], exclude: [{id: fabrica:techs/go/a, reason: R., replacedBy: techs/go/b}]}\n", "rules.exclude[0].replacedBy", "rules.forks"},
+		"a rule fork without a reason":    {base + "rules: {include: [fabrica:techs/go/*], forks: {techs/go/b: {from: fabrica:techs/go/a}}}\n", "rules.forks.techs/go/b.reason", ""},
+		"a pin without rules":             {base + "rules: {pins: [{id: fabrica:techs/go/a, version: \"1.0.0\", reason: R.}]}\n", "rules", "include"},
+		"an excluded and forked skill":    {base + "skills: {include: [fabrica:*], exclude: [{id: fabrica:skills/a, reason: R.}], forks: {skills/b: {from: fabrica:skills/a, reason: R.}}}\n", "skills.forks.skills/b", "also excludes"},
+		"two forks of one rule":           {base + "rules: {include: [fabrica:techs/go/*], forks: {techs/go/b: {from: fabrica:techs/go/a, reason: B.}, techs/go/c: {from: fabrica:techs/go/a, reason: C.}}}\n", "rules.forks.techs/go/c.from", "already forks"},
+		"an excluded and forked rule":     {base + "rules: {include: [fabrica:techs/go/*], exclude: [{id: fabrica:techs/go/a, reason: R.}], forks: {techs/go/b: {from: fabrica:techs/go/a, reason: R.}}}\n", "rules.forks.techs/go/b.from", "either excluded or forked"},
+		"a version 3 shape at version 2":  {"schemaVersion: 2\nsources: {}\nskills: {installFor: [codex]}\n", "schemaVersion", "set schemaVersion: 3"},
+		"a pin with a bad version":        {base + "rules: {include: [fabrica:techs/go/*], pins: [{id: fabrica:techs/go/a, version: 1, reason: R.}]}\n", "rules.pins.fabrica:techs/go/a.version", "in quotes"},
+		"a path with a release ref":       {"schemaVersion: 3\nsources:\n  pstack: {repository: https://example.com/p.git, ref: release/2, path: pstack}\n", "sources.pstack.ref", "branch, tag, or commit"},
+		"a path with latest-release":      {"schemaVersion: 3\nsources:\n  pstack: {repository: https://example.com/p.git, ref: latest-release, path: pstack}\n", "sources.pstack.ref", "branch, tag, or commit"},
+		"an absolute path":                {"schemaVersion: 3\nsources:\n  pstack: {repository: https://example.com/p.git, ref: main, path: /pstack}\n", "sources.pstack.path", "relative to its root"},
+		"a path with a trailing slash":    {"schemaVersion: 3\nsources:\n  pstack: {repository: https://example.com/p.git, ref: main, path: pstack/}\n", "sources.pstack.path", "trailing slash"},
+		"a path with dot segments":        {"schemaVersion: 3\nsources:\n  pstack: {repository: https://example.com/p.git, ref: main, path: a/../pstack}\n", "sources.pstack.path", ". and .. segments"},
+		"an empty path":                   {"schemaVersion: 3\nsources:\n  pstack: {repository: https://example.com/p.git, ref: main, path: \"\"}\n", "sources.pstack.path", "nonempty"},
+		"a path without a ref":            {"schemaVersion: 3\nsources:\n  pstack: {repository: https://example.com/p.git, path: pstack}\n", "sources.pstack.ref", "needs a ref"},
+		"a path with a backslash":         {"schemaVersion: 3\nsources:\n  pstack: {repository: https://example.com/p.git, ref: main, path: 'a\\b'}\n", "sources.pstack.path", "backslashes"},
+		"a path with a colon":             {"schemaVersion: 3\nsources:\n  pstack: {repository: https://example.com/p.git, ref: main, path: 'a:b'}\n", "sources.pstack.path", "colons"},
+		"a path with a control character": {"schemaVersion: 3\nsources:\n  pstack: {repository: https://example.com/p.git, ref: main, path: \"a\\tb\"}\n", "sources.pstack.path", "control characters"},
+		"a path 33 folders deep":          {"schemaVersion: 3\nsources:\n  pstack: {repository: https://example.com/p.git, ref: main, path: " + strings.Repeat("a/", 32) + "a}\n", "sources.pstack.path", "at most 32 folders deep"},
+		"one folder declared twice":       {"schemaVersion: 3\nsources:\n  a: {repository: https://example.com/p.git, ref: main, path: pstack}\n  b: {repository: https://example.com/p.git, ref: dev, path: pstack}\n", "sources.b", "each folder of a repository with one source"},
 	}
 	for name, test := range tests {
 		t.Run(name, func(t *testing.T) {
@@ -145,6 +150,18 @@ func TestParseConfiguration_SourcePaths(t *testing.T) {
 	}
 	if _, err := rules.ParseConfigurationYAML([]byte("schemaVersion: 2\nsources:\n  pstack: {repository: https://example.com/p.git, ref: main, path: pstack}\n")); err == nil {
 		t.Fatal("a version 2 configuration accepted a source path")
+	}
+	deep := strings.Repeat("a/", 31) + "a"
+	if _, err := rules.ParseConfigurationYAML([]byte("schemaVersion: 3\nsources:\n  pstack: {repository: https://example.com/p.git, ref: main, path: " + deep + "}\n")); err != nil {
+		t.Fatalf("a path 32 folders deep: %v", err)
+	}
+	ref, err := rules.ParseGitRef("main", "ref")
+	if err != nil {
+		t.Fatal(err)
+	}
+	v2 := []byte("schemaVersion: 2\nsources: {}\n")
+	if _, err := rules.AppendConfigurationSource(v2, "pstack", rules.Source{Repository: "https://example.com/p.git", Ref: ref, Path: "pstack"}); err == nil || !strings.Contains(err.Error(), "--path") {
+		t.Fatalf("a version 2 configuration took a source with a path: %v", err)
 	}
 }
 

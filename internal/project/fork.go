@@ -249,8 +249,8 @@ func checkForkTarget(ctx context.Context, root *os.Root, id string) (string, err
 
 // forkLibrary returns the library that name identifies, labeled for diagnostics, and the configured source that
 // selects rule id of group from it, through a group or wildcard selector or by its ID, or nil when none does. A name without a
-// colon is a configured source name; any other is a repository address, matched to a configured source by
-// repository.
+// colon is a configured source name; any other is a repository address, matched to a configured source of the whole
+// repository, one without a path. A source with a path has no library releases, so its rules can't be forked.
 func forkLibrary(config rules.Configuration, name, id, group string) (rules.Source, *rules.Source, error) {
 	var configured *rules.Source
 	library := rules.Source{Name: name, Repository: name}
@@ -260,7 +260,10 @@ func forkLibrary(config rules.Configuration, name, id, group string) (rules.Sour
 			return rules.Source{}, nil, &ValidationError{Location: "SOURCE:RULE", Problem: "no source named " + name + " in .trailguide/config.yaml; name a configured source or the library's repository address"}
 		}
 		configured = &config.Sources[index]
-		library.Repository, library.Path = configured.Repository, configured.Path
+		if configured.Path != "" {
+			return rules.Source{}, nil, &ValidationError{Location: "SOURCE:RULE", Problem: fmt.Sprintf("sources.%s takes the %s folder of its repository, and library releases tag a whole repository, so the folder's rules have no versions to fork; write a rule of your own with trailguide project create rule, starting from the rule's text in .trailguide/vendor/%s/", name, configured.Path, name)}
+		}
+		library.Repository = configured.Repository
 	} else {
 		address, err := repositoryIdentity(name, "SOURCE:RULE")
 		if err != nil {

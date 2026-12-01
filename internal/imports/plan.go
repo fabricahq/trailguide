@@ -78,12 +78,19 @@ func planSource(ctx context.Context, repo *repository, source rules.Source, reco
 	return plan, p.requireUnmoved(plan)
 }
 
-// newPlanner plans source against recorded, which it ignores when it records another repository.
+// newPlanner plans source against recorded, which it ignores when it records another repository, or another folder
+// of it.
 func newPlanner(ctx context.Context, repo *repository, source rules.Source, recorded *library.Snapshot) *planner {
-	if recorded != nil && recorded.Repository != source.Repository {
+	if recorded != nil && !recordsOrigin(recorded, source) {
 		recorded = nil
 	}
 	return &planner{ctx: ctx, repo: repo, source: source, recorded: recorded}
+}
+
+// recordsOrigin reports whether recorded, a source's snapshot, was taken from the repository and folder source names
+// now, so its commits and rule records still describe the source.
+func recordsOrigin(recorded *library.Snapshot, source rules.Source) bool {
+	return recorded.Repository == source.Repository && recorded.Path == source.Path
 }
 
 // choose plans what the source imports as project sync does, without fetching the commits the plan names that

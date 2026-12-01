@@ -201,8 +201,8 @@ func initializedFirst(result IncludeResult, err error) error {
 	return fmt.Errorf("trailguide project init ran first and its files stay: %s; then %w", strings.Join(append(append([]string{}, result.Added...), result.Changed...), ", "), err)
 }
 
-// includedSource returns the name of the source that value names: a source of config, or the source of config whose
-// repository value names. When none has that repository, it returns a new source for it, at ref latest-release,
+// includedSource returns the name of the source that value names: a source of config, or the source of config that
+// takes the whole repository value names, one without a path. When none has that repository, it returns a new source for it, at ref latest-release,
 // named after the repository, which the caller adds.
 func includedSource(ctx context.Context, config rules.Configuration, value string, git imports.Options) (string, *rules.Source, error) {
 	for _, source := range config.Sources {
@@ -231,7 +231,13 @@ func includedSource(ctx context.Context, config rules.Configuration, value strin
 		return "", nil, fmt.Errorf("list the library releases of %s: %w", repository, err)
 	}
 	if newest == 0 {
-		return "", nil, &filetxn.Error{Code: "ref-required", Problem: fmt.Sprintf("%s has no release/<number> tags, so it isn't a library or hasn't published its first library release; add it with trailguide project add source NAME --repository %s --ref REF, naming the branch, tag, or commit to take it from, then run this command again with NAME", repository, repository)}
+		hint := ""
+		for _, source := range config.Sources {
+			if existing, err := repositoryIdentity(source.Repository, source.Name); err == nil && existing == identity && source.Path != "" {
+				hint += fmt.Sprintf("; sources.%s takes the %s folder of this repository, so to install from it, name the source, such as %s:SELECTOR", source.Name, source.Path, source.Name)
+			}
+		}
+		return "", nil, &filetxn.Error{Code: "ref-required", Problem: fmt.Sprintf("%s has no release/<number> tags, so it isn't a library or hasn't published its first library release; add it with trailguide project add source NAME --repository %s --ref REF, naming the branch, tag, or commit to take it from, then run this command again with NAME%s", repository, repository, hint)}
 	}
 	ref, err := ParseSourceRef("latest-release")
 	if err != nil {

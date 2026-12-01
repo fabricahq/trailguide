@@ -3,6 +3,7 @@
 package cli
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
@@ -40,9 +41,10 @@ func TestAuthoringCLIProcess(t *testing.T) {
 	}
 }
 
-// TestAddSourcePath records a source's --path in the configuration, and refuses --path without a branch, tag, or
-// commit ref, and a path that isn't a folder of the repository, without writing anything.
-func TestAddSourcePath(t *testing.T) {
+// TestProjectAddSource_RecordsAPathOnlyWithABranchTagOrCommit records a source's --path in the configuration, and
+// refuses --path without a ref, with a library release ref, and with a path that isn't a folder of the repository,
+// with the documented error and without writing anything.
+func TestProjectAddSource_RecordsAPathOnlyWithABranchTagOrCommit(t *testing.T) {
 	binary := buildCLI(t)
 	directory := t.TempDir()
 	if _, stderr, code := runCLI(t, binary, directory, "project", "init", "--non-interactive"); code != 0 {
@@ -53,18 +55,29 @@ func TestAddSourcePath(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, args := range [][]string{
-		{"project", "add", "source", "pstack", "--repository", "https://github.com/cursor/plugins.git", "--path", "pstack", "--non-interactive"},
-		{"project", "add", "source", "pstack", "--repository", "https://github.com/cursor/plugins.git", "--path", "pstack", "--ref", "release/3", "--non-interactive"},
-		{"project", "add", "source", "pstack", "--repository", "https://github.com/cursor/plugins.git", "--path", "../pstack", "--ref", "main", "--non-interactive"},
+	add := []string{"--json", "project", "add", "source", "pstack", "--repository", "https://github.com/cursor/plugins.git"}
+	for name, test := range map[string]struct {
+		args                 []string
+		code, kind, location string
+	}{
+		"no ref":         {[]string{"--path", "pstack"}, "ref-required", "operation", ""},
+		"latest-release": {[]string{"--path", "pstack", "--ref", "latest-release"}, "", "validation", "--ref"},
+		"a release":      {[]string{"--path", "pstack", "--ref", "release/3"}, "", "validation", "--ref"},
+		"dot segments":   {[]string{"--path", "../pstack", "--ref", "main"}, "", "validation", "--path"},
 	} {
-		stdout, stderr, code := runCLI(t, binary, directory, args...)
-		if code == 0 || stdout != "" || stderr == "" {
-			t.Fatal(args, code, stdout, stderr)
-		}
-		if after, err := os.ReadFile(config); err != nil || string(after) != string(before) {
-			t.Fatalf("%v changed the configuration: %v\n%s", args, err, after)
-		}
+		t.Run(name, func(t *testing.T) {
+			stdout, _, code := runCLI(t, binary, directory, append(append([]string{}, add...), test.args...)...)
+			var result struct {
+				OK    bool
+				Error struct{ Code, Kind, Location string }
+			}
+			if code != 1 || json.Unmarshal([]byte(stdout), &result) != nil || result.OK || result.Error.Code != test.code || result.Error.Kind != test.kind || result.Error.Location != test.location {
+				t.Fatalf("exit %d: %s", code, stdout)
+			}
+			if after, err := os.ReadFile(config); err != nil || string(after) != string(before) {
+				t.Fatalf("changed the configuration: %v\n%s", err, after)
+			}
+		})
 	}
 	args := []string{"project", "add", "source", "pstack", "--repository", "https://github.com/cursor/plugins.git", "--path", "pstack", "--ref", "main", "--skills", "skills/architect", "--non-interactive"}
 	if _, stderr, code := runCLI(t, binary, directory, args...); code != 0 {

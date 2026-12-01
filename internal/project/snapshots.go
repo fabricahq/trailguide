@@ -44,9 +44,11 @@ type sourceRecord struct {
 	FormatVersion int `json:"formatVersion"`
 	// Checksum is the SHA-256 of the record's other fields, so offline checks can tell a record changed outside
 	// sync, such as by hand or in a merge, from one sync wrote.
-	Checksum      string                 `json:"checksum,omitempty"`
-	Kind          string                 `json:"kind"`
-	Repository    string                 `json:"repository"`
+	Checksum   string `json:"checksum,omitempty"`
+	Kind       string `json:"kind"`
+	Repository string `json:"repository"`
+	// Path is the folder of Repository the source takes, or empty for the whole repository; the record's IDs and
+	// file paths are relative to it.
 	Path          string                 `json:"path,omitempty"`
 	Ref           string                 `json:"ref,omitempty"`
 	Release       int                    `json:"release,omitempty"`
