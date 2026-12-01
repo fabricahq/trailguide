@@ -42,8 +42,7 @@ func removedSourceReport(result project.RemoveSourceResult, root, workdir string
 	var out strings.Builder
 	fmt.Fprintf(&out, "Removed the source %s.\n", result.Source)
 	for _, entry := range result.Entries {
-		section, value, _ := strings.Cut(entry, " ")
-		fmt.Fprintf(&out, "Removed %s from %s.\n", value, section)
+		fmt.Fprintf(&out, "Removed %s from %s.\n", entry.Entry, entry.Field)
 	}
 	for _, id := range result.SkillForks {
 		fmt.Fprintf(&out, "Your skill %s no longer forks a skill of %s; its files stay as your own.\n", id, result.Source)

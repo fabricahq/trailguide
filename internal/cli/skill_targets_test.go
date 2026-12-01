@@ -71,6 +71,7 @@ func TestInitRejectsInvalidSkillTargets(t *testing.T) {
 		text string
 	}{
 		"unknown":          {[]string{"--install-for", "claude"}, `--install-for "claude" names no agent Trail Guide knows; use claude-code, codex, copilot, cursor, gemini-cli, opencode, or none`},
+		"empty":            {[]string{"--install-for", ""}, `--install-for needs an agent, or none; use claude-code, codex, copilot, cursor, gemini-cli, opencode`},
 		"none and agent":   {[]string{"--install-for", "none,codex"}, "--install-for none can't be combined with an agent"},
 		"repeated":         {[]string{"--install-for", "codex", "--install-for", "codex"}, "--install-for codex is given more than once"},
 		"earlier releases": {[]string{"--skill-targets", "claude"}, "--skill-targets is now --install-for, which names agents: claude is claude-code"},

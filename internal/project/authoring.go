@@ -51,15 +51,17 @@ type RuleOptions struct {
 // the changed files, or the added ones when it created it; a failure there comes after the other files were written,
 // and running init again finishes it.
 func Initialize(ctx context.Context, options Options) (AuthoringResult, error) {
-	return InitializeWithInstallFor(ctx, options, nil)
+	return InitializeWithInstallFor(ctx, options, nil, false)
 }
 
 // DefaultInstallFor lists the agents a new configuration installs skills for.
 var DefaultInstallFor = []string{"claude-code", "codex"}
 
 // InitializeWithInstallFor is Initialize, except that a non-nil installFor, a list of agents skills.installFor can
-// name that may be empty, sets skills.installFor in a new configuration and replaces it in an existing one.
-func InitializeWithInstallFor(ctx context.Context, options Options, installFor []string) (AuthoringResult, error) {
+// name that may be empty, sets skills.installFor in a new configuration and replaces it in an existing one. asked
+// reports that installFor answers init's question for a new project, so it doesn't replace the agents of a
+// configuration that appeared while the question waited.
+func InitializeWithInstallFor(ctx context.Context, options Options, installFor []string, asked bool) (AuthoringResult, error) {
 	root, err := openProject(ctx, options, true)
 	if err != nil {
 		return AuthoringResult{}, err
@@ -97,7 +99,7 @@ func InitializeWithInstallFor(ctx context.Context, options Options, installFor [
 		}
 		if old != nil {
 			// The comparison is of sets, so an unchanged set keeps its order and formatting.
-			if installFor != nil && !slices.Equal(sortedCopy(config.InstallFor), sortedCopy(installFor)) {
+			if installFor != nil && !asked && !slices.Equal(sortedCopy(config.InstallFor), sortedCopy(installFor)) {
 				data, err := rules.SetConfigurationInstallFor(old, installFor)
 				if err != nil {
 					return nil, err

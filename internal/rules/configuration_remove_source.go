@@ -10,11 +10,17 @@ import (
 	"go.yaml.in/yaml/v4"
 )
 
+// RemovedEntry is one entry RemoveConfigurationSource removed: the field that held it, such as skills.include or
+// rules.pins, and the entry, as the field names it: a selector, an ID, or, for forks, the project's own ID.
+type RemovedEntry struct {
+	Field string `json:"field"`
+	Entry string `json:"entry"`
+}
+
 // SourceRemoval is what RemoveConfigurationSource took out of a configuration besides the source.
 type SourceRemoval struct {
-	// Entries lists each entry removed, as its section and value, such as "skills.include fabrica:recommended" or
-	// "rules.pins fabrica:techs/go/wrap-errors", in the order the configuration had them.
-	Entries []string `json:"entries"`
+	// Entries lists each entry removed, in the order the configuration had them.
+	Entries []RemovedEntry `json:"entries"`
 	// SkillForks and RuleForks list the IDs of the project's own skills and rules whose fork entries named the
 	// source. Their files stay, and are the project's own from then on.
 	SkillForks []string `json:"skillForks"`
@@ -23,10 +29,10 @@ type SourceRemoval struct {
 
 // RemoveConfigurationSource removes the source name from input, a version 3 configuration, and every entry of the
 // skills and rules sections that names it as name:id: include selectors, exclude and pin entries, the forks whose
-// from names it, and the aliases and uses of its skills. It keeps comments elsewhere, drops a field or section it
-// leaves empty, and validates the result before returning any bytes.
+// from names it, and the aliases and uses of its skills. It keeps comments elsewhere, drops a field, or a section,
+// that its removals leave empty, keeping one that was empty already, and validates the result before returning any bytes.
 func RemoveConfigurationSource(input []byte, name string) ([]byte, SourceRemoval, error) {
-	removal := SourceRemoval{Entries: []string{}, SkillForks: []string{}, RuleForks: []string{}}
+	removal := SourceRemoval{Entries: []RemovedEntry{}, SkillForks: []string{}, RuleForks: []string{}}
 	document, data, err := decode.YAML(input, "configuration")
 	if err != nil {
 		return nil, removal, err
@@ -56,6 +62,7 @@ func RemoveConfigurationSource(input []byte, name string) ([]byte, SourceRemoval
 		if fields == nil || fields.Kind != yaml.MappingNode {
 			continue
 		}
+		emptied := false
 		forks := &removal.SkillForks
 		if kind == "rules" {
 			forks = &removal.RuleForks
@@ -66,6 +73,7 @@ func RemoveConfigurationSource(input []byte, name string) ([]byte, SourceRemoval
 				continue
 			}
 			where := kind + "." + field
+			before := len(removal.Entries)
 			switch field {
 			case "include":
 				removeItems(value, func(item *yaml.Node) string { return item.Value }, names, where, &removal)
@@ -80,7 +88,7 @@ func RemoveConfigurationSource(input []byte, name string) ([]byte, SourceRemoval
 				for i := 0; i+1 < len(value.Content); {
 					own, fork := value.Content[i].Value, value.Content[i+1]
 					if from := mappingValue(fork, "from"); from != nil && names(from.Value) {
-						removal.Entries = append(removal.Entries, where+" "+own)
+						removal.Entries = append(removal.Entries, RemovedEntry{where, own})
 						*forks = append(*forks, own)
 						value.Content = slices.Delete(value.Content, i, i+2)
 						continue
@@ -90,16 +98,21 @@ func RemoveConfigurationSource(input []byte, name string) ([]byte, SourceRemoval
 			case "aliases", "uses":
 				for i := 0; i+1 < len(value.Content); {
 					if key := value.Content[i].Value; names(key) {
-						removal.Entries = append(removal.Entries, where+" "+key)
+						removal.Entries = append(removal.Entries, RemovedEntry{where, key})
 						value.Content = slices.Delete(value.Content, i, i+2)
 						continue
 					}
 					i += 2
 				}
 			}
-			dropEmpty(fields, field)
+			if len(removal.Entries) > before {
+				dropEmpty(fields, field)
+				emptied = true
+			}
 		}
-		dropEmpty(root, kind)
+		if emptied {
+			dropEmpty(root, kind)
+		}
 	}
 	output, err := encodeConfiguration(document)
 	return output, removal, err
@@ -109,7 +122,7 @@ func RemoveConfigurationSource(input []byte, name string) ([]byte, SourceRemoval
 func removeItems(list *yaml.Node, key func(*yaml.Node) string, names func(string) bool, where string, removal *SourceRemoval) {
 	list.Content = slices.DeleteFunc(list.Content, func(item *yaml.Node) bool {
 		if value := key(item); names(value) {
-			removal.Entries = append(removal.Entries, where+" "+value)
+			removal.Entries = append(removal.Entries, RemovedEntry{where, value})
 			return true
 		}
 		return false

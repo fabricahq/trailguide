@@ -1,3 +1,5 @@
+// Test removing a source, and every entry naming it, from a version 3 configuration.
+
 package rules_test
 
 import (
@@ -65,7 +67,11 @@ skills:
 		t.Fatalf("got:\n%s\nwant:\n%s", output, want)
 	}
 	wantRemoval := rules.SourceRemoval{
-		Entries:    []string{"skills.include lib:recommended", "skills.exclude lib:skills/tidy", "skills.forks skills/review", "skills.aliases lib:skills/plan", "skills.uses lib:skills/plan", "rules.include lib:practices/testing/*", "rules.pins lib:practices/testing/red-first", "rules.forks techs/go/our-errors"},
+		Entries: []rules.RemovedEntry{
+			{"skills.include", "lib:recommended"}, {"skills.exclude", "lib:skills/tidy"}, {"skills.forks", "skills/review"},
+			{"skills.aliases", "lib:skills/plan"}, {"skills.uses", "lib:skills/plan"}, {"rules.include", "lib:practices/testing/*"},
+			{"rules.pins", "lib:practices/testing/red-first"}, {"rules.forks", "techs/go/our-errors"},
+		},
 		SkillForks: []string{"skills/review"},
 		RuleForks:  []string{"techs/go/our-errors"},
 	}
@@ -75,6 +81,16 @@ skills:
 	output, removal, err = rules.RemoveConfigurationSource(output, "team")
 	if err != nil || string(output) != "schemaVersion: 3\n# Where rules and skills come from.\nsources: {}\nskills:\n  installFor: [claude-code]\n" || len(removal.Entries) != 1 {
 		t.Fatalf("%s %#v %v", output, removal, err)
+	}
+}
+
+// TestRemoveConfigurationSource_KeepsFieldsItDidntEmpty keeps an empty installFor and its comment, and a section that
+// the removal didn't touch.
+func TestRemoveConfigurationSource_KeepsFieldsItDidntEmpty(t *testing.T) {
+	input := "schemaVersion: 3\nsources:\n  lib:\n    repository: https://example.com/lib.git\n    ref: main\nskills:\n  installFor: [] # Choose agents later.\n  exclude: []\nrules:\n  include:\n    - lib:techs/go/*\n"
+	output, _, err := rules.RemoveConfigurationSource([]byte(input), "lib")
+	if err != nil || string(output) != "schemaVersion: 3\nsources: {}\nskills:\n  installFor: [] # Choose agents later.\n  exclude: []\n" {
+		t.Fatalf("%s %v", output, err)
 	}
 }
 

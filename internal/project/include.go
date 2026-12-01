@@ -12,7 +12,6 @@ import (
 	"regexp"
 	"slices"
 	"strings"
-	"time"
 
 	"github.com/fabricahq/trailguide/internal/filetxn"
 	"github.com/fabricahq/trailguide/internal/imports"
@@ -167,17 +166,9 @@ func Include(ctx context.Context, options Options, git imports.Options, kind str
 	if err != nil {
 		return IncludeResult{}, initializedFirst(result, err)
 	}
-	changes, err := Sync(ctx, options, git)
+	left := append(slices.Sorted(maps.Keys(result.AddedSources)), result.Included...)
+	changes, err := syncAfterEdit(ctx, options, git, before, after, "adding "+strings.Join(left, ", "), strings.Join(left, ", "))
 	if err != nil {
-		if string(after) != string(before) {
-			// Restore even when the sync stopped because the command was interrupted, which cancels ctx.
-			restoreCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 30*time.Second)
-			defer cancel()
-			if _, restoreErr := restoreConfiguration(restoreCtx, options, after, before); restoreErr != nil {
-				left := append(slices.Sorted(maps.Keys(result.AddedSources)), result.Included...)
-				return IncludeResult{}, initializedFirst(result, fmt.Errorf("%w; restoring .trailguide/config.yaml also failed, so it still has what this command added (%s): run trailguide project sync, or remove those entries: %v", err, strings.Join(left, ", "), restoreErr))
-			}
-		}
 		return IncludeResult{}, initializedFirst(result, err)
 	}
 	initAdded, initChanged := result.Added, result.Changed

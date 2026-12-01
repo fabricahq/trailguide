@@ -294,23 +294,6 @@ func setBasedOn(entry *yaml.Node, value *yaml.Node) {
 	entry.Content = slices.Insert(entry.Content, at, keyNode("basedOn"), value)
 }
 
-// setInstallFor sets skills.installFor of document, a version 3 configuration, to the agents that read targets,
-// keys of SkillTargetFolders, keeping the agents it already names for a target it keeps.
-func setInstallFor(document *yaml.Node, config Configuration, targets []string) {
-	agents := []string{}
-	for _, agent := range config.InstallFor {
-		if slices.Contains(targets, InstallAgents[agent]) {
-			agents = append(agents, agent)
-		}
-	}
-	for _, target := range targets {
-		if !slices.ContainsFunc(agents, func(agent string) bool { return InstallAgents[agent] == target }) {
-			agents = append(agents, TargetAgents[target])
-		}
-	}
-	writeInstallFor(document, agents)
-}
-
 // writeInstallFor sets skills.installFor of document, a version 3 configuration, to agents, in flow style.
 func writeInstallFor(document *yaml.Node, agents []string) {
 	list := &yaml.Node{Kind: yaml.SequenceNode, Tag: "!!seq", Style: yaml.FlowStyle}

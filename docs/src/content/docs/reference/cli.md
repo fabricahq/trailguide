@@ -90,9 +90,9 @@ Sync checks the source when it first reads it. A source without `ref` fails with
 trailguide project remove source NAME
 ```
 
-Remove a source you no longer take skills or rules from. The command removes `sources.NAME` from `config.yaml`, with every entry of the `skills` and `rules` sections that names it as `NAME:id`: include selectors, exclude and pin entries, aliases, uses, and the forks whose `from` names it. Then it syncs, so the source's installed skills, generated rules, and vendor snapshot leave the project when it returns. It lists each entry it removed, then the sync's changes; in JSON output, `value.entries` lists them as the section and the entry, such as `rules.include team:techs/go/*`.
+Remove a source you no longer take skills or rules from. The command removes `sources.NAME` from `config.yaml`, with every entry of the `skills` and `rules` sections that names it as `NAME:id`: include selectors, exclude and pin entries, aliases, uses, and the forks whose `from` names it. Then it syncs, so the source's installed skills, generated rules, and vendor snapshot leave the project when it returns. It lists each entry it removed, then the sync's changes; in JSON output, `value.entries` lists them as objects with the `field` that held each and the `entry`, such as `{"field": "rules.include", "entry": "team:techs/go/*"}`.
 
-A skill or rule of your own that forked one of the source's keeps its files, and is yours alone from then on: the command says so for each, and lists them in `value.skillForks` and `value.ruleForks`. When the source supplied the metadata of a rule group that your own rules still use, sync writes that `_group.yaml` into your rules and warns. A name that is no source of the project fails, listing the project's sources, and writes nothing. When the sync fails, the command restores `config.yaml`.
+A skill or rule of your own that forked one of the source's keeps its files, and is yours alone from then on: the command says so for each, and lists them in `value.skillForks` and `value.ruleForks`. When the source supplied the metadata of a rule group that your own rules still use, sync writes that `_group.yaml` into your rules and warns. A name that is no source of the project fails, listing the project's sources, and writes nothing. So does a skill of your own whose `trailguide-skills-used` or `trailguide-rules-used` names one of the source's skills or rules: remove that line first. When the sync fails, the command restores `config.yaml` and says so.
 
 ### project create group
 
@@ -777,7 +777,7 @@ Use `-h` or `--help` to inspect command syntax and options. For example, run `tr
 | `--license` | At the root, print the full embedded MIT license and copyright notice. |
 | `--json` | Return help, version, or license text in `value.text` inside a JSON response. |
 
-Running `trailguide` or a command group such as `trailguide library` without a subcommand displays help. The `trailguide project`, `trailguide project add`, `trailguide project list`, `trailguide library`, and `trailguide library add` groups organize commands; they do not perform operations themselves. Help never prompts or writes files.
+Running `trailguide` or a command group such as `trailguide library` without a subcommand displays help. The `trailguide project`, `trailguide add`, `trailguide project add`, `trailguide project create`, `trailguide project fork`, `trailguide project remove`, `trailguide project list`, `trailguide library`, `trailguide library add`, and `trailguide library fork` groups organize commands; they do not perform operations themselves. Help never prompts or writes files.
 
 The root `--version` flag prints the tool version. To choose which versions of a library's rules and skills to take, see [Choose versions](/reference/configuration/#choose-versions).
 
@@ -799,7 +799,7 @@ Authoring commands accept `--non-interactive`. Without it, commands can prompt f
 
 Invalid interactive answers repeat the same question while retaining earlier answers; for a choice, such as `[yes/no]`, the error lists the valid answers. Without a terminal, or with `--json` or `--non-interactive`, a missing required input fails with exit code `2` and names the flag to pass, such as `--summary`. Explicit flags are validated without prompting for replacement values. Existing rule groups, rules, skills, and source names fail before prompts.
 
-Both init commands, both check commands, `trailguide project list skills`, `trailguide project list rules`, and `trailguide library release` run without prompts. Of these, `trailguide library check` and `trailguide library release` accept `--non-interactive`; `trailguide project check`, `trailguide project sync`, `trailguide project update`, `trailguide project build`, `trailguide project list skills`, and `trailguide project list rules` do not need or accept it.
+`trailguide project init` asks one question, which agents to install skills for, and only on a new project in a terminal without `--install-for`, `--non-interactive`, or `--json`. `trailguide library init`, both check commands, `trailguide project remove source`, `trailguide project list skills`, `trailguide project list rules`, and `trailguide library release` run without prompts. Of these, `trailguide library check` and `trailguide library release` accept `--non-interactive`; `trailguide project check`, `trailguide project sync`, `trailguide project update`, `trailguide project build`, `trailguide project list skills`, and `trailguide project list rules` do not need or accept it.
 
 String options accept one value and cannot be repeated, except `--rules`, `--skills`, `--install-for`, `--keep`, `--exclude`, `--update-fork`, and `--merge-fork`, which accept repeated values. For a value beginning with `-`, use the equals form, such as `--description='-prefixed text'`.
 

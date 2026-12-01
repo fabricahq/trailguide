@@ -184,12 +184,13 @@ func projectInitCommand(options Options, output *commandOutput) *cobra.Command {
 		if err != nil {
 			return err
 		}
-		if agents == nil && !project.Initialized(target.Directory) && f.interactive() {
+		asked := agents == nil && !project.Initialized(target.Directory) && f.interactive()
+		if asked {
 			if agents, err = askInstallFor(f); err != nil {
 				return err
 			}
 		}
-		result, err := project.InitializeWithInstallFor(cmd.Context(), target, agents)
+		result, err := project.InitializeWithInstallFor(cmd.Context(), target, agents, asked)
 		if err != nil {
 			return err
 		}
@@ -206,6 +207,10 @@ func parseInstallFor(values []string, passed bool) ([]string, error) {
 		return nil, nil
 	}
 	agents := []string{}
+	// pflag reads --install-for "" as no values, which would otherwise mean none.
+	if !slices.ContainsFunc(values, func(value string) bool { return strings.TrimSpace(value) != "" }) {
+		return nil, fmt.Errorf("--install-for needs an agent, or none; use %s", strings.Join(rules.InstallAgentNames(), ", "))
+	}
 	for _, value := range values {
 		value = strings.TrimSpace(value)
 		switch {

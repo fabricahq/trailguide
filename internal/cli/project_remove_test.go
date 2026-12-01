@@ -63,12 +63,68 @@ func TestRemoveSource_RefusesAnUnknownSource(t *testing.T) {
 		OK    bool
 		Value struct {
 			Source  string
-			Entries []string
+			Entries []struct{ Field, Entry string }
 			Removed []string
 		}
 	}
 	out, diagnostic, code = f.run(t, "--json", "project", "remove", "source", "team")
-	if code != 0 || json.Unmarshal([]byte(out), &removed) != nil || !reflect.DeepEqual(removed.Value.Entries, []string{"rules.include team:techs/go/*"}) || len(removed.Value.Removed) == 0 {
+	if code != 0 || json.Unmarshal([]byte(out), &removed) != nil || !reflect.DeepEqual(removed.Value.Entries, []struct{ Field, Entry string }{{"rules.include", "team:techs/go/*"}}) || len(removed.Value.Removed) == 0 {
 		t.Fatalf("exit %d:\n%s%s", code, out, diagnostic)
+	}
+}
+
+// TestRemoveSource_KeepsAForkedSkillAsTheProjectsOwn removes the source of a forked skill, which stays installed
+// from .trailguide/skills/, and check passes.
+func TestRemoveSource_KeepsAForkedSkillAsTheProjectsOwn(t *testing.T) {
+	u, _ := newSkillForkFixture(t)
+	if out, diagnostic, code := u.run(t, "project", "fork", "skill", "team:skills/build-feature", "--reason", "We build with make.", "--non-interactive"); code != 0 {
+		t.Fatal(code, out, diagnostic)
+	}
+	out, diagnostic, code := u.run(t, "project", "remove", "source", "team")
+	if code != 0 || !strings.Contains(out, "Your skill skills/build-feature no longer forks a skill of team; its files stay as your own.\n") {
+		t.Fatalf("exit %d:\n%s%s", code, out, diagnostic)
+	}
+	installed, err := os.ReadFile(filepath.Join(u.directory, ".claude/skills/build-feature/SKILL.md"))
+	if err != nil || !strings.Contains(string(installed), "edit .trailguide/skills/build-feature/ instead") {
+		t.Fatalf("installed copy, %v:\n%s", err, installed)
+	}
+	if strings.Contains(string(forkFixture{u}.read(t, "config.yaml")), "team") {
+		t.Fatalf("configuration:\n%s", forkFixture{u}.read(t, "config.yaml"))
+	}
+	if out, diagnostic, code := u.run(t, "project", "check"); code != 0 {
+		t.Fatalf("check: exit %d:\n%s%s", code, out, diagnostic)
+	}
+}
+
+// TestRemoveSource_RefusesWhileAnOwnSkillUsesTheSource refuses, writing nothing, while a skill of the project's own
+// names one of the source's skills in trailguide-skills-used.
+func TestRemoveSource_RefusesWhileAnOwnSkillUsesTheSource(t *testing.T) {
+	u, _ := newSkillForkFixture(t)
+	skill := "---\nname: release\ndescription: Release.\nmetadata:\n  trailguide-skills-used: |\n    team:skills/build-feature\n---\n# Release\n"
+	u.write(t, "skills/release/SKILL.md", skill)
+	config := string(forkFixture{u}.read(t, "config.yaml"))
+	out, diagnostic, code := u.run(t, "project", "remove", "source", "team")
+	if code != 1 || !strings.Contains(diagnostic, "metadata.trailguide-skills-used names team:skills/build-feature, from the source team") || !strings.Contains(diagnostic, "Location: .trailguide/skills/release/SKILL.md") {
+		t.Fatalf("exit %d:\n%s%s", code, out, diagnostic)
+	}
+	if string(forkFixture{u}.read(t, "config.yaml")) != config {
+		t.Fatal("configuration changed")
+	}
+}
+
+// TestRemoveSource_RestoresTheConfigurationWhenSyncFails restores config.yaml, and says so, when the sync after the
+// removal refuses the project, here for a draft skill.
+func TestRemoveSource_RestoresTheConfigurationWhenSyncFails(t *testing.T) {
+	f := newForkFixture(t)
+	if out, diagnostic, code := f.run(t, "project", "create", "skill", "release-notes", "--description", "Write release notes.", "--non-interactive"); code != 0 {
+		t.Fatal(code, out, diagnostic)
+	}
+	config := string(f.read(t, "config.yaml"))
+	out, diagnostic, code := f.run(t, "project", "remove", "source", "team")
+	if code != 1 || !strings.Contains(diagnostic, "the sync after removing the source team failed, so .trailguide/config.yaml is back as it was") {
+		t.Fatalf("exit %d:\n%s%s", code, out, diagnostic)
+	}
+	if string(f.read(t, "config.yaml")) != config {
+		t.Fatalf("configuration:\n%s", f.read(t, "config.yaml"))
 	}
 }
