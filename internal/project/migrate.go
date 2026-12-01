@@ -95,17 +95,16 @@ func Migrate(ctx context.Context, options Options, dryRun bool) (MigrateResult, 
 	if err != nil {
 		return MigrateResult{}, err
 	}
-	if result.Migrated {
-		// An unedited skills/README.md from an older release points to _managed/; it's authored content, outside the
-		// transaction's targets, so a second step replaces it, which running migrate's next command can redo.
-		refreshed, err := refreshSkillsGuide(ctx, root, options.ToolVersion, dryRun)
-		if err != nil {
-			return MigrateResult{}, err
-		}
-		if refreshed != "" {
-			result.Changed = append(result.Changed, refreshed)
-			slices.Sort(result.Changed)
-		}
+	// An unedited skills/README.md from an older release names the previous configuration or layout; it's authored
+	// content, outside the transaction's targets, so a second step replaces it, which running migrate again redoes.
+	refreshed, err := refreshSkillsGuide(ctx, root, options.ToolVersion, dryRun)
+	if err != nil {
+		return MigrateResult{}, err
+	}
+	if refreshed != "" {
+		result.Migrated = true
+		result.Changed = append(result.Changed, refreshed)
+		slices.Sort(result.Changed)
 	}
 	return result, nil
 }

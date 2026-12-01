@@ -153,7 +153,7 @@ Trail Guide fetches and validates every source, and every curated source the pro
 Validation rejects:
 
 - Invalid or reserved source names, repeated repositories, and duplicate rule IDs that include the same source name.
-- Selectors, exclusions, pins, renames, or `skills.uses` entries that name a rule or skill the source doesn't supply. An entry naming a rule the library retired produces a warning instead, when the source would otherwise include that rule. Offline checks accept the same exclusions, because the snapshot records those retired rules in `retiredRules`.
+- Selectors, exclusions, pins, aliases, or `skills.uses` entries that name a rule or skill the source doesn't supply. An entry naming a rule the library retired produces a warning instead, when the source would otherwise include that rule. Offline checks accept the same exclusions, because the snapshot records those retired rules in `retiredRules`.
 - An exclusion or fork of a required skill.
 - A missing authored rule or skill that a fork names, or one authored rule or skill named as the replacement for more than one.
 - Two installed skills with the same install name, and installed skills that would overwrite a folder Trail Guide doesn't own; see [Who owns the target folders](/reference/sync/#who-owns-the-target-folders).

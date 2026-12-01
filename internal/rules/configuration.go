@@ -180,9 +180,10 @@ sources:
 
 After rewriting it, run trailguide project migrate, which moves it to version 3.`
 
-// ParseConfiguration validates schema version 2, rejecting unknown fields and contradictory source declarations,
-// and a version 1 configuration with an example of the version 2 shape. A library section is the manifest, which
-// makes the repository a library too. Errors return no partial configuration. Strings retain authored spacing.
+// ParseConfiguration validates schema version 3, CurrentSchema, and version 2, which Trail Guide 0.10 and earlier
+// wrote, rejecting unknown fields and contradictory source declarations, a version 1 configuration with an example of
+// the version 2 shape, a missing or other version, and version 3's top-level skills or rules sections at version 2. A
+// library section, the manifest of a library of library schema version 2, is accepted only at version 2. Errors return no partial configuration. Strings retain authored spacing.
 // Source aliases, group IDs, and rule IDs are sorted.
 func ParseConfiguration(input json.RawMessage) (Configuration, error) {
 	fields, err := decode.Object(input, "configuration")

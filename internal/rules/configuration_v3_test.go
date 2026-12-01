@@ -343,13 +343,13 @@ sources:
 func TestMigrateConfiguration_RefusesTwoForksOfOneRuleOrSkill(t *testing.T) {
 	tests := map[string]struct{ input, location string }{
 		"rules":  {"schemaVersion: 2\nsources:\n  a: {repository: https://example.com/a.git, ref: main, rules: {include: [techs/go/*], exclude: [{id: techs/go/x, reason: R., replacedBy: techs/go/ours}, {id: techs/go/y, reason: R., replacedBy: techs/go/ours}]}}\n", "sources.a.rules.exclude[1].replacedBy"},
-		"skills": {"schemaVersion: 2\nsources:\n  a: {repository: https://example.com/a.git, ref: main, skills: {forks: {skills/x: {as: skills/ours, reason: R.}, skills/y: {as: skills/ours, reason: R.}}}}\n", "sources.a.skills.forks.skills/y.as"},
+		"skills": {"schemaVersion: 2\nsources:\n  a: {repository: https://example.com/a.git, ref: main, skills: {forks: {skills/x: {as: skills/ours, reason: R.}}}}\n  b: {repository: https://example.com/b.git, ref: main, skills: {forks: {skills/y: {as: skills/ours, reason: R.}}}}\n", "sources.b.skills.forks.skills/y.as"},
 	}
 	for name, test := range tests {
 		t.Run(name, func(t *testing.T) {
 			_, err := rules.MigrateConfiguration([]byte(test.input))
 			var validation errs.ValidationError
-			if !errors.As(err, &validation) || validation.ValidationLocation() != test.location {
+			if !errors.As(err, &validation) || validation.ValidationLocation() != test.location || !strings.Contains(validation.ValidationProblem(), "another") {
 				t.Fatalf("got %v; want a problem at %s", err, test.location)
 			}
 		})

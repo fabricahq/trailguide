@@ -32,7 +32,7 @@ In a Git repository, project commands find the nearest repository root and use i
 
 | File or directory | What it contains | What the commands do |
 | --- | --- | --- |
-| `config.yaml` | Your sources, the agents to install skills for, the skills and rules you include, pins, exceptions, forks, and aliases, and, for a library of library schema version 2, its manifest. | Sync, build, and check read it without changing it. Update reads it, and writes a pin when you keep a rule at its current version, or an exclusion when you decline a new rule or skill. |
+| `config.yaml` | Your sources, the agents to install skills for, the skills and rules you include, pins, exceptions, forks, and aliases, and, for a library of library schema version 2, its manifest. | Build and check read it without changing it. Sync moves a configuration of version 2 to version 3, as `trailguide project migrate` does, raising `minTrailguideVersion` from a release build. Update reads it, and writes a pin when you keep a rule at its current version, or an exclusion when you decline a new rule or skill. |
 | `library.yaml` | A library's [manifest](/reference/configuration/#library-manifest). | Project commands never read it. |
 | `README.md` | The managed Trail Guide guide, a short page about the Trail Guide directory. | Init, build, and sync refresh an older, unedited guide. Check verifies it without changing it. |
 | `RULES.md` and `SKILLS.md` | The index of rule groups agents start from, and the index of installed skills, present only when the project installs skills. | Sync, update, and build replace them. Check compares them with the expected output. |

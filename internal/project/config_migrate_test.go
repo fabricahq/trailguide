@@ -99,11 +99,24 @@ func TestSync_MovesAVersion2ConfigurationChangedSinceTheLastSync(t *testing.T) {
 	// On Trail Guide 0.10, someone includes the team's Go rules and doesn't sync before upgrading.
 	writeFixture(t, root, configurationFile, strings.ReplaceAll(version2Configuration, "REPOSITORY", f.Repository))
 	writeFixture(t, root, "rules/techs/go/our-errors.md", forkedRule("Our own rule."))
+	older, err := os.ReadFile(filepath.Join("testdata", "skills-guide-0.10.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	writeFixture(t, root, "skills/README.md", string(older))
+	before := projectTree(t, options)
 	if _, err := Migrate(ctx, options, false); err == nil || !strings.Contains(err.Error(), "run trailguide project sync") {
 		t.Fatalf("migrate: %v; want it to name trailguide project sync", err)
 	}
-	if _, err := Sync(ctx, options, git); err != nil {
-		t.Fatalf("sync: %v", err)
+	if projectTree(t, options).Digest() != before.Digest() {
+		t.Fatal("a failed migrate changed the project")
+	}
+	synced, err := Sync(ctx, options, git)
+	if err != nil || !slices.Contains(synced.Changed, "skills/README.md") {
+		t.Fatalf("sync: %+v, %v; want skills/README.md refreshed", synced.Changed, err)
+	}
+	if guide, err := root.ReadFile("skills/README.md"); err != nil || string(guide) != skillsGuide {
+		t.Fatalf("skills/README.md after sync:\n%s\n%v", guide, err)
 	}
 	data, err := root.ReadFile(configurationFile)
 	if err != nil {

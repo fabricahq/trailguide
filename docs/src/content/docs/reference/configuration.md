@@ -127,9 +127,9 @@ A library sets one of three **levels** for each skill it publishes, in its [mani
 
 | Level | Installed in a project that uses the source when |
 | --- | --- |
-| Required | Always, whatever `include` says. The project can't exclude or fork it. |
-| Recommended | `include` lists `recommended` or `"*"`, or names the skill. |
-| Available | `include` lists `"*"`, or names the skill. |
+| Required | Always, whatever `skills.include` says. The project can't exclude or fork it. |
+| Recommended | `skills.include` lists `<source>:recommended` or `<source>:*`, or names the skill. |
+| Available | `skills.include` lists `<source>:*`, or names the skill. |
 
 A library's own skill that no level lists is available. A source without a manifest, a **non-library source**, makes every skill it has available and requires none. Libraries of [library schema version 2](/reference/library-schema/#libraries-in-library-schema-version-2) called this level `offered`; a project reads it as available.
 
@@ -138,7 +138,7 @@ A library's own skill that no level lists is available. A source without a manif
 A curated skill that no level lists, but that one of the library's own skills names in its [`trailguide-skills-used`](/reference/skill-format/#skills-a-skill-uses), is a **dependency**: the library has it only because its skills call it, and projects shouldn't choose it on its own. The library doesn't list it anywhere; Trail Guide infers it from the skills that use it. A dependency isn't a level, and a skill is either at a level or a dependency, never both:
 
 - **It installs only with the skills that call it.** A project installs a dependency when it installs a skill that names it in [`trailguide-skills-used`](/reference/skill-format/#skills-a-skill-uses), or in the project's [`skills.uses`](#declare-the-skills-a-skill-calls), and not otherwise.
-- **A project can't choose it.** `"*"` and `recommended` never include it, and naming it in `include` fails validation with a message that names the library's skills that call it, so the project can include one of those instead.
+- **A project can't choose it.** `<source>:*` and `<source>:recommended` never include it, and naming it in `include` fails validation with a message that names the library's skills that call it, so the project can include one of those instead.
 - **It shows as a dependency.** `trailguide project list skills`, `SKILLS.md`, and the source's entry in `lock.json` give it the level `dependency`, with the skills that use it.
 - **A project diverges from it as from any skill a skill uses.** Excluding it by ID leaves it uninstalled, and sync warns that the skills that call it lose it. Forking it installs the fork in its place, for the skills that call it.
 

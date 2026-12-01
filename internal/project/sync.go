@@ -89,6 +89,16 @@ func Sync(ctx context.Context, options Options, git imports.Options, retake ...s
 	if err != nil {
 		return FileChanges{}, unchanged(err, recovered)
 	}
+	// An unedited skills/README.md from an older release names the previous configuration or layout; it's authored
+	// content, outside the transaction's targets, so a second step replaces it, as migrate does.
+	refreshed, err := refreshSkillsGuide(ctx, root, options.ToolVersion, false)
+	if err != nil {
+		return FileChanges{}, err
+	}
+	if refreshed != "" {
+		changes.Changed = append(changes.Changed, refreshed)
+		slices.Sort(changes.Changed)
+	}
 	changes.Recovered = recovered
 	return changes, nil
 }
