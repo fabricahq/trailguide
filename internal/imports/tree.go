@@ -256,8 +256,10 @@ func (r *repository) ruleFiles(ctx context.Context, commit, id string) (map[stri
 
 // terms returns the library paths of the license and notice files that tree's library manifest declares, or none
 // without a manifest or a library section, which the catalog loader reports. A tree in the layout before version 2
-// declares them in its rule-library.yaml, which a library release already validated.
-func (r *repository) terms(ctx context.Context, source string, tree map[string]treeEntry) ([]string, error) {
+// declares them in its rule-library.yaml, which a library release already validated. When released, tree is an
+// earlier library release's, whose manifest that library release validated, so its terms are read without
+// validating it again, as a manifest of an earlier library schema version wouldn't validate now.
+func (r *repository) terms(ctx context.Context, source string, tree map[string]treeEntry, released bool) ([]string, error) {
 	if entry, ok := tree[librarytree.LegacyManifest]; ok {
 		data, err := newGitFiles(ctx, r, map[string]treeEntry{librarytree.LegacyManifest: entry}).ReadFile(librarytree.LegacyManifest)
 		if err != nil {
@@ -273,6 +275,9 @@ func (r *repository) terms(ctx context.Context, source string, tree map[string]t
 	data, err := newGitFiles(ctx, r, map[string]treeEntry{name: entry}).ReadFile(name)
 	if err != nil {
 		return nil, err
+	}
+	if released {
+		return library.ReleasedTerms(data, source+"/"+librarytree.RepositoryPath(name))
 	}
 	declaration, err := rules.ParsePublishedManifest(name, data, source+"/"+librarytree.RepositoryPath(name))
 	if err != nil || declaration == nil {

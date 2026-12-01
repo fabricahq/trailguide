@@ -529,7 +529,15 @@ func (g *libraryGit) releasedTerms(ctx context.Context, latest *publishedRelease
 	if legacy {
 		return LegacyTerms(manifest), nil
 	}
-	location := latest.tagName() + ":" + manifestLocation(manifest)
+	return ReleasedTerms(manifest, latest.tagName()+":"+manifestLocation(manifest))
+}
+
+// ReleasedTerms returns the library paths of the license and notice files that manifest, the library.yaml or
+// configuration of a library release at location, declared. A library release validated its manifest when it was
+// published, so they're read without validating it again, and a manifest of an earlier library schema version, such
+// as one that declares no schema version, still gives its terms. It fails with invalid-library when manifest has no
+// library section.
+func ReleasedTerms(manifest []byte, location string) ([]string, error) {
 	type declared struct {
 		License *releasedLicense `json:"license"`
 	}

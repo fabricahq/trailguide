@@ -125,3 +125,28 @@ func TestReadPublishedRule_ReportsMissingVersions(t *testing.T) {
 		})
 	}
 }
+
+// TestReadPublishedRule_ReadsAVersionFromALibraryReleaseOfAnEarlierSchema reads 1.0.0 from release/1, whose
+// configuration declared no library schema version, as libraries did before Trail Guide v0.8.0, and leaves out the
+// notice it declared, although the rule links to it.
+func TestReadPublishedRule_ReadsAVersionFromALibraryReleaseOfAnEarlierSchema(t *testing.T) {
+	ctx := context.Background()
+	f := newLibraryFixture(t, map[string][]byte{
+		"config.yaml":          []byte(`{"schemaVersion":2,"sources":{},"library":{"name":"library","license":{"file":"LICENSE","notices":[".trailguide/assets/NOTICE.md"]}}}`),
+		"LICENSE":              []byte("Terms\n"),
+		"techs/go/_group.yaml": []byte(`{"name":"Go","description":"Go guidance.","whenToRead":"When editing Go."}`),
+		"techs/go/errors.md":   forkRule("[Notice](../../../assets/NOTICE.md)"),
+		"assets/NOTICE.md":     []byte("Notice\n"),
+	})
+	if err := f.Release(ctx, 1, "schemaVersion: 1\nrelease: 1\nrules:\n  techs/go/errors: 1.0.0\nchanges:\n  techs/go/errors: {change: new, summaries: [Add the rule.]}\n"); err != nil {
+		t.Fatal(err)
+	}
+	options := Options{GitPath: f.GitPath, Environment: f.Environment}
+	got, err := readPublished(t, f, options, "techs/go/errors", "1.0.0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Release != 1 || !reflect.DeepEqual(slices.Sorted(maps.Keys(got.Files)), []string{"techs/go/errors.md"}) {
+		t.Fatalf("got release %d with %v; want release 1 with the rule only", got.Release, slices.Sorted(maps.Keys(got.Files)))
+	}
+}
