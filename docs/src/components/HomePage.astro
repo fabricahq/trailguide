@@ -1,9 +1,8 @@
 ---
-/** @fileoverview Renders the docs landing page with product benefits and rule examples. */
+/** @fileoverview Renders the docs landing page with skill installation, sharing, and rule examples. */
 import TourVideo from './TourVideo.astro';
 import CodeTransformation from './CodeTransformation.astro';
 import CodeSample from './CodeSample.astro';
-import AgentSetup from './AgentSetup.astro';
 import exampleRule from '../examples/make-errors-actionable.md?raw';
 ---
 <section class="text-center pt-20 pb-14 max-md:pt-12 max-md:pb-10" aria-labelledby="_top">
@@ -22,9 +21,64 @@ import exampleRule from '../examples/make-errors-actionable.md?raw';
 <section aria-label="How Trail Guide works">
   <article class="grid grid-cols-[minmax(0,.9fr)_minmax(0,1.1fr)] gap-16 items-center py-16 border-b border-border-subtle max-md:grid-cols-1 max-md:gap-6 max-md:py-12">
     <div>
-      <span class="cr-index">01 / CODIFY</span>
-      <h2 class="my-4 text-ink text-[2rem] font-medium tracking-[-.045em] leading-[1.18]">Define the practices your agents should follow.</h2>
-      <p class="text-muted leading-[1.7]">Write rules in Markdown to tell agents how to write and validate code. Cover technologies like Go or React, and practices like testing, error handling, or logging.</p>
+      <span class="cr-index">01 / INSTALL</span>
+      <h2 class="my-4 text-ink text-[2rem] font-medium tracking-[-.045em] leading-[1.18]">Install the skills you already use, from any repository.</h2>
+      <p class="text-muted leading-[1.7]">Add skills from a library or any Git repository of <a class="text-ink underline-offset-4" href="https://agentskills.io">Agent Skills</a> with one command. Trail Guide installs each skill into the folders your agents read, records where it came from, and changes it only when you update.</p>
+      <a class="inline-block mt-5 text-ink underline-offset-4" href="/guides/install-skills/">Learn how to install skills →</a>
+    </div>
+    <div class="min-w-0 border border-border rounded-panel overflow-hidden bg-surface">
+      <header class="px-6 py-4 border-b border-border bg-surface-header">
+        <span class="cr-index">INSTALL A LIBRARY’S RECOMMENDED SKILLS</span>
+        <div class="flex items-start gap-2 mt-2 text-ink font-mono text-xs leading-[1.6] [overflow-wrap:anywhere] [&_svg]:shrink-0 [&_svg]:mt-[.1rem] [&_svg]:text-muted [&_span]:min-w-0"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m4 17 6-6-6-6M12 19h8" /></svg><span>trailguide add skill fabricahq/public-library:recommended</span></div>
+      </header>
+      <div class="px-6 py-3 border-y border-border bg-surface-header text-muted font-mono text-xs">.trailguide/config.yaml</div>
+      <pre class="m-0 px-6 py-5 overflow-auto font-mono text-ink text-[clamp(.65rem,1.1vw,.78rem)] leading-[1.7] [tab-size:4] sm:max-md:text-[.8rem]" aria-label="Project configuration that records the library source and its recommended skills"><code class="p-0 border-0 bg-transparent text-inherit [font:inherit]"><span class="text-muted">schemaVersion: 3</span>
+<span class="text-ink">sources:</span>
+<span class="text-ink">  public-library:</span>
+<span class="text-muted">    repository: https://github.com/fabricahq/public-library.git</span>
+<span class="text-muted">    ref: latest-release</span>
+<span class="text-ink">skills:</span>
+<span class="text-muted">  installFor: [claude-code, codex]</span>
+<span class="text-ink">  include:</span>
+<span class="text-ink font-semibold">    - public-library:recommended</span></code></pre>
+      <div class="px-6 py-3 border-y border-border bg-surface-header text-muted font-mono text-xs">Installed for Claude Code and Codex</div>
+      <pre class="m-0 px-6 py-5 overflow-auto font-mono text-ink text-[clamp(.65rem,1.1vw,.78rem)] leading-[1.7] [tab-size:4] sm:max-md:text-[.8rem]" aria-label="Installed skill folders under .claude/skills and .agents/skills"><code class="p-0 border-0 bg-transparent text-inherit [font:inherit]"><span class="text-muted" aria-hidden="true">├── </span><span class="text-ink font-semibold">.claude/skills/</span>
+<span class="text-muted" aria-hidden="true">│   ├── </span><span class="text-ink">grill-me-ui/</span>
+<span class="text-muted" aria-hidden="true">│   ├── </span><span class="text-ink">show-me-your-work/</span>
+<span class="text-muted" aria-hidden="true">│   └── </span><span class="text-muted">…</span>
+<span class="text-muted" aria-hidden="true">└── </span><span class="text-ink font-semibold">.agents/skills/</span>
+<span class="text-muted" aria-hidden="true">    ├── </span><span class="text-ink">grill-me-ui/</span>
+<span class="text-muted" aria-hidden="true">    ├── </span><span class="text-ink">show-me-your-work/</span>
+<span class="text-muted" aria-hidden="true">    └── </span><span class="text-muted">…</span></code></pre>
+    </div>
+  </article>
+  <article class="grid grid-cols-[minmax(0,.9fr)_minmax(0,1.1fr)] gap-16 items-center py-16 border-b border-border-subtle max-md:grid-cols-1 max-md:gap-6 max-md:py-12">
+    <div>
+      <span class="cr-index">02 / SHARE</span>
+      <h2 class="my-4 text-ink text-[2rem] font-medium tracking-[-.045em] leading-[1.18]">Share skills across a repo, a team, or an entire organization.</h2>
+      <p class="text-muted leading-[1.7]">Publish your skills as a versioned library, or as your organization’s defaults in its <code>.trailguide</code> repository. Required skills install in every project that uses it, and recommended skills wherever a project includes them. Each project can still fork a skill or add its own.</p>
+      <a class="inline-block mt-5 text-ink underline-offset-4" href="/concepts/libraries/">See how libraries work →</a>
+    </div>
+    <div class="min-w-0 border border-border rounded-panel overflow-hidden bg-surface">
+      <header class="px-6 py-4 border-b border-border bg-surface-header">
+        <span class="cr-index">EXAMPLE ORGANIZATION LIBRARY · ACME/.TRAILGUIDE</span>
+        <div class="flex items-start gap-2 mt-2 text-ink font-mono text-xs leading-[1.6] [overflow-wrap:anywhere] [&_svg]:shrink-0 [&_svg]:mt-[.1rem] [&_svg]:text-muted [&_span]:min-w-0"><svg aria-hidden="true" width="16" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z" /><path d="M14 2v6h6" /></svg><span>.trailguide/library.yaml</span></div>
+      </header>
+      <pre class="m-0 px-6 py-5 overflow-auto font-mono text-ink text-[clamp(.65rem,1.1vw,.78rem)] leading-[1.7] [tab-size:4] sm:max-md:text-[.8rem]" aria-label="Library manifest that requires one skill and recommends two"><code class="p-0 border-0 bg-transparent text-inherit [font:inherit]"><span class="text-muted">schemaVersion: 3</span>
+<span class="text-muted">name: acme</span>
+<span class="text-ink">skills:</span>
+<span class="text-ink">  required:</span>
+<span class="text-ink font-semibold">    - skills/ship-service</span>
+<span class="text-ink">  recommended:</span>
+<span class="text-ink font-semibold">    - skills/review-change</span>
+<span class="text-ink font-semibold">    - skills/fix-bug</span></code></pre>
+    </div>
+  </article>
+  <article class="grid grid-cols-[minmax(0,.9fr)_minmax(0,1.1fr)] gap-16 items-center py-16 border-b border-border-subtle max-md:grid-cols-1 max-md:gap-6 max-md:py-12">
+    <div>
+      <span class="cr-index">03 / RULES</span>
+      <h2 class="my-4 text-ink text-[2rem] font-medium tracking-[-.045em] leading-[1.18]">Add granular rules when your team needs more than skills.</h2>
+      <p class="text-muted leading-[1.7]">Skills cover whole tasks. A rule captures one engineering practice in Markdown, such as writing error messages that say how to recover, that a project can adopt, exclude, or pin on its own. Skills cite the rules they apply, and your agents read them when writing and reviewing code.</p>
       <a class="inline-block mt-5 text-ink underline-offset-4" href="/guides/write-rules/">Learn how to write rules →</a>
     </div>
     <div class="cr-rule-file min-w-0 border border-border rounded-panel overflow-hidden bg-surface [--sample-padding:1.25rem_1.5rem] [--sample-font-size:.8rem]">
@@ -35,49 +89,6 @@ import exampleRule from '../examples/make-errors-actionable.md?raw';
       <CodeSample code={exampleRule.trimEnd()} lang="md" tone="vivid" label="Abbreviated example rule with YAML frontmatter and Markdown guidance" />
     </div>
   </article>
-  <article class="grid grid-cols-[minmax(0,.9fr)_minmax(0,1.1fr)] gap-16 items-center py-16 border-b border-border-subtle max-md:grid-cols-1 max-md:gap-6 max-md:py-12">
-    <div>
-      <span class="cr-index">02 / SHARE</span>
-      <h2 class="my-4 text-ink text-[2rem] font-medium tracking-[-.045em] leading-[1.18]">Declare skills and rules for a single repo, or an entire organization.</h2>
-      <p class="text-muted leading-[1.7]">Install the skills you already use, folders that follow the open <a class="text-ink underline-offset-4" href="https://agentskills.io">Agent Skills</a> standard, with a record of where each came from. Publish shared defaults from an organization <code>.trailguide</code> repository, and combine them with each project’s own skills and rules.</p>
-      <a class="inline-block mt-5 text-ink underline-offset-4" href="/concepts/libraries/">See how libraries work →</a>
-    </div>
-    <div class="min-w-0 border border-border rounded-panel overflow-hidden bg-surface">
-      <header class="px-6 py-4 border-b border-border bg-surface-header">
-        <span class="cr-index">EXAMPLE RULE LIBRARY</span>
-        <div class="flex items-start gap-2 mt-2 text-ink font-mono text-xs leading-[1.6] [overflow-wrap:anywhere] [&_svg]:shrink-0 [&_svg]:mt-[.1rem] [&_svg]:text-muted [&_span]:min-w-0"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z" /></svg><span>acme/.trailguide/</span></div>
-      </header>
-      <pre class="m-0 px-6 py-5 overflow-auto font-mono text-ink text-[clamp(.65rem,1.1vw,.78rem)] leading-[1.7] [tab-size:4] sm:max-md:text-[.8rem]" aria-label="Example library with 8 Markdown rules organized into four technology and practice groups"><code class="p-0 border-0 bg-transparent text-inherit [font:inherit]"><span class="text-muted" aria-hidden="true">├── </span><span class="text-muted">config.yaml</span>
-<span class="text-muted" aria-hidden="true">└── </span><span class="text-ink font-semibold">rules/</span>
-<span class="text-muted" aria-hidden="true">    ├── </span><span class="text-ink font-semibold">techs/</span>
-<span class="text-muted" aria-hidden="true">    │   ├── </span><span class="text-ink font-semibold">typescript/</span>
-<span class="text-muted" aria-hidden="true">    │   │   ├── </span><span class="text-muted">_group.yaml</span>
-<span class="text-muted" aria-hidden="true">    │   │   ├── </span><span class="text-ink">narrow-unknown-values.md</span>
-<span class="text-muted" aria-hidden="true">    │   │   └── </span><span class="text-ink">model-valid-states.md</span>
-<span class="text-muted" aria-hidden="true">    │   └── </span><span class="text-ink font-semibold">react/</span>
-<span class="text-muted" aria-hidden="true">    │       ├── </span><span class="text-muted">_group.yaml</span>
-<span class="text-muted" aria-hidden="true">    │       ├── </span><span class="text-ink">keep-state-local.md</span>
-<span class="text-muted" aria-hidden="true">    │       └── </span><span class="text-ink">name-interactive-controls.md</span>
-<span class="text-muted" aria-hidden="true">    └── </span><span class="text-ink font-semibold">practices/</span>
-<span class="text-muted" aria-hidden="true">        ├── </span><span class="text-ink font-semibold">testing/</span>
-<span class="text-muted" aria-hidden="true">        │   ├── </span><span class="text-muted">_group.yaml</span>
-<span class="text-muted" aria-hidden="true">        │   ├── </span><span class="text-ink">verify-retry-limits.md</span>
-<span class="text-muted" aria-hidden="true">        │   └── </span><span class="text-ink">test-failure-paths.md</span>
-<span class="text-muted" aria-hidden="true">        └── </span><span class="text-ink font-semibold">error-handling/</span>
-<span class="text-muted" aria-hidden="true">            ├── </span><span class="text-muted">_group.yaml</span>
-<span class="text-muted" aria-hidden="true">            ├── </span><span class="text-ink">preserve-error-context.md</span>
-<span class="text-muted" aria-hidden="true">            └── </span><span class="text-ink">make-errors-actionable.md</span></code></pre>
-    </div>
-  </article>
-  <article class="grid grid-cols-[minmax(0,.9fr)_minmax(0,1.1fr)] gap-16 items-center py-16 border-b border-border-subtle max-md:grid-cols-1 max-md:gap-6 max-md:py-12">
-    <div>
-      <span class="cr-index">03 / APPLY</span>
-      <h2 class="my-4 text-ink text-[2rem] font-medium tracking-[-.045em] leading-[1.18]">Make your rules part of your agent’s workflow.</h2>
-      <p class="text-muted leading-[1.7]">Add instructions to your project’s AGENTS.md, or your agent’s equivalent, telling it where to find your rules and when to read them. Your agent uses those rules when writing and reviewing code.</p>
-      <a class="inline-block mt-5 text-ink underline-offset-4" href="/for-agents/">See how agents use rules →</a>
-    </div>
-    <AgentSetup />
-  </article>
 </section>
 <CodeTransformation />
-<section class="pt-16 pb-4 [&>p]:mb-6" aria-labelledby="start-title"><span class="cr-index">START WITH ONE PROJECT</span><h2 class="text-[2rem] font-medium tracking-[-.045em]" id="start-title">Give your agents rules for good code</h2><p class="text-muted leading-[1.7]">Choose your project’s rules, then set up your agents to use them when writing and validating code.</p><a class="cr-button" href="/start-here/set-up-project/">Walk through the setup <span aria-hidden="true">→</span></a></section>
+<section class="pt-16 pb-4 [&>p]:mb-6" aria-labelledby="start-title"><span class="cr-index">START WITH ONE PROJECT</span><h2 class="text-[2rem] font-medium tracking-[-.045em]" id="start-title">Give your agents the skills and rules your team relies on</h2><p class="text-muted leading-[1.7]">Install your first skills, then add the rules your agents should follow when writing and reviewing code.</p><a class="cr-button" href="/start-here/set-up-project/">Walk through the setup <span aria-hidden="true">→</span></a></section>
