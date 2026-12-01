@@ -212,7 +212,7 @@ func librarySchema(fields map[string]json.RawMessage, location string, author bo
 // the raw library section's skills curate from, without validating them. Sources may be missing when the library
 // curates nothing. A curated skill whose source sources doesn't declare is left for the section's parser to report.
 func curatedSourceFields(sources, section json.RawMessage, location string) (map[string]json.RawMessage, error) {
-	names := curatedNames(section)
+	names := skills.CuratedSources(section)
 	if len(names) == 0 {
 		return map[string]json.RawMessage{}, nil
 	}
@@ -227,30 +227,6 @@ func curatedSourceFields(sources, section json.RawMessage, location string) (map
 		}
 	}
 	return result, nil
-}
-
-// curatedNames returns the names of the sources that the raw library section's skill lists name, without validating
-// the section. It reads only the lists this schema version defines, since consumers ignore any other field.
-func curatedNames(section json.RawMessage) []string {
-	var library struct {
-		Skills map[string]json.RawMessage `json:"skills"`
-	}
-	if json.Unmarshal(section, &library) != nil {
-		return nil
-	}
-	names := map[string]bool{}
-	for _, list := range skills.Lists {
-		var ids []string
-		if json.Unmarshal(library.Skills[list], &ids) != nil {
-			continue
-		}
-		for _, id := range ids {
-			if name, _, curated := strings.Cut(id, ":"); curated {
-				names[name] = true
-			}
-		}
-	}
-	return slices.Sorted(maps.Keys(names))
 }
 
 // parseCuratedSources validates the entries of sources at location that curated, the curated skill IDs of a valid
@@ -319,7 +295,7 @@ func parseLibrary(input json.RawMessage, sources []string, location string, stri
 			return nil, err
 		}
 	}
-	if result.Skills, err = parseSkillLevels(fields["skills"], location+".skills", sources, strict); err != nil {
+	if result.Skills, err = parseSkillLevels(fields["skills"], location+".skills", sources, strict, result.SchemaVersion); err != nil {
 		return nil, err
 	}
 	return result, nil

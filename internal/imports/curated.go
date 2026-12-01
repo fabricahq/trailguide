@@ -118,7 +118,7 @@ func curateSkills(ctx context.Context, configuration rules.Configuration, source
 		imported.Snapshot.AvailableSkills[id] = library.ImportedSkill{Level: manifest.Skills.Level(id)}
 	}
 	for _, name := range slices.Sorted(maps.Keys(selected)) {
-		origin := curatedSource{library: source.Name, name: name, declared: manifest.Curated[name], exclude: curatedExclusions(source, name), forks: curatedForks(source, name)}
+		origin := curatedSource{library: source.Name, name: name, declared: manifest.Curated[name], exclude: curatedExclusions(source, name), forks: curatedForks(source, name), aliases: manifest.Skills.Aliases}
 		origin.override = overridingSource(configuration, source.Name, origin.declared.Repository)
 		if origin.override != nil {
 			origin.overridden = all[origin.override.Name].Snapshot
@@ -171,6 +171,8 @@ type curatedSource struct {
 	// by their IDs in its repository; a fork's basedOn is a commit of that repository.
 	exclude map[string]rules.SkillExclusion
 	forks   map[string]rules.SkillFork
+	// aliases maps the library ID of each curated skill the library offers under a name of its own to that name.
+	aliases map[string]string
 }
 
 // curate fetches the curated source's revision and adds the files of chosen, its skills the project takes, to
@@ -234,7 +236,7 @@ func (l curatedSource) curate(ctx context.Context, imported *Library, chosen []c
 		if listed, ok := imported.Snapshot.AvailableSkills[l.name+":"+id]; ok {
 			level = listed.Level
 		}
-		imported.Snapshot.Skills[l.name+":"+id] = library.ImportedSkill{Level: level, Included: skill.Included, UsedBy: usedBy}
+		imported.Snapshot.Skills[l.name+":"+id] = library.ImportedSkill{Level: level, Included: skill.Included, UsedBy: usedBy, Alias: l.aliases[l.name+":"+id]}
 	}
 	prefix := library.CuratedDirectory + "/" + l.name + "/"
 	for name, data := range read.files {
@@ -462,7 +464,7 @@ func planCurated(ctx context.Context, configuration rules.Configuration, source 
 	}
 	for _, name := range slices.Sorted(maps.Keys(names)) {
 		was := before.CuratedFrom(name)
-		origin := curatedSource{library: source.Name, name: name, declared: parsed.Curated[name], exclude: curatedExclusions(source, name), forks: curatedForks(source, name)}
+		origin := curatedSource{library: source.Name, name: name, declared: parsed.Curated[name], exclude: curatedExclusions(source, name), forks: curatedForks(source, name), aliases: parsed.Skills.Aliases}
 		origin.override = overridingSource(configuration, source.Name, origin.declared.Repository)
 		if only != nil && !only(name, origin.override) {
 			continue

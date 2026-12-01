@@ -89,12 +89,14 @@ type LockedRule struct {
 }
 
 // LockedSkill is one installed skill. Level is nil for a skill from a repository that isn't a library. UsedByLibrary
-// is set only for a curated skill, listing the library's own skills that use it.
+// is set only for a curated skill, listing the library's own skills that use it, and Alias only for a curated skill
+// the library offers under a name of its own, which the project installs it under unless it renames the skill.
 type LockedSkill struct {
 	Level         *string
 	Included      bool
 	UsedBy        []string
 	UsedByLibrary []string
+	Alias         string
 }
 
 // LockedAvailableSkill is a skill the source offers at the locked commit, installed or not.
@@ -483,6 +485,9 @@ func skillsTree(skills map[string]LockedSkill) map[string]any {
 		if len(skill.UsedByLibrary) > 0 {
 			value["usedByLibrary"] = listTree(skill.UsedByLibrary)
 		}
+		if skill.Alias != "" {
+			value["alias"] = skill.Alias
+		}
 		tree[id] = value
 	}
 	return tree
@@ -624,7 +629,7 @@ func parseLockedSkills(value any, where string, curated bool) (map[string]Locked
 	}
 	allowed := []string{"level", "included", "usedBy"}
 	if curated {
-		allowed = append(allowed, "usedByLibrary")
+		allowed = append(allowed, "usedByLibrary", "alias")
 	}
 	result := map[string]LockedSkill{}
 	for _, id := range slices.Sorted(maps.Keys(object)) {
@@ -646,6 +651,11 @@ func parseLockedSkills(value any, where string, curated bool) (map[string]Locked
 		}
 		if locked.UsedBy, err = textList(skill["usedBy"], location+".usedBy"); err != nil {
 			return nil, err
+		}
+		if raw, present := skill["alias"]; present {
+			if locked.Alias, ok = raw.(string); !ok || locked.Alias == "" {
+				return nil, invalid(location+".alias", "expected the name the library offers the skill under, or no field")
+			}
 		}
 		if raw, present := skill["usedByLibrary"]; present {
 			if locked.UsedByLibrary, err = textList(raw, location+".usedByLibrary"); err != nil {

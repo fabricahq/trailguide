@@ -76,7 +76,7 @@ func prepare(resolved resolution, options Options) (Output, error) {
 	renamed := []RenamedSkill{}
 	for _, skill := range resolved.Skills {
 		ids = append(ids, skill.ID)
-		if skill.RenamedFrom != "" {
+		if skill.RenamedFrom != "" && !skill.Aliased {
 			renamed = append(renamed, RenamedSkill{ID: skill.ID, Source: skill.Source, Folder: skill.Folder, From: skill.RenamedFrom, To: skill.Name})
 		}
 	}

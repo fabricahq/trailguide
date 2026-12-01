@@ -12,6 +12,7 @@ import (
 
 	"github.com/fabricahq/trailguide/internal/decode"
 	"github.com/fabricahq/trailguide/internal/errs"
+	"github.com/fabricahq/trailguide/internal/skills"
 	"github.com/fabricahq/trailguide/trailguide"
 )
 
@@ -112,7 +113,7 @@ func PublishedManifestOf(section, sources json.RawMessage) ([]byte, error) {
 	var declared map[string]map[string]any
 	_ = json.Unmarshal(sources, &declared)
 	published := map[string]any{}
-	for _, name := range curatedNames(section) {
+	for _, name := range skills.CuratedSources(section) {
 		source := map[string]any{"repository": declared[name]["repository"]}
 		if ref, ok := declared[name]["ref"]; ok {
 			source["ref"] = ref

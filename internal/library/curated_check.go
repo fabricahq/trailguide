@@ -59,14 +59,21 @@ func requireCuratedSkills(ctx context.Context, manifest []byte, authored map[str
 			return nil, &ValidationError{Location: manifestPath + ": " + field, Problem: field + " names " + id + ", which " + source + " doesn't have at " + revisions[source] + "; check the skill ID, or set sources." + source + ".ref to a revision that has it"}
 		}
 	}
-	// A curated skill installs under the name its SKILL.md declares, which needn't be its folder's.
+	// A curated skill installs under the alias the library gives it, or else the name its SKILL.md declares, which
+	// needn't be its folder's.
+	installName := func(id string) string {
+		if alias := declaration.Skills.Aliases[id]; alias != "" {
+			return alias
+		}
+		source, skill, _ := SplitCurated(id)
+		return installed[source][skill].Name
+	}
 	seen := map[string]string{}
 	for _, name := range slices.Sorted(maps.Keys(names)) {
 		seen[name] = names[name]
 	}
 	for _, id := range listed {
-		source, skill, _ := SplitCurated(id)
-		name := installed[source][skill].Name
+		name := installName(id)
 		if other, clash := seen[name]; clash {
 			return nil, &ValidationError{Location: manifestPath + ": library.skills", Problem: "library.skills lists " + other + " and " + id + ", which both install as " + name + "; list one of them, or rename the folder of your own skill"}
 		}
@@ -90,7 +97,7 @@ func requireCuratedSkills(ctx context.Context, manifest []byte, authored map[str
 			if _, found := installed[source][used]; !found {
 				return nil, &ValidationError{Location: manifestPath + ": " + field, Problem: id + " uses " + usedID + ", which " + source + " doesn't have at " + revisions[source] + ", so projects can't install " + id + "; stop listing it, or set sources." + source + ".ref to a revision that has both"}
 			}
-			name := installed[source][used].Name
+			name := installName(usedID)
 			other, clash := seen[name]
 			if !clash {
 				seen[name] = usedID

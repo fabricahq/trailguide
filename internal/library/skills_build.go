@@ -345,7 +345,11 @@ func renderIndex(built skillbuild.Library, manifest []byte) ([]byte, error) {
 		out.WriteString("\n## Curated skills\n\nProjects that use the library install these from their own repositories.\n\n| Skill | Level | Origin |\n| --- | --- | --- |\n")
 		for _, id := range curated {
 			source, _, _ := strings.Cut(id, ":")
-			out.WriteString("| " + id + " | " + levels.Level(id) + " | curated from " + source + " |\n")
+			name := id
+			if alias := levels.Aliases[id]; alias != "" {
+				name = alias + " (" + id + ")"
+			}
+			out.WriteString("| " + name + " | " + levels.Level(id) + " | curated from " + source + " |\n")
 		}
 	}
 	return []byte(out.String()), nil

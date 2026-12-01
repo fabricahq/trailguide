@@ -2026,7 +2026,7 @@
       "ok": false,
       "error": {
         "name": "ValidationError",
-        "message": "library.skills.offered[0]: expected the ID of one of the library's skills, skills/<name>, the folder's path in .trailguide/, such as skills/build-feature, got \"tools/review\"",
+        "message": "library.skills.offered[0]: expected the ID of one of the library's skills, skills/<name>, such as skills/build-feature, got \"tools/review\"",
         "location": "library.skills.offered[0]"
       }
     }

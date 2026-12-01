@@ -48,9 +48,10 @@ type resolvedSkill struct {
 	// Name is the install name; Description, Type, and Interface are as SKILL.md declares them.
 	Name, Description, Type string
 	Interface               skills.Interface
-	// RenamedFrom is the name SKILL.md declares when the project's skills.rename installs the skill under Name
-	// instead, or empty.
+	// RenamedFrom is the name SKILL.md declares when the project's skills.rename, or the alias the skill's library
+	// gives a curated skill, installs the skill under Name instead, or empty; Aliased reports that the alias did.
 	RenamedFrom string
+	Aliased     bool
 	Files       SkillFiles
 	// Repository, Ref, Commit, and Release identify the revision that supplied a source's skill; Release is 0 for a
 	// revision other than a library release, and NonLibrary marks a source whose repository isn't a library.
@@ -123,9 +124,15 @@ func resolveSkills(config rules.Configuration, libraries map[string]Library, loc
 			}
 			skill := sourceSkill(source, snapshot, id)
 			skill.Files = SkillFiles{snapshot.SkillFiles(id), snapshot.SkillExecutable(id)}
-			if err := describeSkill(&skill, source.SkillRename[id], librarytree.Vendor+"/"+source.Name+"/"+skill.Vendored+"/"+skills.File); err != nil {
+			// The project's own rename wins over the name its library offers a curated skill under.
+			rename, aliased := source.SkillRename[id], false
+			if alias := snapshot.Skills[id].Alias; rename == "" && alias != "" {
+				rename, aliased = alias, true
+			}
+			if err := describeSkill(&skill, rename, librarytree.Vendor+"/"+source.Name+"/"+skill.Vendored+"/"+skills.File); err != nil {
 				return skillResolution{}, err
 			}
+			skill.Aliased = aliased && skill.RenamedFrom != ""
 			result = append(result, skill)
 		}
 		for _, id := range slices.Sorted(maps.Keys(source.SkillRename)) {
@@ -467,7 +474,10 @@ func skillsIndex(resolved []resolvedSkill, excluded []excludedSkill) string {
 		default:
 			facts = append(facts, fmt.Sprintf("- **Skill:** `%s`, commit `%s`", skill.ID, skill.Commit))
 		}
-		if skill.RenamedFrom != "" {
+		switch {
+		case skill.Aliased:
+			facts = append(facts, "- **Offered as:** `"+skill.Name+"` by `"+skill.Source+"`, whose curated skill is named `"+skill.RenamedFrom+"`. Its own text and other skills from "+escapeText(skill.Repository)+" may still call it `"+skill.RenamedFrom+"`; they mean this skill.")
+		case skill.RenamedFrom != "":
 			facts = append(facts, "- **Renamed from:** `"+skill.RenamedFrom+"`, by the project's configuration. Its own text and other skills from `"+skill.Source+"` may still call it `"+skill.RenamedFrom+"`; they mean this skill.")
 		}
 		facts = append(facts, replacementFacts(skill.Replaces)...)

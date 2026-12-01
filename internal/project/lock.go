@@ -305,7 +305,7 @@ func lockedSource(record sourceRecord, ref, where string) (trailguide.LockedSour
 func lockedSkills(records map[string]recordSkill) map[string]trailguide.LockedSkill {
 	result := map[string]trailguide.LockedSkill{}
 	for id, skill := range records {
-		result[id] = trailguide.LockedSkill{Level: skill.Level, Included: skill.Included, UsedBy: skill.UsedBy, UsedByLibrary: skill.UsedByLibrary}
+		result[id] = trailguide.LockedSkill{Level: skill.Level, Included: skill.Included, UsedBy: skill.UsedBy, UsedByLibrary: skill.UsedByLibrary, Alias: skill.Alias}
 	}
 	return result
 }
@@ -365,7 +365,7 @@ func recordSkills(entries map[string]trailguide.LockedSkill) map[string]recordSk
 		if len(skill.UsedByLibrary) > 0 {
 			usedByLibrary = skill.UsedByLibrary
 		}
-		result[id] = recordSkill{Level: skill.Level, Included: skill.Included, UsedBy: skill.UsedBy, UsedByLibrary: usedByLibrary}
+		result[id] = recordSkill{Level: skill.Level, Included: skill.Included, UsedBy: skill.UsedBy, UsedByLibrary: usedByLibrary, Alias: skill.Alias}
 	}
 	return result
 }

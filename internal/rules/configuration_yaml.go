@@ -530,9 +530,13 @@ func ReplaceLibrarySkill(input []byte, from, to string) ([]byte, error) {
 		if list == nil || list.Kind != yaml.SequenceNode {
 			continue
 		}
-		for _, entry := range list.Content {
-			if entry.Kind == yaml.ScalarNode && entry.Value == from {
+		for i, entry := range list.Content {
+			switch {
+			case entry.Kind == yaml.ScalarNode && entry.Value == from:
 				entry.Value, entry.Style, replaced = to, 0, true
+			case entry.Kind == yaml.MappingNode && mappingValue(entry, "id") != nil && mappingValue(entry, "id").Value == from:
+				// The replacement is the library's own skill, which has its own name, so the entry's alias goes.
+				list.Content[i], replaced = &yaml.Node{Kind: yaml.ScalarNode, Tag: "!!str", Value: to, HeadComment: entry.HeadComment, LineComment: entry.LineComment}, true
 			}
 		}
 	}

@@ -93,6 +93,8 @@ type recordSkill struct {
 	Included      bool     `json:"included"`
 	UsedBy        []string `json:"usedBy"`
 	UsedByLibrary []string `json:"usedByLibrary,omitempty"`
+	// Alias is the name the library offers a curated skill under; empty for any other skill.
+	Alias string `json:"alias,omitempty"`
 }
 
 // availableSkill is the record of a skill the source offers at the commit, installed or not. Level is null for a
@@ -184,7 +186,7 @@ func encodeSnapshots(config rules.Configuration, snapshots map[string]snapshot, 
 			record.Curated[name] = recordCurated{Kind: kind, Repository: curated.Repository, Ref: curated.Ref.String(), Release: curated.Release, Commit: curated.Commit, Source: curated.Source, Skills: map[string]recordSkill{}, Files: map[string]string{}, Executable: []string{}}
 		}
 		for id, skill := range snapshot.Skills {
-			entry := recordSkill{Level: nullableLevel(skill.Level), Included: skill.Included, UsedBy: nonNil(skill.UsedBy)}
+			entry := recordSkill{Level: nullableLevel(skill.Level), Included: skill.Included, UsedBy: nonNil(skill.UsedBy), Alias: skill.Alias}
 			name, folder, curated := library.SplitCurated(id)
 			if !curated {
 				record.Skills[id] = entry
@@ -598,7 +600,7 @@ func foldCurated(record *sourceRecord, where string) error {
 			if skill.UsedBy == nil {
 				usedBy = nil
 			}
-			record.Skills[name+":"+id] = recordSkill{Level: skill.Level, Included: skill.Included, UsedBy: usedBy}
+			record.Skills[name+":"+id] = recordSkill{Level: skill.Level, Included: skill.Included, UsedBy: usedBy, Alias: skill.Alias}
 		}
 		prefix := library.CuratedDirectory + "/" + name + "/"
 		for file, hash := range entry.Files {
@@ -690,7 +692,7 @@ func readRecordSkills(record sourceRecord, where string, paths map[string][]byte
 		if usedBy == nil || !record.Skills[id].Included && len(usedBy) == 0 {
 			return invalidSnapshot(location, "a skill that neither skills.include nor the library's required level selects is recorded only because other skills use it")
 		}
-		snapshot.Skills[id] = library.ImportedSkill{Level: snapshot.Skills[id].Level, Included: record.Skills[id].Included, UsedBy: slices.Clone(usedBy)}
+		snapshot.Skills[id] = library.ImportedSkill{Level: snapshot.Skills[id].Level, Included: record.Skills[id].Included, UsedBy: slices.Clone(usedBy), Alias: record.Skills[id].Alias}
 	}
 	snapshot.Executable = []string{}
 	for i, file := range record.Executable {

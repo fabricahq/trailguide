@@ -572,7 +572,7 @@ func importedSkill(id string, levels *trailguide.SkillLevels) library.ImportedSk
 	if levels == nil {
 		return library.ImportedSkill{}
 	}
-	return library.ImportedSkill{Level: levels.Level(id)}
+	return library.ImportedSkill{Level: levels.Level(id), Alias: levels.Aliases[id]}
 }
 
 // skillLevelChanges returns, sorted by ID, the update preview's rows for the skills whose level changes between the

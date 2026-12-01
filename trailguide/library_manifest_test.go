@@ -111,6 +111,22 @@ library:
 	}
 }
 
+// TestParseLibraryManifest_ReadsAliasesOfCuratedSkills lists an aliased curated skill at its level, by its ID, with
+// its alias in Aliases, and reads its source as curated.
+func TestParseLibraryManifest_ReadsAliasesOfCuratedSkills(t *testing.T) {
+	config := "sources:\n  pstack: {repository: https://github.com/acme/pstack.git}\nlibrary:\n  schemaVersion: 3\n  name: fab\n  skills:\n    recommended:\n      - id: pstack:skills/build\n        alias: fab-build\n      - pstack:skills/tdd\n"
+	library, err := trailguide.ParseLibraryManifest([]byte(config), "config.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(library.Skills.Recommended, []string{"pstack:skills/build", "pstack:skills/tdd"}) || !reflect.DeepEqual(library.Skills.Aliases, map[string]string{"pstack:skills/build": "fab-build"}) {
+		t.Fatalf("got %+v", library.Skills)
+	}
+	if _, ok := library.Curated["pstack"]; !ok {
+		t.Fatalf("curated = %+v", library.Curated)
+	}
+}
+
 // TestParseLibraryManifest_IgnoresUnknownFieldsInTheLibrarySection accepts fields a later Trail Guide may add to the
 // manifest without a new schema version, at every level of the library section, and still validates the fields it knows.
 func TestParseLibraryManifest_IgnoresUnknownFieldsInTheLibrarySection(t *testing.T) {
@@ -227,6 +243,10 @@ func TestParseLibraryManifest_RefusesAnInvalidManifest(t *testing.T) {
 		"a name that isn't a source name":         {"schemaVersion: 2\nsources: {}\nlibrary: {schemaVersion: 2, name: Acme}\n", at + ": library.name"},
 		"the name local":                          {"schemaVersion: 2\nsources: {}\nlibrary: {schemaVersion: 2, name: local}\n", at + ": library.name"},
 		"the name of a curated source":            {"sources:\n  anthropic: {repository: https://github.com/anthropics/skills.git}\nlibrary:\n  schemaVersion: 2\n  name: anthropic\n  skills: {required: [anthropic:skills/skill-creator]}\n", at + ": library.name"},
+		"an alias in schema version 2":            {"sources:\n  p: {repository: https://github.com/acme/p.git}\nlibrary:\n  schemaVersion: 2\n  name: library\n  skills: {offered: [{id: p:skills/build, alias: fab-build}]}\n", at + ": library.skills.offered[0]"},
+		"an alias on an own skill":                {"sources: {}\nlibrary:\n  schemaVersion: 3\n  name: library\n  skills: {offered: [{id: skills/build, alias: fab-build}]}\n", at + ": library.skills.offered[0].alias"},
+		"an invalid alias":                        {"sources:\n  p: {repository: https://github.com/acme/p.git}\nlibrary:\n  schemaVersion: 3\n  name: library\n  skills: {offered: [{id: p:skills/build, alias: Fab_Build}]}\n", at + ": library.skills.offered[0].alias"},
+		"an alias an own skill has":               {"sources:\n  p: {repository: https://github.com/acme/p.git}\nlibrary:\n  schemaVersion: 3\n  name: library\n  skills: {offered: [skills/fab-build, {id: p:skills/build, alias: fab-build}]}\n", at + ": library.skills"},
 		"two curated sources with one repository": {"sources:\n  a: {repository: https://github.com/acme/skills.git}\n  b: {repository: https://github.com/acme/skills}\nlibrary:\n  schemaVersion: 2\n  name: library\n  skills: {required: [a:skills/x, b:skills/y]}\n", at + ": sources.b"},
 	} {
 		t.Run(name, func(t *testing.T) {

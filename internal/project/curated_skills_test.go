@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -67,6 +68,12 @@ func newCuratingWith(t *testing.T, listed string, authored map[string][]byte, co
 // newCurated returns a curating whose team curates from pocock at ref, lists listed, and also has authored.
 func newCurated(t *testing.T, ref, listed string, authored map[string][]byte, config string) *curating {
 	t.Helper()
+	return newCuratedIn(t, 2, ref, listed, authored, config)
+}
+
+// newCuratedIn returns a curating as newCurated does, with team in library schema version schema.
+func newCuratedIn(t *testing.T, schema int, ref, listed string, authored map[string][]byte, config string) *curating {
+	t.Helper()
 	ctx := context.Background()
 	pocock, err := gitfixture.New(ctx, map[string][]byte{
 		"skills/engineering/to-spec/SKILL.md":   usingSkill("to-spec", "skills/engineering/interview"),
@@ -83,12 +90,16 @@ func newCurated(t *testing.T, ref, listed string, authored map[string][]byte, co
 		t.Fatal(err)
 	}
 	files := map[string][]byte{
-		"config.yaml":          []byte("schemaVersion: 2\nsources:\n  pocock:\n    repository: git@fixture.invalid:pocock\n    ref: " + ref + "\nlibrary:\n  schemaVersion: 2\n  name: library\n  skills:\n" + listed),
+		"config.yaml":          []byte("schemaVersion: 2\nsources:\n  pocock:\n    repository: git@fixture.invalid:pocock\n    ref: " + ref + "\nlibrary:\n  schemaVersion: " + strconv.Itoa(schema) + "\n  name: library\n  skills:\n" + listed),
 		"techs/go/_group.yaml": []byte(projectMetadata),
 		"techs/go/errors.md":   []byte(projectRule),
 	}
 	maps.Copy(files, authored)
-	team, err := gitfixture.New(ctx, gitfixture.Library(files))
+	place := gitfixture.Library
+	if schema >= 3 {
+		place = gitfixture.RootLibrary
+	}
+	team, err := gitfixture.New(ctx, place(files))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -175,6 +186,40 @@ func TestSync_InstallsCuratedSkillsFromTheRepositoryTheyComeFrom(t *testing.T) {
 	}
 	if result, err := Check(ctx, b.options); err != nil || !result.Current() {
 		t.Fatalf("check = %+v, %v", result, err)
+	}
+}
+
+func TestSync_InstallsACuratedSkillUnderItsLibrarysAlias(t *testing.T) {
+	ctx := context.Background()
+	listed := "    required: [{id: pocock:skills/ops/deploy, alias: fab-deploy}]\n    offered: [pocock:skills/productivity/grilling]\n"
+	b := newCuratedIn(t, 3, "stable", listed, nil, `{"schemaVersion":2,"skillTargets":["claude"],"sources":{"team":{"repository":TEAM,"rules":{"include":["techs/go/*"]}}}}`)
+	if _, err := Sync(ctx, b.options, b.git); err != nil {
+		t.Fatal(err)
+	}
+	installed := readRepositoryFile(t, b.options, ".claude/skills/fab-deploy/SKILL.md")
+	if !strings.Contains(installed, "name: fab-deploy") || exists(t, b.options, ".claude/skills/deploy") {
+		t.Fatalf("installed:\n%s\nwant deploy installed as fab-deploy only", installed)
+	}
+	curated, _ := b.teamRecord(t)["curated"].(map[string]any)
+	pocock, _ := curated["pocock"].(map[string]any)
+	deploy, _ := pocock["skills"].(map[string]any)["skills/ops/deploy"].(map[string]any)
+	if deploy["alias"] != "fab-deploy" {
+		t.Errorf("lock entry %v doesn't record the alias", deploy)
+	}
+	skillsIndex := readRepositoryFile(t, b.options, ".trailguide/_managed/generated/SKILLS.md")
+	if want := "**Offered as:** `fab-deploy` by `team`, whose curated skill is named `deploy`"; !strings.Contains(skillsIndex, want) {
+		t.Errorf("SKILLS.md lacks %q:\n%s", want, skillsIndex)
+	}
+	if result, err := Check(ctx, b.options); err != nil || !result.Current() {
+		t.Fatalf("check = %+v, %v", result, err)
+	}
+	// The project's own rename wins over the library's alias.
+	b.configure(t, `{"schemaVersion":2,"skillTargets":["claude"],"sources":{"team":{"repository":TEAM,"rules":{"include":["techs/go/*"]},"skills":{"rename":{"pocock:skills/ops/deploy":"ship"}}}}}`)
+	if _, err := Sync(ctx, b.options, b.git); err != nil {
+		t.Fatal(err)
+	}
+	if !exists(t, b.options, ".claude/skills/ship/SKILL.md") || exists(t, b.options, ".claude/skills/fab-deploy") {
+		t.Error("the project's rename didn't replace the alias")
 	}
 }
 

@@ -136,6 +136,9 @@ type ImportedSkill struct {
 	// UsedBy lists, sorted, the IDs of the source's installed skills that use this one, through their trailguide-skills-used
 	// or the source's skills.uses; it is empty, never nil, when none does, which happens only when Included is set.
 	UsedBy []string `json:"usedBy"`
+	// Alias is the name the library offers a curated skill under, which projects install it under unless their own
+	// skills.rename names it, or empty when the library gives it none.
+	Alias string `json:"alias,omitempty"`
 }
 
 // SelectedSkills returns, sorted, the IDs of the available skills that a source with skills.include selectors
