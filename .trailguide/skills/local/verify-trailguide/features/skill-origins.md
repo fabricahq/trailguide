@@ -1,6 +1,6 @@
 # Skill origin folders
 
-Every folder in a repository's `.trailguide/skills/` names where its skills come from. A library's own skills sit in `.trailguide/skills/<library.name>/`, a project's own skills in `.trailguide/skills/local/`, and a fork of a source's skill in `.trailguide/skills/<source>/`. Skill IDs stay `skills/<name>`. Library check, sync, and update refuse a `skills/` folder in any other layout, and a project's copy of a library mirrors the library's origin folders.
+Every folder in a repository's `.trailguide/skills/` names where its skills come from. This layout is a project's, and a library's of library schema version 2; a library of version 3 keeps its skills in `skills/src/` instead, as [Library layout](./library-layout.md) covers. A schema 2 library's own skills sit in `.trailguide/skills/<library.name>/`, a project's own skills in `.trailguide/skills/local/`, and a fork of a source's skill in `.trailguide/skills/<source>/`. Skill IDs stay `skills/<name>`. Library check, sync, and update refuse a `skills/` folder in any other layout, and a project's copy of a library mirrors the library's origin folders.
 
 ## Sub-features
 
@@ -22,7 +22,7 @@ Every folder in a repository's `.trailguide/skills/` names where its skills come
 Preconditions:
 
 - `tg-lab doctor` reports `doctor: ok`.
-- A library remote `lib`: in `<lab>/remotes/lib`, write `LICENSE` and run `TG_LAB=<lab> tg-lab run lib-init -- trailguide library init --spdx MIT --license-file LICENSE --non-interactive`. `config.yaml` has `library.name: lib`.
+- A library remote `lib`: in `<lab>/remotes/lib`, write `LICENSE` and run `TG_LAB=<lab> tg-lab run lib-init -- trailguide library init --spdx MIT --license-file LICENSE --non-interactive`. `config.yaml` has `library.name: lib`. Set `library.schemaVersion: 2` in it, since `library init` writes version 3, which has no origin folders.
 
 - **Library skill.** Run `TG_LAB=<lab> tg-lab run origin-library-add -- trailguide library add skill review --description "Review a change." --type review --non-interactive`. It writes `.trailguide/skills/lib/review/SKILL.md`. Replace its body, removing the draft marker, with links to `[the checklist](references/checklist.md)`, `[audit](../audit/SKILL.md)`, and `[the guide](../../../../docs/guide.md)`; add `references/checklist.md`, a skill `audit` in `.trailguide/skills/lib/audit/` that links to `[the review checklist](../review/references/checklist.md)`, and `docs/guide.md` at the root. `trailguide library check` exits 0.
 - **Rejected layouts.** Add `.trailguide/skills/flat/SKILL.md` and `.trailguide/skills/zeta/review/SKILL.md`, then run `TG_LAB=<lab> tg-lab run origin-library-check -- trailguide library check`. Exit 1, naming `skills/flat` (move it to `skills/lib/flat/`) and `skills/zeta` (not an origin folder). Remove `flat` but keep `zeta`, and commit.
@@ -36,4 +36,5 @@ Preconditions:
 
 - `library init` names the library after its folder; a remote created with `tg-lab remote lib` gets `library.name: lib`.
 - From a library skill's `SKILL.md`, the repository root is `../../../../`, one folder deeper than before origin folders.
+- Leave `library.schemaVersion` at `3` and `library add skill` writes `skills/src/skills/<name>/` instead, and a link to `docs/` at the root fails the build.
 - A source on `ref: main` warns on every sync that it follows a branch. It's expected.

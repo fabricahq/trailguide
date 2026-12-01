@@ -302,7 +302,7 @@ Error: skills don't pass library check:
   - skills/src/skills/build-feature/SKILL.md: trailguide-skill-type is design; use playbook or review, or leave it out
 ```
 
-In a library of library schema version 3, check first builds `skills/src/` in memory, then checks each skill's page, then compares the build with `skills/dist/`, and then checks the skills themselves. It stops at the first of these steps that fails, so fix what it names and run it again:
+In a library of library schema version 3, check first refuses content left in `.trailguide/`, then builds `skills/src/` in memory, compares the build with `skills/dist/`, checks each skill's page, and then checks the skills themselves. It stops at the first of these steps that fails, so fix what it names and run it again:
 
 | Problem | Message |
 | --- | --- |

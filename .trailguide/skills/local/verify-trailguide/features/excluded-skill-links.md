@@ -22,7 +22,7 @@ Excluding a skill only keeps it out of the agents' skills folders and the availa
 Preconditions:
 
 - `tg-lab doctor` reports `doctor: ok`.
-- A library remote `lib`. In `<lab>/remotes/lib`, write a license text to `<lab>/license.txt` and run `TG_LAB=<lab> tg-lab exec -- trailguide library init --spdx MIT --license-file <lab>/license.txt --non-interactive`. `library init` names the library `lib`, after its folder, so its own skills sit in `.trailguide/skills/lib/`. Add skills with `TG_LAB=<lab> tg-lab exec -- trailguide library add skill NAME --description "..." --non-interactive`, which writes `.trailguide/skills/lib/NAME/SKILL.md`, then replace each `SKILL.md` body, removing the `trailguide:draft` marker:
+- A library remote `lib`. In `<lab>/remotes/lib`, write a license text to `<lab>/license.txt` and run `TG_LAB=<lab> tg-lab exec -- trailguide library init --spdx MIT --license-file <lab>/license.txt --non-interactive`. The recipe needs a library of library schema version 2, whose skills can link to files anywhere in the repository, so set `library.schemaVersion: 2` in `.trailguide/config.yaml` right after init, as a library made before version 3 has it. `library init` names the library `lib`, after its folder, so its own skills sit in `.trailguide/skills/lib/`. Add skills with `TG_LAB=<lab> tg-lab exec -- trailguide library add skill NAME --description "..." --non-interactive`, which writes `.trailguide/skills/lib/NAME/SKILL.md`, then replace each `SKILL.md` body, removing the `trailguide:draft` marker:
   - `review`: links to `[redesign](../redesign/SKILL.md)`.
   - `audit`: links to `[shared comparison](../../../../docs/compare.md)`, a file at the repository root.
   - `lever`: lists `skills/redesign` in `metadata.trailguide-skills-used`, and links to `[redesign](../redesign/SKILL.md)`.
@@ -43,6 +43,7 @@ Preconditions:
 ## Gotchas
 
 - Each warning's repair names the configuration to change, such as `add skills/review to sources.lib.skills.exclude`. Following it literally should work; if it doesn't, that's a finding.
+- The chain through a root file needs schema 2: in a library of version 3, a skill can't link outside `skills/src/`, and a linked shared file is copied into the skill, so no chain forms. [Library layout](./library-layout.md) covers version 3.
 - A shared asset in `.trailguide/assets/` can't link to a skill: `library check` rejects it. Put a shared file that links to skills outside `.trailguide/`, such as `docs/compare.md`.
 - An ID exclusion must name a skill the source's `include` selects; with a narrow `include`, sync rejects it. Use `include: ["*"]`.
 - A skill that is only offered and not included isn't excluded, so a link to it keeps a reading copy without a warning.

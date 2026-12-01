@@ -33,6 +33,7 @@ Preconditions:
 
 ## Gotchas
 
+- The recipe's paths, such as `skills/review/...`, fit a remote that isn't a library. A library remote made with `library init` keeps its skills in `skills/src/skills/` and publishes the built copies in `skills/dist/`, which you must build and commit.
 - A fork's link to a sibling folder, such as `../beta/SKILL.md`, names the skill the project installs from the same source as `beta`, since the fork sits in that source's origin folder. A link from one of the project's own skills reaches it as `../../SRC/beta/SKILL.md`.
 - A source name may have a doubled hyphen, such as `team--tools`, though a skill name may not; the fork's folder is then `.trailguide/skills/team--tools/<name>/`, and `project update --merge-fork` writes there.
 
