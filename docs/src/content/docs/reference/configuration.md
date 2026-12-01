@@ -506,6 +506,7 @@ sources:
 skills:
   installFor: [claude-code]
   include: [anthropic:skills/skill-creator]
+```
 
 `add-skill` names the curated skill with the manifest's source name, which makes it a dependency that installs only with `add-skill`:
 
@@ -522,6 +523,7 @@ metadata:
 
 A project that uses the library names only the library and the skill it wants:
 
+```yaml
 # A project: .trailguide/config.yaml
 schemaVersion: 3
 sources:
@@ -531,6 +533,7 @@ sources:
 skills:
   installFor: [claude-code]
   include: [fabrica:skills/add-skill]
+```
 
 `trailguide project sync` installs `add-skill` from Fabrica's library and `skill-creator` from anthropics/skills, though the project never names either `skill-creator` or Anthropic's repository.
 
