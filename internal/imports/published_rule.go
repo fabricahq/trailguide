@@ -80,7 +80,7 @@ func readPublishedRule(ctx context.Context, source rules.Source, id string, vers
 	if err != nil {
 		return PublishedRule{}, err
 	}
-	terms, err := repo.terms(ctx, source.Name, tree, true)
+	terms, err := repo.terms(ctx, source.Name, tree, release.number)
 	if err != nil {
 		return PublishedRule{}, err
 	}

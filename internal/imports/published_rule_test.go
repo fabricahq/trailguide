@@ -150,3 +150,23 @@ func TestReadPublishedRule_ReadsAVersionFromALibraryReleaseOfAnEarlierSchema(t *
 		t.Fatalf("got release %d with %v; want release 1 with the rule only", got.Release, slices.Sorted(maps.Keys(got.Files)))
 	}
 }
+
+// TestReadPublishedRule_RefusesALibraryReleaseOfANewerSchema refuses to read a version that a library release in a
+// library schema version newer than this version reads published, naming that release's manifest.
+func TestReadPublishedRule_RefusesALibraryReleaseOfANewerSchema(t *testing.T) {
+	ctx := context.Background()
+	f := newLibraryFixture(t, map[string][]byte{
+		"config.yaml":          []byte(`{"schemaVersion":2,"sources":{},"library":{"schemaVersion":99,"name":"library","license":{"file":"LICENSE"}}}`),
+		"LICENSE":              []byte("Terms\n"),
+		"techs/go/_group.yaml": []byte(`{"name":"Go","description":"Go guidance.","whenToRead":"When editing Go."}`),
+		"techs/go/errors.md":   forkRule("Return errors."),
+	})
+	if err := f.Release(ctx, 1, "schemaVersion: 1\nrelease: 1\nrules:\n  techs/go/errors: 1.0.0\nchanges:\n  techs/go/errors: {change: new, summaries: [Add the rule.]}\n"); err != nil {
+		t.Fatal(err)
+	}
+	_, err := readPublished(t, f, Options{GitPath: f.GitPath, Environment: f.Environment}, "techs/go/errors", "1.0.0")
+	var unsupported *trailguide.UnsupportedLibrarySchemaError
+	if !errors.As(err, &unsupported) || unsupported.SchemaVersion != 99 || !strings.Contains(unsupported.Location, "team release/1:.trailguide/config.yaml: library.schemaVersion") {
+		t.Fatalf("got %v; want an unsupported library schema error naming release/1", err)
+	}
+}

@@ -535,9 +535,17 @@ func (g *libraryGit) releasedTerms(ctx context.Context, latest *publishedRelease
 // ReleasedTerms returns the library paths of the license and notice files that manifest, the library.yaml or
 // configuration of a library release at location, declared. A library release validated its manifest when it was
 // published, so they're read without validating it again, and a manifest of an earlier library schema version, such
-// as one that declares no schema version, still gives its terms. It fails with invalid-library when manifest has no
-// library section.
+// as one that declares no schema version, still gives its terms. It fails with an UnsupportedLibrarySchemaError when
+// manifest declares a library schema version newer than this version reads, and with invalid-library when manifest
+// doesn't parse or has no library section.
 func ReleasedTerms(manifest []byte, location string) ([]string, error) {
+	if version := librarytree.DeclaredSchemaVersion(manifest); version > trailguide.LibrarySchemaVersion {
+		field := "library.schemaVersion"
+		if librarytree.ManifestName(manifest) == librarytree.LibraryFile {
+			field = "schemaVersion"
+		}
+		return nil, &trailguide.UnsupportedLibrarySchemaError{Location: location + ": " + field, SchemaVersion: version, Supported: trailguide.LibrarySchemaVersion}
+	}
 	type declared struct {
 		License *releasedLicense `json:"license"`
 	}
@@ -548,7 +556,14 @@ func ReleasedTerms(manifest []byte, location string) ([]string, error) {
 	if librarytree.ManifestName(manifest) == librarytree.LibraryFile {
 		published.Library = &published.declared
 	}
-	if _, data, err := decode.YAML(manifest, location); err != nil || json.Unmarshal(data, &published) != nil || published.Library == nil {
+	_, data, err := decode.YAML(manifest, location)
+	if err == nil {
+		err = json.Unmarshal(data, &published)
+	}
+	if err != nil {
+		return nil, failure("invalid-library", location+": the manifest doesn't parse", err)
+	}
+	if published.Library == nil {
 		return nil, failure("invalid-library", location+": the configuration has no library section", nil)
 	}
 	layout := librarytree.ManifestLayout(manifest)

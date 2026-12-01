@@ -254,12 +254,14 @@ func (r *repository) ruleFiles(ctx context.Context, commit, id string) (map[stri
 	return maps.Clone(index[id]), nil
 }
 
-// terms returns the library paths of the license and notice files that tree's library manifest declares, or none
-// without a manifest or a library section, which the catalog loader reports. A tree in the layout before version 2
-// declares them in its rule-library.yaml, which a library release already validated. When released, tree is an
-// earlier library release's, whose manifest that library release validated, so its terms are read without
-// validating it again, as a manifest of an earlier library schema version wouldn't validate now.
-func (r *repository) terms(ctx context.Context, source string, tree map[string]treeEntry, released bool) ([]string, error) {
+// terms returns the library paths of the license and notice files that tree's library manifest declares. A tree in
+// the layout before version 2 declares them in its rule-library.yaml, which a library release already validated.
+// When release is 0, tree is the commit a sync imports: it returns none without a manifest or a library section,
+// which the catalog loader reports, and fails when the manifest doesn't validate. Otherwise tree is library release
+// release's, whose manifest that library release validated when it was published, so its terms are read without
+// validating it again, as a manifest of an earlier library schema version wouldn't validate now; it fails, naming
+// the release, when that manifest declares a newer library schema version, doesn't parse, or has no library section.
+func (r *repository) terms(ctx context.Context, source string, tree map[string]treeEntry, release int) ([]string, error) {
 	if entry, ok := tree[librarytree.LegacyManifest]; ok {
 		data, err := newGitFiles(ctx, r, map[string]treeEntry{librarytree.LegacyManifest: entry}).ReadFile(librarytree.LegacyManifest)
 		if err != nil {
@@ -276,8 +278,8 @@ func (r *repository) terms(ctx context.Context, source string, tree map[string]t
 	if err != nil {
 		return nil, err
 	}
-	if released {
-		return library.ReleasedTerms(data, source+"/"+librarytree.RepositoryPath(name))
+	if release != 0 {
+		return library.ReleasedTerms(data, fmt.Sprintf("%s release/%d:%s", source, release, librarytree.RepositoryPath(name)))
 	}
 	declaration, err := rules.ParsePublishedManifest(name, data, source+"/"+librarytree.RepositoryPath(name))
 	if err != nil || declaration == nil {
