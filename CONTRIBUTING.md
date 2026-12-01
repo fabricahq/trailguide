@@ -1,6 +1,6 @@
-# Contributing to Trail Guide
+# Contributing to Trailguide
 
-Thanks for helping build Trail Guide. This guide covers building the CLI, validating changes, working on the documentation website, testing PR builds, and releases.
+Thanks for helping build Trailguide. This guide covers building the CLI, validating changes, working on the documentation website, testing PR builds, and releases.
 The [README](README.md) introduces the product; [AGENTS.md](AGENTS.md) holds the product context and decisions that guide changes.
 
 ## Build the CLI
@@ -72,7 +72,7 @@ Each preview command prints this warning to stderr before command output, includ
 WARNING: Unreleased preview from commit <full SHA>. For testing only; not for production use.
 ```
 
-JSON output on stdout remains unchanged. The warning is a reminder, not proof of authenticity: someone modifying the binary could remove it. Preview binaries are not publisher-signed or attested by Trail Guide.
+JSON output on stdout remains unchanged. The warning is a reminder, not proof of authenticity: someone modifying the binary could remove it. Preview binaries are not publisher-signed or attested by Trailguide.
 
 No extraction or global installation is needed. The comment also links to the build results and license. GitHub sign-in is required; downloads expire after seven days, whether the PR is open, closed, or merged.
 
@@ -92,7 +92,7 @@ Use a new output directory for each attempt. Verify archive checksums against a 
 
 ## Implementation map
 
-- `trailguide`: the public Go package for reading libraries; the root package of the same name only embeds the license for the CLI. It parses library release tags, release records, library manifests, rule files, group metadata, and the canonical group list, and places library files in their repository, for Trail Guide and for other tools such as catalogs, without Git, filesystem, or network access. Its exports are a public API that follows Trail Guide's version, so keep them deliberate.
+- `trailguide`: the public Go package for reading libraries; the root package of the same name only embeds the license for the CLI. It parses library release tags, release records, library manifests, rule files, group metadata, and the canonical group list, and places library files in their repository, for Trailguide and for other tools such as catalogs, without Git, filesystem, or network access. Its exports are a public API that follows Trailguide's version, so keep them deliberate.
 - `internal/errs`: error contracts several packages share, such as the `ValidationError` interface that each package's own validation error satisfies.
 - `internal/decode`: the strict rules every format shares for decoding YAML and JSON text into generic values, before the format's own parser reads them.
 - `internal/librarytree`: the structure of files and directories in a library, and the group and rule IDs derived from positions in that tree.

@@ -141,7 +141,7 @@ When sources, selectors, or pins change, run `trailguide project sync`. Sync tak
 For changes limited to your own rules or exceptions, run `trailguide project build` against the existing vendor snapshots.
 Review and commit the updated generated files with their inputs.
 
-Trail Guide rejects exclusions of rules `rules.include` doesn't reach, missing replacement rules, and a rule of yours that replaces more than one rule.
+Trailguide rejects exclusions of rules `rules.include` doesn't reach, missing replacement rules, and a rule of yours that replaces more than one rule.
 It does not infer overrides from similar wording.
 Rules from different sources remain active even when their paths or titles match.
 If one of your rules or another source contradicts an obligation from a source, explicitly fork or exclude the affected rule.

@@ -72,6 +72,6 @@ When an author changes a rule or skill, they add a change note saying how large 
 
 Libraries can be public or private. Projects keep a vendor snapshot of what they take, so use private libraries only in projects allowed to hold and share that content.
 
-Trail Guide preserves declared license text and notices with the rules and skills projects take. For choosing terms, see [License rules](/guides/license-rules/).
+Trailguide preserves declared license text and notices with the rules and skills projects take. For choosing terms, see [License rules](/guides/license-rules/).
 
 To publish your own, follow [Create your first library](/start-here/create-library/). For file details, see [Library schema](/reference/library-schema/).

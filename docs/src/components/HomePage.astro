@@ -1,7 +1,6 @@
 ---
 /** @fileoverview Renders the docs landing page with skill installation, sharing, and rule examples. */
 import TourVideo from './TourVideo.astro';
-import CodeTransformation from './CodeTransformation.astro';
 import CodeSample from './CodeSample.astro';
 import exampleRule from '../examples/make-errors-actionable.md?raw';
 ---
@@ -82,5 +81,5 @@ import exampleRule from '../examples/make-errors-actionable.md?raw';
     </div>
   </article>
 </section>
-<CodeTransformation />
+<section class="py-16 border-b border-border-subtle max-md:py-12 [&>p]:mb-6" aria-labelledby="skillmart-title"><span class="cr-index">SKILLMART</span><h2 class="my-4 text-ink text-[2rem] font-medium tracking-[-.045em] leading-[1.18]" id="skillmart-title">Browse skills and rules on Skillmart.</h2><p class="max-w-[43rem] text-muted leading-[1.7]">Skillmart is a catalog of the skills and rules that libraries publish. Find what fits your project, see where each one comes from, and get the Trailguide command that installs it.</p><a class="cr-button" href="https://skillmart.fabricahq.com">Browse Skillmart <span aria-hidden="true">→</span></a></section>
 <section class="pt-16 pb-4 [&>p]:mb-6" aria-labelledby="start-title"><span class="cr-index">START WITH ONE PROJECT</span><h2 class="text-[2rem] font-medium tracking-[-.045em]" id="start-title">Give your agents the skills and rules your team relies on</h2><p class="text-muted leading-[1.7]">Install your first skills, then add the rules your agents should follow when writing and reviewing code.</p><a class="cr-button" href="/start-here/set-up-project/">Walk through the setup <span aria-hidden="true">→</span></a></section>

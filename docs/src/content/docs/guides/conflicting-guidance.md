@@ -5,7 +5,7 @@ description: "Find contradictory rules and make the project's intended policy ex
 
 Rules **conflict** when they require incompatible actions in the same situation. For example, one rule might require interfaces where another requires type aliases. An agent cannot follow both, so you need to decide which guidance your project should use.
 
-Trail Guide does not detect contradictions in prose or choose which library takes precedence. In this guide, you'll identify conflicting instructions, review them with an agent, and record your decision by excluding or replacing a rule.
+Trailguide does not detect contradictions in prose or choose which library takes precedence. In this guide, you'll identify conflicting instructions, review them with an agent, and record your decision by excluding or replacing a rule.
 
 ## Recognize a conflict
 
@@ -31,7 +31,7 @@ Run `trailguide project check` and resolve any reported problems before reviewin
 Then give a repository-aware agent this prompt:
 
 ```text
-Review this project's resolved Trail Guide for conflicting guidance.
+Review this project's resolved Trailguide for conflicting guidance.
 
 Read .trailguide/RULES.md, every part of each rule group index,
 and all linked resolved rules to assess conflicts across the complete
