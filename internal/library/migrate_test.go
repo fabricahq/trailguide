@@ -42,7 +42,7 @@ func schemaTwoLibrary(t *testing.T, fixed bool) Options {
 		".trailguide/rules/techs/go/errors.md":           strings.Replace(migrateRule, "Return the error.\n", "Return the error, as ![the diagram](../../../assets/diagram.svg) and [the copy](/assets/diagram.svg#top) show.\n", 1),
 		".trailguide/assets/diagram.svg":                 "<svg/>",
 		".trailguide/skills/README.md":                   "# Skills\n",
-		".trailguide/skills/acme/fix-bug/SKILL.md":       "---\nname: fix-bug\ndescription: Fix a bug. Use when a bug is reported.\n---\n\nRun [the script](scripts/run.sh) from [its folder](scripts/), then use [tdd](../../pstack/tdd/SKILL.md)" + ruleLink + ".\n",
+		".trailguide/skills/acme/fix-bug/SKILL.md":       "---\nname: fix-bug\ndescription: Fix a bug. Use when a bug is reported.\n---\n\nRun [the script](./scripts/run.sh) from [its folder](scripts/), then use [tdd](../../pstack/tdd/SKILL.md)" + ruleLink + ".\n",
 		".trailguide/skills/acme/fix-bug/scripts/run.sh": "#!/bin/sh\n",
 		".trailguide/skills/pstack/tdd/SKILL.md":         "---\nname: tdd\ndescription: Test first. Use when writing code.\n---\n\nWrite the test first.\n",
 	})
@@ -100,7 +100,7 @@ func TestMigrate_MovesTheContentRewritesItsLinksAndBuildsTheSkills(t *testing.T)
 	if rule := read("rules/techs/go/errors.md"); !strings.Contains(rule, "](../../assets/diagram.svg)") || !strings.Contains(rule, "](/rules/assets/diagram.svg#top)") {
 		t.Errorf("rule links:\n%s", rule)
 	}
-	if skill := read("skills/src/skills/fix-bug/SKILL.md"); !strings.Contains(skill, "[tdd](../tdd/SKILL.md)") || !strings.Contains(skill, "[the script](scripts/run.sh)") || !strings.Contains(skill, "[its folder](scripts/)") {
+	if skill := read("skills/src/skills/fix-bug/SKILL.md"); !strings.Contains(skill, "[tdd](../tdd/SKILL.md)") || !strings.Contains(skill, "[the script](./scripts/run.sh)") || !strings.Contains(skill, "[its folder](scripts/)") {
 		t.Errorf("skill links:\n%s", skill)
 	}
 	if info, err := os.Stat(filepath.Join(options.Directory, "skills/dist/fix-bug/scripts/run.sh")); err != nil || info.Mode().Perm()&0o100 == 0 {
