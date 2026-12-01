@@ -1,4 +1,5 @@
-// Move a project from the layout Trail Guide 0.8 and 0.9 wrote to the current one, offline, in one transaction.
+// Move a project from the configuration and layout earlier releases wrote to the current ones, offline, in one
+// transaction.
 
 package project
 
@@ -15,8 +16,8 @@ import (
 )
 
 // MigrateResult reports what Migrate moved or, for a dry run, would move. Migrated is false when the project already
-// has the current layout, and the lists are then empty. SetsMinimumVersion is the release Migrate sets
-// minTrailguideVersion to, or empty when it leaves the field as it is.
+// has the current configuration and layout, and the lists are then empty. SetsMinimumVersion is the release Migrate
+// sets minTrailguideVersion to, or empty when it leaves the field as it is.
 type MigrateResult struct {
 	FileChanges
 	Migrated           bool   `json:"migrated"`
@@ -24,18 +25,19 @@ type MigrateResult struct {
 	SetsMinimumVersion string `json:"setsMinTrailguideVersion,omitempty"`
 }
 
-// Migrate moves a project whose vendor/ and generated/ folders are under _managed/, where Trail Guide 0.8 and 0.9
-// kept them, to the current layout: vendor/ and generated/ at the top of the Trail Guide directory, RULES.md and
-// SKILLS.md beside the configuration, and the landing README.md with the full guide in generated/GUIDE.md. It also
-// moves each skill in skills/<origin>/<name>/, where Trail Guide 0.9 kept it, to skills/<name>/, rewriting its
-// relative links for the move and removing the emptied origin folders; a project needs only the moves it has. It
-// builds from the snapshots the project already has, so it needs no network and moves no source, and it refreshes
-// the Trail Guide section of AGENTS.md and the installed skill folders in the same transaction. A release build also
-// raises minTrailguideVersion to its own version, so the releases that wrote the previous layout refuse the project
-// instead of moving it back. With dryRun, it reports the changes without writing. A project already in the current
-// layout is left as it is. It fails, writing nothing and returning a zero result, when the project mixes both layouts
-// (mixed-layout), when its snapshots don't match the lock, or when a file it reads changes before it writes
-// (concurrent-change).
+// Migrate moves a project's configuration of schema version 2, which Trail Guide 0.10 and earlier wrote, to version
+// 3, as rules.MigrateConfiguration moves it. It moves a project whose vendor/ and generated/ folders are under
+// _managed/, where Trail Guide 0.8 and 0.9 kept them, to the current layout: vendor/ and generated/ at the top of the
+// Trail Guide directory, RULES.md and SKILLS.md beside the configuration, and the landing README.md with the full
+// guide in generated/GUIDE.md. It also moves each skill in skills/<origin>/<name>/, where Trail Guide 0.9 kept it, to
+// skills/<name>/, rewriting its relative links for the move and removing the emptied origin folders; a project needs
+// only the moves it has. It builds from the snapshots the project already has, so it needs no network and moves no
+// source, and it refreshes the Trail Guide section of AGENTS.md and the installed skill folders in the same
+// transaction. A release build also raises minTrailguideVersion to its own version, so the releases that wrote the
+// previous configuration or layout refuse the project instead of misreading it or moving it back. With dryRun, it
+// reports the changes without writing. A project already current is left as it is. It fails, writing nothing and
+// returning a zero result, when the project mixes both layouts (mixed-layout), when its snapshots don't match the
+// lock, or when a file it reads changes before it writes (concurrent-change).
 func Migrate(ctx context.Context, options Options, dryRun bool) (MigrateResult, error) {
 	if err := ctx.Err(); err != nil {
 		return MigrateResult{}, err
@@ -48,13 +50,13 @@ func Migrate(ctx context.Context, options Options, dryRun bool) (MigrateResult, 
 	result := MigrateResult{DryRun: dryRun, FileChanges: compareFiles(nil, nil)}
 	err = withWriter(ctx, root, options.ToolVersion, func(w *filetxn.Writer) (err error) {
 		result.Recovered = w.Recovered()
-		before, err := readProject(ctx, root)
+		before, err := readProjectState(ctx, root, true)
 		if err != nil {
 			return err
 		}
 		// The project is checked as the skill moves leave it, so a problem in a skill not yet moved names where it sits.
 		defer func() { err = atStoredPaths(err, before.skillMoves) }()
-		if !before.previousLayout() {
+		if !before.previousLayout() && before.configMigration == nil {
 			return nil
 		}
 		result.Migrated = true
@@ -70,7 +72,7 @@ func Migrate(ctx context.Context, options Options, dryRun bool) (MigrateResult, 
 		if err != nil {
 			return err
 		}
-		in := installation{guide: guide, config: before.config, stored: stored, imported: imported, options: options, dryRun: dryRun}
+		in := installation{guide: guide, config: before.config, edited: before.configMigration, stored: stored, imported: imported, options: options, dryRun: dryRun}
 		raised, raiseWarnings, err := raiseForLayoutMove(ctx, root, before, &in)
 		if err != nil {
 			return err

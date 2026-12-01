@@ -72,7 +72,7 @@ func newForkFixture(t *testing.T, repository string) forkFixture {
 		t.Fatal(err)
 	}
 	git := imports.Options{GitPath: f.GitPath, Environment: f.Environment}
-	writeFixture(t, root, configurationFile, withNewestRef(t, "# Team rules.\nschemaVersion: 2\nsources:\n  team:\n    repository: "+repository+"\n    rules:\n      include:\n        - techs/go/*\n", repository, f.Repository, git))
+	writeFixture(t, root, configurationFile, withNewestRef(t, "# Team rules.\nschemaVersion: 3\nsources:\n  team:\n    repository: "+repository+"\nrules:\n  include:\n    - team:techs/go/*\n", repository, f.Repository, git))
 	if _, err := Sync(ctx, options, git); err != nil {
 		t.Fatal(err)
 	}
@@ -138,7 +138,7 @@ func TestFork_ReplacesAnImportedRuleWithAnOlderVersion(t *testing.T) {
 		t.Fatalf("copied shared asset %q", got)
 	}
 	config := string(after["config.yaml"])
-	if !strings.HasPrefix(config, "# Team rules.\n") || !strings.Contains(config, "      exclude:\n        - id: techs/go/errors\n          reason: Our services need the original wording.\n          replacedBy: techs/go/errors\n          basedOn: \"1.0.0\"\n") {
+	if !strings.HasPrefix(config, "# Team rules.\n") || !strings.Contains(config, "  forks:\n    techs/go/errors:\n      from: team:techs/go/errors\n      basedOn: \"1.0.0\"\n      reason: Our services need the original wording.\n") {
 		t.Fatalf("configuration %q", config)
 	}
 	if _, err := Build(context.Background(), f.options); err != nil {
@@ -168,7 +168,7 @@ func TestFork_OfAPinnedRuleRemovesThePin(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer root.Close()
-	writeFixture(t, root, configurationFile, withNewestRef(t, "# Team rules.\nschemaVersion: 2\nsources:\n  team:\n    repository: "+f.fixture.Repository+"\n    rules:\n      include:\n        - techs/go/*\n      pins:\n        - id: techs/go/errors\n          version: \"1.0.0\"\n          reason: Not ready.\n", f.fixture.Repository, f.fixture.Repository, f.git))
+	writeFixture(t, root, configurationFile, withNewestRef(t, "# Team rules.\nschemaVersion: 3\nsources:\n  team:\n    repository: "+f.fixture.Repository+"\nrules:\n  include:\n    - team:techs/go/*\n  pins:\n    - id: team:techs/go/errors\n      version: \"1.0.0\"\n      reason: Not ready.\n", f.fixture.Repository, f.fixture.Repository, f.git))
 	if _, err := updateProject(ctx, f.options, f.git); err != nil {
 		t.Fatal(err)
 	}
@@ -176,11 +176,11 @@ func TestFork_OfAPinnedRuleRemovesThePin(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(result.Warnings) != 1 || !strings.HasPrefix(result.Warnings[0], "Removed sources.team.rules.pins.techs/go/errors, which kept the rule at 1.0.0, because the fork replaces the imported rule.") {
+	if len(result.Warnings) != 1 || !strings.HasPrefix(result.Warnings[0], "Removed rules.pins.team:techs/go/errors, which kept the rule at 1.0.0, because the fork replaces the imported rule.") {
 		t.Fatalf("warnings %q", result.Warnings)
 	}
 	config := string(f.files(t)["config.yaml"])
-	if strings.Contains(config, "pins") || !strings.Contains(config, "      exclude:\n        - id: techs/go/errors\n          reason: Ours.\n          replacedBy: techs/go/errors\n          basedOn: \"1.0.0\"\n") {
+	if strings.Contains(config, "pins") || !strings.Contains(config, "  forks:\n    techs/go/errors:\n      from: team:techs/go/errors\n      basedOn: \"1.0.0\"\n      reason: Ours.\n") {
 		t.Fatalf("configuration:\n%s", config)
 	}
 	if _, err := Build(ctx, f.options); err != nil {
@@ -261,8 +261,8 @@ func TestFork_OfAnImportedRuleByRepositoryAddressExcludesIt(t *testing.T) {
 	if _, err := plan.Commit(context.Background(), "Ours."); err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(string(f.files(t)["config.yaml"]), "replacedBy: techs/go/errors") {
-		t.Fatal("no exclusion")
+	if !strings.Contains(string(f.files(t)["config.yaml"]), "  forks:\n    techs/go/errors:\n      from: team:techs/go/errors\n") {
+		t.Fatal("no fork")
 	}
 }
 
@@ -363,7 +363,7 @@ func TestFork_RefusesWithoutWriting(t *testing.T) {
 // TestFork_NeverReplacesAnExistingExclusion refuses before reading the library when the source already excludes
 // the rule, by its ID or by a selector that matches it.
 func TestFork_NeverReplacesAnExistingExclusion(t *testing.T) {
-	for _, entry := range []string{"techs/go/errors", "techs/go/*", "techs/*", `"*"`} {
+	for _, entry := range []string{"team:techs/go/errors", "team:techs/go/*", "team:techs/*", "team:*"} {
 		t.Run(entry, func(t *testing.T) {
 			f := newForkFixture(t, "")
 			root, err := openProject(context.Background(), f.options, false)
@@ -371,12 +371,12 @@ func TestFork_NeverReplacesAnExistingExclusion(t *testing.T) {
 				t.Fatal(err)
 			}
 			defer root.Close()
-			config := string(f.files(t)["config.yaml"]) + "      exclude:\n        - id: " + entry + "\n          reason: Not for us.\n"
+			config := string(f.files(t)["config.yaml"]) + "  exclude:\n    - id: " + entry + "\n      reason: Not for us.\n"
 			writeFixture(t, root, configurationFile, config)
 			source, _ := ParseForkSource("team@1.0.0")
 			_, err = PlanFork(context.Background(), "techs/go/errors", source, f.options, imports.Options{GitPath: "/nonexistent/git"})
 			var invalid errs.ValidationError
-			if !errors.As(err, &invalid) || invalid.ValidationLocation() != "sources.team.rules.exclude" {
+			if !errors.As(err, &invalid) || invalid.ValidationLocation() != "rules.exclude" {
 				t.Fatalf("got %v", err)
 			}
 			if got := string(f.files(t)["config.yaml"]); got != config {
@@ -418,7 +418,7 @@ func TestFork_OfARuleARefDoesNotImportWritesNoExclusion(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer root.Close()
-	config := "schemaVersion: 2\nsources:\n  team:\n    repository: " + f.fixture.Repository + "\n    ref: release/1\n    rules:\n      include:\n        - techs/go/*\n"
+	config := "schemaVersion: 3\nsources:\n  team:\n    repository: " + f.fixture.Repository + "\n    ref: release/1\nrules:\n  include:\n    - team:techs/go/*\n"
 	writeFixture(t, root, configurationFile, config)
 	if _, err := Sync(context.Background(), f.options, f.git); err != nil {
 		t.Fatal(err)
@@ -455,7 +455,7 @@ func TestFork_KeepsTheLibrarysGroupDescription(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer root.Close()
-	writeFixture(t, root, configurationFile, withNewestRef(t, "schemaVersion: 2\nsources:\n  team:\n    repository: "+f.fixture.Repository+"\n    rules:\n      include:\n        - practices/testing/verify\n", f.fixture.Repository, f.fixture.Repository, f.git))
+	writeFixture(t, root, configurationFile, withNewestRef(t, "schemaVersion: 3\nsources:\n  team:\n    repository: "+f.fixture.Repository+"\nrules:\n  include:\n    - team:practices/testing/verify\n", f.fixture.Repository, f.fixture.Repository, f.git))
 	if _, err := updateProject(context.Background(), f.options, f.git); err != nil {
 		t.Fatal(err)
 	}
@@ -485,7 +485,7 @@ func TestUpdate_KeepsTheGroupMetadataAForkOfARetiredRuleNeeds(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer root.Close()
-	writeFixture(t, root, configurationFile, withNewestRef(t, "schemaVersion: 2\nsources:\n  team:\n    repository: "+f.fixture.Repository+"\n    rules:\n      include:\n        - techs/go/errors\n", f.fixture.Repository, f.fixture.Repository, f.git))
+	writeFixture(t, root, configurationFile, withNewestRef(t, "schemaVersion: 3\nsources:\n  team:\n    repository: "+f.fixture.Repository+"\nrules:\n  include:\n    - team:techs/go/errors\n", f.fixture.Repository, f.fixture.Repository, f.git))
 	if _, err := updateProject(ctx, f.options, f.git); err != nil {
 		t.Fatal(err)
 	}
@@ -641,7 +641,7 @@ func TestUpdate_KeepingAReplacedRuleStillListsItsChangesForTheFork(t *testing.T)
 	}
 	files := f.files(t)
 	config := string(files["config.yaml"])
-	if !strings.Contains(config, "        basedOn: \"1.1.0\"\n") || !strings.Contains(config, "pins:") || string(files["rules/techs/go/errors.md"]) != forkedRule("Wrap errors.") {
+	if !strings.Contains(config, "      basedOn: \"1.1.0\"\n") || !strings.Contains(config, "pins:") || string(files["rules/techs/go/errors.md"]) != forkedRule("Wrap errors.") {
 		t.Fatalf("configuration:\n%s\nfork:\n%s", config, files["rules/techs/go/errors.md"])
 	}
 	if _, row := preview(nil); row != nil {

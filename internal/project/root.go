@@ -193,6 +193,44 @@ func listFiles(ctx context.Context, files fs.FS, directory string) ([]string, er
 
 // configuration validates the fixed configuration and retains its exact bytes for change detection.
 func configuration(ctx context.Context, root *os.Root) ([]byte, rules.Configuration, error) {
+	data, config, migrated, err := migratableConfiguration(ctx, root)
+	if err == nil && migrated != nil {
+		return nil, rules.Configuration{}, configMigrationNeeded()
+	}
+	return data, config, err
+}
+
+// configMigrationNeeded is the failure of every command but migrate in a project whose configuration is of schema
+// version 2.
+func configMigrationNeeded() error {
+	return failure("config-migration-needed", fmt.Sprintf(".trailguide/config.yaml: schemaVersion: the configuration is of version 2, which Trail Guide 0.10 and earlier wrote. Run trailguide project migrate once to move it to version %d, which moves each source's rules and skills to the top-level rules and skills sections, and commit the result", rules.CurrentSchema), nil)
+}
+
+// migratableConfiguration reads the configuration as configuration does, except that for a project's configuration
+// of schema version 2 it returns the configuration as rules.MigrateConfiguration moves it to version 3, with
+// migrated holding its bytes; data is then the configuration as stored. migrated is nil for a current configuration,
+// and for the version 2 configuration of a library of library schema version 2, whose library section a project's
+// configuration can't hold.
+func migratableConfiguration(ctx context.Context, root *os.Root) (data []byte, config rules.Configuration, migrated []byte, err error) {
+	data, config, err = readConfiguration(ctx, root)
+	if err != nil || config.Schema >= rules.CurrentSchema {
+		return data, config, nil, err
+	}
+	// config's library manifest can come from library.yaml, beside a configuration that still needs the move.
+	if stored, err := rules.ParseConfigurationYAML(data); err != nil || stored.Library != nil {
+		return data, config, nil, err
+	}
+	if migrated, err = rules.MigrateConfiguration(data); err != nil {
+		return nil, rules.Configuration{}, nil, err
+	}
+	if _, config, err = withLibraryFile(ctx, root, migrated); err != nil {
+		return nil, rules.Configuration{}, nil, err
+	}
+	return data, config, migrated, nil
+}
+
+// readConfiguration reads and parses the configuration, as stored, with the library manifest beside it.
+func readConfiguration(ctx context.Context, root *os.Root) ([]byte, rules.Configuration, error) {
 	data, err := filetxn.ReadOptional(ctx, root, configurationFile)
 	if err != nil {
 		return nil, rules.Configuration{}, err
@@ -203,6 +241,11 @@ func configuration(ctx context.Context, root *os.Root) ([]byte, rules.Configurat
 	if err := rules.RequireResolvedMerge(data, ".trailguide/config.yaml", "run the command again"); err != nil {
 		return nil, rules.Configuration{}, err
 	}
+	return withLibraryFile(ctx, root, data)
+}
+
+// withLibraryFile parses data, the configuration, adding the library manifest in library.yaml beside it, if any.
+func withLibraryFile(ctx context.Context, root *os.Root, data []byte) ([]byte, rules.Configuration, error) {
 	config, err := rules.ParseConfigurationYAML(data)
 	if err != nil {
 		return data, config, err

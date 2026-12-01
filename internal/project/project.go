@@ -247,8 +247,11 @@ func requireCheckUnchanged(ctx context.Context, root *os.Root, before projectSta
 // as contentLayout says. lock is the lockfile, or nil when the project has none. vendor and generated are the managed
 // trees where layout says the project keeps them.
 type projectState struct {
-	config                                   rules.Configuration
-	configBytes                              []byte
+	config      rules.Configuration
+	configBytes []byte
+	// configMigration is the configuration as migrate moves it from schema version 2 to version 3, which config
+	// then holds, or nil when it is current.
+	configMigration                          []byte
 	lock                                     []byte
 	layout                                   managedLayout
 	content                                  librarytree.Layout
@@ -286,12 +289,22 @@ func (s projectState) records() (sourceRecords, error) {
 // fails when local/ has appeared since the project opened, so the input recheck refuses it too, and when skills/
 // doesn't have the layout authoredSkills reads.
 func readProject(ctx context.Context, root *os.Root) (projectState, error) {
+	return readProjectState(ctx, root, false)
+}
+
+// readProjectState reads the project as readProject does. With migrating, as migrate reads it, it reads a
+// configuration of schema version 2 as moved to version 3, keeping the moved bytes in configMigration, where every
+// other command fails with config-migration-needed.
+func readProjectState(ctx context.Context, root *os.Root, migrating bool) (projectState, error) {
 	if err := requireNoLocalFolder(ctx, root); err != nil {
 		return projectState{}, err
 	}
-	data, config, err := configuration(ctx, root)
+	data, config, migrated, err := migratableConfiguration(ctx, root)
 	if err != nil {
 		return projectState{}, err
+	}
+	if migrated != nil && !migrating {
+		return projectState{}, configMigrationNeeded()
 	}
 	lock, err := filetxn.ReadOptional(ctx, root, lockFile)
 	if err != nil {
@@ -301,7 +314,7 @@ func readProject(ctx context.Context, root *os.Root) (projectState, error) {
 	if err != nil {
 		return projectState{}, err
 	}
-	state := projectState{config: config, configBytes: data, lock: lock, layout: layout, content: contentLayout(config), directory: root.Name()}
+	state := projectState{config: config, configBytes: data, configMigration: migrated, lock: lock, layout: layout, content: contentLayout(config), directory: root.Name()}
 	for _, item := range []struct {
 		name  string
 		value **filetxn.Tree
@@ -443,7 +456,7 @@ func renderProject(ctx context.Context, state projectState, libraries map[string
 
 // requireUnchanged compares exact input/output identities immediately before a write or final check result.
 func requireUnchanged(ctx context.Context, root *os.Root, before projectState) error {
-	after, err := readProject(ctx, root)
+	after, err := readProjectState(ctx, root, before.configMigration != nil)
 	if err != nil {
 		return err
 	}

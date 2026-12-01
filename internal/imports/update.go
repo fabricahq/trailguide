@@ -675,7 +675,7 @@ func sourceError(source string, err error) error {
 	var validation errs.ValidationError
 	if errors.As(err, &validation) && err == error(validation) {
 		location := validation.ValidationLocation()
-		if location == "sources."+source || strings.HasPrefix(location, "sources."+source+".") || strings.HasPrefix(location, source+":") || strings.HasPrefix(location, librarytree.Vendor+"/"+source+"/") {
+		if location == "sources."+source || strings.HasPrefix(location, "sources."+source+".") || strings.HasPrefix(location, source+":") || strings.Contains(location, "."+source+":") || strings.HasPrefix(location, librarytree.Vendor+"/"+source+"/") {
 			return err
 		}
 	}

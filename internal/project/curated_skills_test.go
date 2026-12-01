@@ -132,7 +132,7 @@ func (b *curating) configure(t *testing.T, config string) {
 	t.Helper()
 	config = withNewestRef(t, config, "TEAM", "git@fixture.invalid:team", b.git)
 	config = strings.ReplaceAll(strings.ReplaceAll(config, "TEAM", quoteJSON("git@fixture.invalid:team")), "POCOCK", quoteJSON("git@fixture.invalid:pocock"))
-	writeFixture(t, b.root, configurationFile, config)
+	writeFixture(t, b.root, configurationFile, inVersion3(t, config))
 }
 
 // teamRecord returns team's lock entry, parsed.
@@ -143,7 +143,7 @@ func (b *curating) teamRecord(t *testing.T) map[string]any {
 
 func TestSync_InstallsCuratedSkillsFromTheRepositoryTheyComeFrom(t *testing.T) {
 	ctx := context.Background()
-	b := newCurating(t, `{"schemaVersion":2,"skillTargets":["claude"],"sources":{"team":{"repository":TEAM,"rules":{"include":["techs/go/*"]},"skills":{"include":["pocock:skills/productivity/grilling"]}}}}`)
+	b := newCurating(t, `{"rules":{"include":["team:techs/go/*"]},"schemaVersion":3,"skills":{"include":["team:pocock:skills/productivity/grilling"],"installFor":["claude-code"]},"sources":{"team":{"repository":TEAM}}}`)
 	if _, err := Sync(ctx, b.options, b.git); err != nil {
 		t.Fatal(err)
 	}
@@ -197,7 +197,7 @@ func TestSync_InstallsCuratedSkillsFromTheRepositoryTheyComeFrom(t *testing.T) {
 func TestSync_InstallsACuratedSkillUnderItsLibrarysAlias(t *testing.T) {
 	ctx := context.Background()
 	listed := "    required: [pocock:skills/ops/deploy]\n    aliases: {pocock:skills/ops/deploy: fab-deploy}\n"
-	b := newCuratedIn(t, 3, "stable", listed, nil, `{"schemaVersion":2,"skillTargets":["claude"],"sources":{"team":{"repository":TEAM,"rules":{"include":["techs/go/*"]}}}}`)
+	b := newCuratedIn(t, 3, "stable", listed, nil, `{"rules":{"include":["team:techs/go/*"]},"schemaVersion":3,"skills":{"installFor":["claude-code"]},"sources":{"team":{"repository":TEAM}}}`)
 	if _, err := Sync(ctx, b.options, b.git); err != nil {
 		t.Fatal(err)
 	}
@@ -219,7 +219,7 @@ func TestSync_InstallsACuratedSkillUnderItsLibrarysAlias(t *testing.T) {
 		t.Fatalf("check = %+v, %v", result, err)
 	}
 	// The project's own rename wins over the library's alias.
-	b.configure(t, `{"schemaVersion":2,"skillTargets":["claude"],"sources":{"team":{"repository":TEAM,"rules":{"include":["techs/go/*"]},"skills":{"rename":{"pocock:skills/ops/deploy":"ship"}}}}}`)
+	b.configure(t, `{"rules":{"include":["team:techs/go/*"]},"schemaVersion":3,"skills":{"aliases":{"team:pocock:skills/ops/deploy":"ship"},"installFor":["claude-code"]},"sources":{"team":{"repository":TEAM}}}`)
 	if _, err := Sync(ctx, b.options, b.git); err != nil {
 		t.Fatal(err)
 	}
@@ -230,7 +230,7 @@ func TestSync_InstallsACuratedSkillUnderItsLibrarysAlias(t *testing.T) {
 
 func TestSync_IncludesRecommendedCuratedSkillsWithTheSkillsTheyUse(t *testing.T) {
 	ctx := context.Background()
-	b := newCurating(t, `{"schemaVersion":2,"skillTargets":["claude"],"sources":{"team":{"repository":TEAM,"skills":{"include":["recommended"]}}}}`)
+	b := newCurating(t, `{"schemaVersion":3,"skills":{"include":["team:recommended"],"installFor":["claude-code"]},"sources":{"team":{"repository":TEAM}}}`)
 	if _, err := Sync(ctx, b.options, b.git); err != nil {
 		t.Fatal(err)
 	}
@@ -264,7 +264,7 @@ func TestSync_IncludesRecommendedCuratedSkillsWithTheSkillsTheyUse(t *testing.T)
 func TestSync_InstallsTheCuratedSkillsALibrarysSkillUses(t *testing.T) {
 	ctx := context.Background()
 	authored := map[string][]byte{".trailguide/skills/library/add-skill/SKILL.md": usingSkill("add-skill", "pocock:skills/productivity/grilling")}
-	b := newCuratingWith(t, teamSkills, authored, `{"schemaVersion":2,"skillTargets":["claude"],"sources":{"team":{"repository":TEAM,"skills":{"include":["skills/add-skill"]}}}}`)
+	b := newCuratingWith(t, teamSkills, authored, `{"schemaVersion":3,"skills":{"include":["team:skills/add-skill"],"installFor":["claude-code"]},"sources":{"team":{"repository":TEAM}}}`)
 	if _, err := Sync(ctx, b.options, b.git); err != nil {
 		t.Fatal(err)
 	}
@@ -297,7 +297,7 @@ func TestSync_InstallsTheCuratedSkillsALibrarysSkillUses(t *testing.T) {
 func TestSync_WarnsWhenTheProjectExcludesACuratedSkillALibrarysSkillUses(t *testing.T) {
 	ctx := context.Background()
 	authored := map[string][]byte{".trailguide/skills/library/add-skill/SKILL.md": usingSkill("add-skill", "pocock:skills/productivity/grilling")}
-	b := newCuratingWith(t, teamSkills, authored, `{"schemaVersion":2,"skillTargets":["claude"],"sources":{"team":{"repository":TEAM,"skills":{"include":["skills/add-skill"],"exclude":[{"id":"pocock:skills/productivity/grilling","reason":"Not wanted."}]}}}}`)
+	b := newCuratingWith(t, teamSkills, authored, `{"schemaVersion":3,"skills":{"exclude":[{"id":"team:pocock:skills/productivity/grilling","reason":"Not wanted."}],"include":["team:skills/add-skill"],"installFor":["claude-code"]},"sources":{"team":{"repository":TEAM}}}`)
 	changes, err := Sync(ctx, b.options, b.git)
 	if err != nil {
 		t.Fatal(err)
@@ -314,7 +314,7 @@ func TestSync_WarnsWhenTheProjectExcludesACuratedSkillALibrarysSkillUses(t *test
 func TestSync_RefusesACuratedSkillALibrarysSkillUsesButTheLibraryDoesNotList(t *testing.T) {
 	ctx := context.Background()
 	authored := map[string][]byte{".trailguide/skills/library/add-skill/SKILL.md": usingSkill("add-skill", "pocock:skills/engineering/interview")}
-	b := newCuratingWith(t, teamSkills, authored, `{"schemaVersion":2,"skillTargets":["claude"],"sources":{"team":{"repository":TEAM,"skills":{"include":["skills/add-skill"]}}}}`)
+	b := newCuratingWith(t, teamSkills, authored, `{"schemaVersion":3,"skills":{"include":["team:skills/add-skill"],"installFor":["claude-code"]},"sources":{"team":{"repository":TEAM}}}`)
 	_, err := Sync(ctx, b.options, b.git)
 	if err == nil || !strings.Contains(err.Error(), "the library's skill skills/add-skill uses pocock:skills/engineering/interview, which the library doesn't list at any level or as a dependency") {
 		t.Fatalf("got %v; want the unlisted curated skill refused", err)
@@ -323,17 +323,17 @@ func TestSync_RefusesACuratedSkillALibrarysSkillUsesButTheLibraryDoesNotList(t *
 
 func TestSync_RefusesACuratedSkillTheLibraryDoesNotList(t *testing.T) {
 	ctx := context.Background()
-	b := newCurating(t, `{"schemaVersion":2,"skillTargets":["claude"],"sources":{"team":{"repository":TEAM,"skills":{"include":["pocock:skills/ops/unlisted"]}}}}`)
+	b := newCurating(t, `{"schemaVersion":3,"skills":{"include":["team:pocock:skills/ops/unlisted"],"installFor":["claude-code"]},"sources":{"team":{"repository":TEAM}}}`)
 	_, err := Sync(ctx, b.options, b.git)
 	var validation errs.ValidationError
-	if !errors.As(err, &validation) || validation.ValidationLocation() != "sources.team.skills.include" || !strings.Contains(validation.ValidationProblem(), "the library doesn't list pocock:skills/ops/unlisted at any level or as a dependency") {
+	if !errors.As(err, &validation) || validation.ValidationLocation() != "skills.include" || !strings.Contains(validation.ValidationProblem(), "the library doesn't list pocock:skills/ops/unlisted at any level or as a dependency") {
 		t.Fatalf("got %v; want the unlisted curated skill refused", err)
 	}
 }
 
 func TestSync_KeepsTheCuratedRevisionAndUpdateResolvesTheLibrarysRefAgain(t *testing.T) {
 	ctx := context.Background()
-	b := newCurating(t, `{"schemaVersion":2,"skillTargets":["claude"],"sources":{"team":{"repository":TEAM,"rules":{"include":["techs/go/*"]}}}}`)
+	b := newCurating(t, `{"rules":{"include":["team:techs/go/*"]},"schemaVersion":3,"skills":{"installFor":["claude-code"]},"sources":{"team":{"repository":TEAM}}}`)
 	if _, err := Sync(ctx, b.options, b.git); err != nil {
 		t.Fatal(err)
 	}
@@ -400,7 +400,7 @@ func TestSync_KeepsTheCuratedRevisionAndUpdateResolvesTheLibrarysRefAgain(t *tes
 
 func TestSync_KeepsACuratedBranchsCommitAndUpdateTakesItsNewest(t *testing.T) {
 	ctx := context.Background()
-	b := newCuratingAt(t, "main", teamSkills, `{"schemaVersion":2,"skillTargets":["claude"],"sources":{"team":{"repository":TEAM,"rules":{"include":["techs/go/*"]}}}}`)
+	b := newCuratingAt(t, "main", teamSkills, `{"rules":{"include":["team:techs/go/*"]},"schemaVersion":3,"skills":{"installFor":["claude-code"]},"sources":{"team":{"repository":TEAM}}}`)
 	if _, err := Sync(ctx, b.options, b.git); err != nil {
 		t.Fatal(err)
 	}
@@ -440,7 +440,7 @@ func TestSync_KeepsACuratedBranchsCommitAndUpdateTakesItsNewest(t *testing.T) {
 // source without ref does, so a curated branch moves with it.
 func TestUpdate_ALibraryOnABranchTakesItsCuratedBranchsNewestCommit(t *testing.T) {
 	ctx := context.Background()
-	b := newCuratingAt(t, "main", teamSkills, `{"schemaVersion":2,"skillTargets":["claude"],"sources":{"team":{"repository":TEAM,"ref":"main","rules":{"include":["techs/go/*"]}}}}`)
+	b := newCuratingAt(t, "main", teamSkills, `{"rules":{"include":["team:techs/go/*"]},"schemaVersion":3,"skills":{"installFor":["claude-code"]},"sources":{"team":{"ref":"main","repository":TEAM}}}`)
 	if _, err := Sync(ctx, b.options, b.git); err != nil {
 		t.Fatal(err)
 	}
@@ -472,7 +472,7 @@ func TestUpdate_ALibraryOnABranchTakesItsCuratedBranchsNewestCommit(t *testing.T
 
 func TestSync_AProjectSourceForTheSameRepositoryOverridesTheLibrarysRef(t *testing.T) {
 	ctx := context.Background()
-	b := newCurating(t, `{"schemaVersion":2,"skillTargets":["claude"],"sources":{"team":{"repository":TEAM,"rules":{"include":["techs/go/*"]}},"mine":{"repository":POCOCK,"ref":"v1.2.0","skills":{"include":["skills/ops/deploy"]}}}}`)
+	b := newCurating(t, `{"rules":{"include":["team:techs/go/*"]},"schemaVersion":3,"skills":{"include":["mine:skills/ops/deploy"],"installFor":["claude-code"]},"sources":{"mine":{"ref":"v1.2.0","repository":POCOCK},"team":{"repository":TEAM}}}`)
 	if _, err := Sync(ctx, b.options, b.git); err != nil {
 		t.Fatal(err)
 	}
@@ -518,7 +518,7 @@ func TestSync_ALibraryRepositoryNeedsNoSkillsFromASourceItOnlyOffers(t *testing.
 
 func TestSync_NeedsNoCuratedSourceForSkillsALibraryOnlyOffers(t *testing.T) {
 	ctx := context.Background()
-	b := newCuratingFrom(t, "    offered: [pocock:skills/productivity/grilling]\n", `{"schemaVersion":2,"skillTargets":["claude"],"sources":{"team":{"repository":TEAM,"rules":{"include":["techs/go/*"]}}}}`)
+	b := newCuratingFrom(t, "    offered: [pocock:skills/productivity/grilling]\n", `{"rules":{"include":["team:techs/go/*"]},"schemaVersion":3,"skills":{"installFor":["claude-code"]},"sources":{"team":{"repository":TEAM}}}`)
 	if _, err := Sync(ctx, b.options, b.git); err != nil {
 		t.Fatal(err)
 	}
@@ -539,7 +539,7 @@ func TestSync_NeedsNoCuratedSourceForSkillsALibraryOnlyOffers(t *testing.T) {
 
 func TestSync_UsesOfAnOverridingSourcesCopyReachTheCuratedSkill(t *testing.T) {
 	ctx := context.Background()
-	b := newCurating(t, `{"schemaVersion":2,"skillTargets":["claude"],"sources":{"team":{"repository":TEAM,"rules":{"include":["techs/go/*"]}},"mine":{"repository":POCOCK,"ref":"stable","skills":{"include":["skills/ops/deploy"]}}}}`)
+	b := newCurating(t, `{"rules":{"include":["team:techs/go/*"]},"schemaVersion":3,"skills":{"include":["mine:skills/ops/deploy"],"installFor":["claude-code"]},"sources":{"mine":{"ref":"stable","repository":POCOCK},"team":{"repository":TEAM}}}`)
 	writeFixture(t, b.root, "skills/ship/SKILL.md", string(usingSkill("ship", "mine:skills/ops/deploy")))
 	if _, err := Sync(ctx, b.options, b.git); err != nil {
 		t.Fatal(err)
@@ -591,7 +591,7 @@ func (b *curating) previewUpdate(t *testing.T, targets ...imports.UpdateTarget) 
 
 func TestUpdate_PreviewsTheCuratedSkillsALibraryStopsListing(t *testing.T) {
 	ctx := context.Background()
-	b := newCurating(t, `{"schemaVersion":2,"skillTargets":["claude"],"sources":{"team":{"repository":TEAM,"rules":{"include":["techs/go/*"]}}}}`)
+	b := newCurating(t, `{"rules":{"include":["team:techs/go/*"]},"schemaVersion":3,"skills":{"installFor":["claude-code"]},"sources":{"team":{"repository":TEAM}}}`)
 	if _, err := Sync(ctx, b.options, b.git); err != nil {
 		t.Fatal(err)
 	}
@@ -611,7 +611,7 @@ func TestUpdate_PreviewsTheCuratedSkillsALibraryStopsListing(t *testing.T) {
 
 func TestUpdate_AScopedUpdatePreviewsTheCuratedSkillsOfTheRevisionItTakes(t *testing.T) {
 	ctx := context.Background()
-	b := newCurating(t, `{"schemaVersion":2,"skillTargets":["claude"],"sources":{"team":{"repository":TEAM,"rules":{"include":["techs/go/*"]}}}}`)
+	b := newCurating(t, `{"rules":{"include":["team:techs/go/*"]},"schemaVersion":3,"skills":{"installFor":["claude-code"]},"sources":{"team":{"repository":TEAM}}}`)
 	if _, err := Sync(ctx, b.options, b.git); err != nil {
 		t.Fatal(err)
 	}
@@ -646,9 +646,9 @@ func TestUpdate_PreviewsTheCuratedSkillsAnOverridingSourceMoves(t *testing.T) {
 func testOverridingSourceMoves(t *testing.T, declaredLater bool) {
 	ctx := context.Background()
 	kit, err := gitfixture.New(ctx, gitfixture.Library(map[string][]byte{
-		"config.yaml":          []byte("schemaVersion: 2\nsources: {}\nlibrary:\n  schemaVersion: 2\n  name: library\n  skills:\n    offered: [skills/deploy]\n"),
-		"techs/go/_group.yaml": []byte(projectMetadata),
-		"techs/go/errors.md":   []byte(projectRule),
+		"config.yaml":                                []byte("schemaVersion: 2\nsources: {}\nlibrary:\n  schemaVersion: 2\n  name: library\n  skills:\n    offered: [skills/deploy]\n"),
+		"techs/go/_group.yaml":                       []byte(projectMetadata),
+		"techs/go/errors.md":                         []byte(projectRule),
 		".trailguide/skills/library/deploy/SKILL.md": []byte(deploySkill),
 	}))
 	if err != nil {
@@ -683,15 +683,15 @@ func testOverridingSourceMoves(t *testing.T, declaredLater bool) {
 	teamSource := `"team":{"repository":"git@fixture.invalid:team","ref":"release/1","rules":{"include":["techs/go/*"]}}`
 	mine := `"mine":{"repository":"git@fixture.invalid:kit","ref":"release/1","rules":{"include":["techs/go/*"]}}`
 	if declaredLater {
-		writeFixture(t, root, configurationFile, `{"schemaVersion":2,"skillTargets":["claude"],"sources":{`+teamSource+`}}`)
+		writeFixture(t, root, configurationFile, inVersion3(t, `{"schemaVersion":2,"skillTargets":["claude"],"sources":{`+teamSource+`}}`))
 	} else {
-		writeFixture(t, root, configurationFile, `{"schemaVersion":2,"skillTargets":["claude"],"sources":{`+teamSource+`,`+mine+`}}`)
+		writeFixture(t, root, configurationFile, inVersion3(t, `{"schemaVersion":2,"skillTargets":["claude"],"sources":{`+teamSource+`,`+mine+`}}`))
 	}
 	if _, err := Sync(ctx, options, git); err != nil {
 		t.Fatal(err)
 	}
 	if declaredLater {
-		writeFixture(t, root, configurationFile, `{"schemaVersion":2,"skillTargets":["claude"],"sources":{`+teamSource+`,`+mine+`}}`)
+		writeFixture(t, root, configurationFile, inVersion3(t, `{"schemaVersion":2,"skillTargets":["claude"],"sources":{`+teamSource+`,`+mine+`}}`))
 	}
 	if _, err := kit.Commit(ctx, kit.Worktree(), "Improve deploy", gitfixture.Library(map[string][]byte{".trailguide/skills/library/deploy/SKILL.md": []byte(strings.Replace(deploySkill, "# Deploy", "# Deploy safely", 1))})); err != nil {
 		t.Fatal(err)
@@ -732,7 +732,7 @@ func TestSync_ALibraryRepositoryCannotExcludeASkillItRequires(t *testing.T) {
 
 func TestCheck_RejectsACuratedSkillInTheLibrarysOwnRecord(t *testing.T) {
 	ctx := context.Background()
-	b := newCurating(t, `{"schemaVersion":2,"skillTargets":["claude"],"sources":{"team":{"repository":TEAM,"rules":{"include":["techs/go/*"]}}}}`)
+	b := newCurating(t, `{"rules":{"include":["team:techs/go/*"]},"schemaVersion":3,"skills":{"installFor":["claude-code"]},"sources":{"team":{"repository":TEAM}}}`)
 	if _, err := Sync(ctx, b.options, b.git); err != nil {
 		t.Fatal(err)
 	}
@@ -751,7 +751,7 @@ func TestCheck_RejectsACuratedSkillInTheLibrarysOwnRecord(t *testing.T) {
 func TestSync_InstallsALevelExcludedCuratedSkillThatAnInstalledSkillUses(t *testing.T) {
 	ctx := context.Background()
 	listed := "    required: [pocock:skills/ops/deploy, pocock:skills/engineering/to-spec]\n    recommended: [pocock:skills/engineering/interview]\n    offered: [pocock:skills/productivity/grilling]\n"
-	b := newCuratingFrom(t, listed, `{"schemaVersion":2,"skillTargets":["claude"],"sources":{"team":{"repository":TEAM,"skills":{"include":["*"],"exclude":[{"id":"*","reason":"Only what the library requires."}]}}}}`)
+	b := newCuratingFrom(t, listed, `{"schemaVersion":3,"skills":{"exclude":[{"id":"team:*","reason":"Only what the library requires."}],"include":["team:*"],"installFor":["claude-code"]},"sources":{"team":{"repository":TEAM}}}`)
 	if _, err := Sync(ctx, b.options, b.git); err != nil {
 		t.Fatal(err)
 	}
@@ -776,7 +776,7 @@ func TestSync_InstallsALevelExcludedCuratedSkillThatAnInstalledSkillUses(t *test
 
 func TestSync_CuratesFromABranchNamedLikeALibraryRelease(t *testing.T) {
 	ctx := context.Background()
-	b := newCuratingAt(t, "release/5", teamSkills, `{"schemaVersion":2,"skillTargets":["claude"],"sources":{"team":{"repository":TEAM,"rules":{"include":["techs/go/*"]}}}}`)
+	b := newCuratingAt(t, "release/5", teamSkills, `{"rules":{"include":["team:techs/go/*"]},"schemaVersion":3,"skills":{"installFor":["claude-code"]},"sources":{"team":{"repository":TEAM}}}`)
 	if _, err := b.pocock.Command(ctx, "branch", "release/5"); err != nil {
 		t.Fatal(err)
 	}
@@ -790,7 +790,7 @@ func TestSync_CuratesFromABranchNamedLikeALibraryRelease(t *testing.T) {
 
 func TestSync_ACuratedBareReleaseNameOfABranchAndATagIsAmbiguous(t *testing.T) {
 	ctx := context.Background()
-	b := newCuratingAt(t, "release/5", teamSkills, `{"schemaVersion":2,"skillTargets":["claude"],"sources":{"team":{"repository":TEAM,"rules":{"include":["techs/go/*"]}}}}`)
+	b := newCuratingAt(t, "release/5", teamSkills, `{"rules":{"include":["team:techs/go/*"]},"schemaVersion":3,"skills":{"installFor":["claude-code"]},"sources":{"team":{"repository":TEAM}}}`)
 	for _, args := range [][]string{{"branch", "release/5"}, {"tag", "release/5"}} {
 		if _, err := b.pocock.Command(ctx, args...); err != nil {
 			t.Fatal(err)
@@ -806,14 +806,14 @@ func TestSync_ACuratedBareReleaseNameOfABranchAndATagIsAmbiguous(t *testing.T) {
 func TestSync_RefusesACuratedSkillALibrarysSkillUsesWhenTheProjectNamesIt(t *testing.T) {
 	ctx := context.Background()
 	authored := map[string][]byte{"skills/dist/fix/SKILL.md": usingSkill("fix", "pocock:skills/productivity/grilling")}
-	b := newCuratedIn(t, 3, "stable", "    recommended: [pocock:skills/ops/deploy]\n", authored, `{"schemaVersion":2,"skillTargets":["claude"],"sources":{"team":{"repository":TEAM,"skills":{"include":["skills/fix"]}}}}`)
+	b := newCuratedIn(t, 3, "stable", "    recommended: [pocock:skills/ops/deploy]\n", authored, `{"schemaVersion":3,"skills":{"include":["team:skills/fix"],"installFor":["claude-code"]},"sources":{"team":{"repository":TEAM}}}`)
 	if _, err := Sync(ctx, b.options, b.git); err != nil {
 		t.Fatal(err)
 	}
 	if !exists(t, b.options, ".claude/skills/grilling/SKILL.md") {
 		t.Fatal("the curated skill fix uses isn't installed")
 	}
-	b.configure(t, `{"schemaVersion":2,"skillTargets":["claude"],"sources":{"team":{"repository":TEAM,"skills":{"include":["pocock:skills/productivity/grilling"]}}}}`)
+	b.configure(t, `{"schemaVersion":3,"skills":{"include":["team:pocock:skills/productivity/grilling"],"installFor":["claude-code"]},"sources":{"team":{"repository":TEAM}}}`)
 	_, err := Sync(ctx, b.options, b.git)
 	if err == nil || !strings.Contains(err.Error(), "names pocock:skills/productivity/grilling, a dependency of the library") || !strings.Contains(err.Error(), "Include a skill that uses it instead, skills/fix") {
 		t.Fatalf("got %v; want the dependency refused, naming the skill that uses it", err)
@@ -826,7 +826,7 @@ func TestSync_RefusesACuratedSkillALibrarysSkillUsesWhenTheProjectNamesIt(t *tes
 func TestUpdate_PreviewsACuratedSkillThatBecomesADependency(t *testing.T) {
 	ctx := context.Background()
 	authored := map[string][]byte{"skills/dist/fix/SKILL.md": usingSkill("fix", "pocock:skills/productivity/grilling")}
-	b := newCuratedIn(t, 3, "stable", "    required: [pocock:skills/productivity/grilling]\n", authored, `{"schemaVersion":2,"skillTargets":["claude"],"sources":{"team":{"repository":TEAM,"ref":"latest-release","skills":{"include":["skills/fix"]}}}}`)
+	b := newCuratedIn(t, 3, "stable", "    required: [pocock:skills/productivity/grilling]\n", authored, `{"schemaVersion":3,"skills":{"include":["team:skills/fix"],"installFor":["claude-code"]},"sources":{"team":{"ref":"latest-release","repository":TEAM}}}`)
 	if _, err := Sync(ctx, b.options, b.git); err != nil {
 		t.Fatal(err)
 	}

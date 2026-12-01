@@ -268,7 +268,7 @@ func LayoutProblems(files, directories []string, origins Origins) []LayoutProble
 			add(folder, fmt.Sprintf("this skill forks a skill of the source %s, so it sits in that source's folder; move it to %s/", origins.Forks[name], Directory+"/"+Folder(origins.Forks[name], name)))
 		case origin != origins.For(name):
 			seen[name] = folder
-			add(folder, fmt.Sprintf("this skill forks no skill of the source %s, so it's one of the repository's own skills; move it to %s/, or record the fork in sources.%s.skills.forks", origin, Directory+"/"+Folder(origins.Own, name), origin))
+			add(folder, fmt.Sprintf("this skill forks no skill of the source %s, so it's one of the repository's own skills; move it to %s/, or record the fork in skills.forks", origin, Directory+"/"+Folder(origins.Own, name)))
 		default:
 			seen[name] = folder
 		}

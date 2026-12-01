@@ -209,7 +209,7 @@ func chooseSkills(source rules.Source, plan sourcePlan, available []string, leve
 				return library.HiddenSkill(id) || levels != nil && levels.Level(id) == skills.LevelDependency
 			})...)
 		case id == skills.Recommended && levels == nil:
-			return nil, &ValidationError{Location: "sources." + source.Name + ".skills.include", Problem: fmt.Sprintf("the repository isn't a library at %s, so it recommends no skills; name its skills by ID, or include \"*\" for every skill it has", revision)}
+			return nil, &ValidationError{Location: source.SkillIncludeLocation(), Problem: fmt.Sprintf("the repository isn't a library at %s, so it recommends no skills; name its skills by ID, or include \"*\" for every skill it has", revision)}
 		case id == skills.Recommended:
 			chosen = append(chosen, levels.Recommended...)
 		case slices.Contains(available, id):
@@ -218,13 +218,13 @@ func chooseSkills(source rules.Source, plan sourcePlan, available []string, leve
 			// The source deleted a skill the project forks, and the fork stays.
 		case strings.Contains(id, ":") && levels != nil:
 		case strings.Contains(id, ":"):
-			return nil, &ValidationError{Location: "sources." + source.Name + ".skills.include", Problem: fmt.Sprintf("names %s, but only a library's curated skills have IDs with a colon, and the repository isn't a library at %s, so it curates none; name its skills by their folder, such as skills/to-spec", id, revision)}
+			return nil, &ValidationError{Location: source.SkillIncludeLocation(), Problem: fmt.Sprintf("names %s, but only a library's curated skills have IDs with a colon, and the repository isn't a library at %s, so it curates none; name its skills by their folder, such as skills/to-spec", id, revision)}
 		default:
-			return nil, skillNotInRevision(source, plan, "sources."+source.Name+".skills.include", id)
+			return nil, skillNotInRevision(source, plan, source.SkillIncludeLocation(), id)
 		}
 	}
 	if _, recommended := source.SkillExcludeLevels[skills.Recommended]; recommended && levels == nil {
-		return nil, &ValidationError{Location: "sources." + source.Name + ".skills.exclude." + skills.Recommended, Problem: fmt.Sprintf("the repository isn't a library at %s, so it recommends no skills to exclude; exclude its skills by ID, or exclude \"*\" to install none of them", revision)}
+		return nil, &ValidationError{Location: source.SkillExcludeLocation(skills.Recommended), Problem: fmt.Sprintf("the repository isn't a library at %s, so it recommends no skills to exclude; exclude its skills by ID, or exclude \"*\" to install none of them", revision)}
 	}
 	chosen = slices.DeleteFunc(chosen, func(id string) bool {
 		level := skills.LevelAvailable
@@ -277,7 +277,7 @@ func requireConfiguredUses(source rules.Source, plan sourcePlan, available []str
 	for _, id := range slices.Sorted(maps.Keys(source.SkillUses)) {
 		for _, used := range source.SkillUses[id] {
 			if !slices.Contains(available, used) {
-				return skillNotInRevision(source, plan, "sources."+source.Name+".skills.uses."+id, used)
+				return skillNotInRevision(source, plan, source.SkillUsesLocation(id), used)
 			}
 		}
 	}
@@ -290,7 +290,7 @@ func requireConfiguredUses(source rules.Source, plan sourcePlan, available []str
 // skills that use each other in a cycle, and a skills.uses key the source doesn't install fail as invalid
 // configuration of the source's skills, naming the skills involved.
 func installedSkills(source rules.Source, plan sourcePlan, chosen []string, uses map[string][]string) (map[string]skills.Installed, error) {
-	location := "sources." + source.Name + ".skills"
+	location := source.SkillsLocation()
 	installed, err := skills.ResolveUses(chosen, uses)
 	var missing *skills.MissingUseError
 	var cycle *skills.UseCycleError
@@ -308,7 +308,7 @@ func installedSkills(source rules.Source, plan sourcePlan, chosen []string, uses
 	}
 	for _, id := range slices.Sorted(maps.Keys(source.SkillUses)) {
 		if _, ok := installed[id]; !ok {
-			return nil, &ValidationError{Location: location + ".uses." + id, Problem: id + " isn't a skill the source installs, so it has no uses to declare; a key of skills.uses names a skill that skills.include selects, or one those skills use. Include the skill, or remove the entry"}
+			return nil, &ValidationError{Location: source.SkillUsesLocation(id), Problem: source.Qualified(id) + " isn't a skill the source installs, so it has no uses to declare; a key of skills.uses names a skill that skills.include selects, or one those skills use. Include the skill, or remove the entry"}
 		}
 	}
 	return installed, nil
@@ -692,7 +692,7 @@ func (r *repository) requireNoNamedDependencies(ctx context.Context, source rule
 	default:
 		problem += fmt.Sprintf("Include a skill that uses it instead, %s, or remove it from skills.include", strings.Join(users[id], " or "))
 	}
-	return &ValidationError{Location: "sources." + source.Name + ".skills.include", Problem: problem}
+	return &ValidationError{Location: source.SkillIncludeLocation(), Problem: problem}
 }
 
 // skillUsers returns, by the ID of each skill that a skill in folders, a library's skills, uses, by its

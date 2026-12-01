@@ -16,7 +16,7 @@ func writeTeamConfig(t *testing.T, options Options, repository, ref string) {
 		t.Fatal(err)
 	}
 	defer root.Close()
-	writeFixture(t, root, configurationFile, "schemaVersion: 2\nsources:\n  team:\n    repository: "+repository+"\n"+ref+"    rules:\n      include: [techs/go/*]\n")
+	writeFixture(t, root, configurationFile, "schemaVersion: 3\nsources:\n  team:\n    repository: "+repository+"\n"+ref+"rules:\n  include:\n    - team:techs/go/*\n")
 }
 
 // TestProject_ASourceWithoutARefFailsNamingTheReleaseToWrite: before a first sync the error names the library's

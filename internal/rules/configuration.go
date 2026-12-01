@@ -18,7 +18,14 @@ import (
 
 // Configuration contains sources in alias order; an empty list is a local-only project.
 type Configuration struct {
+	// Schema is the configuration's schemaVersion: CurrentSchema, or 2 for a configuration Trail Guide 0.10 or
+	// earlier wrote, which a library of library schema version 2 still has, and which a project moves from with
+	// trailguide project migrate.
+	Schema  int      `json:"schemaVersion"`
 	Sources []Source `json:"sources"`
+	// InstallFor lists the agents skills.installFor names, as configured, in a version 3 configuration; it is empty,
+	// never nil, otherwise. SkillTargets holds the targets those agents read.
+	InstallFor []string `json:"installFor,omitempty"`
 	// SkillTargets lists, as configured, where installed copies of skills go, each a key of SkillTargetFolders; it
 	// is empty, never nil, when the configuration has none, which records skills without installing them.
 	SkillTargets []string `json:"skillTargets"`
@@ -36,6 +43,9 @@ type Configuration struct {
 // Rule IDs and selectors in Groups, Rules, Pins, and Exclude are library-relative and checked for syntax only;
 // whether each names a rule the library supplies is checked against the imported catalog.
 type Source struct {
+	// Schema is the schema version of the configuration that declares the source, which decides how its fields
+	// are named in messages: see the Source location methods.
+	Schema     int    `json:"-"`
 	Name       string `json:"name"`
 	Repository string `json:"repository"`
 	// Ref is the library release, such as release/4, or latest-release, or the branch, tag, or full commit SHA the source
@@ -168,7 +178,7 @@ sources:
           version: "1.3.0"
           reason: Waiting on the author's answer.
 
-After rewriting it, run trailguide project check.`
+After rewriting it, run trailguide project migrate, which moves it to version 3.`
 
 // ParseConfiguration validates schema version 2, rejecting unknown fields and contradictory source declarations,
 // and a version 1 configuration with an example of the version 2 shape. A library section is the manifest, which
@@ -187,11 +197,14 @@ func ParseConfiguration(input json.RawMessage) (Configuration, error) {
 	if versioned && schema == 1 {
 		return Configuration{}, invalid("schemaVersion", versionOneProblem)
 	}
+	if versioned && schema == CurrentSchema {
+		return parseConfigurationV3(fields)
+	}
 	if err := decode.KnownFields(fields, []string{"schemaVersion", MinimumVersionField, "skillTargets", "manageAgentsFile", "sources", "library"}, "configuration"); err != nil {
 		return Configuration{}, err
 	}
 	if !versioned || schema != 2 {
-		return Configuration{}, invalid("schemaVersion", "only version 2 is supported")
+		return Configuration{}, invalid("schemaVersion", "expected version 3, or version 2, which Trail Guide 0.10 and earlier wrote")
 	}
 	sources, err := decode.Object(fields["sources"], "sources")
 	if err != nil {
@@ -205,7 +218,7 @@ func ParseConfiguration(input json.RawMessage) (Configuration, error) {
 	if err != nil {
 		return Configuration{}, err
 	}
-	result := Configuration{Sources: make([]Source, 0, len(sources)), SkillTargets: targets, MinimumVersion: minimum}
+	result := Configuration{Schema: 2, Sources: make([]Source, 0, len(sources)), SkillTargets: targets, InstallFor: []string{}, MinimumVersion: minimum}
 	if raw, ok := fields["manageAgentsFile"]; ok {
 		// A pointer tells null, which would otherwise leave manage false, from a boolean.
 		var manage *bool
@@ -221,6 +234,7 @@ func ParseConfiguration(input json.RawMessage) (Configuration, error) {
 		if err != nil {
 			return Configuration{}, err
 		}
+		source.Schema = 2
 		result.Sources = append(result.Sources, source)
 	}
 	if raw, ok := fields["library"]; ok {
@@ -374,10 +388,10 @@ func parseSkillFields(input json.RawMessage, location string, source *Source) er
 	}
 	for _, id := range slices.Sorted(maps.Keys(source.SkillRename)) {
 		if _, excluded := source.SkillExclude[id]; excluded {
-			return invalid(location+".rename."+id, "the source excludes this skill, so it isn't installed and has no name to change; remove the rename or the exclusion")
+			return invalid(location+".rename."+id, "the source excludes this skill, so it isn't installed and has no name to change; remove the entry that names it, or the exclusion")
 		}
 		if fork, forked := source.SkillForks[id]; forked {
-			return invalid(location+".rename."+id, "the source forks this skill, so it isn't installed and has no name to change; the fork installs under its own name, "+strings.TrimPrefix(fork.As, skills.Directory+"/")+". Remove the rename")
+			return invalid(location+".rename."+id, "the source forks this skill, so it isn't installed and has no name to change; the fork installs under its own name, "+strings.TrimPrefix(fork.As, skills.Directory+"/")+". Remove the entry that names it")
 		}
 	}
 	return nil
@@ -388,10 +402,10 @@ func parseSkillFields(input json.RawMessage, location string, source *Source) er
 func (s Source) SkillDivergences() map[string]string {
 	result := map[string]string{}
 	for id := range s.SkillExclude {
-		result[id] = "sources." + s.Name + ".skills.exclude." + id
+		result[id] = s.SkillExcludeLocation(id)
 	}
 	for id := range s.SkillForks {
-		result[id] = "sources." + s.Name + ".skills.forks." + id
+		result[id] = s.SkillForkLocation(id)
 	}
 	return result
 }

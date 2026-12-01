@@ -133,9 +133,9 @@ A third party's skill that the library's own skills call, such as one a library 
 
 A library can also publish skills from another repository, such as a third party's skill its teams should use. Projects fetch those **curated skills** from the original repository, at a commit each project resolves when it updates, and record which library published them, at which level. See [Curated skills](/reference/configuration/#curated-skills).
 
-## Names, renames, and clashes
+## Names, aliases, and clashes
 
-Agents find skills by name, so the folder an installed skill goes in is named after its install name, which is its own `name` unless your project renames it. Two installed skills can't share a name. When two sources ship skills with the same name, rename one of them in configuration; sync fails until no clash remains. A rename changes only the installed name: it doesn't rewrite the old name where other skills mention it, and every sync that applies one warns about that. See [Rename a skill](/reference/configuration/#rename-a-skill).
+Agents find skills by name, so the folder an installed skill goes in is named after its install name, which is its own `name` unless your project gives it an alias. Two installed skills can't share a name. When two sources ship skills with the same name, give one of them an alias in configuration; sync fails until no clash remains. An alias changes only the installed name: it doesn't rewrite the old name where other skills mention it, and every sync that applies one warns about that. See [Give a skill another name](/reference/configuration/#give-a-skill-another-name).
 
 A person can also install **personal skills** outside any repository, which their agents load in every repository. When a personal skill has the same name as a skill your repository installs, each agent decides which one to use: Claude Code uses the personal skill, Codex shows both, and Grok Build and VS Code read both without documenting which they use. Trail Guide never writes to your home directory; it warns when it finds such a pair. See [Personal skills with the same name](/reference/sync/#personal-skills-with-the-same-name).
 

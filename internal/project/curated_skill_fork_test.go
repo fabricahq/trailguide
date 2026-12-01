@@ -17,13 +17,13 @@ import (
 
 func TestPlanSkillFork_ForksACuratedSkillAndUpdateListsItsSourcesChanges(t *testing.T) {
 	ctx := context.Background()
-	b := newCuratingFrom(t, "    recommended: [pocock:skills/ops/deploy]\n", `{"schemaVersion":2,"skillTargets":["claude"],"sources":{"team":{"repository":TEAM,"rules":{"include":["techs/go/*"]},"skills":{"include":["pocock:skills/ops/deploy"]}}}}`)
+	b := newCuratingFrom(t, "    recommended: [pocock:skills/ops/deploy]\n", `{"rules":{"include":["team:techs/go/*"]},"schemaVersion":3,"skills":{"include":["team:pocock:skills/ops/deploy"],"installFor":["claude-code"]},"sources":{"team":{"repository":TEAM}}}`)
 	if _, err := Sync(ctx, b.options, b.git); err != nil {
 		t.Fatal(err)
 	}
 	forkSkill(t, b.options, "team:pocock:skills/ops/deploy", "We deploy with our pipeline.")
 	config := readRepositoryFile(t, b.options, ".trailguide/config.yaml")
-	for _, want := range []string{"pocock:skills/ops/deploy", "as: skills/deploy", b.pocock.FirstCommit} {
+	for _, want := range []string{"from: 'team:pocock:skills/ops/deploy'", "skills/deploy:", b.pocock.FirstCommit} {
 		if !strings.Contains(config, want) {
 			t.Fatalf("config lacks %q:\n%s", want, config)
 		}
@@ -76,7 +76,7 @@ func TestPlanSkillFork_ForksACuratedSkillAndUpdateListsItsSourcesChanges(t *test
 
 func TestPlanSkillFork_RefusesACuratedSkillTheLibraryDoesNotList(t *testing.T) {
 	ctx := context.Background()
-	b := newCurating(t, `{"schemaVersion":2,"skillTargets":["claude"],"sources":{"team":{"repository":TEAM,"rules":{"include":["techs/go/*"]},"skills":{"include":["pocock:skills/engineering/to-spec"]}}}}`)
+	b := newCurating(t, `{"rules":{"include":["team:techs/go/*"]},"schemaVersion":3,"skills":{"include":["team:pocock:skills/engineering/to-spec"],"installFor":["claude-code"]},"sources":{"team":{"repository":TEAM}}}`)
 	if _, err := Sync(ctx, b.options, b.git); err != nil {
 		t.Fatal(err)
 	}
@@ -96,7 +96,7 @@ func TestPlanSkillFork_RefusesACuratedSkillTheLibraryDoesNotList(t *testing.T) {
 // and the update still takes the branch's newest commit, with nothing to compare the fork with.
 func TestUpdate_ACuratedForkWithoutBasedOnSurvivesARewrittenBranch(t *testing.T) {
 	ctx := context.Background()
-	b := newCuratingAt(t, "main", "    recommended: [pocock:skills/ops/deploy]\n", `{"schemaVersion":2,"skillTargets":["claude"],"sources":{"team":{"repository":TEAM,"ref":"main","rules":{"include":["techs/go/*"]},"skills":{"include":["pocock:skills/ops/deploy"]}}}}`)
+	b := newCuratingAt(t, "main", "    recommended: [pocock:skills/ops/deploy]\n", `{"rules":{"include":["team:techs/go/*"]},"schemaVersion":3,"skills":{"include":["team:pocock:skills/ops/deploy"],"installFor":["claude-code"]},"sources":{"team":{"ref":"main","repository":TEAM}}}`)
 	if _, err := Sync(ctx, b.options, b.git); err != nil {
 		t.Fatal(err)
 	}
@@ -128,7 +128,7 @@ func TestUpdate_ACuratedForkWithoutBasedOnSurvivesARewrittenBranch(t *testing.T)
 // A curated repository can delete a skill its library still lists; a fork of it stays installed.
 func TestUpdate_KeepsAForkOfACuratedSkillItsRepositoryDeletes(t *testing.T) {
 	ctx := context.Background()
-	b := newCuratingFrom(t, "    recommended: [pocock:skills/ops/deploy]\n", `{"schemaVersion":2,"skillTargets":["claude"],"sources":{"team":{"repository":TEAM,"rules":{"include":["techs/go/*"]},"skills":{"include":["pocock:skills/ops/deploy"]}}}}`)
+	b := newCuratingFrom(t, "    recommended: [pocock:skills/ops/deploy]\n", `{"rules":{"include":["team:techs/go/*"]},"schemaVersion":3,"skills":{"include":["team:pocock:skills/ops/deploy"],"installFor":["claude-code"]},"sources":{"team":{"repository":TEAM}}}`)
 	if _, err := Sync(ctx, b.options, b.git); err != nil {
 		t.Fatal(err)
 	}

@@ -664,7 +664,7 @@ func TestSnapshotWildcardScope(t *testing.T) {
 func skillSnapshots(t *testing.T) (rules.Configuration, map[string]snapshot) {
 	t.Helper()
 	_, snapshots := snapshotFixture(t)
-	config, err := rules.ParseConfiguration([]byte(`{"schemaVersion":2,"sources":{"team":{"repository":"https://github.com/acme/rules","ref":"release/2","rules":{"include":["techs/go/*"]},"skills":{"include":["skills/build"]}},"tools":{"repository":"https://github.com/acme/tools","ref":"` + releaseOne + `","skills":{"include":["*"]}}}}`))
+	config, err := rules.ParseConfiguration([]byte(`{"rules":{"include":["team:techs/go/*"]},"schemaVersion":3,"skills":{"include":["team:skills/build","tools:*"]},"sources":{"team":{"ref":"release/2","repository":"https://github.com/acme/rules"},"tools":{"ref":"` + releaseOne + `","repository":"https://github.com/acme/tools"}}}`))
 	if err != nil {
 		t.Fatal(err)
 	}

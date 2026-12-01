@@ -1,25 +1,26 @@
-schemaVersion: 2
+schemaVersion: 3
 minTrailguideVersion: 0.9.0
-skillTargets: [claude]
 sources:
   fabrica:
     repository: https://github.com/fabricahq/public-library.git
     ref: release/9
-    skills:
-      include: [recommended]
-    rules:
-      include:
-        - practices/code-design/*
-        - practices/concurrency/*
-        - practices/performance/*
-        - practices/readmes/*
-        - practices/testing/*
-        - techs/go/*
-        - techs/javascript/*
-        - techs/typescript/*
-      exclude:
-        - id: techs/typescript/comment-role-result-and-constraints
-          reason: This repository's comment policy also covers its website's Astro
-            components and private helpers, as its ESLint configuration enforces.
-          replacedBy: techs/typescript/comment-role-result-and-constraints
-          basedOn: "1.0.0"
+skills:
+  installFor: [claude-code]
+  include:
+    - fabrica:recommended
+rules:
+  include:
+    - fabrica:practices/code-design/*
+    - fabrica:practices/concurrency/*
+    - fabrica:practices/performance/*
+    - fabrica:practices/readmes/*
+    - fabrica:practices/testing/*
+    - fabrica:techs/go/*
+    - fabrica:techs/javascript/*
+    - fabrica:techs/typescript/*
+  forks:
+    techs/typescript/comment-role-result-and-constraints:
+      from: fabrica:techs/typescript/comment-role-result-and-constraints
+      basedOn: "1.0.0"
+      reason: This repository's comment policy also covers its website's Astro components
+        and private helpers, as its ESLint configuration enforces.

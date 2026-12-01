@@ -44,7 +44,7 @@ func setConfiguration(t *testing.T, options Options, f *gitfixture.Fixture, conf
 	}
 	defer root.Close()
 	config = withNewestRef(t, config, "REPOSITORY", f.Repository, imports.Options{GitPath: f.GitPath, Environment: f.Environment})
-	writeFixture(t, root, configurationFile, strings.ReplaceAll(config, "REPOSITORY", quoteJSON(f.Repository)))
+	writeFixture(t, root, configurationFile, inVersion3(t, strings.ReplaceAll(config, "REPOSITORY", quoteJSON(f.Repository))))
 }
 
 func TestSync_InstallsEverySkillAnIncludedSkillUsesFromTheSameSource(t *testing.T) {
@@ -56,7 +56,7 @@ func TestSync_InstallsEverySkillAnIncludedSkillUsesFromTheSameSource(t *testing.
 		"skills/tdd/SKILL.md":         usingSkill("tdd"),
 		"skills/unused/SKILL.md":      usingSkill("unused"),
 	})
-	const withUses = `{"schemaVersion":2,"skillTargets":["claude"],"sources":{"pstack":{"repository":REPOSITORY,"ref":"v1.0.0","skills":{"include":["skills/poteto-mode"],"uses":{"skills/architect":["skills/tdd"]}}}}}`
+	const withUses = `{"schemaVersion":3,"skills":{"include":["pstack:skills/poteto-mode"],"installFor":["claude-code"],"uses":{"pstack:skills/architect":["pstack:skills/tdd"]}},"sources":{"pstack":{"ref":"v1.0.0","repository":REPOSITORY}}}`
 	options, git := skillProject(t, f, withUses)
 	if _, err := Sync(ctx, options, git); err != nil {
 		t.Fatal(err)
@@ -94,7 +94,7 @@ func TestSync_InstallsEverySkillAnIncludedSkillUsesFromTheSameSource(t *testing.
 
 	// Removing the skills.uses entry leaves a record that installs a skill nothing uses: build and check ask for sync,
 	// which removes it.
-	setConfiguration(t, options, f, strings.Replace(withUses, `,"uses":{"skills/architect":["skills/tdd"]}`, "", 1))
+	setConfiguration(t, options, f, strings.Replace(withUses, `,"uses":{"pstack:skills/architect":["pstack:skills/tdd"]}`, "", 1))
 	_, err := Build(ctx, options)
 	var validation errs.ValidationError
 	if !errors.As(err, &validation) || validation.ValidationLocation() != "lock.json.sources.pstack" || !strings.Contains(validation.ValidationProblem(), "run trailguide project sync") {
@@ -111,7 +111,7 @@ func TestSync_InstallsEverySkillAnIncludedSkillUsesFromTheSameSource(t *testing.
 	}
 
 	// A skills.uses entry offline checks can't confirm against the record also asks for sync.
-	setConfiguration(t, options, f, strings.Replace(withUses, `"skills/architect":["skills/tdd"]`, `"skills/how":["skills/unused"]`, 1))
+	setConfiguration(t, options, f, strings.Replace(withUses, `"pstack:skills/architect":["pstack:skills/tdd"]`, `"pstack:skills/how":["pstack:skills/unused"]`, 1))
 	if _, err := Check(ctx, options); !errors.As(err, &validation) || !strings.Contains(validation.ValidationProblem(), "run trailguide project sync") {
 		t.Fatalf("check = %v; want sync asked for", err)
 	}
@@ -139,7 +139,7 @@ func TestSync_InstallsTheSkillsALibrarySkillUses(t *testing.T) {
 	if err := f.Release(ctx, 1, firstRelease); err != nil {
 		t.Fatal(err)
 	}
-	options, git := skillProject(t, f, `{"schemaVersion":2,"skillTargets":["agents"],"sources":{"team":{"repository":REPOSITORY,"skills":{"include":["skills/fix-bug"]}}}}`)
+	options, git := skillProject(t, f, `{"schemaVersion":3,"skills":{"include":["team:skills/fix-bug"],"installFor":["codex"]},"sources":{"team":{"repository":REPOSITORY}}}`)
 	if _, err := Sync(ctx, options, git); err != nil {
 		t.Fatal(err)
 	}
@@ -166,15 +166,15 @@ func TestSync_FailsWithoutWritingWhenAUsedSkillCannotBeFound(t *testing.T) {
 		problem  string
 	}{
 		"a use its metadata declares": {
-			`{"include":["skills/poteto-mode"]}`, "", "sources.pstack.skills",
+			`{"include":["skills/poteto-mode"]}`, "", "skills",
 			"skills/architect uses skills/how, which isn't a skill in commit " + f.FirstCommit + ": skills/architect names it in trailguide-skills-used. Trail Guide installs every skill an installed skill uses, so it can't install skills/architect, which skills/poteto-mode uses. Ask the source's maintainer to correct trailguide-skills-used, or stop including skills/poteto-mode",
 		},
 		"a use skills.uses declares": {
-			`{"include":["skills/loop"],"uses":{"skills/loop":["skills/gone"]}}`, "", "sources.pstack.skills.uses.skills/loop",
+			`{"include":["skills/loop"],"uses":{"skills/loop":["skills/gone"]}}`, "", "skills.uses.pstack:skills/loop",
 			"the source has no skill skills/gone at commit " + f.FirstCommit + "; check the skill ID",
 		},
 		"skills that use each other": {
-			`{"include":["skills/loop"]}`, "", "sources.pstack.skills",
+			`{"include":["skills/loop"]}`, "", "skills",
 			"the skills the source installs use each other in a cycle: skills/loop -> skills/back -> skills/loop",
 		},
 	}
@@ -209,7 +209,7 @@ func TestSync_FailsWhenSkillsUsesNamesASkillTheLockedRevisionLacks(t *testing.T)
 	setConfiguration(t, options, f, strings.Replace(config, "USES", `,"uses":{"skills/architect":["skills/how"]}`, 1))
 	_, err := Sync(ctx, options, git)
 	var failure *imports.Error
-	if !errors.As(err, &failure) || failure.Code != "skill-not-in-revision" || !strings.Contains(err.Error(), "sources.pstack.skills.uses.skills/architect names skills/how, which isn't in commit "+f.FirstCommit) || !strings.Contains(err.Error(), "If sources.pstack.ref names a branch, run trailguide project update pstack") || !strings.Contains(err.Error(), "Otherwise, set sources.pstack.ref to a tag or commit that has it") {
+	if !errors.As(err, &failure) || failure.Code != "skill-not-in-revision" || !strings.Contains(err.Error(), "skills.uses.pstack:skills/architect names skills/how, which isn't in commit "+f.FirstCommit) || !strings.Contains(err.Error(), "If sources.pstack.ref names a branch, run trailguide project update pstack") || !strings.Contains(err.Error(), "Otherwise, set sources.pstack.ref to a tag or commit that has it") {
 		t.Fatalf("got %v; want skill-not-in-revision", err)
 	}
 	if exists(t, options, ".claude/skills/how") {

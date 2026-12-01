@@ -202,7 +202,7 @@ func TestAppendConfigurationSourceWritesEverySuppliedField(t *testing.T) {
 				t.Fatal(err)
 			}
 			want := test.source
-			want.Name = "team"
+			want.Name, want.Schema = "team", 2
 			if want.Rules == nil {
 				want.Rules = []string{}
 			}

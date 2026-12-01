@@ -22,9 +22,9 @@ func TestInitSetsSkillTargets(t *testing.T) {
 		args []string
 		want string
 	}{
-		{"default", nil, "skillTargets: [claude, agents]\n"},
-		{"one target", []string{"--skill-targets", "claude"}, "skillTargets: [claude]\n"},
-		{"none", []string{"--skill-targets", "none"}, "skillTargets: []\n"},
+		{"default", nil, "skills:\n  installFor: [claude-code, codex]\n"},
+		{"one target", []string{"--skill-targets", "claude"}, "skills:\n  installFor: [claude-code]\n"},
+		{"none", []string{"--skill-targets", "none"}, "skills:\n  installFor: []\n"},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			directory := t.TempDir()
@@ -32,7 +32,7 @@ func TestInitSetsSkillTargets(t *testing.T) {
 				t.Fatal(code, out, diagnostic)
 			}
 			data, err := os.ReadFile(filepath.Join(directory, ".trailguide/config.yaml"))
-			if err != nil || string(data) != "schemaVersion: 2\n"+test.want+"sources: {}\n" {
+			if err != nil || string(data) != "schemaVersion: 3\nsources: {}\n"+test.want {
 				t.Fatalf("config.yaml:\n%s %v", data, err)
 			}
 		})
@@ -47,10 +47,10 @@ func TestInitReplacesSkillTargetsOnlyWhenAsked(t *testing.T) {
 		args []string
 		want string
 	}{
-		{nil, "skillTargets: [claude, agents]"},
-		{[]string{"--skill-targets", "agents"}, "skillTargets: [agents]"},
-		{nil, "skillTargets: [agents]"},
-		{[]string{"--skill-targets", "none"}, "skillTargets: []"},
+		{nil, "installFor: [claude-code, codex]"},
+		{[]string{"--skill-targets", "agents"}, "installFor: [codex]"},
+		{nil, "installFor: [codex]"},
+		{[]string{"--skill-targets", "none"}, "installFor: []"},
 	} {
 		if out, diagnostic, code := runCLI(t, binary, directory, append([]string{"project", "init"}, step.args...)...); code != 0 {
 			t.Fatal(code, out, diagnostic)
@@ -250,11 +250,11 @@ func TestSync_NamesTheSkillAndTheUsedSkillItCannotFind(t *testing.T) {
 		OK    bool
 		Error responseError
 	}
-	if code != 1 || diagnostic != "" || json.Unmarshal([]byte(out), &result) != nil || result.OK || result.Error.Kind != "validation" || result.Error.Location != "sources.pstack.skills" || !strings.Contains(result.Error.Message, problem) {
+	if code != 1 || diagnostic != "" || json.Unmarshal([]byte(out), &result) != nil || result.OK || result.Error.Kind != "validation" || result.Error.Location != "skills" || !strings.Contains(result.Error.Message, problem) {
 		t.Fatal(code, out, diagnostic)
 	}
 	out, diagnostic, code = runCLIWithEnvironment(t, binary, directory, f.Environment, "project", "sync")
-	if code != 1 || !strings.Contains(diagnostic, "Error: "+problem) || !strings.Contains(diagnostic, "Location: sources.pstack.skills\n") {
+	if code != 1 || !strings.Contains(diagnostic, "Error: source pstack: skills: "+problem) {
 		t.Fatal(code, out, diagnostic)
 	}
 	if _, err := os.Stat(filepath.Join(directory, ".claude")); err == nil {

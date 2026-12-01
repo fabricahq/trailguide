@@ -66,22 +66,19 @@ First decide which instructions should apply in the overlapping situation.
 Then record that choice in [configuration](/guides/select-rules/#adapt-the-selection-to-your-project):
 
 - **Clarify scope:** Replace a rule with a complete definition that states its intended conditions and exceptions.
-- **Keep one policy:** Exclude the competing rule under its owning source and explain why.
+- **Keep one policy:** Exclude the competing rule and explain why.
 - **Define a project policy:** Replace the relevant library rule with a rule of your own, and resolve any remaining competing obligations explicitly.
 
 For example, if the project follows Acme's interface rule, exclude Fabrica's type-alias rule:
 
 ```yaml
-sources:
-  fabrica:
-    rules:
-      exclude:
-        - id: techs/typescript/prefer-type-aliases
-          reason: This project follows Acme's interface rule for object types.
+rules:
+  exclude:
+    - id: fabrica:techs/typescript/prefer-type-aliases
+      reason: This project follows Acme's interface rule for object types.
 ```
 
-This is a partial configuration snippet.
-Merge it into the existing source while retaining its repository, `include`, pins, and other exceptions.
+This is a partial configuration snippet: add the entry to your `rules` section's `exclude`.
 It affects only Fabrica's rule; Acme's rule stays active.
 
 For a conflicting rule your project wrote, edit its file under `.trailguide/rules/`.

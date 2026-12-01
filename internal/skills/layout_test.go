@@ -76,7 +76,7 @@ func TestLayoutProblemsNamesTheFolderEachSkillBelongsIn(t *testing.T) {
 		}},
 		"a skill in the wrong origin": {[]string{"acme/show/SKILL.md", "pstack/fix/SKILL.md"}, nil, []skills.LayoutProblem{
 			{"skills/acme/show", "this skill forks a skill of the source pstack, so it sits in that source's folder; move it to skills/pstack/show/", ""},
-			{"skills/pstack/fix", "this skill forks no skill of the source pstack, so it's one of the repository's own skills; move it to skills/acme/fix/, or record the fork in sources.pstack.skills.forks", ""},
+			{"skills/pstack/fix", "this skill forks no skill of the source pstack, so it's one of the repository's own skills; move it to skills/acme/fix/, or record the fork in skills.forks", ""},
 		}},
 		"two skills with one name": {[]string{"acme/show/SKILL.md", "pstack/show/SKILL.md"}, nil, []skills.LayoutProblem{
 			{"skills/acme/show", "this skill forks a skill of the source pstack, so it sits in that source's folder; move it to skills/pstack/show/", ""},

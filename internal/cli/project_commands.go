@@ -76,10 +76,10 @@ func newProjectCommand(options Options, output *commandOutput) *cobra.Command {
 	return command
 }
 
-// projectMigrateCommand moves a project from the layout Trail Guide 0.8 and 0.9 wrote to the current one.
+// projectMigrateCommand moves a project from the configuration and layout earlier releases wrote to the current ones.
 func projectMigrateCommand(options Options, output *commandOutput) *cobra.Command {
-	cmd := &cobra.Command{Use: "migrate", Short: "Move the project to the layout this version of Trail Guide writes", Args: cobra.NoArgs}
-	cmd.Long = cmd.Short + ".\n\nMoves .trailguide/_managed/vendor/ and .trailguide/_managed/generated/, where\nTrail Guide 0.8 and 0.9 kept them, to .trailguide/vendor/ and\n.trailguide/generated/, puts RULES.md and SKILLS.md beside config.yaml, moves\neach skill in .trailguide/skills/<origin>/<name>/, where Trail Guide 0.9 kept\nit, to .trailguide/skills/<name>/, rewriting its relative links and removing\nthe emptied origin folders, and refreshes .trailguide/README.md, the full guide in .trailguide/generated/GUIDE.md,\nthe Trail Guide section of AGENTS.md, and the installed skills. It builds from the\nsnapshots the project already has, so it needs no network and moves no source.\nRun it once and commit the result. Use --dry-run to see the changes first." + documentationHelp
+	cmd := &cobra.Command{Use: "migrate", Short: "Move the project to the configuration and layout this version of Trail Guide writes", Args: cobra.NoArgs}
+	cmd.Long = cmd.Short + ".\n\nMoves .trailguide/config.yaml from schema version 2, which Trail Guide 0.10\nand earlier wrote, to version 3: each source's rules and skills entries move to\nthe top-level rules and skills sections, named source:id. Moves\n.trailguide/_managed/vendor/ and .trailguide/_managed/generated/, where Trail\nGuide 0.8 and 0.9 kept them, to .trailguide/vendor/ and .trailguide/generated/,\nputs RULES.md and SKILLS.md beside config.yaml, moves each skill in\n.trailguide/skills/<origin>/<name>/, where Trail Guide 0.9 kept it, to\n.trailguide/skills/<name>/, rewriting its relative links and removing the\nemptied origin folders, and refreshes .trailguide/README.md, the full guide in\n.trailguide/generated/GUIDE.md, the Trail Guide section of AGENTS.md, and the\ninstalled skills. A project needs only the moves it has. It builds from the\nsnapshots the project already has, so it needs no network and moves no source.\nRun it once and commit the result. Use --dry-run to see the changes first." + documentationHelp
 	dryRun := cmd.Flags().Bool("dry-run", false, "List what would change without changing anything")
 	cmd.RunE = func(cmd *cobra.Command, _ []string) error {
 		directory, err := commandDirectory(cmd.Context(), options.Directory, "project", false)
@@ -99,7 +99,7 @@ func projectMigrateCommand(options Options, output *commandOutput) *cobra.Comman
 // projectMigratedReport says what project migrate moved, or would move, and what to do next.
 func projectMigratedReport(result project.MigrateResult, root, workdir string) commandReport {
 	if !result.Migrated {
-		human := "Nothing to migrate: the project keeps nothing where Trail Guide 0.8 and 0.9 did, neither folders under .trailguide/_managed/ nor skills in origin folders. Run trailguide project check to confirm the rest is current.\n"
+		human := "Nothing to migrate: the configuration is of version 3, and the project keeps nothing where Trail Guide 0.8 and 0.9 did, neither folders under .trailguide/_managed/ nor skills in origin folders. Run trailguide project check to confirm the rest is current.\n"
 		if result.Recovered {
 			human = "First recovered an interrupted earlier command, which restored or finished that command's files.\n" + human
 		}
@@ -111,7 +111,7 @@ func projectMigratedReport(result project.MigrateResult, root, workdir string) c
 		if result.DryRun {
 			verb = "Would set"
 		}
-		report.human += fmt.Sprintf("%s minTrailguideVersion to %s, so the older releases that wrote the previous layout refuse the project. Teammates need trailguide %s or newer.\n", verb, result.SetsMinimumVersion, result.SetsMinimumVersion)
+		report.human += fmt.Sprintf("%s minTrailguideVersion to %s, so the older releases that wrote the previous configuration or layout refuse the project. Teammates need trailguide %s or newer.\n", verb, result.SetsMinimumVersion, result.SetsMinimumVersion)
 	}
 	if result.DryRun {
 		report.human += "\nNext: Run trailguide project migrate.\n"

@@ -63,7 +63,7 @@ const (
 // when it isn't. A fork of a skill the source's library curates is based on a commit of the repository the
 // library curates it from, which curatedSource.requireBasedOn checks.
 func (r *repository) requireSkillBasedOn(ctx context.Context, source rules.Source) error {
-	return r.requireBasedOn(ctx, ownForks(source), basedOnField(source.Name, ""))
+	return r.requireBasedOn(ctx, ownForks(source), basedOnField(source, ""))
 }
 
 // requireBasedOn checks forks, by skill ID in the repository, as requireSkillBasedOn does. where names the basedOn
@@ -119,12 +119,12 @@ func curatedExclusions(source rules.Source, name string) map[string]rules.SkillE
 // basedOnField returns a function that names the basedOn field of the fork, in the source named source, of a
 // skill by its ID in the repository: a skill the source publishes when curated is empty, and otherwise one its
 // library curates from the curated source named curated.
-func basedOnField(source, curated string) func(string) string {
+func basedOnField(source rules.Source, curated string) func(string) string {
 	return func(id string) string {
 		if curated != "" {
 			id = curated + ":" + id
 		}
-		return "sources." + source + ".skills.forks." + id + ".basedOn"
+		return source.SkillForkBasedOnLocation(id)
 	}
 }
 
@@ -183,7 +183,7 @@ func (r *repository) replacedSkills(ctx context.Context, source rules.Source, re
 	if recorded != nil {
 		from = recorded.Commit
 	}
-	return r.replacedRows(ctx, source.Name, ownForks(source), basedOnField(source.Name, ""), "", from, commit)
+	return r.replacedRows(ctx, source.Name, ownForks(source), basedOnField(source, ""), "", from, commit)
 }
 
 // replacedRows returns the preview rows of replacements, by skill ID in the repository, which the source named source

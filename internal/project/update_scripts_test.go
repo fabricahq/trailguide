@@ -93,7 +93,7 @@ func scriptProject(t *testing.T, include string) (Options, imports.Options) {
 	t.Helper()
 	ctx := context.Background()
 	f := scriptLibrary(t)
-	options, git := skillProject(t, f, `{"schemaVersion":2,"skillTargets":["claude"],"sources":{"team":{"repository":REPOSITORY,"rules":{"include":["techs/go/*"]},"skills":{"include":["skills/build-feature"]}}}}`)
+	options, git := skillProject(t, f, `{"rules":{"include":["team:techs/go/*"]},"schemaVersion":3,"skills":{"include":["team:skills/build-feature"],"installFor":["claude-code"]},"sources":{"team":{"repository":REPOSITORY}}}`)
 	if _, err := Sync(ctx, options, git); err != nil {
 		t.Fatal(err)
 	}
@@ -103,7 +103,7 @@ func scriptProject(t *testing.T, include string) (Options, imports.Options) {
 		t.Fatal(err)
 	}
 	defer root.Close()
-	writeFixture(t, root, configurationFile, strings.ReplaceAll(`{"schemaVersion":2,"skillTargets":["claude"],"sources":{"team":{"repository":REPOSITORY,"ref":"release/1","rules":{"include":["techs/go/*"]},"skills":{"include":`+include+`}}}}`, "REPOSITORY", quoteJSON(f.Repository)))
+	writeFixture(t, root, configurationFile, inVersion3(t, strings.ReplaceAll(`{"schemaVersion":2,"skillTargets":["claude"],"sources":{"team":{"repository":REPOSITORY,"ref":"release/1","rules":{"include":["techs/go/*"]},"skills":{"include":`+include+`}}}}`, "REPOSITORY", quoteJSON(f.Repository))))
 	return options, git
 }
 

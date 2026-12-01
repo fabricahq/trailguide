@@ -120,7 +120,7 @@ func InitializeWithSkillTargets(ctx context.Context, options Options, skillTarge
 			if skillTargets == nil {
 				skillTargets = DefaultSkillTargets
 			}
-			data, err := rules.SetConfigurationSkillTargets([]byte("schemaVersion: 2\nsources: {}\n"), skillTargets)
+			data, err := rules.SetConfigurationSkillTargets([]byte(rules.NewConfiguration), skillTargets)
 			if err != nil {
 				return nil, err
 			}

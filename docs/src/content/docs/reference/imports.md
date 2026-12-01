@@ -16,7 +16,7 @@ When you run `trailguide project sync`, Trail Guide:
 1. Reads your configuration to find each source, the rules and skills you include from it, and your exceptions. A **rule group** collects related rules, such as testing practices or TypeScript conventions.
 2. Copies what you include into your project. The copy of one source is its **vendor snapshot**. Each rule in it comes from the library release that published its version, and every skill from the source's one recorded library release or commit.
 3. Combines the included rules with your authored rules and configured exceptions, then generates files for your agents to read.
-4. Installs each skill, and the skills it calls, into your [skill targets](/reference/configuration/#skill-targets), such as `.claude/skills/`.
+4. Installs each skill, and the skills it calls, into your [skill targets](/reference/configuration/#install-skills-for-agents), such as `.claude/skills/`.
 
 These files live in the **Trail Guide directory**, `.trailguide/` at the repository root:
 
@@ -60,13 +60,13 @@ A skill's folder is copied as Git tracks it: only tracked files, so ignored file
 
 ## How Trail Guide chooses the rules your agents read
 
-Each source's `rules.include` names rules by ID or by prefix, such as `practices/testing/*` for a rule group, `practices/*` for every practice rule, or `"*"` for every rule; see [Rule selectors](/reference/configuration/#rule-selectors). Trail Guide finds the matching rules in the source before applying your exceptions, and records both your selectors and the rules they matched. Invalid rule groups and rules without rule group metadata cause an error instead of being silently skipped.
+`rules.include` names each source's rules by ID or by prefix, such as `fabrica:practices/testing/*` for a rule group, `fabrica:practices/*` for every practice rule, or `fabrica:*` for every rule; see [Rule selectors](/reference/configuration/#rule-selectors). Trail Guide finds the matching rules in the source before applying your exceptions, and records both your selectors and the rules they matched. Invalid rule groups and rules without rule group metadata cause an error instead of being silently skipped.
 
 Trail Guide then decides which rules are **active**, meaning included in the generated guidance:
 
 1. Starts with the rules your `include` selectors match, and discovers authored rule groups from their `_group.yaml` files.
 2. Removes the rules your `exclude` entries match.
-3. Adds the authored rules your exclusions name as `replacedBy`, in place of the rules they exclude.
+3. Adds the authored rules your `rules.forks` entries name, in place of the rules they fork.
 4. Adds your remaining authored rules.
 
 Each included rule's project ID starts with its source name. For example, `team:practices/testing/check-retries` identifies the `check-retries` rule from the `team` source. This keeps rules from different sources distinct, even when their paths match. Authored rules have no source name.
@@ -81,7 +81,7 @@ Skills don't belong to rule groups, so including a rule group's rules never inst
 2. The skills `skills.include` adds: the recommended ones for `recommended`, every one the source offers for `"*"`, and each skill it names.
 3. Every skill those skills call, transitively, from the same repository and revision: each skill named in a skill's `trailguide-skills-used` list, plus each skill your configuration's [`skills.uses`](/reference/configuration/#declare-the-skills-a-skill-calls) adds. A skill reached only this way is installed because another skill uses it, and the records and `SKILLS.md` say which skill. A library's own skill can also call a skill the library curates from another repository, such as `anthropic:skills/skill-creator`. That skill installs too, with its files taken from the other repository at the commit your project resolved for it.
 
-It also imports each skill your [`skills.forks`](/reference/configuration/#fork-a-skill) entries name, when the revision has it, so updates can compare it with your fork. It then removes the skills your `skills.exclude` and `skills.forks` entries name, which can't include a required skill, adds the authored skills your forks name as `as`, applies your [renames](/reference/configuration/#rename-a-skill), and adds your authored skills in `skills/` and the skills they call. Each skill's `trailguide-skills-used` and `trailguide-rules-used` lists come from the revision the project installs. When two installed skills would have the same install name, sync fails with `skill-name-clash`.
+It also imports each skill your [`skills.forks`](/reference/configuration/#fork-a-skill) entries name, when the revision has it, so updates can compare it with your fork. It then removes the skills your `skills.exclude` and `skills.forks` entries name, which can't include a required skill, adds the authored skills your forks name, applies your [aliases](/reference/configuration/#give-a-skill-another-name), and adds your authored skills in `skills/` and the skills they call. Each skill's `trailguide-skills-used` and `trailguide-rules-used` lists come from the revision the project installs. When two installed skills would have the same install name, sync fails with `skill-name-clash`.
 
 A curated skill's files come from the curated source's repository, at the commit the project resolved for it, or at the commit of the project's own source for that repository when it declares one.
 
@@ -155,7 +155,7 @@ Validation rejects:
 - Invalid or reserved source names, repeated repositories, and duplicate rule IDs that include the same source name.
 - Selectors, exclusions, pins, renames, or `skills.uses` entries that name a rule or skill the source doesn't supply. An entry naming a rule the library retired produces a warning instead, when the source would otherwise include that rule. Offline checks accept the same exclusions, because the snapshot records those retired rules in `retiredRules`.
 - An exclusion or fork of a required skill.
-- A missing `replacedBy` rule or fork, or one authored rule or skill named as the replacement for more than one.
+- A missing authored rule or skill that a fork names, or one authored rule or skill named as the replacement for more than one.
 - Two installed skills with the same install name, and installed skills that would overwrite a folder Trail Guide doesn't own; see [Who owns the target folders](/reference/sync/#who-owns-the-target-folders).
 - Skills whose calls form a cycle, including through `skills.uses`.
 - Invalid metadata, unsafe file paths, and symbolic links.

@@ -38,12 +38,19 @@ func AppendConfigurationSource(input []byte, alias string, source Source) ([]byt
 	if err != nil {
 		return nil, err
 	}
-	if _, err := ParseConfiguration(data); err != nil {
+	config, err := ParseConfiguration(data)
+	if err != nil {
 		return nil, err
 	}
 	sources := mappingValue(document.Content[0], "sources")
 	if mappingValue(sources, alias) != nil {
 		return nil, invalid("sources."+alias, "source already exists")
+	}
+	if config.Schema >= CurrentSchema {
+		if err := appendSourceV3(document, alias, source); err != nil {
+			return nil, err
+		}
+		return encodeConfiguration(document)
 	}
 	include := []string{}
 	if source.Groups.Pattern != "" {
@@ -90,15 +97,21 @@ func AppendConfigurationSource(input []byte, alias string, source Source) ([]byt
 }
 
 // SetConfigurationSkillTargets sets skillTargets to targets, keys of SkillTargetFolders in the order given, replacing
-// the field, or adding it after schemaVersion, without dropping other comments or reordering entries. The complete
+// the field, or adding it after schemaVersion; in a version 3 configuration, it sets skills.installFor to the agents
+// that read them instead, keeping the agents it names for a target it keeps, without dropping other comments or reordering entries. The complete
 // resulting configuration is validated before any bytes are returned.
 func SetConfigurationSkillTargets(input []byte, targets []string) ([]byte, error) {
 	document, data, err := decode.YAML(input, "configuration")
 	if err != nil {
 		return nil, err
 	}
-	if _, err := ParseConfiguration(data); err != nil {
+	config, err := ParseConfiguration(data)
+	if err != nil {
 		return nil, err
+	}
+	if config.Schema >= CurrentSchema {
+		setInstallFor(document, config, targets)
+		return encodeConfiguration(document)
 	}
 	list := &yaml.Node{Kind: yaml.SequenceNode, Tag: "!!seq", Style: yaml.FlowStyle}
 	for _, target := range targets {
@@ -184,8 +197,15 @@ func EditConfigurationSource(input []byte, alias string, edit SourceEdit) ([]byt
 	if err != nil {
 		return nil, err
 	}
-	if _, err := ParseConfiguration(data); err != nil {
+	config, err := ParseConfiguration(data)
+	if err != nil {
 		return nil, err
+	}
+	if config.Schema >= CurrentSchema {
+		if err := editSourceV3(document, config, alias, edit); err != nil {
+			return nil, err
+		}
+		return encodeConfiguration(document)
 	}
 	source := mappingValue(mappingValue(document.Content[0], "sources"), alias)
 	if source == nil {
@@ -398,12 +418,8 @@ func addEntries(parent *yaml.Node, field string, entries map[string]*yaml.Node, 
 	if len(entries) == 0 {
 		return nil
 	}
-	target := mappingValue(parent, field)
-	if target == nil {
-		target = &yaml.Node{Kind: yaml.SequenceNode, Tag: "!!seq"}
-		parent.Content = append(parent.Content, &yaml.Node{Kind: yaml.ScalarNode, Tag: "!!str", Value: field}, target)
-	}
-	target.Style = 0
+	// A new list goes where Trail Guide writes it among the section's fields.
+	target := child(parent, field, yaml.SequenceNode)
 	for _, id := range slices.Sorted(maps.Keys(entries)) {
 		if _, existing := listEntry(target, id); existing != nil {
 			return invalid(where+"."+field+"."+id, "the source already has this entry; edit it in the configuration instead")

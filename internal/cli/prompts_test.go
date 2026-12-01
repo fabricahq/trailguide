@@ -12,8 +12,6 @@ import (
 	"strings"
 	"testing"
 
-	"go.yaml.in/yaml/v4"
-
 	"github.com/fabricahq/trailguide/internal/test/terminalfixture"
 )
 
@@ -117,9 +115,8 @@ func TestInteractiveSource(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			var config struct{ Sources map[string]map[string]any }
-			if err := yaml.Unmarshal(data, &config); err != nil || !reflect.DeepEqual(config.Sources["team"], test.want) {
-				t.Fatal(string(data), err)
+			if !reflect.DeepEqual(sourceView(t, data, "team"), test.want) {
+				t.Fatal(string(data))
 			}
 		})
 	}

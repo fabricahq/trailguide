@@ -24,7 +24,7 @@ Start in the **project root**, the top-level directory of the codebase you want 
 trailguide project init
 ```
 
-This creates the **Trail Guide directory**, `.trailguide/`, with your **project configuration** in `.trailguide/config.yaml` and a place for the rules and skills you write yourself in `rules/` and `skills/`. The configuration also sets `skillTargets: [claude, agents]`, so skills you install later are written where Claude Code and other agents look for them. It also adds a section to your project's `AGENTS.md`, creating the file if needed, which you'll look at in step 6. Initializing Trail Guide doesn't change your project's `README.md` or your own text in `AGENTS.md`.
+This creates the **Trail Guide directory**, `.trailguide/`, with your **project configuration** in `.trailguide/config.yaml` and a place for the rules and skills you write yourself in `rules/` and `skills/`. The configuration also sets `skills.installFor: [claude-code, codex]`, so skills you install later are written where Claude Code, Codex, and other agents look for them. It also adds a section to your project's `AGENTS.md`, creating the file if needed, which you'll look at in step 6. Initializing Trail Guide doesn't change your project's `README.md` or your own text in `AGENTS.md`.
 
 Later, when you add a library, Trail Guide saves a copy of its files, at the rule versions your configuration chooses, in `vendor/`. Trail Guide prepares your own rules and the ones you include from libraries in `generated/`, with a `RULES.md` index beside `config.yaml` that helps agents find the rules to read.
 
@@ -121,7 +121,7 @@ trailguide project add source fabrica \
   --rules 'practices/code-design/*'
 ```
 
-This adds the library's repository to `.trailguide/config.yaml` under the source name `fabrica`, and includes every rule in its code design practice group with the selector `practices/code-design/*`. It also records the library's newest release as the source's `ref`, such as `ref: release/4`, so the configuration says which release the project takes.
+This adds the library's repository to `.trailguide/config.yaml` under the source name `fabrica`, and includes every rule in its code design practice group with the selector `fabrica:practices/code-design/*` in `rules.include`. It also records the library's newest release as the source's `ref`, such as `ref: release/4`, so the configuration says which release the project takes.
 
 Each rule in Fabrica's library has its own version. When you run `trailguide project update`, the project moves to the newest release, and each rule to its newest version, and `ref` changes with it.
 
@@ -138,19 +138,19 @@ Open `.trailguide/RULES.md` again. You'll now see your own Testing rule group an
 
 Rules are granular: one practice each. A **skill** is coarser: a playbook for one kind of task, such as building a feature, that cites the rules it applies. Fabrica's library includes a **Build a feature** skill, `skills/build-feature`.
 
-Open `.trailguide/config.yaml` and add a `skills` section to the `fabrica` source. Keep the `ref` that step 4 wrote, which may name a newer release than this example's `release/4`:
+Open `.trailguide/config.yaml` and add the skill to the `skills` section's `include`, naming it by its source, `fabrica:skills/build-feature`. Keep the `ref` that step 4 wrote, which may name a newer release than this example's `release/4`:
 
 ```yaml
-schemaVersion: 2
-skillTargets: [claude, agents]
+schemaVersion: 3
 sources:
   fabrica:
     repository: https://github.com/fabricahq/public-library.git
     ref: release/4
-    rules:
-      include: [practices/code-design/*]
-    skills:
-      include: [skills/build-feature]
+skills:
+  installFor: [claude-code, codex]
+  include: [fabrica:skills/build-feature]
+rules:
+  include: [fabrica:practices/code-design/*]
 ```
 
 Then sync and check again:

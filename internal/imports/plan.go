@@ -126,7 +126,7 @@ func redundantRules(source rules.Source, imported map[string]library.ImportedRul
 	wildcard := rules.GroupSelection{Pattern: source.Groups.Pattern}
 	for _, group := range source.Groups.Groups {
 		if wildcard.Includes(group) {
-			warnings = append(warnings, fmt.Sprintf("sources.%s.rules.include names %s/*, a group that %s in the same list already selects, so the entry changes nothing; delete it.", source.Name, group, quoteSelector(source.Groups.Pattern)))
+			warnings = append(warnings, fmt.Sprintf("%s names %s, a group that %s in the same list already selects, so the entry changes nothing; delete it.", source.RuleIncludeLocation(), source.Qualified(group+"/*"), quoteSelector(source.Qualified(source.Groups.Pattern))))
 		}
 	}
 	for _, id := range source.Rules {
@@ -135,7 +135,7 @@ func redundantRules(source rules.Source, imported map[string]library.ImportedRul
 			if slices.Contains(source.Groups.Groups, ruleGroup(id)) {
 				covering = ruleGroup(id) + "/*"
 			}
-			warnings = append(warnings, fmt.Sprintf("sources.%s.rules.include names %s, a rule that %s in the same list already selects, so the entry changes nothing; delete it.", source.Name, id, quoteSelector(covering)))
+			warnings = append(warnings, fmt.Sprintf("%s names %s, a rule that %s in the same list already selects, so the entry changes nothing; delete it.", source.RuleIncludeLocation(), source.Qualified(id), quoteSelector(source.Qualified(covering))))
 		}
 	}
 	return warnings
@@ -509,7 +509,7 @@ func (p *planner) planRevision() (sourcePlan, error) {
 	}
 	if !isLibrary {
 		if p.source.HasRules() {
-			return sourcePlan{}, &ValidationError{Location: "sources." + p.source.Name + ".rules", Problem: fmt.Sprintf("the repository has no library manifest, a .trailguide/config.yaml with a library section, at %s, so it isn't a library and has no rules to include; remove rules, and include its skills with skills.include", revisionName(plan.release, plan.commit))}
+			return sourcePlan{}, &ValidationError{Location: p.source.RulesLocation(), Problem: fmt.Sprintf("the repository has no library manifest at %s, so it isn't a library and has no rules to include; remove its rules entries, and include its skills with skills.include", revisionName(plan.release, plan.commit))}
 		}
 		if len(p.source.Skills) == 0 && !p.source.Curated {
 			return sourcePlan{}, &ValidationError{Location: "sources." + p.source.Name, Problem: fmt.Sprintf("the repository has no library manifest at %s, so it isn't a library and requires no skills; include its skills with skills.include, such as include: [\"*\"]", revisionName(plan.release, plan.commit))}
@@ -706,9 +706,9 @@ func (p *planner) pinnedVersion(id string, pin rules.Pin) (library.ImportedRule,
 	}
 	if history.publisher(id, pin.Version) == nil {
 		if later := p.history.publisher(id, pin.Version); later != nil {
-			return library.ImportedRule{}, fail("version-not-found", fmt.Sprintf("sources.%s.rules.pins.%s: version %s comes from library release %d, after release/%d, which sources.%s.ref names. Set sources.%s.ref to release/%d or later, or pin a version that release/%d has: %s.", p.source.Name, id, pin.Version, later.number, p.ceiling, p.source.Name, p.source.Name, later.number, p.ceiling, history.versionList(id)), nil)
+			return library.ImportedRule{}, fail("version-not-found", fmt.Sprintf("%s: version %s comes from library release %d, after release/%d, which sources.%s.ref names. Set sources.%s.ref to release/%d or later, or pin a version that release/%d has: %s.", p.source.RulePinLocation(id), pin.Version, later.number, p.ceiling, p.source.Name, p.source.Name, later.number, p.ceiling, history.versionList(id)), nil)
 		}
-		return library.ImportedRule{}, fail("version-not-found", fmt.Sprintf("sources.%s.rules.pins.%s: the rule never published version %s; check the pin. Its published versions, newest first: %s.", p.source.Name, id, pin.Version, history.versionList(id)), nil)
+		return library.ImportedRule{}, fail("version-not-found", fmt.Sprintf("%s: the rule never published version %s; check the pin. Its published versions, newest first: %s.", p.source.RulePinLocation(id), pin.Version, history.versionList(id)), nil)
 	}
 	return p.publishedVersion(id, pin.Version)
 }
@@ -780,7 +780,7 @@ func (p *planner) requireBasedOn() error {
 		// A replacement can be based on a version newer than the library release a ref names.
 		history := *p.history
 		if history.publisher(id, *based) == nil {
-			return fail("version-not-found", fmt.Sprintf("sources.%s.rules.exclude.%s.basedOn: the rule never published version %s; check basedOn. Its published versions, newest first: %s.", p.source.Name, id, based, history.versionList(id)), nil)
+			return fail("version-not-found", fmt.Sprintf("%s.basedOn: the rule never published version %s; check basedOn. Its published versions, newest first: %s.", p.source.RuleExcludeLocation(id), based, history.versionList(id)), nil)
 		}
 	}
 	return nil
@@ -798,10 +798,10 @@ func (p *planner) unimported(field, id string, plan *sourcePlan) error {
 		plan.warnings = append(plan.warnings, p.retiredEntry(field, id))
 		return nil
 	}
-	location := "sources." + p.source.Name + "." + field + "." + id
+	location := p.fieldLocation(field, id)
 	switch {
 	case field == "rules.include":
-		return &ValidationError{Location: "sources." + p.source.Name + ".rules.include", Problem: "the library has no rule " + id + " to import; check the rule ID"}
+		return &ValidationError{Location: location, Problem: "the library has no rule " + p.source.Qualified(id) + " to import; check the rule ID"}
 	case strings.HasSuffix(id, "*"):
 		return &ValidationError{Location: location, Problem: "matches no rule this source imports; name rules that its rules.include selects"}
 	}
@@ -836,10 +836,23 @@ func (p *planner) wouldImport(id string) bool {
 
 // retiredEntry warns that a configuration entry names a retired rule, or, for a selector, matches only retired rules.
 func (p *planner) retiredEntry(field, id string) string {
+	list := p.source.RulesLocation() + "." + strings.TrimPrefix(field, "rules.")
 	if strings.HasSuffix(id, "*") {
-		return fmt.Sprintf("sources.%s.%s names %s, which matches only rules the library retired, so the entry no longer does anything; delete it.", p.source.Name, field, id)
+		return fmt.Sprintf("%s names %s, which matches only rules the library retired, so the entry no longer does anything; delete it.", list, p.source.Qualified(id))
 	}
-	return fmt.Sprintf("sources.%s.%s names %s, a rule the library retired, so the entry no longer does anything; delete it.", p.source.Name, field, id)
+	return fmt.Sprintf("%s names %s, a rule the library retired, so the entry no longer does anything; delete it.", list, p.source.Qualified(id))
+}
+
+// fieldLocation returns the location of the configuration entry for id in field, rules.include, rules.pins, or
+// rules.exclude: the include list itself, or the entry that pins or excludes id.
+func (p *planner) fieldLocation(field, id string) string {
+	switch field {
+	case "rules.pins":
+		return p.source.RulePinLocation(id)
+	case "rules.exclude":
+		return p.source.RuleExcludeLocation(id)
+	}
+	return p.source.RuleIncludeLocation()
 }
 
 // requireUnmoved checks the plan's library releases and versions, which it may have kept from the source record,

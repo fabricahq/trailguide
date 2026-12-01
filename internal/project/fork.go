@@ -51,6 +51,8 @@ type ForkPlan struct {
 	// pin is that source's pin of the rule, which Commit removes, or nil when it has none.
 	replaces string
 	pin      *rules.Pin
+	// pinLocation is the configuration entry of pin, which the fork removes.
+	pinLocation string
 	// version is the forked version, which the exclusion records as basedOn.
 	version trailguide.RuleVersion
 	release int
@@ -90,11 +92,11 @@ func PlanFork(ctx context.Context, id string, from ForkSource, options Options, 
 				return err
 			}
 			if _, excluded := replaces.Exclusion(id); excluded {
-				return &ValidationError{Location: "sources." + replaces.Name + ".rules.exclude", Problem: "the source already excludes " + id + ", and a fork never replaces an existing exclusion; delete the entry that excludes it to fork the rule"}
+				return &ValidationError{Location: replaces.RuleExcludesLocation(), Problem: "the source already excludes " + replaces.Qualified(id) + ", and a fork never replaces an existing exclusion; delete the entry that excludes it to fork the rule"}
 			}
 			plan.replaces = replaces.Name
 			if pin, pinned := replaces.Pins[id]; pinned {
-				plan.pin = &pin
+				plan.pin, plan.pinLocation = &pin, replaces.RulePinLocation(id)
 			}
 		}
 		return nil
@@ -177,7 +179,7 @@ func (p *ForkPlan) Commit(ctx context.Context, reason string) (AuthoringResult, 
 		return files, nil
 	})
 	if err == nil && p.pin != nil {
-		result.Warnings = append(result.Warnings, fmt.Sprintf("Removed sources.%s.rules.pins.%s, which kept the rule at %s, because the fork replaces the imported rule. Updates now list the library's changes after %s, the version the fork is based on, for you to compare with the fork.", p.replaces, p.id, p.pin.Version, p.version))
+		result.Warnings = append(result.Warnings, fmt.Sprintf("Removed %s, which kept the rule at %s, because the fork replaces the imported rule. Updates now list the library's changes after %s, the version the fork is based on, for you to compare with the fork.", p.pinLocation, p.pin.Version, p.version))
 	}
 	return result, err
 }

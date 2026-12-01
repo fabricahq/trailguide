@@ -11,18 +11,20 @@ In this guide, you'll see which skills your sources offer, install a library's r
 
 Start with a project that already has a `.trailguide/` directory. If you haven't created one, follow [Set up your first project](/start-here/set-up-project/). To choose rules as well, see [Include rules](/guides/select-rules/).
 
-## Check your skill targets
+## Check which agents get skills
 
-Trail Guide installs a copy of each skill into the folders your agents read. `skillTargets` in `.trailguide/config.yaml` names them:
+Trail Guide installs a copy of each skill into the folders your agents read. `skills.installFor` in `.trailguide/config.yaml` names the agents:
 
 ```yaml
-schemaVersion: 2
-skillTargets: [claude, agents]
+schemaVersion: 3
+sources: {}
+skills:
+  installFor: [claude-code, codex]
 ```
 
-`claude` installs into `.claude/skills/`, which Claude Code reads. `agents` installs into `.agents/skills/`, which Codex, Cursor, and other agents that follow the shared convention read. `trailguide project init` writes both, and nothing is written to either folder until the project installs a skill.
+For `claude-code`, Trail Guide installs into `.claude/skills/`, which Claude Code reads. For `codex`, it installs into `.agents/skills/`, which Codex, Cursor, and other agents that follow the shared convention read. `trailguide project init` writes both, and nothing is written to either folder until the project installs a skill.
 
-To record which skills your sources require before you choose agent folders, set `skillTargets: []`. Trail Guide still records and checks every skill and lists it in `.trailguide/SKILLS.md`, but writes no installed copies, and sync warns that it installed nothing. See [Skill targets](/reference/configuration/#skill-targets).
+To record which skills your sources require before you choose agents, set `installFor: []`. Trail Guide still records and checks every skill and lists it in `.trailguide/SKILLS.md`, but writes no installed copies, and sync warns that it installed nothing. See [Install skills for agents](/reference/configuration/#install-skills-for-agents).
 
 ## Add a library
 
@@ -35,15 +37,16 @@ trailguide project add source fabrica \
   --non-interactive
 ```
 
-This records the source in `.trailguide/config.yaml`:
+This records the source in `.trailguide/config.yaml`, and includes its recommended skills:
 
 ```yaml
 sources:
   fabrica:
     repository: https://github.com/fabricahq/.trailguide.git
     ref: release/4
-    skills:
-      include: [recommended]
+skills:
+  installFor: [claude-code, codex]
+  include: [fabrica:recommended]
 ```
 
 Then sync:
@@ -55,16 +58,16 @@ trailguide project sync
 What a library's skills install depends on the **level** the library sets for each one:
 
 - **Required** skills always install. Even a source with no `include` at all installs them, now and after every update that adds one.
-- **Recommended** skills install because you included `recommended`.
-- **Available** skills install only when you name them, or include `"*"` for everything the library publishes.
+- **Recommended** skills install because you included `fabrica:recommended`.
+- **Available** skills install only when you name them, or include `fabrica:*` for everything the library publishes.
 
 A skill the library curates only because its own skills call it is a **dependency**: it installs with the library's skills that call it, and you can't include it on its own. `trailguide project list skills` shows it with the level `dependency`.
 
-To add an available skill, name its ID beside `recommended`:
+To add an available skill, name its ID beside `fabrica:recommended`:
 
 ```yaml
 skills:
-  include: [recommended, skills/deploy-preview]
+  include: [fabrica:recommended, fabrica:skills/deploy-preview]
 ```
 
 Including a rule group's rules never installs a skill, and including a skill never includes a rule group's rules. See [Skill selectors](/reference/configuration/#skill-selectors).
@@ -133,7 +136,7 @@ When a skill calls another without saying so in `trailguide-skills-used`, as man
 ```yaml
 skills:
   uses:
-    skills/architect: [skills/how]
+    pstack:skills/architect: [pstack:skills/how]
 ```
 
 Trail Guide doesn't search skill text for calls it wasn't told about. See [Declare the skills a skill calls](/reference/configuration/#declare-the-skills-a-skill-calls).
@@ -145,7 +148,7 @@ A skill you install can link to one you exclude, such as `attack-the-premise` co
 ```text
 $ trailguide project sync
 ...
-Warning: fabrica:skills/attack-the-premise references fabrica:skills/redesign, which this project excludes. fabrica:skills/redesign won't be installed as a skill, but its referenced files will be retained for reading. To leave them out too, add skills/attack-the-premise to sources.fabrica.skills.exclude, or fork it without the link.
+Warning: fabrica:skills/attack-the-premise references fabrica:skills/redesign, which this project excludes. fabrica:skills/redesign won't be installed as a skill, but its referenced files will be retained for reading. To leave them out too, add fabrica:skills/attack-the-premise to skills.exclude, or fork it without the link.
 ```
 
 When the link is reached through other files, such as a shared checklist, the warning adds the chain of files it goes through, by their paths in the source's repository. A skill that both calls and links to the skill you exclude gets one warning that says both. Build and update give the same warning, and `--json` output lists each one under `excludedSkillLinks`.
@@ -186,16 +189,17 @@ sources:
   pstack:
     repository: https://github.com/example/pstack.git
     ref: main
-    skills:
-      include: [skills/architect]
+skills:
+  installFor: [claude-code, codex]
+  include: [pstack:skills/architect]
 ```
 
 Then run `trailguide project sync`. You don't declare what kind of source it is: Trail Guide finds that the repository has no library manifest, so it's a **non-library source**.
 
-- **Every skill is available.** Nothing installs until you name it, or include `"*"` for every skill in the repository.
+- **Every skill is available.** Nothing installs until you name it, or include `pstack:*` for every skill in the repository.
 - **A ref is required.** A non-library source has no library releases, so `ref` must name a branch, tag, or commit. With a branch, sync installs the newest commit on it the first time and records it; later syncs keep that commit, and `trailguide project update` moves to the branch's newest commit and shows which skill folders and files changed.
 - **IDs are paths.** Each folder with a `SKILL.md` is a skill, and its ID is the folder's path in the repository, such as `skills/architect`.
-- **Expect warnings, not failures.** Trail Guide checks these skills leniently: where one doesn't follow the Agent Skills format, sync warns and installs it as it is. A non-library source has no rules or versions, so `rules` is rejected on it.
+- **Expect warnings, not failures.** Trail Guide checks these skills leniently: where one doesn't follow the Agent Skills format, sync warns and installs it as it is. A non-library source has no rules or versions, so naming its rules in `rules` is rejected.
 - **Check the license.** Trail Guide looks for terms in the skill's `license` field, then a `LICENSE*` file in its folder, then `LICENSE*` and `NOTICE*` files at the repository root. When a skill has none, sync fails with `license-not-found`; ask the owner to add a license, or stop including the skill.
 
 Trail Guide never runs a skill's scripts. Before you install or update a skill from a repository you don't control, read its files, scripts included: your agents may run them. To help, the `trailguide project update` preview flags each new or changed executable script and warns you to read it; see [Update skills](/guides/update/#update-skills).
@@ -209,8 +213,6 @@ sources:
   fabrica:
     repository: https://github.com/fabricahq/.trailguide.git
     ref: release/4
-    skills:
-      include: [recommended]
   mattpocock:
     repository: https://github.com/mattpocock/skills.git
     ref: v2.0.0
@@ -223,45 +225,39 @@ The skills Fabrica curates from that repository now come from `v2.0.0`, still at
 Agents find skills by name, so two installed skills can't share one. When two sources ship skills with the same name, sync fails with `skill-name-clash` and writes nothing:
 
 ```text
-Error: skill-name-clash: fabrica:skills/review-change and pstack:skills/review-change both install as review-change. Rename one with skills.rename, or exclude one. No files were written.
+Error: skill-name-clash: fabrica:skills/review-change and pstack:skills/review-change both install as review-change. Give one another name in skills.aliases, or exclude one. No files were written.
 ```
 
-Rename one of them:
+Give one of them another name, an alias:
 
 ```yaml
-sources:
-  fabrica:
-    repository: https://github.com/fabricahq/.trailguide.git
-    ref: release/4
-    skills:
-      include: [recommended, skills/review-change]
-      rename:
-        skills/review-change: fabrica-review
+skills:
+  include: [fabrica:recommended, fabrica:skills/review-change]
+  aliases:
+    fabrica:skills/review-change: fabrica-review
 ```
 
-The installed copy is now `fabrica-review`, in `.claude/skills/fabrica-review/`. Its ID stays `fabrica:skills/review-change`. Trail Guide doesn't rewrite the old name where other skills mention it, so every sync that applies the rename warns:
+The installed copy is now `fabrica-review`, in `.claude/skills/fabrica-review/`. Its ID stays `fabrica:skills/review-change`. Trail Guide doesn't rewrite the old name where other skills mention it, so every sync that applies the alias warns:
 
 ```text
 Warning: fabrica:skills/review-change is installed as fabrica-review. Mentions of review-change in skill text aren't rewritten; check the skills that call it by that name.
 ```
 
-Check whether any installed skill tells the agent to use `review-change`, the renamed skill's own text included. After the clash, `review-change` is the other source's skill, so an agent following that mention runs the wrong one. [Fork](#fork-a-skill) any skill you need to change. You can rename a required skill too, because it stays installed.
+Check whether any installed skill tells the agent to use `review-change`, the aliased skill's own text included. After the clash, `review-change` is the other source's skill, so an agent following that mention runs the wrong one. [Fork](#fork-a-skill) any skill you need to change. You can give a required skill an alias too, because it stays installed.
 
 ## Exclude a skill
 
-Exclude a skill you don't want, such as one that `recommended` or `"*"` brings in, with a reason:
+Exclude a skill you don't want, such as one that `fabrica:recommended` or `fabrica:*` brings in, with a reason:
 
 ```yaml
-sources:
-  fabrica:
-    skills:
-      include: [recommended]
-      exclude:
-        - id: skills/write-changelog
-          reason: Release Planner writes our release notes.
+skills:
+  include: [fabrica:recommended]
+  exclude:
+    - id: fabrica:skills/write-changelog
+      reason: Release Planner writes our release notes.
 ```
 
-These are partial snippets, not complete source definitions. An excluded skill isn't installed, but it stays in `vendor/`, so updates can show you its changes. When another installed skill calls it, sync warns that the skill it calls isn't installed. When another installed skill links to it, sync keeps the linked files for reading and warns; see [When a skill links to a skill you exclude](#when-a-skill-links-to-a-skill-you-exclude).
+An excluded skill isn't installed, but it stays in `vendor/`, so updates can show you its changes. When another installed skill calls it, sync warns that the skill it calls isn't installed. When another installed skill links to it, sync keeps the linked files for reading and warns; see [When a skill links to a skill you exclude](#when-a-skill-links-to-a-skill-you-exclude).
 
 You can't exclude or fork a [required skill](/reference/configuration/#skill-levels): sync fails and names the library that requires it. Required skills are your organization's floor; to diverge from one, stop using the source.
 
@@ -278,13 +274,13 @@ trailguide project add skill \
   --non-interactive
 ```
 
-The command copies the version your project installs into `.trailguide/skills/fix-bug/`, beside your own skills, and records the fork under the source:
+The command copies the version your project installs into `.trailguide/skills/fix-bug/`, beside your own skills, and records the fork:
 
 ```yaml
 skills:
   forks:
     skills/fix-bug:
-      as: skills/fix-bug
+      from: fabrica:skills/fix-bug
       basedOn: "9f2c4e1a7b3d5f60817a2b4c6d8e0f1a3b5c7d9e"
       reason: We use our own bug workflow.
 ```

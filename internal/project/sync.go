@@ -488,12 +488,13 @@ func includeIndexes(targets map[filetxn.Target]map[string][]byte, output build.O
 }
 
 // raiseForLayoutMove sets in's configuration's minTrailguideVersion to this build's version, from a release build,
-// when before has the previous layout, under _managed/, and the field names no release or an older one: the releases
-// that wrote that layout would take the moved trees for an older layout still and move them back, so the move shuts
-// them out. It returns the version it set, or empty, and the warning that the repository's library check workflow
+// when before has the previous layout, under _managed/, or a configuration of schema version 2, and the field names
+// no release or an older one: the releases that wrote that layout would take the moved trees for an older layout
+// still and move them back, and those that wrote version 2 can't read version 3, so the move shuts them out with a
+// message naming the release to install. It returns the version it set, or empty, and the warning that the repository's library check workflow
 // installs an older release, which then refuses the repository, or none.
 func raiseForLayoutMove(ctx context.Context, root *os.Root, before projectState, in *installation) (string, []string, error) {
-	if !before.previousLayout() {
+	if !before.previousLayout() && before.configMigration == nil {
 		return "", nil, nil
 	}
 	version, ok := minimumRaise(in.config, in.options.ToolVersion)
@@ -505,7 +506,7 @@ func raiseForLayoutMove(ctx context.Context, root *os.Root, before projectState,
 		current = in.edited
 	}
 	var err error
-	if in.edited, in.config, err = setMinimumVersion(current, version); err != nil {
+	if in.edited, in.config, err = setMinimumVersion(current, in.config.Library, version); err != nil {
 		return "", nil, err
 	}
 	workflow, err := checkWorkflowRelease(ctx, root)

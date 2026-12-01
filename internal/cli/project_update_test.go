@@ -69,7 +69,7 @@ func newUpdateFixtureWith(t *testing.T, binary string) updateFixture {
 		t.Fatal(code, out, diagnostic)
 	}
 	u.write(t, "rules/techs/go/use-data-loaders.md", string(updateRule("Our loaders rule.")))
-	u.write(t, "config.yaml", "# Team rules\nschemaVersion: 2\nsources:\n  team:\n    repository: "+f.Repository+"\n    ref: release/1\n    rules:\n      include:\n        - techs/go/*\n      pins:\n        - id: techs/go/backoff\n          version: \"1.0.0\"\n          reason: 'Waiting on #45.'\n      exclude:\n        - id: techs/go/loaders\n          reason: Ours covers our data layer.\n          replacedBy: techs/go/use-data-loaders\n")
+	u.write(t, "config.yaml", "# Team rules\nschemaVersion: 3\nsources:\n  team:\n    repository: "+f.Repository+"\n    ref: release/1\nrules:\n  include:\n    - team:techs/go/*\n  pins:\n    - id: team:techs/go/backoff\n      version: \"1.0.0\"\n      reason: 'Waiting on #45.'\n  forks:\n    techs/go/use-data-loaders:\n      from: team:techs/go/loaders\n      reason: Ours covers our data layer.\n")
 	if out, diagnostic, code := u.run(t, "project", "sync"); code != 0 {
 		t.Fatal(code, out, diagnostic)
 	}
@@ -250,7 +250,7 @@ func TestUpdate_YesAppliesWithKeepAndExclude(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, text := range []string{"# Team rules\n", "        - id: techs/go/errors\n          version: \"1.0.0\"\n          reason: Not yet.\n", "        - id: techs/go/retry\n          version: \"1.0.0\"\n          reason: Not yet.\n", "        - id: techs/go/verify\n          reason: Not yet.\n"} {
+	for _, text := range []string{"# Team rules\n", "    - id: team:techs/go/errors\n      version: \"1.0.0\"\n      reason: Not yet.\n", "    - id: team:techs/go/retry\n      version: \"1.0.0\"\n      reason: Not yet.\n", "  exclude:\n    - id: team:techs/go/verify\n      reason: Not yet.\n  pins:\n"} {
 		if !strings.Contains(string(config), text) {
 			t.Fatalf("configuration lacks %q:\n%s", text, config)
 		}
@@ -276,7 +276,7 @@ func (u updateFixture) basedOnConfig(version string) string {
 
 // basedOnConfigAt is basedOnConfig with ref.
 func (u updateFixture) basedOnConfigAt(ref, version string) string {
-	return "# Team rules\nschemaVersion: 2\nsources:\n  team:\n    repository: " + u.fixture.Repository + "\n    ref: " + ref + "\n    rules:\n      include:\n        - techs/go/*\n      pins:\n        - id: techs/go/backoff\n          version: \"1.0.0\"\n          reason: 'Waiting on #45.'\n      exclude:\n        - id: techs/go/loaders\n          reason: Ours covers our data layer.\n          replacedBy: techs/go/use-data-loaders\n          basedOn: \"" + version + "\" # forked\n"
+	return "# Team rules\nschemaVersion: 3\nsources:\n  team:\n    repository: " + u.fixture.Repository + "\n    ref: " + ref + "\nrules:\n  include:\n    - team:techs/go/*\n  pins:\n    - id: team:techs/go/backoff\n      version: \"1.0.0\"\n      reason: 'Waiting on #45.'\n  forks:\n    techs/go/use-data-loaders:\n      from: team:techs/go/loaders\n      basedOn: \"" + version + "\" # forked\n      reason: Ours covers our data layer.\n"
 }
 
 // TestUpdate_ComparesAReplacementWithItsBasedOnVersion lists the library's changes after basedOn, in human and
@@ -323,7 +323,7 @@ func TestUpdate_ComparesAReplacementWithItsBasedOnVersion(t *testing.T) {
 		t.Fatalf("rows %+v", result.Value.Sources[0].Rules)
 	}
 	config, err := os.ReadFile(filepath.Join(u.directory, ".trailguide", "config.yaml"))
-	if err != nil || !strings.Contains(string(config), "          replacedBy: techs/go/use-data-loaders\n          basedOn: \"1.1.0\" # forked\n") {
+	if err != nil || !strings.Contains(string(config), "    techs/go/use-data-loaders:\n      from: team:techs/go/loaders\n      basedOn: \"1.1.0\" # forked\n") {
 		t.Fatalf("configuration, %v:\n%s", err, config)
 	}
 	if fork, err := os.ReadFile(filepath.Join(u.directory, ".trailguide", "rules", "techs", "go", "use-data-loaders.md")); err != nil || string(fork) != string(updateRule("loaders 1.1.0")) {
@@ -338,7 +338,7 @@ func TestUpdate_ComparesAReplacementWithItsBasedOnVersion(t *testing.T) {
 		Error responseError
 	}{}
 	out, _, code = u.run(t, "project", "sync", "--json")
-	if err := json.Unmarshal([]byte(out), &failure); err != nil || code != 1 || failure.Error.Code != "version-not-found" || !strings.Contains(failure.Error.Message, "sources.team.rules.exclude.techs/go/loaders.basedOn: the rule never published version 9.0.0; check basedOn. Its published versions, newest first: 1.1.0, 1.0.0.") {
+	if err := json.Unmarshal([]byte(out), &failure); err != nil || code != 1 || failure.Error.Code != "version-not-found" || !strings.Contains(failure.Error.Message, "rules.forks.techs/go/use-data-loaders.basedOn: the rule never published version 9.0.0; check basedOn. Its published versions, newest first: 1.1.0, 1.0.0.") {
 		t.Fatalf("exit %d, %v:\n%s", code, err, out)
 	}
 }
@@ -406,7 +406,7 @@ func TestUpdate_RejectsInvalidRequestsWithoutWriting(t *testing.T) {
 		{[]string{"--merge-fork", "team:techs/go/loaders"}, 2, "--merge-fork team:techs/go/loaders: a local rule replaces this rule, and --merge-fork merges only into a forked skill. To replace your rule with a fork of the newest version, discarding your edits, pass --update-fork team:techs/go/loaders"},
 		{[]string{"--merge-fork", "skills/build-feature"}, 2, "--merge-fork \"skills/build-feature\": expected SOURCE:SKILL"},
 		{[]string{"--merge-fork", "team:skills/build-feature", "--update-fork", "team:skills/build-feature"}, 2, "--update-fork and --merge-fork both name team:skills/build-feature"},
-		{[]string{"--update-fork", "team:techs/go/errors", "--yes"}, 2, "Error: --update-fork team:techs/go/errors: sources.team doesn't exclude this rule with replacedBy, so no local rule replaces it; to fork the rule, run trailguide project add rule techs/go/errors --from team@VERSION. No files were written.\n"},
+		{[]string{"--update-fork", "team:techs/go/errors", "--yes"}, 2, "Error: --update-fork team:techs/go/errors: no rules.forks entry replaces this rule with a rule of yours; to fork the rule, run trailguide project add rule techs/go/errors --from team@VERSION. No files were written.\n"},
 		{[]string{"--update-fork", "other:techs/go/loaders", "--yes"}, 2, "--update-fork other:techs/go/loaders: no source named other in .trailguide/config.yaml"},
 		{[]string{"team:techs/go/naming", "--update-fork", "team:techs/go/loaders", "--yes"}, 2, "--update-fork team:techs/go/loaders: the update doesn't list this rule as replaced"},
 		{[]string{"--incorporated", "team:techs/go/loaders"}, 2, "unknown flag: --incorporated"},
@@ -431,7 +431,7 @@ func TestUpdate_RejectsInvalidRequestsWithoutWriting(t *testing.T) {
 func TestUpdate_RefusesToUpdateTheForkOfARetiredRule(t *testing.T) {
 	u := newUpdateFixture(t)
 	u.write(t, "rules/techs/go/our-retry.md", string(updateRule("Our retry rule.")))
-	u.write(t, "config.yaml", "# Team rules\nschemaVersion: 2\nsources:\n  team:\n    repository: "+u.fixture.Repository+"\n    ref: release/1\n    rules:\n      include:\n        - techs/go/*\n      exclude:\n        - id: techs/go/retry\n          reason: Ours.\n          replacedBy: techs/go/our-retry\n")
+	u.write(t, "config.yaml", "# Team rules\nschemaVersion: 3\nsources:\n  team:\n    repository: "+u.fixture.Repository+"\n    ref: release/1\nrules:\n  include:\n    - team:techs/go/*\n  forks:\n    techs/go/our-retry:\n      from: team:techs/go/retry\n      reason: Ours.\n")
 	before := projectFileContents(t, u.directory)
 	out, diagnostic, code := u.run(t, "project", "update", "--yes", "--json", "--update-fork", "team:techs/go/retry")
 	var response struct {
@@ -583,8 +583,8 @@ func TestUpdateDetails_LabelsSummariesWithTheirVersionsWhenARowSpansSeveral(t *t
 // TestBuildAndCheck_ReportAnUnknownExclusionTheSameWay, with the problem and its location on separate lines.
 func TestBuildAndCheck_ReportAnUnknownExclusionTheSameWay(t *testing.T) {
 	u := newUpdateFixture(t)
-	u.write(t, "config.yaml", "schemaVersion: 2\nsources:\n  team:\n    repository: "+u.fixture.Repository+"\n    ref: release/1\n    rules:\n      include:\n        - techs/go/*\n      pins:\n        - id: techs/go/backoff\n          version: \"1.0.0\"\n          reason: 'Waiting on #45.'\n      exclude:\n        - id: techs/go/loaders\n          reason: Ours covers our data layer.\n          replacedBy: techs/go/use-data-loaders\n        - id: techs/go/missing\n          reason: Typo.\n")
-	want := "Error: names no rule the library supplies to this source; run trailguide project sync to check it against the library.\n\nLocation: sources.team.rules.exclude.techs/go/missing\n"
+	u.write(t, "config.yaml", "schemaVersion: 3\nsources:\n  team:\n    repository: "+u.fixture.Repository+"\n    ref: release/1\nrules:\n  include:\n    - team:techs/go/*\n  exclude:\n    - id: team:techs/go/missing\n      reason: Typo.\n  pins:\n    - id: team:techs/go/backoff\n      version: \"1.0.0\"\n      reason: 'Waiting on #45.'\n  forks:\n    techs/go/use-data-loaders:\n      from: team:techs/go/loaders\n      reason: Ours covers our data layer.\n")
+	want := "Error: names no rule the library supplies to this source; run trailguide project sync to check it against the library.\n\nLocation: rules.exclude.team:techs/go/missing\n"
 	for _, command := range []string{"build", "check"} {
 		out, diagnostic, code := u.run(t, "project", command)
 		if code != 1 || diagnostic != want {
@@ -646,7 +646,7 @@ func TestUpdateDetails_ShowsAPinnedForksReplacementBesideThePin(t *testing.T) {
 // replace the fork with the newest version.
 func TestUpdate_AsksAboutAPinnedForkInATerminal(t *testing.T) {
 	u := newUpdateFixture(t)
-	u.write(t, "config.yaml", "# Team rules\nschemaVersion: 2\nsources:\n  team:\n    repository: "+u.fixture.Repository+"\n    ref: release/1\n    rules:\n      include:\n        - techs/go/*\n      pins:\n        - id: techs/go/backoff\n          version: \"1.0.0\"\n          reason: 'Waiting on #45.'\n        - id: techs/go/loaders\n          version: \"1.0.0\"\n          reason: Not yet.\n      exclude:\n        - id: techs/go/loaders\n          reason: Ours covers our data layer.\n          replacedBy: techs/go/use-data-loaders\n")
+	u.write(t, "config.yaml", "# Team rules\nschemaVersion: 3\nsources:\n  team:\n    repository: "+u.fixture.Repository+"\n    ref: release/1\nrules:\n  include:\n    - team:techs/go/*\n  pins:\n    - id: team:techs/go/backoff\n      version: \"1.0.0\"\n      reason: 'Waiting on #45.'\n    - id: team:techs/go/loaders\n      version: \"1.0.0\"\n      reason: Not yet.\n  forks:\n    techs/go/use-data-loaders:\n      from: team:techs/go/loaders\n      reason: Ours covers our data layer.\n")
 	steps := []terminalfixture.Step{
 		{Prompt: "Adopt 2.0.0? [yes/no]:", Answer: "yes"},
 		{Prompt: "Add it? [yes/no]:", Answer: "yes"},
@@ -765,7 +765,7 @@ func TestUpdate_PreviewsEachLevelChangeOnTheSkillsRow(t *testing.T) {
 	if out, diagnostic, code := runCLI(t, u.binary, u.directory, "project", "init"); code != 0 {
 		t.Fatal(code, out, diagnostic)
 	}
-	u.write(t, "config.yaml", "schemaVersion: 2\nskillTargets: [claude]\nsources:\n  team:\n    repository: "+f.Repository+"\n    ref: release/1\n    skills:\n      include: [recommended]\n")
+	u.write(t, "config.yaml", "schemaVersion: 3\nsources:\n  team:\n    repository: "+f.Repository+"\n    ref: release/1\nskills:\n  installFor: [claude-code]\n  include:\n    - team:recommended\n")
 	if out, diagnostic, code := u.run(t, "project", "sync"); code != 0 {
 		t.Fatal(code, out, diagnostic)
 	}

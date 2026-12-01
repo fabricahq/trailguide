@@ -186,7 +186,7 @@ A project that imports a library, and a catalog that lists it, reads only what t
 
 Within a library schema version, consumers ignore fields of `library.yaml` they don't know, at any level, so a later Trail Guide can add a field without a new library schema version when ignoring it keeps every reader correct, such as a description. A change that consumers must interpret, such as a new skill level that projects must install, needs a new library schema version, even if the new field is optional. `trailguide library check` is stricter: it fails on any field this version doesn't know.
 
-The manifest replaces `rule-library.yaml`, and the Trail Guide directory replaces root-level `techs/`, `practices/`, `skills/`, `assets/`, and `changes/` folders. A repository with a `rule-library.yaml` fails to load with a message that shows the new shape; see [No backward compatibility](/reference/configuration/#no-backward-compatibility). Rule IDs don't change when a library's rules move.
+The manifest replaces `rule-library.yaml`, and the Trail Guide directory replaces root-level `techs/`, `practices/`, `skills/`, `assets/`, and `changes/` folders. A repository with a `rule-library.yaml` fails to load with a message that shows the new shape; see [Move from version 2](/reference/configuration/#move-from-version-2). Rule IDs don't change when a library's rules move.
 
 ## Skills
 
@@ -228,7 +228,7 @@ A skill's `README.md` is its page for people: GitHub shows it when someone opens
 
 | Level | A project that uses the library installs the skill |
 | --- | --- |
-| `required` | Always, whatever it includes. It can't exclude or fork the skill, but it can rename it. |
+| `required` | Always, whatever it includes. It can't exclude or fork the skill, but it can give it an alias. |
 | `recommended` | When it includes `recommended` or `"*"`, or names the skill. |
 | `available` | When it includes `"*"`, or names the skill. |
 
@@ -262,9 +262,9 @@ skills:
     mattpocock:skills/engineering/interview: eng-interview
 ```
 
-An alias works for any curated skill the library publishes: one a level lists, like `to-spec`, and a dependency that no level lists, like `interview` when one of the library's skills uses it. Projects install the skill under its alias, record the alias in `lock.json`, and say in `SKILLS.md` which library offers it under that name. A project's own [`skills.rename`](/reference/configuration/#rename-a-skill) still wins. Only curated skills take an alias, since you name your own skills as you like. `trailguide library check` fails on an alias for a skill the library doesn't publish.
+An alias works for any curated skill the library publishes: one a level lists, like `to-spec`, and a dependency that no level lists, like `interview` when one of the library's skills uses it. Projects install the skill under its alias, record the alias in `lock.json`, and say in `SKILLS.md` which library offers it under that name. A project's own [`skills.aliases`](/reference/configuration/#give-a-skill-another-name) still wins. Only curated skills take an alias, since you name your own skills as you like. `trailguide library check` fails on an alias for a skill the library doesn't publish.
 
-Like a rename, an alias changes the installed folder and the `name` in `SKILL.md`, not the skill's text: if its repository's other skills mention it by its old name, those mentions still use that name. Fork the skill when the text must change too.
+An alias changes the installed folder and the `name` in `SKILL.md`, not the skill's text: if its repository's other skills mention it by its old name, those mentions still use that name. Fork the skill when the text must change too.
 
 ### Forks
 

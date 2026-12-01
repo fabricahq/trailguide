@@ -22,7 +22,7 @@ func TestSync_ANonLibraryReleaseTagImportsThatRevision(t *testing.T) {
 	if err := f.Tag(ctx, f.Worktree(), "release/2", "Version 2\n"); err != nil {
 		t.Fatal(err)
 	}
-	options, git := skillProject(t, f, `{"schemaVersion":2,"skillTargets":["claude"],"sources":{"tools":{"repository":REPOSITORY,"ref":"release/2","skills":{"include":["*"]}}}}`)
+	options, git := skillProject(t, f, `{"schemaVersion":3,"skills":{"include":["tools:*"],"installFor":["claude-code"]},"sources":{"tools":{"ref":"release/2","repository":REPOSITORY}}}`)
 	if _, err := Sync(ctx, options, git); err != nil {
 		t.Fatal(err)
 	}

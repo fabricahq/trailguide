@@ -206,7 +206,7 @@ func homeState(t *testing.T, home string) map[string]string {
 func TestSyncCheckAndUpdate_WarnAboutPersonalSkillsWithAnInstalledSkillsName(t *testing.T) {
 	ctx := context.Background()
 	f, _ := skillLibrary(t)
-	options, git := skillProject(t, f, `{"schemaVersion":2,"skillTargets":["claude","agents"],"sources":{"team":{"repository":REPOSITORY,"skills":{"include":["skills/review"]}}}}`)
+	options, git := skillProject(t, f, `{"schemaVersion":3,"skills":{"include":["team:skills/review"],"installFor":["claude-code","codex"]},"sources":{"team":{"repository":REPOSITORY}}}`)
 	options.Home = t.TempDir()
 
 	// With no personal skills, as on CI, nothing warns.

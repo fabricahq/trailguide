@@ -172,3 +172,34 @@ func TestProjectMigrate_MovesSkillsOutOfTheirOriginFolders(t *testing.T) {
 		t.Fatalf("skills/local: %v, want it removed", err)
 	}
 }
+
+// TestProjectMigrate_MovesAVersion2Configuration: build refuses a configuration of schema version 2, naming
+// migrate; migrate moves it to version 3 and says so; and the project is then current.
+func TestProjectMigrate_MovesAVersion2Configuration(t *testing.T) {
+	binary := buildCLI(t)
+	directory := t.TempDir()
+	for _, args := range [][]string{{"project", "init"}, {"project", "build"}} {
+		if out, diagnostic, code := runCLI(t, binary, directory, args...); code != 0 {
+			t.Fatalf("%v: exit %d\n%s%s", args, code, out, diagnostic)
+		}
+	}
+	config := filepath.Join(directory, ".trailguide", "config.yaml")
+	if err := os.WriteFile(config, []byte("schemaVersion: 2\n# Where skills install.\nskillTargets: [claude, agents]\nsources: {}\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	out, diagnostic, code := runCLI(t, binary, directory, "project", "build")
+	if code != 1 || !strings.Contains(diagnostic, "the configuration is of version 2, which Trail Guide 0.10 and earlier wrote. Run trailguide project migrate once") {
+		t.Fatalf("build: exit %d\n%s%s", code, out, diagnostic)
+	}
+	out, diagnostic, code = runCLI(t, binary, directory, "project", "migrate")
+	if code != 0 || diagnostic != "" || !strings.Contains(out, "  Change: config.yaml\n") || !strings.Contains(out, "Next: Review the diff and commit .trailguide/.\n") {
+		t.Fatalf("migrate: exit %d\n%s%s", code, out, diagnostic)
+	}
+	data, err := os.ReadFile(config)
+	if err != nil || string(data) != "schemaVersion: 3\nsources: {}\nskills:\n  # Where skills install.\n  installFor: [claude-code, codex]\n" {
+		t.Fatalf("config.yaml:\n%s\n%v", data, err)
+	}
+	if out, diagnostic, code := runCLI(t, binary, directory, "project", "check"); code != 0 {
+		t.Fatalf("check: exit %d\n%s%s", code, out, diagnostic)
+	}
+}

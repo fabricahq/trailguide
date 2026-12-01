@@ -29,10 +29,25 @@ func localProject(t *testing.T) (*os.Root, Options) {
 	if _, err := Initialize(context.Background(), Options{Directory: filepath.Dir(root.Name())}); err != nil {
 		t.Fatal(err)
 	}
-	writeFixture(t, root, "config.yaml", `{"schemaVersion":2,"sources":{}}`)
+	writeFixture(t, root, "config.yaml", `{"schemaVersion":3,"sources":{}}`)
 	writeFixture(t, root, "rules/techs/go/_group.yaml", projectMetadata)
 	writeFixture(t, root, "rules/techs/go/errors.md", projectRule)
 	return root, Options{Directory: filepath.Dir(root.Name()), ToolVersion: "1.2.3"}
+}
+
+// inVersion3 returns config, a project configuration, moved to schema version 3 when it is of version 2 and has no
+// library section, so a test can build a configuration from the fields of one source.
+func inVersion3(t *testing.T, config string) string {
+	t.Helper()
+	parsed, err := rules.ParseConfigurationYAML([]byte(config))
+	if err != nil || parsed.Schema != 2 || parsed.Library != nil {
+		return config
+	}
+	moved, err := rules.MigrateConfiguration([]byte(config))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(moved)
 }
 
 // importedProject seeds byte-verified native snapshots without invoking Git or a network process.
@@ -42,7 +57,7 @@ func importedProject(t *testing.T) (*os.Root, Options) {
 	if err := root.RemoveAll("rules"); err != nil {
 		t.Fatal(err)
 	}
-	configJSON := []byte(`{"schemaVersion":2,"sources":{"team":{"repository":"https://github.com/acme/rules","ref":"v1.0.0","rules":{"include":["techs/go/*"]}}}}`)
+	configJSON := []byte(`{"rules":{"include":["team:techs/go/*"]},"schemaVersion":3,"sources":{"team":{"ref":"v1.0.0","repository":"https://github.com/acme/rules"}}}`)
 	writeFixture(t, root, "config.yaml", string(configJSON))
 	config, err := rules.ParseConfiguration(configJSON)
 	if err != nil {
@@ -222,7 +237,7 @@ func TestOfflineRejectsRuleFilesTheRecordDoesntDescribe(t *testing.T) {
 // doesn't import, until sync checks it.
 func TestOfflineRejectsAnExclusionSyncDidntCheck(t *testing.T) {
 	root, options := importedProject(t)
-	writeFixture(t, root, "config.yaml", `{"schemaVersion":2,"sources":{"team":{"repository":"https://github.com/acme/rules","ref":"v1.0.0","rules":{"include":["techs/go/*"],"exclude":[{"id":"techs/go/erorrs","reason":"Typo."}]}}}}`)
+	writeFixture(t, root, "config.yaml", `{"rules":{"exclude":[{"id":"team:techs/go/erorrs","reason":"Typo."}],"include":["team:techs/go/*"]},"schemaVersion":3,"sources":{"team":{"ref":"v1.0.0","repository":"https://github.com/acme/rules"}}}`)
 	if _, err := Check(context.Background(), options); err == nil || !strings.Contains(err.Error(), "run trailguide project sync") {
 		t.Fatalf("check accepted an unchecked exclusion: %v", err)
 	}
@@ -388,12 +403,22 @@ func updateProject(ctx context.Context, options Options, git imports.Options) (F
 	return result.FileChanges, err
 }
 
-// sourceObject returns the rest of the JSON object in config that contains key, from key to the brace that closes
-// the object.
+// sourceObject returns the JSON object in config that contains key, without its braces.
 func sourceObject(config, key string) string {
 	start := strings.Index(config, key)
 	if start < 0 {
 		return ""
+	}
+	// The object can hold fields before key too, such as a ref that sorts before repository.
+	for depth := 0; start > 0; start-- {
+		if c := config[start-1]; c == '}' || c == ']' {
+			depth++
+		} else if c == '{' || c == '[' {
+			if depth == 0 {
+				break
+			}
+			depth--
+		}
 	}
 	depth := 0
 	for i := start; i < len(config); i++ {

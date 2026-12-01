@@ -105,7 +105,7 @@ func TestProjectUpdate_WarnsAboutAPinnedWorkflowBeforeConfirming(t *testing.T) {
 		t.Fatal(code, out, diagnostic)
 	}
 	files := map[string]string{
-		".trailguide/config.yaml":          "schemaVersion: 2\nminTrailguideVersion: 1.0.0\nsources: {}\n",
+		".trailguide/config.yaml":          "schemaVersion: 3\nminTrailguideVersion: 1.0.0\nsources: {}\n",
 		".github/workflows/trailguide.yml": "run: |\n          version=1.0.0\n",
 	}
 	for name, text := range files {

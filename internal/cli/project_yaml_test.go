@@ -24,7 +24,7 @@ func TestYAMLProjectLifecycle(t *testing.T) {
 	run("project", "init")
 	name := filepath.Join(directory, ".trailguide/config.yaml")
 	original, err := os.ReadFile(name)
-	if err != nil || !strings.HasPrefix(string(original), "schemaVersion: 2\n") {
+	if err != nil || !strings.HasPrefix(string(original), "schemaVersion: 3\n") {
 		t.Fatal(string(original), err)
 	}
 	if _, err := os.Stat(filepath.Join(directory, ".trailguide/config.json")); !os.IsNotExist(err) {
@@ -47,7 +47,7 @@ func TestYAMLProjectLifecycle(t *testing.T) {
 	if !strings.Contains(string(data), "    ref: v1.2.3\n") || strings.Contains(string(data), "exclude") {
 		t.Fatal("unexpected source declaration", string(data))
 	}
-	text := "# Company rule selections\n" + strings.Replace(string(data), "      include:\n", "      exclude:\n        - id: techs/go/old\n          reason: 'Keep our local policy' # retained reason\n      include:\n", 1)
+	text := "# Company rule selections\n" + strings.Replace(string(data), "rules:\n  include:\n", "rules:\n  exclude:\n    - id: team:techs/go/old\n      reason: 'Keep our local policy' # retained reason\n  include:\n", 1)
 	if err := os.WriteFile(name, []byte(text), 0600); err != nil {
 		t.Fatal(err)
 	}
@@ -105,7 +105,7 @@ func TestAddingLibrariesPreservesFoldedExclusion(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	data = []byte(strings.Replace(string(data), "      include:\n", "      exclude:\n        - id: techs/go/old\n          reason: > # keep this reason\n            Heading:\n\n              * first item\n              * second item\n      include:\n", 1))
+	data = []byte(strings.Replace(string(data), "rules:\n  include:\n", "rules:\n  exclude:\n    - id: existing:techs/go/old\n      reason: > # keep this reason\n        Heading:\n\n          * first item\n          * second item\n  include:\n", 1))
 	if err := os.WriteFile(name, data, 0600); err != nil {
 		t.Fatal(err)
 	}
@@ -146,7 +146,7 @@ func TestLegacyConfigIsNotLoaded(t *testing.T) {
 	if err := os.MkdirAll(root, 0700); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(root, "config.json"), []byte(`{"schemaVersion":2,"sources":{}}`), 0600); err != nil {
+	if err := os.WriteFile(filepath.Join(root, "config.json"), []byte(`{"schemaVersion":3,"sources":{}}`), 0600); err != nil {
 		t.Fatal(err)
 	}
 	out, diagnostic, code := runCLI(t, binary, directory, "project", "build")

@@ -32,7 +32,7 @@ func skillProblems(checked CheckResult) []Problem {
 func TestCheck_ReportsEachInstalledSkillFolderThatDiffersFromItsSource(t *testing.T) {
 	ctx := context.Background()
 	f, _ := skillLibrary(t)
-	options, git := skillProject(t, f, `{"schemaVersion":2,"skillTargets":["claude","agents"],"sources":{"team":{"repository":REPOSITORY,"skills":{"include":["*"]}}}}`)
+	options, git := skillProject(t, f, `{"schemaVersion":3,"skills":{"include":["team:*"],"installFor":["claude-code","codex"]},"sources":{"team":{"repository":REPOSITORY}}}`)
 	root, err := openProject(ctx, options, false)
 	if err != nil {
 		t.Fatal(err)
@@ -88,7 +88,7 @@ func TestCheck_ReportsEachInstalledSkillFolderThatDiffersFromItsSource(t *testin
 func TestCheck_ReportsAGeneratedCodexInterfaceFileThatDrifted(t *testing.T) {
 	ctx := context.Background()
 	f, _ := skillLibrary(t)
-	options, git := skillProject(t, f, `{"schemaVersion":2,"skillTargets":["claude","agents"],"sources":{"team":{"repository":REPOSITORY,"skills":{"include":["*"]}}}}`)
+	options, git := skillProject(t, f, `{"schemaVersion":3,"skills":{"include":["team:*"],"installFor":["claude-code","codex"]},"sources":{"team":{"repository":REPOSITORY}}}`)
 	root, err := openProject(ctx, options, false)
 	if err != nil {
 		t.Fatal(err)
@@ -126,7 +126,7 @@ func TestCheck_ReportsAGeneratedCodexInterfaceFileThatDrifted(t *testing.T) {
 func TestBuild_LinksAnAuthoredSkillToTheAuthoredRuleItCites(t *testing.T) {
 	ctx := context.Background()
 	root, options := localProject(t)
-	writeFixture(t, root, "config.yaml", `{"schemaVersion":2,"skillTargets":["claude"],"sources":{}}`)
+	writeFixture(t, root, "config.yaml", `{"schemaVersion":3,"skills":{"installFor":["claude-code"]},"sources":{}}`)
 	writeFixture(t, root, "skills/tidy/SKILL.md", "---\nname: tidy\nmetadata:\n  trailguide-rules-used: techs/go/errors\n---\n# Tidy\n")
 	if _, err := Build(ctx, options); err != nil {
 		t.Fatal(err)
@@ -157,7 +157,7 @@ func retiringLibrary(t *testing.T) (*gitfixture.Fixture, func()) {
 func TestCheck_FailsWhenAnAuthoredSkillCitesARuleItsLibraryRetired(t *testing.T) {
 	ctx := context.Background()
 	f, retire := retiringLibrary(t)
-	options, git := skillProject(t, f, `{"schemaVersion":2,"skillTargets":["claude"],"sources":{"team":{"repository":REPOSITORY,"rules":{"include":["techs/go/*"]}}}}`)
+	options, git := skillProject(t, f, `{"rules":{"include":["team:techs/go/*"]},"schemaVersion":3,"skills":{"installFor":["claude-code"]},"sources":{"team":{"repository":REPOSITORY}}}`)
 	root, err := openProject(ctx, options, false)
 	if err != nil {
 		t.Fatal(err)
@@ -211,7 +211,7 @@ func TestCheck_FailsWhenAnAuthoredSkillCitesARuleItsLibraryRetired(t *testing.T)
 func TestSync_RejectsAnAuthoredSkillCitingARuleItsSourceDoesntHave(t *testing.T) {
 	ctx := context.Background()
 	f, _ := skillLibrary(t)
-	options, git := skillProject(t, f, `{"schemaVersion":2,"skillTargets":["claude"],"sources":{"team":{"repository":REPOSITORY,"rules":{"include":["techs/go/*"]}}}}`)
+	options, git := skillProject(t, f, `{"rules":{"include":["team:techs/go/*"]},"schemaVersion":3,"skills":{"installFor":["claude-code"]},"sources":{"team":{"repository":REPOSITORY}}}`)
 	root, err := openProject(ctx, options, false)
 	if err != nil {
 		t.Fatal(err)

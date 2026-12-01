@@ -222,7 +222,7 @@ fabrica
 ```
 
 - A move that installs a skill, such as `available -> required`, or `available -> recommended` when you include `recommended`, shows the skill as `added`, with the move on the line below.
-- A move that stops installing one, such as `recommended -> available` when you don't name the skill, shows it as `removed`. To keep it, add its ID to the source's `skills.include` before you confirm.
+- A move that stops installing one, such as `recommended -> available` when you don't name the skill, shows it as `removed`. To keep it, add its ID to `skills.include` before you confirm.
 - When the skill's files change too, the move appears under its `changed` row, or its `replaced` row for a skill you forked, before the files.
 - A move that installs or removes nothing, such as `available -> recommended` when you don't include `recommended`, gets a `level` row of its own, so you can decide whether to include the skill.
 
@@ -332,12 +332,12 @@ sources:
   team:
     repository: https://github.com/acme/.trailguide.git
     ref: release/4
-    rules:
-      include: [techs/react/*, practices/testing/*]
-      pins:
-        - id: practices/testing/verify-retry-limits
-          version: "1.3.0"
-          reason: Waiting on the author's response to acme/.trailguide#45.
+rules:
+  include: [team:techs/react/*, team:practices/testing/*]
+  pins:
+    - id: team:practices/testing/verify-retry-limits
+      version: "1.3.0"
+      reason: Waiting on the author's response to acme/.trailguide#45.
 ```
 
 There are three ways to add one:
@@ -380,8 +380,8 @@ sources:
   vendor-rules:
     repository: https://github.com/example/engineering-rules.git
     ref: release/5
-    rules:
-      include: ["*"]
+rules:
+  include: [vendor-rules:*]
 ```
 
 Sync refuses the changed `ref`, because sync never moves a source. Update the source instead:
@@ -403,7 +403,7 @@ The catch with anything other than a release is change notes. A library writes t
 
 ### Change what you include
 
-Including a new rule or skill, or excluding one, isn't an update: you're changing the selection, not moving the source. Edit the source's `rules.include` or `skills.include`, or its `exclude` lists, and run `trailguide project sync`.
+Including a new rule or skill, or excluding one, isn't an update: you're changing the selection, not moving the source. Edit `rules.include` or `skills.include`, or their `exclude` lists, and run `trailguide project sync`.
 
 Sync takes newly included rules and skills from the library release the source's `ref` names, or the commit your project recorded, and leaves the rest of your rules and skills unchanged. Each new rule gets the newest version that library release or an earlier one published. When something you include isn't in the recorded revision, such as a skill the library published after your last update, sync fails and names `trailguide project update SOURCE`, which moves the whole source.
 

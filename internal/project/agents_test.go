@@ -191,7 +191,7 @@ func TestBuildAgentsSection(t *testing.T) {
 func TestAgentsFileTurnedOff(t *testing.T) {
 	ctx := context.Background()
 	root, options := localProject(t)
-	writeFixture(t, root, "config.yaml", "schemaVersion: 2\nmanageAgentsFile: false\nsources: {}\n")
+	writeFixture(t, root, "config.yaml", "schemaVersion: 3\nmanageAgentsFile: false\nsources: {}\n")
 	agents := filepath.Join(options.Directory, "AGENTS.md")
 	if err := os.Remove(agents); err != nil {
 		t.Fatal(err)
