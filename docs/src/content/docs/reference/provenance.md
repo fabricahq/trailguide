@@ -34,7 +34,7 @@ An **active rule** is one included in that generated guidance. An excluded rule 
 
 These files describe the current result, rather than a running history of every update. They contain no changing timestamps or machine-specific paths.
 
-Trail Guide 0.6 and earlier also wrote `generated/provenance.json`, a report that repeated these facts. Trail Guide no longer writes it, and the sync that [moves the project to the new layout](#migrate-from-trail-guide-010) removes it.
+Trail Guide 0.6 and earlier also wrote `generated/provenance.json`, a report that repeated these facts. Trail Guide no longer writes it, and the next build or sync, which replaces `generated/`, removes it.
 
 ## Trace a rule to its source
 
@@ -296,7 +296,7 @@ A record changed outside Trail Guide 0.5 is refused as an edited lock entry is, 
 
 ### Migrate from Trail Guide 0.10
 
-Trail Guide 0.8 to 0.10 kept vendor snapshots and generated guidance under `.trailguide/_managed/`, with `RULES.md` and `SKILLS.md` in `_managed/generated/`. They now live at the top of the Trail Guide directory, in `vendor/` and `generated/`, with `RULES.md` and `SKILLS.md` beside `config.yaml`, where the `AGENTS.md` section points agents. `README.md` becomes a short page that says what each file and folder is, and the full guide moves to `generated/GUIDE.md`. Build, check, update, and the other commands that read vendored files refuse a project in the old layout with `layout-migration-needed`. Move it once, and commit the result:
+Trail Guide 0.8 to 0.10 kept vendor snapshots and generated guidance under `.trailguide/_managed/`, with `RULES.md` and `SKILLS.md` in `_managed/generated/`. They now live at the top of the Trail Guide directory, in `vendor/` and `generated/`, with `RULES.md` and `SKILLS.md` beside `config.yaml`, where the `AGENTS.md` section points agents. `README.md` becomes a short page that says what each file and folder is, and the full guide moves to `generated/GUIDE.md`. Every command but sync and migrate, including init, build, check, and update, refuses a project in the old layout with `layout-migration-needed`. Move it once, and commit the result:
 
 ```sh
 trailguide project migrate
@@ -306,11 +306,11 @@ Migrate builds from the snapshots the project already has, so it needs no networ
 
 Those releases would take the new folders for the layout of Trail Guide 0.7 and move them back under `_managed/`. So a release build of migrate or sync also sets [`minTrailguideVersion`](/reference/configuration/#minimum-trail-guide-version) to its own version, when the configuration names none or an older one: teammates on an older release are then told to upgrade.
 
-If both `_managed/` and either new folder are present, usually because a merge combined a migrated branch with one that wasn't, commands fail with `mixed-layout`. Take one branch's `_managed/`, `vendor/`, and `generated/` folders and `lock.json`, then migrate.
+If both `_managed/` and either new folder are present, usually because a merge combined a migrated branch with one that wasn't, commands fail with `mixed-layout`. Take one branch's `_managed/`, `vendor/`, and `generated/` folders and `lock.json`, then run `trailguide project sync`, which moves the project if you kept `_managed/` and rebuilds it either way.
 
 Update any text of your own that points to the old paths. A pointer to `.trailguide/_managed/generated/RULES.md` or `.trailguide/generated/RULES.md` in `AGENTS.md`, outside the Trail Guide section, fails with [`agents-pointer-outdated`](/reference/files/#where-agents-start).
 
-A project that Trail Guide 0.7 or earlier wrote already keeps `vendor/` and `generated/` at the top of the Trail Guide directory; its next sync moves `RULES.md` out of `generated/`.
+A project that Trail Guide 0.7 or earlier wrote already keeps `vendor/` and `generated/` at the top of the Trail Guide directory, so migrate has nothing to move; its next build or sync moves `RULES.md` out of `generated/`.
 
 ### When the lockfile is missing
 

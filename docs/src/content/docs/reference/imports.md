@@ -24,7 +24,8 @@ These files live in the **Trail Guide directory**, `.trailguide/` at the reposit
 | --- | --- |
 | `vendor/` | One vendor snapshot per source, with its record of versions and commits. |
 | `rules/`, `skills/`, and `assets/` | Rules, skills, and shared assets authored in this repository, including replacements for ones you include. |
-| `generated/` | The rules and reading indexes your agents use, including `SKILLS.md`. |
+| `RULES.md` and `SKILLS.md` | The indexes your agents start from: the rule groups to read, and the installed skills. |
+| `generated/` | The resolved rules and rule group pages the indexes link to, and the full guide. |
 
 Installed skills live outside it, in the target folders at the repository root. For the complete layout, see [Project files](/reference/files/). Once the vendor snapshots are stored, `trailguide project build` can regenerate guidance and installed skills without network access.
 
@@ -90,7 +91,7 @@ Trail Guide does not read rule text to detect contradictory instructions. Two so
 
 ## Where agents read the result
 
-Trail Guide writes the active rules and reading indexes to `generated/`. Agents start at `RULES.md`, open relevant rule groups, and read the applicable rules in full.
+Trail Guide writes the active rules and rule group pages to `generated/`, and `RULES.md` beside `config.yaml`. Agents start at `RULES.md`, open relevant rule groups, and read the applicable rules in full.
 
 The generated files also include library summaries, retained license files, and the [provenance](/reference/provenance/) of each rule and skill: where it came from, which rule it replaced and why, and which library required, recommended, or offered each skill. Rule group descriptions remain labeled by source so you can see which library supplied them.
 

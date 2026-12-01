@@ -14,7 +14,7 @@ This folder holds the skills and rules this project's coding agents follow, mana
 | `skills/` | This project's own skills, including forks of a source's skills | You |
 | `assets/` | Files that several of this project's rules share | You |
 | `vendor/` | A copy of each source, as Trail Guide fetched it | Trail Guide |
-| `generated/` | The resolved rules, skill indexes, and the full guide | Trail Guide |
+| `generated/` | The resolved rules, rule group pages, the record of installed skills, and the full guide | Trail Guide |
 
 Commit all of it. Edit only the files marked as yours: Trail Guide rewrites the rest and `trailguide project check` fails when they differ from what it would write.
 

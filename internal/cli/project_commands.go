@@ -6,6 +6,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 
@@ -98,7 +99,7 @@ func projectMigrateCommand(options Options, output *commandOutput) *cobra.Comman
 // projectMigratedReport says what project migrate moved, or would move, and what to do next.
 func projectMigratedReport(result project.MigrateResult, root, workdir string) commandReport {
 	if !result.Migrated {
-		human := "The project already has the current layout; nothing to migrate.\n"
+		human := "Nothing to migrate: the project doesn't keep its folders under .trailguide/_managed/. Run trailguide project check to confirm the rest is current.\n"
 		if result.Recovered {
 			human = "First recovered an interrupted earlier command, which restored or finished that command's files.\n" + human
 		}
@@ -116,43 +117,44 @@ func projectMigratedReport(result project.MigrateResult, root, workdir string) c
 		report.human += "\nNext: Run trailguide project migrate.\n"
 	} else {
 		folders := migratedFolders(result.FileChanges)
-		together := " together"
-		if len(folders) == 1 && !strings.Contains(folders[0], " and ") {
-			together = ""
+		together := ""
+		if len(folders) > 1 {
+			together = " together"
 		}
-		report.human += "\nNext: Review the diff and commit " + strings.Join(folders, ", ") + together + ".\n"
+		report.human += "\nNext: Review the diff and commit " + englishList(folders) + together + ".\n"
 	}
 	report.value = result
 	return report
 }
 
 // migratedFolders names the folders and files a migration changed, relative to the repository root: .trailguide/,
-// AGENTS.md when it changed, and each skill folder whose installed copies changed.
+// AGENTS.md when it changed, and each skill target folder whose installed copies changed.
 func migratedFolders(changes project.FileChanges) []string {
 	names := []string{".trailguide/"}
 	if changes.Agents != nil {
 		names = append(names, changes.Agents.Path)
 	}
-	for _, file := range slices.Concat(changes.Added, changes.Changed, changes.Removed) {
-		relative, ok := strings.CutPrefix(file, "../")
-		if !ok {
-			continue
+	written := slices.Concat(changes.Added, changes.Changed, changes.Removed)
+	for _, folder := range slices.Sorted(maps.Values(rules.SkillTargetFolders)) {
+		// The report lists a target folder's files relative to the Trail Guide directory, one folder below them.
+		if slices.ContainsFunc(written, func(file string) bool { return strings.HasPrefix(file, "../"+folder+"/") }) {
+			names = append(names, folder+"/")
 		}
-		parts := strings.SplitN(relative, "/", 3)
-		if len(parts) < 3 {
-			continue
-		}
-		folder := parts[0] + "/" + parts[1] + "/"
-		if !slices.Contains(names, folder) {
-			names = append(names, folder)
-		}
-	}
-	if len(names) > 2 {
-		names[len(names)-1] = "and " + names[len(names)-1]
-	} else if len(names) == 2 {
-		return []string{names[0] + " and " + names[1]}
 	}
 	return names
+}
+
+// englishList joins items as a sentence does: "a", "a and b", or "a, b, and c".
+func englishList(items []string) string {
+	switch len(items) {
+	case 0:
+		return ""
+	case 1:
+		return items[0]
+	case 2:
+		return items[0] + " and " + items[1]
+	}
+	return strings.Join(items[:len(items)-1], ", ") + ", and " + items[len(items)-1]
 }
 
 func projectInitCommand(options Options, output *commandOutput) *cobra.Command {

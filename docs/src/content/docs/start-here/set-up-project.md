@@ -87,7 +87,7 @@ Run:
 trailguide project build
 ```
 
-`trailguide project build` reads your rules and `.trailguide/config.yaml`, validates them, and writes the results into `.trailguide/generated/`. It:
+`trailguide project build` reads your rules and `.trailguide/config.yaml`, validates them, and writes the results into `.trailguide/generated/`, with `RULES.md` beside `config.yaml`. It:
 
 - **Applies your choices:** includes the rules your configuration names, leaves out rules you've excluded, and substitutes your own replacements for library rules where configured.
 - **Organizes the rules for reading:** creates `RULES.md` and rule group indexes with links and instructions that help agents find and read relevant rules. See [a sample `RULES.md` and the files it links to](/reference/files/#example-follow-a-rule-from-the-index).

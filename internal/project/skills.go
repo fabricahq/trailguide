@@ -5,7 +5,9 @@ package project
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
 	_ "embed"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"maps"
@@ -303,10 +305,32 @@ var skillsGuide string
 // withSkillsGuide returns files with skills/README.md, the folder's guide, added when the project at root has none, so
 // a project that authors skills explains its skills/ folder. It never replaces a guide, which the project may edit.
 func withSkillsGuide(ctx context.Context, root *os.Root, files []filetxn.File) ([]filetxn.File, error) {
-	name := path.Join(skills.Directory, skills.Guide)
-	existing, err := filetxn.ReadOptional(ctx, root, name)
-	if err != nil || existing != nil {
+	refresh, err := skillsGuideRefresh(ctx, root)
+	if err != nil || refresh == nil {
 		return files, err
 	}
-	return append(files, filetxn.File{Path: name, Content: []byte(skillsGuide)}), nil
+	return append(files, *refresh), nil
+}
+
+// previousSkillsGuides are the SHA-256 digests of the skills/README.md texts that Trail Guide 0.8 and 0.9 to 0.10
+// wrote, which point to folders under _managed/.
+var previousSkillsGuides = []string{
+	"8a0e54f34148a1f419615dc47027a6c6e72844025abc8699fea94e3bc6026ed8",
+	"2d53a747fc9ff06df002ada45f9be5d23a6e2921bf18a9fd3031bc35c50ad773",
+}
+
+// skillsGuideRefresh returns the write that gives the project the current skills/README.md: when it has none, or
+// one that an older release wrote and nobody edited since. It returns nil when the file is current or edited, which
+// leaves it the project's.
+func skillsGuideRefresh(ctx context.Context, root *os.Root) (*filetxn.File, error) {
+	name := path.Join(skills.Directory, skills.Guide)
+	existing, err := filetxn.ReadOptional(ctx, root, name)
+	if err != nil {
+		return nil, err
+	}
+	sum := sha256.Sum256(existing)
+	if existing != nil && !slices.Contains(previousSkillsGuides, hex.EncodeToString(sum[:])) {
+		return nil, nil
+	}
+	return &filetxn.File{Path: name, Content: []byte(skillsGuide), Previous: existing}, nil
 }

@@ -58,7 +58,7 @@ func readLayout(root *os.Root) (managedLayout, error) {
 		current = current || found
 	}
 	if current {
-		return managedLayout{}, failure("mixed-layout", fmt.Sprintf(".trailguide/%s/ and .trailguide/%s/ or %s/, where Trail Guide 0.11 and later keep them, are both present. Migrate never writes both, so a merge combined a migrated branch with one that wasn't. Take one branch's .trailguide/%s/, %s/, and %s/ folders and %s, then run trailguide project migrate", previous[0], librarytree.Vendor, librarytree.Generated, librarytree.Managed, librarytree.Vendor, librarytree.Generated, lockFile), nil)
+		return managedLayout{}, failure("mixed-layout", fmt.Sprintf(".trailguide/%s/ and .trailguide/%s/ or %s/, where Trail Guide 0.11 and later keep them, are both present. Migrate never writes both, so a merge combined a migrated branch with one that wasn't. Take one branch's .trailguide/%s/, %s/, and %s/ folders and %s, then run trailguide project sync, which moves the project if you kept _managed/ and rebuilds it either way", previous[0], librarytree.Vendor, librarytree.Generated, librarytree.Managed, librarytree.Vendor, librarytree.Generated, lockFile), nil)
 	}
 	return managedLayout{vendor: filetxn.PreviousVendor, generated: filetxn.PreviousGenerated, previous: true}, nil
 }

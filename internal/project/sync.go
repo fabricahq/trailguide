@@ -68,8 +68,19 @@ func Sync(ctx context.Context, options Options, git imports.Options, retake ...s
 		if err != nil {
 			return err
 		}
-		changes, err = install(ctx, root, w, before, installation{guide: guide, config: before.config, stored: stored, imported: imported, options: options})
-		return err
+		in := installation{guide: guide, config: before.config, stored: stored, imported: imported, options: options}
+		raised, raiseWarnings, err := raiseForLayoutMove(ctx, root, before, &in)
+		if err != nil {
+			return err
+		}
+		if changes, err = install(ctx, root, w, before, in); err != nil {
+			return err
+		}
+		if raised != "" {
+			changes.Warnings = append(changes.Warnings, layoutRaiseWarning(raised))
+		}
+		changes.Warnings = append(changes.Warnings, raiseWarnings...)
+		return nil
 	})
 	if err != nil {
 		return FileChanges{}, unchanged(err, recovered)
@@ -127,8 +138,8 @@ type installation struct {
 // under w; any change to it before replacement fails with concurrent-change. The report lists vendor and generated
 // paths, config.yaml when edited, authored group metadata it adds, and the authored files of each replaced fork. The
 // transaction also refreshes the Trail Guide section of the repository's AGENTS.md, which the report lists separately.
-// When before has the previous layout, the transaction moves it to the current one and, from a release build, raises
-// minTrailguideVersion to this build's version. With in.dryRun, install returns the report without writing.
+// When before has the previous layout, the transaction moves it to the current one. With in.dryRun, install returns
+// the report without writing.
 func install(ctx context.Context, root *os.Root, w *filetxn.Writer, before projectState, in installation) (FileChanges, error) {
 	snapshots := map[string]snapshot{}
 	libraries := map[string]build.Library{}
@@ -146,18 +157,6 @@ func install(ctx context.Context, root *os.Root, w *filetxn.Writer, before proje
 	kept, err := keptGroupMetadata(in.config, before, in.stored, in.imported)
 	if err != nil {
 		return FileChanges{}, err
-	}
-	if before.layout.previous {
-		// The releases that wrote the previous layout would move the trees back, so the move shuts them out.
-		if version, ok := minimumRaise(in.config, in.options.ToolVersion); ok {
-			current := before.configBytes
-			if in.edited != nil {
-				current = in.edited
-			}
-			if in.edited, in.config, err = setMinimumVersion(current, version); err != nil {
-				return FileChanges{}, err
-			}
-		}
 	}
 	state := before
 	state.config = in.config
@@ -482,4 +481,41 @@ func includeIndexes(targets map[filetxn.Target]map[string][]byte, output build.O
 		}
 		targets[filetxn.Target(name)] = files
 	}
+}
+
+// raiseForLayoutMove sets in's configuration's minTrailguideVersion to this build's version, from a release build,
+// when before has the previous layout, under _managed/, and the field names no release or an older one: the releases
+// that wrote that layout would take the moved trees for an older layout still and move them back, so the move shuts
+// them out. It returns the version it set, or empty, and the warning that the repository's library check workflow
+// installs an older release, which then refuses the repository, or none.
+func raiseForLayoutMove(ctx context.Context, root *os.Root, before projectState, in *installation) (string, []string, error) {
+	if !before.layout.previous {
+		return "", nil, nil
+	}
+	version, ok := minimumRaise(in.config, in.options.ToolVersion)
+	if !ok {
+		return "", nil, nil
+	}
+	current := before.configBytes
+	if in.edited != nil {
+		current = in.edited
+	}
+	var err error
+	if in.edited, in.config, err = setMinimumVersion(current, version); err != nil {
+		return "", nil, err
+	}
+	workflow, err := checkWorkflowRelease(ctx, root)
+	if err != nil {
+		return "", nil, err
+	}
+	warnings := []string{}
+	if workflow != nil && workflow.Compare(version) < 0 {
+		warnings = append(warnings, library.CheckWorkflowRaiseWarning(*workflow, version))
+	}
+	return version.String(), warnings, nil
+}
+
+// layoutRaiseWarning says that a move out of the previous layout set minTrailguideVersion to raised.
+func layoutRaiseWarning(raised string) string {
+	return fmt.Sprintf("Set minTrailguideVersion to %s, so the older releases that wrote the _managed/ layout refuse the project instead of moving it back. Teammates need trailguide %s or newer.", raised, raised)
 }

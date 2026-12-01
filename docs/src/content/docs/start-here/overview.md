@@ -71,7 +71,7 @@ Finally, you probably want to include some pre-existing rules and skills from a 
 
 ### RULES.md
 
-Trail Guide combines your own rules and the ones you include from sources into guidance under `.trailguide/generated/`. Agents start with `RULES.md`, an index that tells them which rule groups to read.
+Trail Guide combines your own rules and the ones you include from sources into guidance under `.trailguide/generated/`. Agents start with `.trailguide/RULES.md`, an index that tells them which rule groups to read.
 
 An abbreviated `RULES.md` entry:
 
