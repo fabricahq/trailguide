@@ -22,9 +22,10 @@ These files live in the **Trail Guide directory**, `.trailguide/` at the reposit
 
 | Directory | What it contains |
 | --- | --- |
-| `_managed/vendor/` | One vendor snapshot per source, with its record of versions and commits. |
+| `vendor/` | One vendor snapshot per source, with its record of versions and commits. |
 | `rules/`, `skills/`, and `assets/` | Rules, skills, and shared assets authored in this repository, including replacements for ones you include. |
-| `_managed/generated/` | The rules and reading indexes your agents use, including `SKILLS.md`. |
+| `RULES.md` and `SKILLS.md` | The indexes your agents start from: the rule groups to read, and the installed skills. |
+| `generated/` | The resolved rules and rule group pages the indexes link to, and the full guide. |
 
 Installed skills live outside it, in the target folders at the repository root. For the complete layout, see [Project files](/reference/files/). Once the vendor snapshots are stored, `trailguide project build` can regenerate guidance and installed skills without network access.
 
@@ -32,21 +33,21 @@ Installed skills live outside it, in the target folders at the repository root. 
 
 Sources have no declared type. Trail Guide decides each time it fetches one:
 
-- A repository with a [library manifest](/reference/library-schema/#the-manifest) in `.trailguide/config.yaml` is a **library**. It publishes rules, rule groups, and skills, from `rules/` and `skills/dist/` at the repository root in [library schema version 3](/reference/library-schema/) or from its Trail Guide directory in version 2, sets skill levels, and, once it has `release/<number>` tags, versioned rules and skills.
-- A repository without one is a **non-library source**: any repository of skills that hasn't adopted Trail Guide. It supplies skills only, and every skill in it is offered. See [Non-library sources](#non-library-sources).
+- A repository with a [library manifest](/reference/library-schema/#the-manifest), `.trailguide/library.yaml`, or a library section in `.trailguide/config.yaml` in library schema version 2, is a **library**. It publishes rules, rule groups, and skills, from `rules/` and `skills/dist/` at the repository root in [library schema version 3](/reference/library-schema/) or from its Trail Guide directory in version 2, sets skill levels, and, once it has `release/<number>` tags, versioned rules and skills.
+- A repository without one is a **non-library source**: any repository of skills that hasn't adopted Trail Guide. It supplies skills only, and every skill in it is available. See [Non-library sources](#non-library-sources).
 
 Every source has a `ref`, so Trail Guide never takes a repository from an unknown revision, and `config.yaml` says which library release each library source is at. `trailguide project add source` adds either kind; see [project add source](/reference/cli/#project-add-source).
 
 ## What gets copied
 
-Each source has a **source name** in your configuration, such as `team`. Trail Guide stores its vendor snapshot under `_managed/vendor/team/`.
+Each source has a **source name** in your configuration, such as `team`. Trail Guide stores its vendor snapshot under `vendor/team/`.
 
 From a library, the snapshot includes:
 
 - The rules you include, including rules your project excludes or replaces, with their asset directories.
 - Supporting files, such as images and examples, from the library's shared `assets/` directory, when an included rule links to them.
 - Rule group metadata, which describes each rule group and when to read it.
-- The library's [published manifest](/reference/library-schema/#what-a-librarys-consumers-read), as `config.yaml`, and its declared license and notice files. The manifest keeps only the `library` section and its curated sources' repositories and refs, never the library's own project settings.
+- The library's [published manifest](/reference/library-schema/#what-a-librarys-consumers-read), as `library.yaml`, and its declared license and notice files. It never includes the library's `config.yaml`, which holds the library's own project settings. From a library of library schema version 2, the manifest is `config.yaml` with only the `library` section and its curated sources' repositories and refs.
 - Each installed skill's whole folder, as `skills/<name>/` from a library of library schema version 3, which copies its built folder in `skills/dist/<name>/`, or at its path in a library of version 2, `skills/<origin>/<name>/`, including skills your project excludes or replaces, and the skills that installed skills call.
 - The rules that installed skills cite, with their asset directories and rule group metadata.
 - The folders of [curated skills](/reference/configuration/#curated-skills) the project installs, under `curated/<curated-source>/`, from the commit the project resolved for that curated source.
@@ -78,7 +79,7 @@ Skills don't belong to rule groups, so including a rule group's rules never inst
 
 1. The skills the library [requires](/reference/configuration/#skill-levels), whatever `skills.include` says.
 2. The skills `skills.include` adds: the recommended ones for `recommended`, every one the source offers for `"*"`, and each skill it names.
-3. Every skill those skills call, transitively, from the same repository and revision: each skill named in a skill's `trailguide-skills-used` list, plus each skill your configuration's [`skills.uses`](/reference/configuration/#declare-the-skills-a-skill-calls) adds. A skill reached only this way is installed because another skill uses it, and the records and `_managed/generated/SKILLS.md` say which skill. A library's own skill can also call a skill the library curates from another repository, such as `anthropic:skills/skill-creator`. That skill installs too, with its files taken from the other repository at the commit your project resolved for it.
+3. Every skill those skills call, transitively, from the same repository and revision: each skill named in a skill's `trailguide-skills-used` list, plus each skill your configuration's [`skills.uses`](/reference/configuration/#declare-the-skills-a-skill-calls) adds. A skill reached only this way is installed because another skill uses it, and the records and `SKILLS.md` say which skill. A library's own skill can also call a skill the library curates from another repository, such as `anthropic:skills/skill-creator`. That skill installs too, with its files taken from the other repository at the commit your project resolved for it.
 
 It also imports each skill your [`skills.forks`](/reference/configuration/#fork-a-skill) entries name, when the revision has it, so updates can compare it with your fork. It then removes the skills your `skills.exclude` and `skills.forks` entries name, which can't include a required skill, adds the authored skills your forks name as `as`, applies your [renames](/reference/configuration/#rename-a-skill), and adds your authored skills in `skills/` and the skills they call. Each skill's `trailguide-skills-used` and `trailguide-rules-used` lists come from the revision the project installs. When two installed skills would have the same install name, sync fails with `skill-name-clash`.
 
@@ -90,9 +91,9 @@ Trail Guide does not read rule text to detect contradictory instructions. Two so
 
 ## Where agents read the result
 
-Trail Guide writes the active rules and reading indexes to `_managed/generated/`. Agents start at `_managed/generated/RULES.md`, open relevant rule groups, and read the applicable rules in full.
+Trail Guide writes the active rules and rule group pages to `generated/`, and `RULES.md` beside `config.yaml`. Agents start at `RULES.md`, open relevant rule groups, and read the applicable rules in full.
 
-The generated files also include library summaries, retained license files, and the [provenance](/reference/provenance/) of each rule and skill: where it came from, which rule it replaced and why, and which library required, recommended, or offered each skill. Rule group descriptions remain labeled by source so you can see which library supplied them.
+The generated files also include library summaries, retained license files, and the [provenance](/reference/provenance/) of each rule and skill: where it came from, which rule it replaced and why, and which library published each skill, and at which level. Rule group descriptions remain labeled by source so you can see which library supplied them.
 
 The same files support implementation and review. Your project chooses how to check that agents follow the rules; Trail Guide does not enforce compliance. Likewise, Trail Guide installs skills but doesn't run them, decide when agents use them, or check that agents followed them.
 
@@ -131,17 +132,17 @@ Links to original files on GitHub.com and GitLab.com use the recorded commit, so
 
 Trail Guide preserves rule attribution in both vendored and generated files and keeps attribution links valid. It verifies and retains the license and notice files declared in the library manifest, includes them in integrity checks, and reports their changes during updates.
 
-Generated rules link to retained terms under `_managed/generated/libraries/<source-name>/licenses/`. See [License rules](/guides/license-rules/) for how library authors declare those files.
+Generated rules link to retained terms under `generated/libraries/<source-name>/licenses/`. See [License rules](/guides/license-rules/) for how library authors declare those files.
 
 ## Non-library sources
 
 A source whose repository has no library manifest at the revision Trail Guide reads is a **non-library source**. It supplies only skills, and has no release tags, versions, or change notes:
 
 - **Revision.** `ref` is required. `trailguide project sync` reads the commit recorded in `lock.json`, and `trailguide project update` resolves `ref` again: a branch's newest commit, or a tag's commit. A bare name, such as `main`, can name a branch or a tag. Either way, `lock.json` records the exact commit, and every skill from the source comes from it.
-- **Skills.** Each folder in the repository that has a `SKILL.md` file is a skill, offered at no level, with its folder's path from the repository root as its ID. Trail Guide copies each installed skill's folder, as Git tracks it, to its path under `_managed/vendor/<source-name>/`, such as `_managed/vendor/pstack/skills/architect/`.
+- **Skills.** Each folder in the repository that has a `SKILL.md` file is a skill, available at no level, with its folder's path from the repository root as its ID. Trail Guide copies each installed skill's folder, as Git tracks it, to its path under `vendor/<source-name>/`, such as `vendor/pstack/skills/architect/`.
 - **Calls.** A skill's `trailguide-skills-used` list names skills in the same repository. Declare calls it leaves out with [`skills.uses`](/reference/configuration/#declare-the-skills-a-skill-calls). Its `trailguide-rules-used` list is ignored, because the repository has no rules.
 - **Validation.** Lenient: where a skill doesn't follow the Agent Skills format, such as a `name` that doesn't match its folder, a missing `description`, or a link outside the skill's folder, sync warns and installs the skill as it is. The checks that protect your project still fail: unsafe paths, symbolic links, submodules, Git LFS pointers, and the [source limits](#source-limits-and-version-errors).
-- **Licenses.** Trail Guide looks for terms in this order: the skill's `license` field in `SKILL.md`, a `LICENSE*` file in the skill's folder, and `LICENSE*` and `NOTICE*` files at the repository root. It retains the root files, when present, under `_managed/generated/libraries/<source-name>/licenses/`, like a library's declared files. When a skill has none of these, sync fails with `license-not-found`.
+- **Licenses.** Trail Guide looks for terms in this order: the skill's `license` field in `SKILL.md`, a `LICENSE*` file in the skill's folder, and `LICENSE*` and `NOTICE*` files at the repository root. It retains the root files, when present, under `generated/libraries/<source-name>/licenses/`, like a library's declared files. When a skill has none of these, sync fails with `license-not-found`.
 
 `rules` is rejected on a non-library source.
 

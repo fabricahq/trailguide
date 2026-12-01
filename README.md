@@ -126,14 +126,15 @@ Build the guidance your agent reads:
 
 ```console
 $ trailguide project build
-Build complete: 6 added, 0 changed, 0 removed.
-Paths relative to .trailguide/_managed/generated:
-  Add: .gitattributes
+Build complete: 7 added, 0 changed, 0 removed.
+Paths relative to .trailguide:
   Add: RULES.md
-  Add: groups/README.md
-  Add: groups/practices/testing.md
-  Add: rules/README.md
-  Add: rules/local/practices/testing/test-changed-behavior.md
+  Add: generated/.gitattributes
+  Add: generated/GUIDE.md
+  Add: generated/groups/README.md
+  Add: generated/groups/practices/testing.md
+  Add: generated/rules/README.md
+  Add: generated/rules/local/practices/testing/test-changed-behavior.md
 ```
 
 `RULES.md` is an index that tells agents which rule groups to open for the task at hand:
@@ -145,7 +146,7 @@ Paths relative to .trailguide/_managed/generated:
 
 **When to read this group:** When adding or changing behavior, fixing bugs, or reviewing tests.
 
-**Open group:** [Testing](groups/practices/testing.md)
+**Open group:** [Testing](generated/groups/practices/testing.md)
 ```
 
 `trailguide project init` also added a section to `AGENTS.md`, creating the file if needed, that tells your agent to read `RULES.md` before planning, writing, or reviewing a change. Trailguide keeps that section current and leaves the rest of the file to you. If your agent reads `CLAUDE.md` instead, add the line `@AGENTS.md` to it.
@@ -156,7 +157,7 @@ Commit `.trailguide/` and `AGENTS.md`, and you're done. Now ask your agent for a
 
 ## Share rules across projects
 
-Once a rule proves itself, you may want to move it into a **library**: a Git repository of rule groups that any project can import. A library keeps the rules and skills it publishes at the repository root, in `rules/` and `skills/`, with its manifest in the `library` section of `.trailguide/config.yaml`. A project keeps its own in `.trailguide/`, so one repository can be both.
+Once a rule proves itself, you may want to move it into a **library**: a Git repository of rule groups that any project can import. A library keeps the rules and skills it publishes at the repository root, in `rules/` and `skills/`, with its manifest in `.trailguide/library.yaml`; `.trailguide/config.yaml` holds only what a repository uses as a project. A project keeps its own in `.trailguide/`, so one repository can be both.
 
 We recommend publishing your team's default rules in a repository such as `acme/.trailguide`, or starting from an existing library like the [Fabrica Public Rules Library](https://github.com/fabricahq/public-library):
 
@@ -182,7 +183,7 @@ sources:
         - techs/go/*
 ```
 
-`trailguide project sync` imports each rule's newest version, snapshots them into `.trailguide/_managed/vendor/` with their versions, and rebuilds. Improve a rule in the library and publish it in a library release: each project picks up the improvement when it runs `trailguide project update`, on its own schedule. Update previews every changed, new, and retired rule, and applies them only after you confirm.
+`trailguide project sync` imports each rule's newest version, snapshots them into `.trailguide/vendor/` with their versions, and rebuilds. Improve a rule in the library and publish it in a library release: each project picks up the improvement when it runs `trailguide project update`, on its own schedule. Update previews every changed, new, and retired rule, and applies them only after you confirm.
 
 ➡️ [Create your first library](https://trailguide.fabricahq.com/start-here/create-library/) · [Include rules](https://trailguide.fabricahq.com/guides/select-rules/) · [Update rules and skills](https://trailguide.fabricahq.com/guides/update/)
 

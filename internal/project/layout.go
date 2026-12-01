@@ -1,4 +1,4 @@
-// Find where a project keeps its managed trees, and refuse a layout that only sync can move to _managed/.
+// Find where a project keeps its managed trees, and refuse the previous layout, which only sync and migrate move.
 
 package project
 
@@ -12,14 +12,15 @@ import (
 	"github.com/fabricahq/trailguide/internal/librarytree"
 )
 
-// managedLayout is where a project keeps its vendor snapshots and generated output: under _managed/, or, when legacy
-// is set, at the top of the Trail Guide directory, where Trail Guide 0.7 and earlier kept them.
+// managedLayout is where a project keeps its vendor snapshots and generated output: at the top of the Trail Guide
+// directory, or, when previous is set, under _managed/, where Trail Guide 0.8 to 0.10 kept them. A project in the
+// previous layout keeps RULES.md and SKILLS.md in its generated tree.
 type managedLayout struct {
 	vendor, generated filetxn.Target
-	legacy            bool
+	previous          bool
 }
 
-// currentLayout keeps the managed trees under _managed/.
+// currentLayout keeps the managed trees at the top of the Trail Guide directory.
 var currentLayout = managedLayout{vendor: filetxn.Vendor, generated: filetxn.Generated}
 
 // vendorLocation names the vendor folder in diagnostics, from the repository root.
@@ -28,34 +29,38 @@ func (l managedLayout) vendorLocation() string {
 }
 
 // readLayout returns where the project at root keeps its managed trees. A project with neither tree uses the current
-// layout. It fails with mixed-layout when a tree under _managed/ and a legacy tree are both present, which no command
-// writes. An empty _managed/, as a sync that rolled back its move leaves, doesn't count, so the next sync can move.
+// layout. It fails with mixed-layout when a tree under _managed/ and a current tree are both present, which no command
+// writes. An empty _managed/, or an empty current tree, doesn't count, so a migration can move past either.
 func readLayout(root *os.Root) (managedLayout, error) {
-	legacy := []string{}
-	for _, name := range []string{librarytree.LegacyVendor, librarytree.LegacyGenerated} {
+	previous := []string{}
+	for _, name := range []string{librarytree.PreviousVendor, librarytree.PreviousGenerated} {
 		present, err := present(root, name)
 		if err != nil {
 			return managedLayout{}, err
 		}
 		if present {
-			legacy = append(legacy, name)
+			previous = append(previous, name)
 		}
 	}
-	if len(legacy) == 0 {
+	if len(previous) == 0 {
 		return currentLayout, nil
 	}
-	managed := false
+	current := false
 	for _, target := range []filetxn.Target{filetxn.Vendor, filetxn.Generated} {
 		found, err := present(root, string(target))
 		if err != nil {
 			return managedLayout{}, err
 		}
-		managed = managed || found
+		if found {
+			entries, err := fs.ReadDir(root.FS(), string(target))
+			found = err != nil || len(entries) > 0
+		}
+		current = current || found
 	}
-	if managed {
-		return managedLayout{}, failure("mixed-layout", fmt.Sprintf(".trailguide/%s/ and .trailguide/%s/, a folder Trail Guide 0.7 and earlier wrote, are both present. Sync never writes both, so a merge combined a migrated branch with one that wasn't. Take one branch's .trailguide/%s/, %s/, and %s/ folders and %s, then run trailguide project sync", librarytree.Managed, legacy[0], librarytree.Managed, librarytree.LegacyVendor, librarytree.LegacyGenerated, lockFile), nil)
+	if current {
+		return managedLayout{}, failure("mixed-layout", fmt.Sprintf(".trailguide/%s/ and .trailguide/%s/ or %s/, where Trail Guide 0.11 and later keep them, are both present. Migrate never writes both, so a merge combined a migrated branch with one that wasn't. Take one branch's .trailguide/%s/, %s/, and %s/ folders and %s, then run trailguide project sync, which moves the project if you kept _managed/ and rebuilds it either way", previous[0], librarytree.Vendor, librarytree.Generated, librarytree.Managed, librarytree.Vendor, librarytree.Generated, lockFile), nil)
 	}
-	return managedLayout{vendor: filetxn.LegacyVendor, generated: filetxn.LegacyGenerated, legacy: true}, nil
+	return managedLayout{vendor: filetxn.PreviousVendor, generated: filetxn.PreviousGenerated, previous: true}, nil
 }
 
 // present reports whether name exists in root, without following a link.
@@ -70,7 +75,7 @@ func present(root *os.Root, name string) (bool, error) {
 	return true, nil
 }
 
-// layoutMigrationNeeded is the failure of every command but sync in a project in the legacy layout.
+// layoutMigrationNeeded is the failure of every command but sync and migrate in a project in the previous layout.
 func layoutMigrationNeeded() error {
-	return failure("layout-migration-needed", fmt.Sprintf("the project keeps .trailguide/%s/ and .trailguide/%s/ where Trail Guide 0.7 and earlier did. Run trailguide project sync once to move them under .trailguide/%s/, which moves no source, and commit the result", librarytree.LegacyVendor, librarytree.LegacyGenerated, librarytree.Managed), nil)
+	return failure("layout-migration-needed", fmt.Sprintf("the project keeps .trailguide/%s/ where Trail Guide 0.8 to 0.10 did. Run trailguide project migrate once to move its vendor/ and generated/ folders to .trailguide/ and RULES.md and SKILLS.md beside the configuration, which moves no source, and commit the result", librarytree.Managed), nil)
 }

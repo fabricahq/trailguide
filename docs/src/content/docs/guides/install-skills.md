@@ -22,7 +22,7 @@ skillTargets: [claude, agents]
 
 `claude` installs into `.claude/skills/`, which Claude Code reads. `agents` installs into `.agents/skills/`, which Codex, Cursor, and other agents that follow the shared convention read. `trailguide project init` writes both, and nothing is written to either folder until the project installs a skill.
 
-To record which skills your sources require before you choose agent folders, set `skillTargets: []`. Trail Guide still records and checks every skill and lists it in `.trailguide/_managed/generated/SKILLS.md`, but writes no installed copies, and sync warns that it installed nothing. See [Skill targets](/reference/configuration/#skill-targets).
+To record which skills your sources require before you choose agent folders, set `skillTargets: []`. Trail Guide still records and checks every skill and lists it in `.trailguide/SKILLS.md`, but writes no installed copies, and sync warns that it installed nothing. See [Skill targets](/reference/configuration/#skill-targets).
 
 ## Add a library
 
@@ -56,11 +56,11 @@ What a library's skills install depends on the **level** the library sets for ea
 
 - **Required** skills always install. Even a source with no `include` at all installs them, now and after every update that adds one.
 - **Recommended** skills install because you included `recommended`.
-- **Offered** skills install only when you name them, or include `"*"` for everything the library offers.
+- **Available** skills install only when you name them, or include `"*"` for everything the library publishes.
 
-A library can also list a skill as a **dependency**: it installs with the library's skills that call it, and you can't include it on its own. `trailguide project list skills` shows it with the level `dependency`.
+A skill the library curates only because its own skills call it is a **dependency**: it installs with the library's skills that call it, and you can't include it on its own. `trailguide project list skills` shows it with the level `dependency`.
 
-To add an offered skill, name its ID beside `recommended`:
+To add an available skill, name its ID beside `recommended`:
 
 ```yaml
 skills:
@@ -82,17 +82,17 @@ trailguide project list skills
 ```text
 SKILL                                            LEVEL        SET BY              STATUS
 fabrica:mattpocock:skills/engineering/to-spec    recommended  fabrica, release 7  installed
-fabrica:mattpocock:skills/productivity/grilling  offered      fabrica, release 7  available
+fabrica:mattpocock:skills/productivity/grilling  available    fabrica, release 7  not installed
 fabrica:skills/build-feature                     recommended  fabrica, release 7  installed
-fabrica:skills/deploy-preview                    offered      fabrica, release 7  installed
-fabrica:skills/review-change                     offered      fabrica, release 7  available
+fabrica:skills/deploy-preview                    available    fabrica, release 7  installed
+fabrica:skills/review-change                     available    fabrica, release 7  not installed
 fabrica:skills/ship-service                      required     fabrica, release 7  installed
-fabrica:skills/tdd                               offered      fabrica, release 7  installed
+fabrica:skills/tdd                               available    fabrica, release 7  installed
 ```
 
-Each row shows a skill's ID, its level and the library release that set it, and whether the project installs it. `installed` covers skills you included, required skills, and skills another installed skill uses; `available` means a source offers it and the project doesn't install it. The list comes from the library release your project recorded, so it doesn't show skills a newer release adds until you run `trailguide project update fabrica`.
+Each row shows a skill's ID, its level and the library release that set it, and whether the project installs it. `installed` covers skills you included, required skills, and skills another installed skill uses; `not installed` means a source publishes it and the project doesn't install it. The list comes from the library release your project recorded, so it doesn't show skills a newer release adds until you run `trailguide project update fabrica`.
 
-The `mattpocock:` skills are **curated**: Fabrica's library lists them at a level, but their files come from the original repository, at a commit your project resolves when it updates. See [Curated skills](/reference/configuration/#curated-skills).
+The `mattpocock:` skills are **curated**: Fabrica's library publishes them, but their files come from the original repository, at a commit your project resolves when it updates. See [Curated skills](/reference/configuration/#curated-skills).
 
 Add `--json` to get the list for scripts. See [project list skills](/reference/cli/#project-list-skills) for every column and status.
 
@@ -101,23 +101,23 @@ Add `--json` to get the list for scripts. See [project list skills](/reference/c
 After sync, each installed skill appears in several places. Trail Guide writes all of them, so don't edit them by hand:
 
 - **`.claude/skills/build-feature/`** and **`.agents/skills/build-feature/`**: the installed copies your agents load, one folder per target.
-- **`.trailguide/_managed/vendor/fabrica/skills/build-feature/`**: the original files, as the library published that version.
-- **`.trailguide/_managed/generated/SKILLS.md`**: one entry per installed skill, with its description, ID and version, level and the library that set it, type, installed paths, how many rules it applies, the skills it calls, and why it's installed.
-- **`.trailguide/_managed/generated/installed-skills.json`**: which folders in the targets Trail Guide installed.
-- **`.trailguide/_managed/generated/references/fabrica/`**: a reading copy of each file an installed skill links to outside its own folder, such as a sibling skill it compares itself with or a shared checklist. These copies aren't skills: agents reach them only by following the links.
+- **`.trailguide/vendor/fabrica/skills/build-feature/`**: the original files, as the library published that version.
+- **`.trailguide/SKILLS.md`**: one entry per installed skill, with its description, ID and version, level and the library that set it, type, installed paths, how many rules it applies, the skills it calls, and why it's installed.
+- **`.trailguide/generated/installed-skills.json`**: which folders in the targets Trail Guide installed.
+- **`.trailguide/generated/references/fabrica/`**: a reading copy of each file an installed skill links to outside its own folder, such as a sibling skill it compares itself with or a shared checklist. These copies aren't skills: agents reach them only by following the links.
 
 An installed copy matches the library's folder, scripts and their executable bits included, with two additions to `SKILL.md`:
 
 - A marker comment as the first line after the frontmatter, naming the skill's project ID and version, such as `<!-- trailguide:installed fabrica:skills/build-feature 1.3.0. Do not edit; fork it with trailguide project add skill --from. -->`.
 - When the skill cites rules, a generated section at the end, **Rules this skill applies**, which links to your project's version of each rule the skill cites, and a **Skills this skill uses** line when it calls others.
 
-Links that leave the skill's folder are changed so they still reach their file from the installed copy: a link to a skill you also install points at its installed copy, under the name you give it, or at your fork of it, and any other link points at a reading copy in `_managed/generated/references/`. Web links stay as they are.
+Links that leave the skill's folder are changed so they still reach their file from the installed copy: a link to a skill you also install points at its installed copy, under the name you give it, or at your fork of it, and any other link points at a reading copy in `generated/references/`. Web links stay as they are.
 
 Don't edit installed copies: the next sync replaces them, and `trailguide project check` reports the difference. To change a skill, [fork it](#fork-a-skill).
 
 Trail Guide writes only the skill folders it installs. Other folders in `.claude/skills/` and `.agents/skills/`, such as a skill another tool installed, stay as they are. When one of them has the name of a skill you install, sync fails with `skill-folder-not-managed` instead of overwriting it. See [Installed skills](/reference/files/#installed-skills) and [Who owns the target folders](/reference/sync/#who-owns-the-target-folders).
 
-`_managed/generated/RULES.md` gains one line pointing to `SKILLS.md`, so agents whose tools don't load skills from the target folders still find them through the instructions in your `AGENTS.md`.
+`RULES.md` gains one line pointing to `SKILLS.md`, so agents whose tools don't load skills from the target folders still find them through the instructions in your `AGENTS.md`.
 
 ## Skills a skill calls, and the rules it cites
 
@@ -140,7 +140,7 @@ Trail Guide doesn't search skill text for calls it wasn't told about. See [Decla
 
 ## When a skill links to a skill you exclude
 
-A skill you install can link to one you exclude, such as `attack-the-premise` comparing itself with `redesign`. Excluding `redesign` keeps it out of your agents' skills folders and `SKILLS.md`'s available skills, but the link still works: sync keeps the files the link reaches, from the same revision, as reading copies in `_managed/generated/references/`, and warns, naming both skills:
+A skill you install can link to one you exclude, such as `attack-the-premise` comparing itself with `redesign`. Excluding `redesign` keeps it out of your agents' skills folders and `SKILLS.md`'s available skills, but the link still works: sync keeps the files the link reaches, from the same revision, as reading copies in `generated/references/`, and warns, naming both skills:
 
 ```text
 $ trailguide project sync
@@ -192,7 +192,7 @@ sources:
 
 Then run `trailguide project sync`. You don't declare what kind of source it is: Trail Guide finds that the repository has no library manifest, so it's a **non-library source**.
 
-- **Every skill is offered.** Nothing installs until you name it, or include `"*"` for every skill in the repository.
+- **Every skill is available.** Nothing installs until you name it, or include `"*"` for every skill in the repository.
 - **A ref is required.** A non-library source has no library releases, so `ref` must name a branch, tag, or commit. With a branch, sync installs the newest commit on it the first time and records it; later syncs keep that commit, and `trailguide project update` moves to the branch's newest commit and shows which skill folders and files changed.
 - **IDs are paths.** Each folder with a `SKILL.md` is a skill, and its ID is the folder's path in the repository, such as `skills/architect`.
 - **Expect warnings, not failures.** Trail Guide checks these skills leniently: where one doesn't follow the Agent Skills format, sync warns and installs it as it is. A non-library source has no rules or versions, so `rules` is rejected on it.
@@ -261,7 +261,7 @@ sources:
           reason: Release Planner writes our release notes.
 ```
 
-These are partial snippets, not complete source definitions. An excluded skill isn't installed, but it stays in `_managed/vendor/`, so updates can show you its changes. When another installed skill calls it, sync warns that the skill it calls isn't installed. When another installed skill links to it, sync keeps the linked files for reading and warns; see [When a skill links to a skill you exclude](#when-a-skill-links-to-a-skill-you-exclude).
+These are partial snippets, not complete source definitions. An excluded skill isn't installed, but it stays in `vendor/`, so updates can show you its changes. When another installed skill calls it, sync warns that the skill it calls isn't installed. When another installed skill links to it, sync keeps the linked files for reading and warns; see [When a skill links to a skill you exclude](#when-a-skill-links-to-a-skill-you-exclude).
 
 You can't exclude or fork a [required skill](/reference/configuration/#skill-levels): sync fails and names the library that requires it. Required skills are your organization's floor; to diverge from one, stop using the source.
 
@@ -326,7 +326,7 @@ Commit `.trailguide/` and the installed skill folders together:
 git add .trailguide .claude/skills .agents/skills
 ```
 
-Committed copies give every checkout, CI job, and fresh cloud session the same skills without running sync. Run `trailguide project check` in CI: it fails when an installed copy differs from what sync would write, when a folder Trail Guide installed is missing, or when `_managed/generated/installed-skills.json` is out of date.
+Committed copies give every checkout, CI job, and fresh cloud session the same skills without running sync. Run `trailguide project check` in CI: it fails when an installed copy differs from what sync would write, when a folder Trail Guide installed is missing, or when `generated/installed-skills.json` is out of date.
 
 If your `.gitignore` excludes a target folder, such as with `/.claude/`, check reports the folders as missing in every fresh checkout. Add an exception for the skills folder. Git can't re-include a folder inside an excluded folder, so first change the ignore line to exclude the folder's contents instead:
 

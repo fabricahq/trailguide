@@ -27,7 +27,7 @@ trailguide library init
 
 `engineering-rules` is an example repository name; you can choose another. `trailguide library init` creates:
 
-- `.trailguide/config.yaml`, with a `library` section, the **manifest**, that makes the repository a library. It names the library `engineering-rules`, after its folder; pass `--name` to choose another [name](/reference/library-schema/#library-name).
+- `.trailguide/library.yaml`, the **manifest**, that makes the repository a library. It names the library `engineering-rules`, after its folder; pass `--name` to choose another [name](/reference/library-schema/#library-name).
 - A README for authors at the repository root.
 - `.github/workflows/trailguide.yml`, which checks pull requests once the library is on GitHub.
 
@@ -97,7 +97,7 @@ engineering-rules/
         README.md
         make-errors-actionable.md
   .trailguide/
-    config.yaml
+    library.yaml
 ```
 
 Library rules live under `rules/practices/` or `rules/techs/`. The manifest, and later the change notes, stay in `.trailguide/`. A library doesn't need generated agent guidance to publish; that belongs to the projects that take its rules, including the library repository itself if you also use it as a project.
@@ -118,18 +118,15 @@ Rules need no build step. A library publishes source rules; each consuming proje
 
 Decide who may use, adapt, and redistribute the library. Public visibility alone does not grant those permissions. Use [License rules](/guides/license-rules/) to choose and record terms, especially when including someone else's material.
 
-For example, if you choose MIT for your own rules, add the complete MIT text with the appropriate copyright notice to `LICENSE.md` at the repository root, then declare it in the manifest in `.trailguide/config.yaml`:
+For example, if you choose MIT for your own rules, add the complete MIT text with the appropriate copyright notice to `LICENSE.md` at the repository root, then declare it in the manifest, `.trailguide/library.yaml`:
 
 ```yaml
-schemaVersion: 2
-sources: {}
-library:
-  schemaVersion: 3
-  name: engineering-rules
-  license:
-    spdxExpression: MIT
-    file: LICENSE.md
-    notices: []
+schemaVersion: 3
+name: engineering-rules
+license:
+  spdxExpression: MIT
+  file: LICENSE.md
+  notices: []
 ```
 
 This records your choice; Trail Guide does not supply or infer the license text. Retain any required notices for adapted material and declare them in `notices`.
@@ -195,7 +192,7 @@ trailguide project sync
 trailguide project check
 ```
 
-Open `.trailguide/_managed/generated/RULES.md` and follow its "Error handling" rule group to your shared rule, which shows version `1.0.0`. `trailguide project sync` records that version, so the project keeps the same rules until someone runs `trailguide project update`.
+Open `.trailguide/RULES.md` and follow its "Error handling" rule group to your shared rule, which shows version `1.0.0`. `trailguide project sync` records that version, so the project keeps the same rules until someone runs `trailguide project update`.
 
 The rules are now in the project, but its agent needs instructions to read them. If you haven't already, [connect the rules to your agent and try a task](/start-here/set-up-project/#6-give-the-rules-to-your-agent). Then commit the project's configuration, vendored rules, generated guidance, and agent instructions together.
 
@@ -218,7 +215,7 @@ trailguide library build
 trailguide library check
 ```
 
-Commit `skills/` with the rest of the library: `skills/dist/` holds the built skill, and `skills/README.md` lists the library's skills for anyone browsing the repository. `trailguide library check` fails when either isn't what the sources build, so run `trailguide library build` after every skill change. The skill is offered: projects install it only when they name it. To recommend it to every project, or require it, add it to the manifest's `library.skills` levels; see [Skill levels](/reference/library-schema/#skill-levels). Your library has published its first library release, so record the new skill with `trailguide library change skills/fix-bug --summary '...'` before you publish the next one. [Write a skill](/guides/write-skills/) walks through each step.
+Commit `skills/` with the rest of the library: `skills/dist/` holds the built skill, and `skills/README.md` lists the library's skills for anyone browsing the repository. `trailguide library check` fails when either isn't what the sources build, so run `trailguide library build` after every skill change. The skill is available: projects install it only when they name it. To recommend it to every project, or require it, add it to `skills.recommended` or `skills.required` in `.trailguide/library.yaml`; see [Skill levels](/reference/library-schema/#skill-levels). Your library has published its first library release, so record the new skill with `trailguide library change skills/fix-bug --summary '...'` before you publish the next one. [Write a skill](/guides/write-skills/) walks through each step.
 
 ## Next steps
 

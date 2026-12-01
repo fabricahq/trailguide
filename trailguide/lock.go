@@ -847,6 +847,10 @@ func levelField(value any, where string) (*string, error) {
 	if !ok || level == "" {
 		return nil, invalid(where, "expected a skill level or null")
 	}
+	if level == skills.LegacyAvailable {
+		// A Trail Guide before v0.10.0 called an available skill offered.
+		level = skills.LevelAvailable
+	}
 	return &level, nil
 }
 

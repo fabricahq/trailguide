@@ -155,8 +155,8 @@ func TestLibraryCheckUnusedContent(t *testing.T) {
 				initRepository(t, options.Directory)
 				write(".git/objects/example", "arbitrary repository bytes")
 				write("docs/design.txt", "unrelated documentation")
-				write(".trailguide/_managed/vendor/team/config.yaml", "not this library's manifest")
-				write(".trailguide/_managed/generated/RULES.md", "[missing](absent.md)")
+				write(".trailguide/vendor/team/config.yaml", "not this library's manifest")
+				write(".trailguide/RULES.md", "[missing](absent.md)")
 				write(".trailguide/rules/README.md", "[missing](absent.md)")
 			case "cross-rule":
 				write("assets/shared.md", "[rule](/rules/techs/go/errors.md)")
@@ -205,7 +205,7 @@ func TestLibraryInitializationPreservesConflicts(t *testing.T) {
 
 // TestLibraryCheckRejectsConcurrentEdits covers files that the selected catalog does not reread.
 func TestLibraryCheckRejectsConcurrentEdits(t *testing.T) {
-	for _, name := range []string{"assets/guide.md", "assets/new.md", librarytree.Manifest, "LICENSE.md"} {
+	for _, name := range []string{"assets/guide.md", "assets/new.md", librarytree.LibraryFile, "LICENSE.md"} {
 		t.Run(name, func(t *testing.T) {
 			directory := t.TempDir()
 			ctx := context.Background()

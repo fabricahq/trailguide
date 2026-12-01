@@ -13,7 +13,7 @@ func RequiredSkillProblem(source, id string, release int) string {
 	if release != 0 {
 		at = fmt.Sprintf(" in release %d", release)
 	}
-	return fmt.Sprintf("%s's library requires %s%s, so every project that uses the library installs it, and the project can't exclude or fork it. To diverge from it, stop using sources.%s, or ask the library's maintainer to make the skill recommended or offered", source, id, at, source)
+	return fmt.Sprintf("%s's library requires %s%s, so every project that uses the library installs it, and the project can't exclude or fork it. To diverge from it, stop using sources.%s, or ask the library's maintainer to make the skill recommended or available", source, id, at, source)
 }
 
 // LibraryRequiresProblem explains why the repository can't exclude skill id of source, which its own library section

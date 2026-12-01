@@ -19,7 +19,11 @@ type Library struct {
 // Output owns generated-root-relative file contents, including byte-exact license and notice copies, and the
 // installed skill folders.
 type Output struct {
+	// Files maps each file of the generated folder, by path in it, to its bytes.
 	Files map[string][]byte `json:"files"`
+	// Indexes maps RULES.md, and SKILLS.md when the project installs a skill, which sit beside the configuration, by
+	// file name, to their bytes.
+	Indexes map[string][]byte `json:"indexes"`
 	// Skills maps each installed skill folder, by path from the repository root, such as .claude/skills/tdd, to
 	// its files. It is empty, never nil, when the project installs no skill or has no skill targets.
 	Skills map[string]SkillFiles `json:"skills"`
@@ -40,7 +44,7 @@ type Output struct {
 	// RenamedSkills lists, sorted by project ID, the skills the project installs under a name skills.rename gives
 	// them instead of their own; it is empty, never nil, when it renames none.
 	RenamedSkills []RenamedSkill `json:"renamedSkills"`
-	// LinkedFiles maps each file the project's own skills link to outside skills/, the skill targets, and _managed/,
+	// LinkedFiles maps each file the project's own skills link to outside skills/, the skill targets, vendor/, and generated/,
 	// by path from the repository root, to the bytes the caller checked, so that a write can require them unchanged.
 	// Generate leaves it nil; the caller sets it.
 	LinkedFiles map[string][]byte `json:"-"`

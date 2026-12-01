@@ -5,6 +5,8 @@ package build
 import (
 	"bytes"
 	"fmt"
+	"maps"
+	"slices"
 	"strings"
 	"testing"
 
@@ -17,23 +19,23 @@ import (
 // TestIndexPagesMeasuresLines covers source lines at an exact fit and preserves complete ordered entries.
 func TestIndexPagesMeasuresLines(t *testing.T) {
 	entries := []string{"第一の項目"}
-	whole, err := indexPages("RULES.md", "# Index", entries, "End", 1000)
+	whole, err := indexPages("RULES.md", indexPartPath("RULES.md"), "# Index", entries, "End", 1000)
 	if err != nil {
 		t.Fatal(err)
 	}
 	size := strings.Count(whole["RULES.md"], "\n")
-	exact, err := indexPages("RULES.md", "# Index", entries, "End", size)
+	exact, err := indexPages("RULES.md", indexPartPath("RULES.md"), "# Index", entries, "End", size)
 	if err != nil || exact["RULES.md"] != whole["RULES.md"] {
 		t.Fatalf("exact fit: %v", err)
 	}
-	if output, err := indexPages("RULES.md", "# Index", entries, "End", size-1); err == nil || output != nil {
+	if output, err := indexPages("RULES.md", indexPartPath("RULES.md"), "# Index", entries, "End", size-1); err == nil || output != nil {
 		t.Fatal("oversize entry accepted")
 	}
 	entries = nil
 	for i := range 7 {
 		entries = append(entries, fmt.Sprintf("Entry %d: %s", i, strings.Repeat("界\r\n", 240)))
 	}
-	pages, err := indexPages("groups/techs/go.md", "# Go", entries, "Footer", 400)
+	pages, err := indexPages("groups/techs/go.md", indexPartPath("groups/techs/go.md"), "# Go", entries, "Footer", 400)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -62,10 +64,10 @@ func TestIndexPagesRejectsUnboundedDirectory(t *testing.T) {
 	for i := range entries {
 		entries[i] = strings.Repeat("x\n", 180)
 	}
-	if pages, err := indexPages("RULES.md", "# Index", entries, "", 250); err == nil || pages != nil {
+	if pages, err := indexPages("RULES.md", indexPartPath("RULES.md"), "# Index", entries, "", 250); err == nil || pages != nil {
 		t.Fatal("accepted incomplete part directory")
 	}
-	if _, err := indexPages("../RULES.md", "", nil, "", 100); err == nil {
+	if _, err := indexPages("../RULES.md", indexPartPath("../RULES.md"), "", nil, "", 100); err == nil {
 		t.Fatal("accepted escaping output")
 	}
 }
@@ -77,7 +79,7 @@ func TestRenderIndexesLinksToEffectiveDefinitions(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	pages, err := renderIndexes(resolved, defaultIndexMaxLines, 0)
+	pages, err := allIndexes(resolved, defaultIndexMaxLines, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -96,7 +98,7 @@ func TestRenderIndexesLinksToEffectiveDefinitions(t *testing.T) {
 func TestIndexPagesRejectsMalformedUTF8(t *testing.T) {
 	bad := string([]byte{0xff})
 	for _, content := range [][]string{{bad, "entry", "footer"}, {"header", bad, "footer"}, {"header", "entry", bad}} {
-		if output, err := indexPages("RULES.md", content[0], []string{content[1]}, content[2], 1000); err == nil || output != nil {
+		if output, err := indexPages("RULES.md", indexPartPath("RULES.md"), content[0], []string{content[1]}, content[2], 1000); err == nil || output != nil {
 			t.Fatal("accepted invalid UTF-8")
 		}
 	}
@@ -109,7 +111,7 @@ func TestRenderEmptyGroup(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	pages, err := renderIndexes(resolved, defaultIndexMaxLines, 0)
+	pages, err := allIndexes(resolved, defaultIndexMaxLines, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -144,7 +146,7 @@ func TestGroupPagesRepeatResolvedReadingGuidance(t *testing.T) {
 				active.Rule.ID = fmt.Sprintf("team:techs/go/rule-%d", i)
 				resolved.Groups[0].Rules = append(resolved.Groups[0].Rules, active)
 			}
-			pages, err := renderIndexes(resolved, defaultIndexMaxLines, 0)
+			pages, err := allIndexes(resolved, defaultIndexMaxLines, 0)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -185,7 +187,7 @@ func TestGroupPagesKeepMultipleSourceCues(t *testing.T) {
 		t.Fatal(err)
 	}
 	resolved.Groups[0].EffectiveGuidance = append(resolved.Groups[0].EffectiveGuidance, groupGuidance{Source: "second", Metadata: trailguide.GroupMetadata{Name: "Go Services", Description: "Other guidance.", WhenToRead: "When reviewing services."}})
-	pages, err := renderIndexes(resolved, defaultIndexMaxLines, 0)
+	pages, err := allIndexes(resolved, defaultIndexMaxLines, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -201,7 +203,7 @@ func TestGroupPagesKeepMultipleSourceCues(t *testing.T) {
 // TestIndexPagesRejectsNonportablePaths exercises direct callers before either pagination path returns output.
 func TestIndexPagesRejectsNonportablePaths(t *testing.T) {
 	for _, file := range []string{"groups/bad:name.md", "groups/bad\nname.md", "groups/bad\x7fname.md"} {
-		if pages, err := indexPages(file, "# Index", []string{"Entry"}, "", 8000); err == nil || pages != nil {
+		if pages, err := indexPages(file, indexPartPath(file), "# Index", []string{"Entry"}, "", 8000); err == nil || pages != nil {
 			t.Fatalf("accepted nonportable path %q", file)
 		}
 	}
@@ -217,7 +219,7 @@ func BenchmarkIndexPagesLarge(b *testing.B) {
 			}
 			b.ReportAllocs()
 			for b.Loop() {
-				if _, err := indexPages("RULES.md", "# Rules", entries, "Footer", defaultIndexMaxLines); err != nil {
+				if _, err := indexPages("RULES.md", indexPartPath("RULES.md"), "# Rules", entries, "Footer", defaultIndexMaxLines); err != nil {
 					b.Fatal(err)
 				}
 			}
@@ -229,12 +231,12 @@ func BenchmarkIndexPagesLarge(b *testing.B) {
 func TestIndexPagesDefaultBoundary(t *testing.T) {
 	for _, ending := range []string{"\n", "\r\n"} {
 		entries := []string{strings.Repeat("界"+ending, 372), strings.Repeat("b"+ending, 366)}
-		exact, err := indexPages("RULES.md", "# Rules", entries, "Footer", defaultIndexMaxLines)
+		exact, err := indexPages("RULES.md", indexPartPath("RULES.md"), "# Rules", entries, "Footer", defaultIndexMaxLines)
 		if err != nil || len(exact) != 1 || strings.Count(exact["RULES.md"], "\n") != 750 {
 			t.Fatalf("750 lines: %v, %v", exact, err)
 		}
 		entries[1] += ending
-		split, err := indexPages("RULES.md", "# Rules", entries, "Footer", defaultIndexMaxLines)
+		split, err := indexPages("RULES.md", indexPartPath("RULES.md"), "# Rules", entries, "Footer", defaultIndexMaxLines)
 		if err != nil || len(split) != 3 {
 			t.Fatalf("751 lines: %v, %v", split, err)
 		}
@@ -245,7 +247,7 @@ func TestIndexPagesDefaultBoundary(t *testing.T) {
 		}
 	}
 	// A very long source line must not trigger byte-based pagination.
-	pages, err := indexPages("RULES.md", "# Rules", []string{strings.Repeat("界", 10000)}, "", defaultIndexMaxLines)
+	pages, err := indexPages("RULES.md", indexPartPath("RULES.md"), "# Rules", []string{strings.Repeat("界", 10000)}, "", defaultIndexMaxLines)
 	if err != nil || len(pages) != 1 {
 		t.Fatalf("long line: %v", err)
 	}
@@ -261,7 +263,7 @@ func TestOrdinarySummaryStaysTogether(t *testing.T) {
 	for range 11 {
 		resolved.Groups[0].Rules = append(resolved.Groups[0].Rules, resolved.Groups[0].Rules[0])
 	}
-	pages, err := renderIndexes(resolved, defaultIndexMaxLines, 0)
+	pages, err := allIndexes(resolved, defaultIndexMaxLines, 0)
 	if err != nil || len(pages) != 2 {
 		t.Fatalf("twelve summaries should stay together: %v", err)
 	}
@@ -275,7 +277,7 @@ func TestGroupDescriptionsEscapeMarkdown(t *testing.T) {
 		t.Fatal(err)
 	}
 	resolved.Groups[0].EffectiveGuidance[0].Metadata.Description = "[guide](https://example.com)\n# Heading"
-	pages, err := renderIndexes(resolved, defaultIndexMaxLines, 0)
+	pages, err := allIndexes(resolved, defaultIndexMaxLines, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -295,7 +297,7 @@ func TestGroupDescriptionsRemainLiteral(t *testing.T) {
 	}
 	for _, description := range []string{"---", "- Text", "1. Text"} {
 		resolved.Groups[0].EffectiveGuidance[0].Metadata.Description = description
-		pages, err := renderIndexes(resolved, defaultIndexMaxLines, 0)
+		pages, err := allIndexes(resolved, defaultIndexMaxLines, 0)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -318,7 +320,7 @@ func TestIndexPagesNavigation(t *testing.T) {
 		for i := range entries {
 			entries[i] = fmt.Sprintf("Entry %d\n%s", i, strings.Repeat("Content\n", 50))
 		}
-		pages, err := indexPages("groups/go tips.md", "# Go", entries, "Footer", 70)
+		pages, err := indexPages("groups/go tips.md", indexPartPath("groups/go tips.md"), "# Go", entries, "Footer", 70)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -362,7 +364,7 @@ func TestIndexPagesNavigation(t *testing.T) {
 			}
 		}
 	}
-	pages, err := indexPages("RULES.md", "# Rules", []string{"Short summary"}, "", 750)
+	pages, err := indexPages("RULES.md", indexPartPath("RULES.md"), "# Rules", []string{"Short summary"}, "", 750)
 	if err != nil || len(pages) != 1 || strings.Contains(pages["RULES.md"], "**Page ") {
 		t.Fatal("unpaginated output changed")
 	}
@@ -370,14 +372,54 @@ func TestIndexPagesNavigation(t *testing.T) {
 
 // TestIndexPagesWithoutFooter keeps navigation last when no notice is supplied.
 func TestIndexPagesWithoutFooter(t *testing.T) {
-	pages, err := indexPages("RULES.md", "# Rules", []string{strings.Repeat("one\n", 40), strings.Repeat("two\n", 40)}, "", 60)
+	pages, err := indexPages("RULES.md", indexPartPath("RULES.md"), "# Rules", []string{strings.Repeat("one\n", 40), strings.Repeat("two\n", 40)}, "", 60)
 	if err != nil {
 		t.Fatal(err)
 	}
 	for i := 1; i <= 2; i++ {
-		page := pages[fmt.Sprintf("RULES.part-%d.md", i)]
+		page := pages[fmt.Sprintf("generated/RULES.part-%d.md", i)]
 		if !strings.Contains(page, fmt.Sprintf("\n\n---\n\n**Page %d of 2**", i)) {
 			t.Fatal("empty footer added spacing before navigation")
 		}
+	}
+}
+
+// allIndexes returns what renderIndexes renders in one map: the group pages by path in generated/, and RULES.md, with
+// any numbered pages, by path in the Trail Guide directory.
+func allIndexes(resolved resolution, maxLines, inlineMaxBytes int) (map[string]string, error) {
+	pages, index, err := renderIndexes(resolved, maxLines, inlineMaxBytes)
+	if err != nil {
+		return nil, err
+	}
+	maps.Copy(pages, index)
+	return pages, nil
+}
+
+// TestRulesIndexPagesLinkFromTheirOwnFolder resolves every relative link on RULES.md's numbered pages, which sit in
+// generated/ while RULES.md sits beside the configuration, to the file it names from RULES.md.
+func TestRulesIndexPagesLinkFromTheirOwnFolder(t *testing.T) {
+	header := "# Rules\n\nSee [SKILLS.md](SKILLS.md) and [Trail Guide](https://trailguide.fabricahq.com)."
+	entries := []string{}
+	for _, name := range []string{"go", "go tips"} {
+		entries = append(entries, "### "+name+"\n\n"+strings.Repeat("cue\n", 30)+"\n**Open group:** [Go](generated/groups/techs/"+strings.ReplaceAll(name, " ", "%20")+".md#rules)")
+	}
+	pages, err := indexPages("RULES.md", indexPartPath("RULES.md"), header, entries, "Edit [config.yaml](config.yaml).", 60)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := map[string][]string{
+		"generated/RULES.part-1.md": {"](../SKILLS.md)", "](https://trailguide.fabricahq.com)", "](groups/techs/go.md#rules)", "](../config.yaml)", "](../RULES.md)", "](RULES.part-2.md)"},
+		"generated/RULES.part-2.md": {"](../SKILLS.md)", "](groups/techs/go%20tips.md#rules)", "](../config.yaml)", "](RULES.part-1.md)"},
+		"RULES.md":                  {"](SKILLS.md)", "](generated/RULES.part-1.md)", "](config.yaml)"},
+	}
+	for file, links := range want {
+		for _, link := range links {
+			if !strings.Contains(pages[file], link) {
+				t.Errorf("%s lacks %s:\n%s", file, link, pages[file])
+			}
+		}
+	}
+	if len(pages) != 3 {
+		t.Fatalf("pages = %v, want RULES.md and two numbered pages", slices.Sorted(maps.Keys(pages)))
 	}
 }

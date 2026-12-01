@@ -75,7 +75,7 @@ func TestSync_InstallsADependencyOnlyWithTheSkillsThatUseIt(t *testing.T) {
 			if skill := lockedEntry(t, options, "team").Skills["skills/format-skill"]; skill.Level == nil || *skill.Level != "dependency" || skill.Included || !slices.Equal(skill.UsedBy, []string{"skills/add-skill"}) {
 				t.Fatalf("format-skill's record = %+v; want a dependency installed because add-skill uses it", skill)
 			}
-			index := readRepositoryFile(t, options, ".trailguide/_managed/generated/SKILLS.md")
+			index := readRepositoryFile(t, options, ".trailguide/SKILLS.md")
 			for _, want := range []string{"- **Level:** dependency by `team`, release 1, which installs it only with the skills that use it", "- **Installed because:** used by `add-skill`"} {
 				if !strings.Contains(index, want) {
 					t.Errorf("SKILLS.md doesn't say %q:\n%s", want, index)
@@ -90,7 +90,7 @@ func TestSync_RefusesADependencyTheProjectNames(t *testing.T) {
 	options, git := skillProject(t, f, `{"schemaVersion":2,"skillTargets":["claude"],"sources":{"team":{"repository":REPOSITORY,"skills":{"include":["skills/format-skill"]}}}}`)
 	_, err := Sync(context.Background(), options, git)
 	var validation errs.ValidationError
-	want := "names skills/format-skill, which the library lists in library.skills.dependencies, so it installs only with the library's skills that use it, and a project can't choose it. Include a skill that uses it instead, skills/add-skill, or remove it from skills.include"
+	want := "names skills/format-skill, a dependency of the library: it installs only with the library's skills that use it, and a project can't choose it. Include a skill that uses it instead, skills/add-skill, or remove it from skills.include"
 	if !errors.As(err, &validation) || validation.ValidationLocation() != "sources.team.skills.include" || validation.ValidationProblem() != want {
 		t.Fatalf("got %v; want the named dependency refused", err)
 	}
@@ -123,7 +123,7 @@ func TestSync_RefusesACuratedDependencyTheProjectNames(t *testing.T) {
 	authored := map[string][]byte{".trailguide/skills/library/add-skill/SKILL.md": usingSkill("add-skill", "pocock:skills/productivity/grilling")}
 	b := newCuratingWith(t, listed, authored, `{"schemaVersion":2,"skillTargets":["claude"],"sources":{"team":{"repository":TEAM,"skills":{"include":["pocock:skills/productivity/grilling"]}}}}`)
 	_, err := Sync(context.Background(), b.options, b.git)
-	if err == nil || !strings.Contains(err.Error(), "names pocock:skills/productivity/grilling, which the library lists in library.skills.dependencies") || !strings.Contains(err.Error(), "Include a skill that uses it instead, skills/add-skill") {
+	if err == nil || !strings.Contains(err.Error(), "names pocock:skills/productivity/grilling, a dependency of the library") || !strings.Contains(err.Error(), "Include a skill that uses it instead, skills/add-skill") {
 		t.Fatalf("got %v; want the named curated dependency refused", err)
 	}
 }

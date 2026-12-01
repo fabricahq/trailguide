@@ -104,7 +104,7 @@ Skills don't belong to [rule groups](/concepts/groups/), and including a rule gr
 A repository gets skills from three places:
 
 - **Libraries.** A [library](/concepts/libraries/) publishes the skills it builds into its `skills/dist/` folder from their sources in `skills/src/`, and can list skills it **curates** from other repositories. It sets a level for each one; see [Skill levels](#skill-levels).
-- **Non-library sources.** Any Git repository of skills that hasn't adopted Trail Guide, so it has skill folders but no library manifest, such as a third party's skill collection. Every skill in it is offered. Because it has no library releases, its `ref` names a branch, tag, or commit, and Trail Guide records the exact commit.
+- **Non-library sources.** Any Git repository of skills that hasn't adopted Trail Guide, so it has skill folders but no library manifest, such as a third party's skill collection. Every skill in it is available. Because it has no library releases, its `ref` names a branch, tag, or commit, and Trail Guide records the exact commit.
 - **Your repository.** A project's own skills live in `.trailguide/skills/`, in a folder for each skill's origin: `local/` for the project's own skills, and a source's name for forks of its skills. A library writes its skills in `skills/src/`, standalone or in stacks of related skills. See [Skill folders](/reference/skill-format/#skill-folders).
 
 When a skill calls others in the same repository, Trail Guide installs them alongside it from that repository and revision.
@@ -125,13 +125,13 @@ A library sets a **level** for each skill it publishes, saying how strongly it a
 | --- | --- |
 | **Required** | Always installed, whatever the project's `include` says. The project can't exclude or fork it. |
 | **Recommended** | Installed when the project includes `recommended`. |
-| **Offered** | Installed when the project names it, or includes `"*"`. |
+| **Available** | Installed when the project names it, or includes `"*"`. |
 
-A library's own skill that no level lists is offered, so a library lists only the skills it has an opinion about. An organization can make some skills the floor for every project by requiring them in its org library: a project that takes anything from that library installs them. A project sees only the levels of the libraries it names; levels don't chain through a library's own sources.
+A library's own skill that no level lists is available, so a library lists only the skills it has an opinion about. An organization can make some skills the floor for every project by requiring them in its org library: a project that takes anything from that library installs them. A project sees only the levels of the libraries it names; levels don't chain through a library's own sources.
 
-A library can also list a skill as a **dependency**, which projects install only with the library's skills that call it and can't choose on their own, such as a third party's skill that the library's own skill wraps in its workflow. See [Dependencies](/reference/configuration/#dependencies).
+A third party's skill that the library's own skills call, such as one a library skill wraps in its workflow, is a **dependency** when no level lists it: projects install it only with the library's skills that call it, and can't choose it on their own. See [Dependencies](/reference/configuration/#dependencies).
 
-A library can also list skills from another repository at a level, such as a third party's skill its teams should use. Projects fetch those **curated skills** from the original repository, at a commit each project resolves when it updates, and record which library required, recommended, or offered them. See [Curated skills](/reference/configuration/#curated-skills).
+A library can also publish skills from another repository, such as a third party's skill its teams should use. Projects fetch those **curated skills** from the original repository, at a commit each project resolves when it updates, and record which library published them, at which level. See [Curated skills](/reference/configuration/#curated-skills).
 
 ## Names, renames, and clashes
 
@@ -165,6 +165,6 @@ The copy in `.agents/skills/` also gets `agents/openai.yaml`, the file Codex rea
 
 When a skill cites rules, its installed `SKILL.md` ends with a generated section, **Rules this skill applies**, that points at your project's version of every rule the skill cites, including any authored rule that replaces one. Agents read those rules in full before the step that uses them.
 
-Trail Guide also writes `.trailguide/_managed/generated/SKILLS.md`, which lists every installed skill, its source, level, and version, how many rules it applies, and the skills it calls. Agents in tools without native skill support can read it there.
+Trail Guide also writes `.trailguide/SKILLS.md`, which lists every installed skill, its source, level, and version, how many rules it applies, and the skills it calls. Agents in tools without native skill support can read it there.
 
 When a skill and a rule disagree, agents should follow the rule and report the conflict, so someone can fix the skill. See [For agents](/for-agents/).

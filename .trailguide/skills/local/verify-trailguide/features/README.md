@@ -39,6 +39,8 @@ Keep implementation details out of the map. Name only user paths, required state
 ## Features
 
 - [Library layout at the repository root](./library-layout.md) covers libraries of library schema version 3: `rules/` and `skills/` at the root, `library build` from `skills/src/` into `skills/dist/`, the checks for a stale build, links, and skill pages, installing the built skills, `library migrate`, `library init` in a project, and curated skills offered under an alias.
+- [Library manifest in library.yaml](./library-manifest.md) covers `.trailguide/library.yaml`: init, the `available` level, curated dependencies a library's skills use, `skills.aliases`, the lists and entries version 3 refuses, forking into the library, and `library migrate` splitting a version 2 library section.
+- [Project layout and migrate](project-layout.md) covers where a project's managed files sit, `RULES.md` and `SKILLS.md` beside the configuration, the landing `README.md`, and `project migrate` from the `_managed/` layout of Trail Guide 0.8 to 0.10.
 - [Skill origin folders](./skill-origins.md) covers where the skills of a project and of a library of library schema version 2 sit in `.trailguide/skills/`, the layouts library check and sync refuse, and fork merges for any source name.
 - [Install skills from a source](./install-skills.md) covers init, adding a skill repository or library as a source, sync, listing skills, and check.
 - [Skill links that leave the skill](./skill-references.md) covers retained linked files, rewritten links, reading copies, offline build and check, and repairing a project that lacks the copies.

@@ -15,7 +15,7 @@ import (
 )
 
 // leveledLibrary returns a library whose release/1 publishes techs/go/errors and four skills: ship, required;
-// review, recommended; deploy, listed as offered; and build-feature, offered because no list names it.
+// review, recommended; deploy, listed as offered; and build-feature, available because no list names it.
 func leveledLibrary(t *testing.T) *gitfixture.Fixture {
 	t.Helper()
 	ctx := context.Background()
@@ -61,7 +61,7 @@ func installedSkills(t *testing.T, options Options) []string {
 	var record struct {
 		Skills []struct{ Name string } `json:"skills"`
 	}
-	if err := json.Unmarshal([]byte(readRepositoryFile(t, options, ".trailguide/_managed/generated/installed-skills.json")), &record); err != nil {
+	if err := json.Unmarshal([]byte(readRepositoryFile(t, options, ".trailguide/generated/installed-skills.json")), &record); err != nil {
 		t.Fatal(err)
 	}
 	names := []string{}
@@ -111,14 +111,14 @@ func TestSync_RecordsWhichLibrarySetEachLevel(t *testing.T) {
 	if _, err := Sync(context.Background(), options, git); err != nil {
 		t.Fatal(err)
 	}
-	index := readRepositoryFile(t, options, ".trailguide/_managed/generated/SKILLS.md")
-	for _, want := range []string{"**Level:** required by `team`, release 1", "**Level:** recommended by `team`, release 1", "**Level:** offered by `team`, release 1", "every project that uses the library installs its required skills"} {
+	index := readRepositoryFile(t, options, ".trailguide/SKILLS.md")
+	for _, want := range []string{"**Level:** required by `team`, release 1", "**Level:** recommended by `team`, release 1", "**Level:** available from `team`, release 1", "every project that uses the library installs its required skills"} {
 		if !strings.Contains(index, want) {
 			t.Errorf("SKILLS.md lacks %q:\n%s", want, index)
 		}
 	}
 	record := lockedEntry(t, options, "team")
-	if len(record.AvailableSkills) != 4 || *record.AvailableSkills["skills/build-feature"].Level != "offered" || *record.AvailableSkills["skills/ship"].Level != "required" {
+	if len(record.AvailableSkills) != 4 || *record.AvailableSkills["skills/build-feature"].Level != "available" || *record.AvailableSkills["skills/ship"].Level != "required" {
 		t.Fatalf("availableSkills = %v", record.AvailableSkills)
 	}
 }
@@ -209,8 +209,8 @@ func TestListSkills_ShowsEveryInstalledAndAvailableSkillWithItsLevel(t *testing.
 		got = append(got, row)
 	}
 	want := []string{
-		"team:skills/build-feature offered available team",
-		"team:skills/deploy offered excluded team",
+		"team:skills/build-feature available not-installed team",
+		"team:skills/deploy available excluded team",
 		"team:skills/review recommended installed team",
 		"team:skills/ship required installed team",
 		"skills/check-release  installed",
@@ -426,7 +426,17 @@ func TestUpdate_PreviewsALevelChangeThatRemovesASkillOnItsRow(t *testing.T) {
 	}) {
 		t.Fatalf("skill rows = %+v; want review removed", source.Skills)
 	}
-	if want := []imports.SkillLevelUpdate{{ID: "skills/review", From: "recommended", To: "offered"}}; !slices.Equal(source.SkillLevels, want) {
+	if want := []imports.SkillLevelUpdate{{ID: "skills/review", From: "recommended", To: "available"}}; !slices.Equal(source.SkillLevels, want) {
 		t.Fatalf("level rows = %+v; want %+v", source.SkillLevels, want)
+	}
+}
+
+// TestReadRecordSkillLevels_ReadsOfferedAsAvailable reads the level offered, which source records written before
+// Trail Guide called it available name, as available.
+func TestReadRecordSkillLevels_ReadsOfferedAsAvailable(t *testing.T) {
+	offered := "offered"
+	got, err := readRecordSkillLevels(map[string]*string{"skills/deploy": &offered}, "skills", false, nil, false)
+	if err != nil || got["skills/deploy"].Level != "available" {
+		t.Fatalf("got %+v, %v; want skills/deploy available", got, err)
 	}
 }

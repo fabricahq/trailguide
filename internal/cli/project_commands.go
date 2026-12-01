@@ -6,6 +6,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 
@@ -61,13 +62,13 @@ func newProjectCommand(options Options, output *commandOutput) *cobra.Command {
 		}
 		command.AddCommand(cmd)
 	}
-	command.AddCommand(projectInitCommand(options, output), projectUpdateCommand(options, output))
+	command.AddCommand(projectInitCommand(options, output), projectUpdateCommand(options, output), projectMigrateCommand(options, output))
 	add := &cobra.Command{Use: "add", Short: "Add a project-only rule, project-only group, or source, or fork a skill"}
 	add.AddCommand(projectSourceCommand(options, output), projectGroupCommand(options, output), projectRuleCommand(options, output), projectSkillCommand(options, output))
 	command.AddCommand(add, projectListCommand(options, output))
 	for _, child := range command.Commands() {
 		child.GroupID = "main"
-		if child.Name() == "build" || child.Name() == "check" {
+		if child.Name() == "build" || child.Name() == "check" || child.Name() == "migrate" {
 			child.GroupID = "utility"
 		}
 	}
@@ -75,9 +76,90 @@ func newProjectCommand(options Options, output *commandOutput) *cobra.Command {
 	return command
 }
 
+// projectMigrateCommand moves a project from the layout Trail Guide 0.8 to 0.10 wrote to the current one.
+func projectMigrateCommand(options Options, output *commandOutput) *cobra.Command {
+	cmd := &cobra.Command{Use: "migrate", Short: "Move the project to the layout this version of Trail Guide writes", Args: cobra.NoArgs}
+	cmd.Long = cmd.Short + ".\n\nMoves .trailguide/_managed/vendor/ and .trailguide/_managed/generated/, where\nTrail Guide 0.8 to 0.10 kept them, to .trailguide/vendor/ and\n.trailguide/generated/, puts RULES.md and SKILLS.md beside config.yaml, and\nrefreshes .trailguide/README.md, the full guide in .trailguide/generated/GUIDE.md,\nthe Trail Guide section of AGENTS.md, and the installed skills. It builds from the\nsnapshots the project already has, so it needs no network and moves no source.\nRun it once and commit the result. Use --dry-run to see the changes first." + documentationHelp
+	dryRun := cmd.Flags().Bool("dry-run", false, "List what would change without changing anything")
+	cmd.RunE = func(cmd *cobra.Command, _ []string) error {
+		directory, err := commandDirectory(cmd.Context(), options.Directory, "project", false)
+		if err != nil {
+			return err
+		}
+		result, err := project.Migrate(cmd.Context(), project.Options{Directory: directory, ToolVersion: options.Version, Home: options.home()}, *dryRun)
+		if err != nil {
+			return err
+		}
+		output.report = projectMigratedReport(result, directory, options.Directory)
+		return nil
+	}
+	return cmd
+}
+
+// projectMigratedReport says what project migrate moved, or would move, and what to do next.
+func projectMigratedReport(result project.MigrateResult, root, workdir string) commandReport {
+	if !result.Migrated {
+		human := "Nothing to migrate: the project doesn't keep its folders under .trailguide/_managed/. Run trailguide project check to confirm the rest is current.\n"
+		if result.Recovered {
+			human = "First recovered an interrupted earlier command, which restored or finished that command's files.\n" + human
+		}
+		return commandReport{value: result, human: human}
+	}
+	report := projectChangesReportFor("migrate", withExcludedLinkWarnings(result.FileChanges), root, workdir, result.DryRun)
+	if result.SetsMinimumVersion != "" {
+		verb := "Set"
+		if result.DryRun {
+			verb = "Would set"
+		}
+		report.human += fmt.Sprintf("%s minTrailguideVersion to %s, so the older releases that wrote the previous layout refuse the project. Teammates need trailguide %s or newer.\n", verb, result.SetsMinimumVersion, result.SetsMinimumVersion)
+	}
+	if result.DryRun {
+		report.human += "\nNext: Run trailguide project migrate.\n"
+	} else {
+		folders := migratedFolders(result.FileChanges)
+		together := ""
+		if len(folders) > 1 {
+			together = " together"
+		}
+		report.human += "\nNext: Review the diff and commit " + englishList(folders) + together + ".\n"
+	}
+	report.value = result
+	return report
+}
+
+// migratedFolders names the folders and files a migration changed, relative to the repository root: .trailguide/,
+// AGENTS.md when it changed, and each skill target folder whose installed copies changed.
+func migratedFolders(changes project.FileChanges) []string {
+	names := []string{".trailguide/"}
+	if changes.Agents != nil {
+		names = append(names, changes.Agents.Path)
+	}
+	written := slices.Concat(changes.Added, changes.Changed, changes.Removed)
+	for _, folder := range slices.Sorted(maps.Values(rules.SkillTargetFolders)) {
+		// The report lists a target folder's files relative to the Trail Guide directory, one folder below them.
+		if slices.ContainsFunc(written, func(file string) bool { return strings.HasPrefix(file, "../"+folder+"/") }) {
+			names = append(names, folder+"/")
+		}
+	}
+	return names
+}
+
+// englishList joins items as a sentence does: "a", "a and b", or "a, b, and c".
+func englishList(items []string) string {
+	switch len(items) {
+	case 0:
+		return ""
+	case 1:
+		return items[0]
+	case 2:
+		return items[0] + " and " + items[1]
+	}
+	return strings.Join(items[:len(items)-1], ", ") + ", and " + items[len(items)-1]
+}
+
 func projectInitCommand(options Options, output *commandOutput) *cobra.Command {
 	initialize, f := newAuthoringCommand("init", "Set up trailguide in this project", cobra.NoArgs, options)
-	initialize.Long = initialize.Short + "\n\nCreates the .trailguide/ directory at the Git repository root, with the project\nconfiguration, config.yaml, and a guide, README.md, that explains how to manage\nrules. It also adds a section to AGENTS.md that tells your coding agent to read\nthe rules, creating the file if needed. Run it from the repository root;\noutside Git, run it from the project root. Running it again keeps your\nconfiguration and rules, and refreshes an outdated, unedited guide and section.\n\nA new configuration installs skills into .claude/skills/ and .agents/skills/.\nChoose others with --skill-targets: repeat it for claude and agents, or pass\nnone to install no copies. On an existing configuration, init changes the skill\ntargets only when you pass --skill-targets.\n\nLearn more: https://trailguide.fabricahq.com/start-here/set-up-project/"
+	initialize.Long = initialize.Short + "\n\nCreates the .trailguide/ directory at the Git repository root, with the project\nconfiguration, config.yaml, and a README.md that says what each file is for;\nthe first build adds the full guide, generated/GUIDE.md. It also adds a section\nto AGENTS.md that tells your coding agent to read the rules, creating the file\nif needed. Run it from the repository root; outside Git, run it from the\nproject root. Running it again keeps your configuration and rules, and\nrefreshes an outdated, unedited README.md and section.\n\nA new configuration installs skills into .claude/skills/ and .agents/skills/.\nChoose others with --skill-targets: repeat it for claude and agents, or pass\nnone to install no copies. On an existing configuration, init changes the skill\ntargets only when you pass --skill-targets.\n\nLearn more: https://trailguide.fabricahq.com/start-here/set-up-project/"
 	var skillTargets []string
 	initialize.Flags().StringArrayVar(&skillTargets, "skill-targets", nil, "Where to install skills (repeat): claude for .claude/skills/, agents for .agents/skills/, or none")
 	initialize.RunE = func(cmd *cobra.Command, _ []string) error {

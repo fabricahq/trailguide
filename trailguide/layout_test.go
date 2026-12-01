@@ -58,11 +58,12 @@ func TestValidateRuleID(t *testing.T) {
 	}
 }
 
-// TestLibrary_RepositoryPath places library files in the layout of the library's schema version.
+// TestLibrary_RepositoryPath places library files, and the manifest, in the layout of the library's schema version.
 func TestLibrary_RepositoryPath(t *testing.T) {
-	for version, want := range map[int][]string{2: {".trailguide/rules/techs/go/errors.md", ".trailguide/assets/logo.svg", ".trailguide/config.yaml"}, 3: {"rules/techs/go/errors.md", "rules/assets/logo.svg", ".trailguide/config.yaml"}} {
+	for version, want := range map[int][]string{2: {".trailguide/rules/techs/go/errors.md", ".trailguide/assets/logo.svg", ".trailguide/config.yaml"}, 3: {"rules/techs/go/errors.md", "rules/assets/logo.svg", ".trailguide/library.yaml"}} {
 		library := &trailguide.Library{SchemaVersion: version}
-		for index, file := range []string{"techs/go/errors.md", "assets/logo.svg", "config.yaml"} {
+		manifest := map[int]string{2: "config.yaml", 3: "library.yaml"}[version]
+		for index, file := range []string{"techs/go/errors.md", "assets/logo.svg", manifest} {
 			if got := library.RepositoryPath(file); got != want[index] {
 				t.Errorf("version %d: RepositoryPath(%s) = %s, want %s", version, file, got, want[index])
 			}

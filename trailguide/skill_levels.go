@@ -16,29 +16,32 @@ import (
 
 // SkillLevels lists, sorted, the IDs of the skills at each level the manifest names: the library's own skills,
 // skills/<name>, and the skills it curates, the name of a source in its sources, a colon, and the skill's ID in that
-// source's repository, such as mattpocock:skills/to-spec. Dependencies lists the skills the library has only because
-// its other skills use them, which projects install only with those skills. Each list is empty, never nil, when the
-// manifest names none, and a skill is in at most one list. Whether each own skill exists is checked against the
-// library's skills, and whether each curated one exists when a project imports it.
+// source's repository, such as mattpocock:skills/to-spec. Available lists the skills library schema version 2's
+// library.skills.offered names; from version 3 on, the manifest has no such list, and every skill of the library's
+// own that no level lists is available. Dependencies lists the skills the library has only because its other skills
+// use them, which projects install only with those skills: library.skills.dependencies in version 2, and from
+// version 3 on, none until Library.ProjectLevels adds the curated skills the library's own skills use. Each list is empty,
+// never nil, when the manifest names none, and a skill is in at most one list. Whether each own skill exists is
+// checked against the library's skills, and whether each curated one exists when a project imports it.
 //
 // Aliases maps the ID of each curated skill the library offers under a name of its own to that name, such as
 // pstack:skills/build to fab-build, which projects install it under unless their own skills.rename names it; it is
-// nil when there are none. A list entry gives an alias as {id: pstack:skills/build, alias: fab-build}, from library
-// schema version 3 on.
+// nil when there are none. From library schema version 3 on, skills.aliases gives them, for any curated skill the
+// library publishes, whether a level lists it or it reaches projects as a dependency.
 type SkillLevels struct {
 	Required     []string          `json:"required"`
 	Recommended  []string          `json:"recommended"`
-	Offered      []string          `json:"offered"`
+	Available    []string          `json:"available"`
 	Dependencies []string          `json:"dependencies"`
 	Aliases      map[string]string `json:"aliases,omitempty"`
 }
 
-// AliasSchemaVersion is the first library schema version whose curated skills can have an alias.
+// AliasSchemaVersion is the first library schema version whose curated skills can have an alias, in skills.aliases.
 const AliasSchemaVersion = 3
 
-// Level returns the level of the library's skill id, required, recommended, or offered: the level whose list names
-// it, dependency for one Dependencies names, or offered, the level of every own skill no list names. A curated skill
-// no list names doesn't reach projects; see Curated.
+// Level returns the level of the library's skill id, required, recommended, or available: the level whose list
+// names it, dependency for one Dependencies names, or available, the level of every own skill no list names. A
+// curated skill no list names reaches projects only as a dependency; see Library.ProjectLevels.
 func (l SkillLevels) Level(id string) string {
 	switch {
 	case slices.Contains(l.Required, id):
@@ -48,36 +51,59 @@ func (l SkillLevels) Level(id string) string {
 	case slices.Contains(l.Dependencies, id):
 		return skills.LevelDependency
 	}
-	return skills.LevelOffered
+	return skills.LevelAvailable
 }
 
-// Field returns the field of the manifest that gives skill id its level, such as library.skills.required, or
-// library.skills.dependencies for a dependency.
+// Field returns the field of a library section, the manifest of library schema version 2, that gives skill id its
+// level, such as library.skills.required, library.skills.dependencies, or, for an available skill,
+// library.skills.offered. library.yaml has no field for an available skill or a dependency.
 func (l SkillLevels) Field(id string) string {
-	if l.Level(id) == skills.LevelDependency {
+	switch l.Level(id) {
+	case skills.LevelDependency:
 		return "library.skills." + skills.Dependencies
+	case skills.LevelAvailable:
+		return "library.skills." + skills.LegacyAvailable
 	}
 	return "library.skills." + l.Level(id)
 }
 
-// Listed returns, sorted, the IDs of every skill a list names.
+// Listed returns, sorted, the IDs of every skill a list names; it is empty, never nil, when they name none.
 func (l SkillLevels) Listed() []string {
-	listed := slices.Concat(l.Required, l.Recommended, l.Offered, l.Dependencies)
+	listed := append([]string{}, slices.Concat(l.Required, l.Recommended, l.Available, l.Dependencies)...)
 	slices.Sort(listed)
 	return listed
 }
 
-// Curated returns, sorted, the IDs of the curated skills the lists name. Only these curated skills reach projects.
+// Curated returns, sorted, the IDs of the curated skills the lists name. Only these curated skills reach projects;
+// from library schema version 3 on, that holds for the levels Library.ProjectLevels returns, not the manifest's own.
 func (l SkillLevels) Curated() []string {
 	return slices.DeleteFunc(l.Listed(), func(id string) bool { return !strings.Contains(id, ":") })
 }
 
-// parseSkillLevels validates library.skills at location: an object of required, recommended, offered, and dependencies
-// lists of skill IDs, each listed once, each curated one from one of sources, the names the configuration's sources
-// declare, and, from AliasSchemaVersion on, written with an alias, a valid skill name no other skill of the library
-// has. A missing object lists none. With strict, unknown fields are rejected; otherwise they're ignored.
+// withDependencies returns l with each curated skill of used that no list names added to Dependencies, so projects
+// install it only with the skills that use it. used can name skills listed already, which it leaves as they are.
+func (l SkillLevels) withDependencies(used []string) SkillLevels {
+	listed := l.Listed()
+	added := slices.Clone(l.Dependencies)
+	for _, id := range used {
+		if strings.Contains(id, ":") && !slices.Contains(listed, id) && !slices.Contains(added, id) {
+			added = append(added, id)
+		}
+	}
+	slices.Sort(added)
+	l.Dependencies = added
+	return l
+}
+
+// parseSkillLevels validates the skills of a library's manifest at location: an object of the lists skills.ListsFor
+// gives for version, required, recommended, offered, and dependencies in library schema version 2, and required and
+// recommended from version 3 on, of skill IDs, each listed once, each curated one from one of sources, the names of
+// the sources the library declares. A missing object lists none. From AliasSchemaVersion on, it also holds aliases,
+// a map from the ID of a curated skill of one of sources to a valid skill name no other skill of the library has,
+// and forks, which parseLibraryForks reads. With strict, unknown fields are rejected, and offered and dependencies
+// explained, since version 3 has neither; otherwise they're ignored.
 func parseSkillLevels(input json.RawMessage, location string, sources []string, strict bool, version int) (SkillLevels, error) {
-	result := SkillLevels{Required: []string{}, Recommended: []string{}, Offered: []string{}, Dependencies: []string{}}
+	result := SkillLevels{Required: []string{}, Recommended: []string{}, Available: []string{}, Dependencies: []string{}}
 	if input == nil {
 		return result, nil
 	}
@@ -85,13 +111,21 @@ func parseSkillLevels(input json.RawMessage, location string, sources []string, 
 	if err != nil {
 		return SkillLevels{}, err
 	}
+	lists := skills.ListsFor(version)
 	if strict {
-		if err := decode.KnownFields(fields, skills.Lists, location); err != nil {
+		known := lists
+		if version >= skills.LibraryFileSchemaVersion {
+			if err := legacyLists(fields, location); err != nil {
+				return SkillLevels{}, err
+			}
+			known = append(slices.Clone(lists), aliasesKey, "forks")
+		}
+		if err := decode.KnownFields(fields, known, location); err != nil {
 			return SkillLevels{}, err
 		}
 	}
 	seen := map[string]string{}
-	for _, level := range skills.Lists {
+	for _, level := range lists {
 		raw, ok := fields[level]
 		if !ok {
 			continue
@@ -104,18 +138,16 @@ func parseSkillLevels(input json.RawMessage, location string, sources []string, 
 		ids := []string{}
 		for i, item := range items {
 			at := fmt.Sprintf("%s[%d]", where, i)
-			id, alias, err := skillEntry(item, at, strict, version)
+			if len(item) > 0 && item[0] == '{' && version >= AliasSchemaVersion {
+				var entry struct{ ID, Alias string }
+				if json.Unmarshal(item, &entry) == nil && entry.ID != "" && entry.Alias != "" {
+					return SkillLevels{}, invalid(at, fmt.Sprintf("expected a skill ID, not a mapping: list %s here, and give it its alias in skills.%s, as %s: %s", entry.ID, aliasesKey, entry.ID, entry.Alias))
+				}
+				return SkillLevels{}, invalid(at, "expected a skill ID; give a curated skill's alias in skills."+aliasesKey+", such as {pstack:skills/build: fab-build}")
+			}
+			id, err := decode.Text(item, at)
 			if err != nil {
 				return SkillLevels{}, err
-			}
-			if alias != "" {
-				if !strings.Contains(id, ":") {
-					return SkillLevels{}, invalid(at+".alias", "only a curated skill takes an alias; name the library's own skill "+id+" as you want projects to see it")
-				}
-				if result.Aliases == nil {
-					result.Aliases = map[string]string{}
-				}
-				result.Aliases[id] = alias
 			}
 			if _, _, curated := strings.Cut(id, ":"); curated {
 				if err := validateCuratedSkill(id, at, sources); err != nil {
@@ -145,7 +177,12 @@ func parseSkillLevels(input json.RawMessage, location string, sources []string, 
 		case skills.Dependencies:
 			result.Dependencies = ids
 		default:
-			result.Offered = ids
+			result.Available = ids
+		}
+	}
+	if version >= AliasSchemaVersion {
+		if result.Aliases, err = parseAliases(fields[aliasesKey], location+"."+aliasesKey, sources); err != nil {
+			return SkillLevels{}, err
 		}
 	}
 	if err := requireDistinctAliases(result, location); err != nil {
@@ -154,35 +191,55 @@ func parseSkillLevels(input json.RawMessage, location string, sources []string, 
 	return result, nil
 }
 
-// skillEntry reads item, an entry at location of a library.skills list: a skill ID, or, from AliasSchemaVersion on,
-// an object of the skill's id and its alias, which is empty when the entry gives none.
-func skillEntry(item json.RawMessage, location string, strict bool, version int) (id, alias string, err error) {
-	if len(item) == 0 || item[0] != '{' {
-		id, err = decode.Text(item, location)
-		return id, "", err
+// legacyLists fails, at location, the skills of a library.yaml, when they hold a list of library schema version 2
+// that version 3 drops, explaining what takes its place.
+func legacyLists(fields map[string]json.RawMessage, location string) error {
+	if _, ok := fields[skills.LegacyAvailable]; ok {
+		return invalid(location+"."+skills.LegacyAvailable, "library schema version 3 has no offered list: every skill of the library's own that no level lists is available to projects, and a curated skill reaches them when a level lists it or the library's skills use it. Remove offered, and list a curated skill you want projects to choose in recommended")
 	}
-	if version < AliasSchemaVersion {
-		return "", "", invalid(location, fmt.Sprintf("expected a skill ID; an entry with an alias needs library schema version %d", AliasSchemaVersion))
+	if _, ok := fields[skills.Dependencies]; ok {
+		return invalid(location+"."+skills.Dependencies, "library schema version 3 has no dependencies list: projects install a curated skill with the library's skills whose "+skills.SkillsUsedKey+" names it. Remove dependencies")
 	}
-	fields, err := decode.Object(item, location)
+	return nil
+}
+
+// aliasesKey is the field of a library's skills, from AliasSchemaVersion on, that gives curated skills their aliases.
+const aliasesKey = "aliases"
+
+// parseAliases reads input, the aliases at location of a library's skills: a map from the ID of a curated skill of
+// one of sources, the names of the sources the library declares, to the name projects install it under, a valid
+// skill name. It returns nil when input is missing or empty. Whether the library publishes each skill is checked
+// against its skills, since a curated skill its own skills use reaches projects without a level listing it.
+func parseAliases(input json.RawMessage, location string, sources []string) (map[string]string, error) {
+	if input == nil {
+		return nil, nil
+	}
+	fields, err := decode.Object(input, location)
 	if err != nil {
-		return "", "", err
+		return nil, invalid(location, "expected a map from a curated skill's ID to the name projects install it under, such as {pstack:skills/build: fab-build}")
 	}
-	if strict {
-		if err := decode.KnownFields(fields, []string{"alias", "id"}, location); err != nil {
-			return "", "", err
+	var aliases map[string]string
+	for _, id := range slices.Sorted(maps.Keys(fields)) {
+		at := location + "." + id
+		if !strings.Contains(id, ":") {
+			return nil, invalid(at, "only a curated skill takes an alias; rename the folder of the library's own skill "+id+" to the name you want projects to see")
 		}
+		if err := validateCuratedSkill(id, at, sources); err != nil {
+			return nil, err
+		}
+		alias, err := decode.Text(fields[id], at)
+		if err != nil {
+			return nil, err
+		}
+		if !skills.ValidName(alias) {
+			return nil, invalid(at, "expected a skill name of 1 to 64 lowercase letters, digits, and hyphens, such as fab-build, got "+decode.Quote(alias))
+		}
+		if aliases == nil {
+			aliases = map[string]string{}
+		}
+		aliases[id] = alias
 	}
-	if id, err = decode.Text(fields["id"], location+".id"); err != nil {
-		return "", "", err
-	}
-	if alias, err = decode.Text(fields["alias"], location+".alias"); err != nil {
-		return "", "", err
-	}
-	if !skills.ValidName(alias) {
-		return "", "", invalid(location+".alias", "expected a skill name of 1 to 64 lowercase letters, digits, and hyphens, such as fab-build, got "+decode.Quote(alias))
-	}
-	return id, alias, nil
+	return aliases, nil
 }
 
 // requireDistinctAliases checks, at location, that no alias in levels is another alias's or one of the library's own

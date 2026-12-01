@@ -100,12 +100,12 @@ func TestLibraryInit_WritesACheckWorkflowThatInstallsTheMinimum(t *testing.T) {
 			t.Fatal(code, out.String(), diagnostic.String())
 		}
 		workflow, err := os.ReadFile(filepath.Join(directory, ".github", "workflows", "trailguide.yml"))
-		if err != nil || !strings.Contains(string(workflow), "\n          version=$(yq -r '.minTrailguideVersion // \"\"' .trailguide/config.yaml)\n") {
+		if err != nil || !strings.Contains(string(workflow), "\n          manifest=.trailguide/library.yaml\n          [[ -f \"$manifest\" ]] || manifest=.trailguide/config.yaml\n          version=$(yq -r '.minTrailguideVersion // \"\"' \"$manifest\")\n") {
 			t.Fatalf("%q: %s %v", version, workflow, err)
 		}
-		config, err := os.ReadFile(filepath.Join(directory, ".trailguide", "config.yaml"))
+		config, err := os.ReadFile(filepath.Join(directory, ".trailguide", "library.yaml"))
 		if err != nil || strings.Contains(string(config), "minTrailguideVersion") != (minimum != "") || minimum != "" && !strings.Contains(string(config), minimum) {
-			t.Fatalf("%q: config.yaml:\n%s %v", version, config, err)
+			t.Fatalf("%q: library.yaml:\n%s %v", version, config, err)
 		}
 	}
 }

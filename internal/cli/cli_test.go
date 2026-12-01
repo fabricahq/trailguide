@@ -17,7 +17,10 @@ import (
 // libraryFile returns where the library repository at dir keeps the file at library path name, in the layout its
 // manifest declares.
 func libraryFile(dir, name string) string {
-	manifest, _ := os.ReadFile(filepath.Join(dir, filepath.FromSlash(librarytree.RepositoryPath(librarytree.Manifest))))
+	manifest, err := os.ReadFile(filepath.Join(dir, filepath.FromSlash(librarytree.RepositoryPath(librarytree.LibraryFile))))
+	if err != nil {
+		manifest, _ = os.ReadFile(filepath.Join(dir, filepath.FromSlash(librarytree.RepositoryPath(librarytree.Manifest))))
+	}
 	return filepath.Join(dir, filepath.FromSlash(librarytree.ManifestLayout(manifest).RepositoryPath(name)))
 }
 
@@ -139,7 +142,7 @@ func TestCLIProcess(t *testing.T) {
 	if code != 1 || diagnostic != "" || json.Unmarshal([]byte(out), &response) != nil || response.Value.Status != "out-of-date" || len(response.Value.Problems) == 0 {
 		t.Fatalf("stale check: %d %s %s", code, out, diagnostic)
 	}
-	if _, err := os.Stat(filepath.Join(root, "_managed/generated")); !os.IsNotExist(err) {
+	if _, err := os.Stat(filepath.Join(root, "generated")); !os.IsNotExist(err) {
 		t.Fatal("check created output", err)
 	}
 	out, diagnostic, code = runCLI(t, binary, dir, "project", "build", "--json")

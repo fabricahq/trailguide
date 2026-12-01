@@ -449,7 +449,7 @@ func blobID(format string, data []byte) string {
 // libraryPaths are the library paths holding every library-owned file and change note, given the license and
 // notice files, terms.
 func libraryPaths(terms []string) []string {
-	return append([]string{librarytree.Manifest, "assets", "practices", "techs", changesDirectory}, terms...)
+	return append([]string{librarytree.Manifest, librarytree.LibraryFile, "assets", "practices", "techs", changesDirectory}, terms...)
 }
 
 // changedLibraryFiles lists the library-wide files that changed between the latest library release, which is
@@ -509,8 +509,10 @@ func (g *libraryGit) pendingLibraryFiles(ctx context.Context, latest *publishedR
 	if err != nil {
 		return nil, err
 	}
-	if data, ok := files[librarytree.Manifest]; ok {
-		current[librarytree.Manifest] = manifestDigest(data)
+	for _, name := range []string{librarytree.Manifest, librarytree.LibraryFile} {
+		if data, ok := files[name]; ok {
+			current[name] = manifestDigest(data)
+		}
 	}
 	return diffLibraryFiles(current, released, terms), nil
 }
@@ -527,17 +529,23 @@ func (g *libraryGit) releasedTerms(ctx context.Context, latest *publishedRelease
 	if legacy {
 		return LegacyTerms(manifest), nil
 	}
-	location := latest.tagName() + ":" + manifestPath
+	location := latest.tagName() + ":" + manifestLocation(manifest)
+	type declared struct {
+		License *releasedLicense `json:"license"`
+	}
 	var published struct {
-		Library *struct {
-			License *releasedLicense `json:"license"`
-		} `json:"library"`
+		declared
+		Library *declared `json:"library"`
+	}
+	if librarytree.ManifestName(manifest) == librarytree.LibraryFile {
+		published.Library = &published.declared
 	}
 	if _, data, err := decode.YAML(manifest, location); err != nil || json.Unmarshal(data, &published) != nil || published.Library == nil {
 		return nil, failure("invalid-library", location+": the configuration has no library section", nil)
 	}
+	layout := librarytree.ManifestLayout(manifest)
 	return published.Library.License.paths(func(path string) string {
-		library, _ := librarytree.LibraryPath(librarytree.Upgrade(path))
+		library, _ := layout.LibraryPath(librarytree.Upgrade(path))
 		return library
 	}), nil
 }
@@ -545,17 +553,20 @@ func (g *libraryGit) releasedTerms(ctx context.Context, latest *publishedRelease
 // releasedManifest returns the manifest of the latest library release, and whether it's a rule-library.yaml from
 // before the layout of version 2. It fails with invalid-library when that library release has no manifest.
 func (g *libraryGit) releasedManifest(ctx context.Context, latest *publishedRelease) ([]byte, bool, error) {
-	entries, err := g.treeEntries(ctx, latest.object, []string{librarytree.LegacyManifest, manifestPath})
+	entries, err := g.treeEntries(ctx, latest.object, []string{librarytree.LegacyManifest, libraryFilePath, manifestPath})
 	if err != nil {
 		return nil, false, fmt.Errorf("list the files of %s: %w", latest.tagName(), err)
 	}
 	name, legacy := librarytree.LegacyManifest, true
 	entry, ok := entries[name]
-	if !ok {
-		name, legacy = manifestPath, false
-		if entry, ok = entries[name]; !ok {
-			return nil, false, failure("invalid-library", latest.tagName()+":"+manifestPath+": missing library manifest", nil)
+	for _, current := range []string{libraryFilePath, manifestPath} {
+		if !ok {
+			name, legacy = current, false
+			entry, ok = entries[name]
 		}
+	}
+	if !ok {
+		return nil, false, failure("invalid-library", latest.tagName()+":"+manifestPath+": missing library manifest", nil)
 	}
 	manifest, err := g.runner.Output(ctx, g.dir, []string{"cat-file", "blob", entry.object}, maxFileBytes)
 	if err != nil {
@@ -622,7 +633,7 @@ func diffLibraryFiles(head, released map[string]string, terms []string) []string
 // declared license and notice files, files in the shared assets/ directory, and group metadata in
 // _group.yaml. Group READMEs are authoring notes that projects never receive, so they're neither.
 func libraryWide(name string, terms []string) bool {
-	if name == librarytree.Manifest || slices.Contains(terms, name) || strings.HasPrefix(name, "assets/") {
+	if name == librarytree.Manifest || name == librarytree.LibraryFile || slices.Contains(terms, name) || strings.HasPrefix(name, "assets/") {
 		return true
 	}
 	parts := strings.Split(name, "/")

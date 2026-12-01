@@ -140,7 +140,7 @@ func parseTree(data []byte) (map[string]treeEntry, error) {
 }
 
 // libraryTree places a commit's files, given by repository path, at their library paths, as layout's LibraryPath
-// does, leaving out the files outside the library, such as the repository's _managed/ folder. It also
+// does, leaving out the files outside the library, such as the repository's vendor/ and generated/ folders. It also
 // reports whether the commit keeps its library in the layout before version 2, with rule-library.yaml at the
 // repository root: such a commit's files keep their paths, including rule-library.yaml, which is read only for the
 // license and notice files it declares, except its .trailguide/, which held only a project's files.
@@ -265,15 +265,16 @@ func (r *repository) terms(ctx context.Context, source string, tree map[string]t
 		}
 		return library.LegacyTerms(data), nil
 	}
-	entry, ok := tree[librarytree.Manifest]
+	name := librarytree.ManifestIn(func(file string) bool { _, ok := tree[file]; return ok })
+	entry, ok := tree[name]
 	if !ok {
 		return nil, nil
 	}
-	data, err := newGitFiles(ctx, r, map[string]treeEntry{librarytree.Manifest: entry}).ReadFile(librarytree.Manifest)
+	data, err := newGitFiles(ctx, r, map[string]treeEntry{name: entry}).ReadFile(name)
 	if err != nil {
 		return nil, err
 	}
-	declaration, err := rules.ParsePublishedManifest(data, source+"/"+librarytree.RepositoryPath(librarytree.Manifest))
+	declaration, err := rules.ParsePublishedManifest(name, data, source+"/"+librarytree.RepositoryPath(name))
 	if err != nil || declaration == nil {
 		return nil, err
 	}

@@ -36,7 +36,7 @@ func generateCiting(t *testing.T, exclude string, local map[string][]byte, skill
 func TestGenerateLinksAnInstalledSkillToEachRuleItCites(t *testing.T) {
 	custom := map[string][]byte{"techs/go/custom.md": []byte(document)}
 	link := func(file string) string {
-		return "[.trailguide/_managed/generated/" + file + "](../../../.trailguide/_managed/generated/" + file + ")"
+		return "[.trailguide/generated/" + file + "](../../../.trailguide/generated/" + file + ")"
 	}
 	tests := map[string]struct {
 		exclude, cited string
@@ -69,8 +69,8 @@ func TestGenerateLinksAnInstalledSkillToEachRuleItCites(t *testing.T) {
 			if test.retire != (len(output.RetiredCitations) == 1) {
 				t.Errorf("retired citations = %v", output.RetiredCitations)
 			}
-			if !strings.Contains(string(output.Files["SKILLS.md"]), "- **Applies:** 1 rule(s), listed at the end of its installed SKILL.md") {
-				t.Errorf("SKILLS.md:\n%s", output.Files["SKILLS.md"])
+			if !strings.Contains(string(output.Indexes["SKILLS.md"]), "- **Applies:** 1 rule(s), listed at the end of its installed SKILL.md") {
+				t.Errorf("SKILLS.md:\n%s", output.Indexes["SKILLS.md"])
 			}
 		})
 	}
@@ -111,7 +111,7 @@ func TestGenerateKeepsCitedRulesOutOfTheRuleIndexes(t *testing.T) {
 
 func TestGenerateLinksALibrarySkillToTheRulesItCitesInItsLibrary(t *testing.T) {
 	output, err := generateCiting(t, `[]`, nil, nil, func(snapshot *library.Snapshot) {
-		snapshot.Skills = map[string]library.ImportedSkill{"skills/review": {Level: "offered"}}
+		snapshot.Skills = map[string]library.ImportedSkill{"skills/review": {Level: "available"}}
 		snapshot.Files = map[string][]byte{"skills/review/SKILL.md": []byte("---\nname: review\ndescription: Review.\nmetadata:\n  trailguide-skill-type: audit\n  trailguide-rules-used: |\n    techs/go/errors\n    techs/go/old\n---\n# Review\n")}
 		snapshot.RetiredRules = []string{"techs/go/old"}
 	})
@@ -119,7 +119,7 @@ func TestGenerateLinksALibrarySkillToTheRulesItCitesInItsLibrary(t *testing.T) {
 		t.Fatal(err)
 	}
 	installed := string(output.Skills[".claude/skills/review"].Files["SKILL.md"])
-	for _, want := range []string{"- `team:techs/go/errors` 1.0.0: [.trailguide/_managed/generated/rules/team/techs/go/errors.md]", "- `team:techs/go/old`: retired by its library"} {
+	for _, want := range []string{"- `team:techs/go/errors` 1.0.0: [.trailguide/generated/rules/team/techs/go/errors.md]", "- `team:techs/go/old`: retired by its library"} {
 		if !strings.Contains(installed, want) {
 			t.Errorf("installed SKILL.md lacks %q:\n%s", want, installed)
 		}
@@ -135,8 +135,8 @@ func TestGenerateListsCitedRulesInSkillsIndexWithoutSkillTargets(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	index := string(output.Files["SKILLS.md"])
-	if want := "- **Applies:**\n  - `team:techs/go/errors` 1.0.0: [.trailguide/_managed/generated/rules/team/techs/go/errors.md](rules/team/techs/go/errors.md)"; !strings.Contains(index, want) {
+	index := string(output.Indexes["SKILLS.md"])
+	if want := "- **Applies:**\n  - `team:techs/go/errors` 1.0.0: [.trailguide/generated/rules/team/techs/go/errors.md](generated/rules/team/techs/go/errors.md)"; !strings.Contains(index, want) {
 		t.Fatalf("SKILLS.md:\n%s\nwant\n%s", index, want)
 	}
 }
@@ -150,8 +150,8 @@ func TestGenerateAddsNoSectionForASkillThatCitesNoRules(t *testing.T) {
 	if installed := string(output.Skills[".claude/skills/fix"].Files["SKILL.md"]); strings.Contains(installed, "Rules this skill applies") || !strings.HasSuffix(installed, "# Fix") {
 		t.Fatalf("installed SKILL.md:\n%s", installed)
 	}
-	if strings.Contains(string(output.Files["SKILLS.md"]), "Applies") {
-		t.Fatalf("SKILLS.md:\n%s", output.Files["SKILLS.md"])
+	if strings.Contains(string(output.Indexes["SKILLS.md"]), "Applies") {
+		t.Fatalf("SKILLS.md:\n%s", output.Indexes["SKILLS.md"])
 	}
 }
 

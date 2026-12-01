@@ -28,26 +28,23 @@ adapted-rules/
   LICENSE.md
   NOTICE.md
   .trailguide/
-    config.yaml
-    rules/
-      techs/javascript/
-        _group.yaml
-        prefer-for-of.md
+    library.yaml
+  rules/
+    techs/javascript/
+      _group.yaml
+      prefer-for-of.md
 ```
 
-Declare one license covering the whole library in the manifest, the `library` section of `.trailguide/config.yaml`:
+Declare one license covering the whole library in the manifest, `.trailguide/library.yaml`:
 
 ```yaml
-schemaVersion: 2
-sources: {}
-library:
-  schemaVersion: 2
-  name: fabrica
-  license:
-    spdxExpression: MIT
-    file: LICENSE.md
-    notices:
-      - NOTICE.md
+schemaVersion: 3
+name: fabrica
+license:
+  spdxExpression: MIT
+  file: LICENSE.md
+  notices:
+    - NOTICE.md
 ```
 
 Keep the complete license text and required notices at those paths.
@@ -73,7 +70,7 @@ attribution:
 ```
 
 Attribution identifies the source; the library manifest owns the license declaration.
-Do not put edited material in `_managed/vendor/` and label it an unchanged vendor snapshot.
+Do not put edited material in `vendor/` and label it an unchanged vendor snapshot.
 
 ## 4. Review, include, and generate
 
@@ -84,9 +81,9 @@ Sync fetches the included rules, generates resolved rules and license links, and
 See [Configuration](/reference/configuration/) for adding a source and choosing rules.
 
 After generating the files, confirm that the rule displays the MIT declaration and attribution to the original document.
-Open `_managed/generated/libraries/<source-name>/README.md` for the library's declared license.
-Follow the generated rule’s license and notice links into `_managed/generated/libraries/<source-name>/licenses/`.
-The copies preserve the original text; the originals stay in `_managed/vendor/<source-name>/`.
+Open `generated/libraries/<source-name>/README.md` for the library's declared license.
+Follow the generated rule’s license and notice links into `generated/libraries/<source-name>/licenses/`.
+The copies preserve the original text; the originals stay in `vendor/<source-name>/`.
 
 ## 5. Maintain the adaptation
 

@@ -1895,7 +1895,7 @@
           "skills": {
             "required": [],
             "recommended": [],
-            "offered": [],
+            "available": [],
             "dependencies": []
           }
         }
@@ -1926,7 +1926,7 @@
           "skills": {
             "required": [],
             "recommended": [],
-            "offered": [],
+            "available": [],
             "dependencies": []
           }
         }
@@ -1968,7 +1968,7 @@
               "skills/build",
               "skills/review"
             ],
-            "offered": [],
+            "available": [],
             "dependencies": []
           }
         }
@@ -2063,7 +2063,7 @@
             "recommended": [
               "skills/add-skill"
             ],
-            "offered": [],
+            "available": [],
             "dependencies": [
               "skills/format-skill",
               "skills/lint-skill"

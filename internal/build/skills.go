@@ -336,7 +336,7 @@ func (skill resolvedSkill) installedAt(target string, installed SkillFiles) Skil
 }
 
 // renderSkills returns the installed skill folders by path from the repository root, and, when the project installs
-// any skill or excludes one of its sources' skills, SKILLS.md and installed-skills.json by path in generated/.
+// any skill or excludes one of its sources' skills, SKILLS.md, which the caller moves beside the configuration, and installed-skills.json by path in generated/.
 // excluded lists the skills the project excludes without a replacement.
 func renderSkills(resolved []resolvedSkill, excluded []excludedSkill) (map[string]SkillFiles, map[string][]byte, error) {
 	folders := map[string]SkillFiles{}
@@ -377,7 +377,7 @@ func renderSkills(resolved []resolvedSkill, excluded []excludedSkill) (map[strin
 		return nil, nil, fmt.Errorf("encode installed skills: %w", err)
 	}
 	files[InstalledSkillsFile] = encoded.Bytes()
-	files["SKILLS.md"] = []byte(generatedMarkdown(skillsIndex(resolved, excluded)))
+	files[librarytree.SkillsIndex] = []byte(generatedMarkdown(skillsIndex(resolved, excluded)))
 	return folders, files, nil
 }
 
@@ -386,7 +386,7 @@ func renderSkills(resolved []resolvedSkill, excluded []excludedSkill) (map[strin
 const InstalledSkillsFile = "installed-skills.json"
 
 // skillsIndexPath is SKILLS.md's path from the repository root, which its links are relative to.
-const skillsIndexPath = librarytree.Directory + "/" + librarytree.Generated + "/SKILLS.md"
+const skillsIndexPath = librarytree.Directory + "/" + librarytree.SkillsIndex
 
 // InstalledFolders reads the folders an installed-skills.json record lists, by path from the repository root,
 // sorted. A record it can't read lists none, so no folder counts as installed by Trail Guide.
@@ -468,7 +468,7 @@ func folderDigest(folder SkillFiles) string {
 func skillsIndex(resolved []resolvedSkill, excluded []excludedSkill) string {
 	sections := []string{"# Skills", "This project installs the agent skills below. Agents that load skills from a skill target folder find each one there. Any other agent can read a skill's `SKILL.md` at the path given and follow it when its description matches the task. These files are generated; edit the configuration or the authored skills in `.trailguide/skills/` and rebuild."}
 	if slices.ContainsFunc(resolved, func(skill resolvedSkill) bool { return skill.Level != "" && skill.Level != skills.LevelDependency }) {
-		sections = append(sections, "A skill's level says how strongly the library that supplies it asks projects to use it: every project that uses the library installs its required skills, and the team chose to install its recommended and offered ones.")
+		sections = append(sections, "A skill's level says how strongly the library that supplies it asks projects to use it: every project that uses the library installs its required skills, and the team chose to install its recommended and available ones.")
 	}
 	for _, skill := range resolved {
 		lines := []string{"### " + skill.Name}
@@ -498,9 +498,12 @@ func skillsIndex(resolved []resolvedSkill, excluded []excludedSkill) string {
 			if skill.LevelRelease != 0 {
 				setBy += fmt.Sprintf(", release %d", skill.LevelRelease)
 			}
-			if skill.Level == skills.LevelDependency {
+			switch skill.Level {
+			case skills.LevelDependency:
 				facts = append(facts, "- **Level:** dependency by "+setBy+", which installs it only with the skills that use it")
-			} else {
+			case skills.LevelAvailable:
+				facts = append(facts, "- **Level:** available from "+setBy+"")
+			default:
 				facts = append(facts, "- **Level:** "+skill.Level+" by "+setBy)
 			}
 		}

@@ -38,4 +38,4 @@ Preconditions:
 - A source name may have a doubled hyphen, such as `team--tools`, though a skill name may not; the fork's folder is then `.trailguide/skills/team--tools/<name>/`, and `project update --merge-fork` writes there.
 
 - Delete the fork's own link to the file too; otherwise build first reports the fork's own broken link as `reference-missing`.
-- A fork of a required library skill fails validation; fork an offered or recommended one.
+- A fork of a required library skill fails validation; fork an available or recommended one.

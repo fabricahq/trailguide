@@ -109,11 +109,11 @@ func TestSnapshotRuleLinkToSharedAssetResolvesInVendor(t *testing.T) {
 	if _, ok := encoded[rule]; !ok {
 		t.Fatalf("no vendored rule at vendor/%s; got %v", rule, slices.Sorted(maps.Keys(encoded)))
 	}
-	target, _, local, err := rules.RelativeTarget(link, "_managed/vendor/"+rule)
-	if err != nil || !local || !strings.HasPrefix(target, "_managed/vendor/team/") {
+	target, _, local, err := rules.RelativeTarget(link, "vendor/"+rule)
+	if err != nil || !local || !strings.HasPrefix(target, "vendor/team/") {
 		t.Fatalf("link resolves to %q, %v, %v; want a file in vendor/team/", target, local, err)
 	}
-	if _, ok := encoded[strings.TrimPrefix(target, "_managed/vendor/")]; !ok {
+	if _, ok := encoded[strings.TrimPrefix(target, "vendor/")]; !ok {
 		t.Fatalf("link resolves to %s, which the snapshot doesn't have", target)
 	}
 	got, err := decodeStored(config, encoded)
@@ -670,8 +670,8 @@ func skillSnapshots(t *testing.T) (rules.Configuration, map[string]snapshot) {
 	}
 	team := snapshots["team"]
 	team.SkillSelection = []string{"skills/build"}
-	team.Skills = map[string]library.ImportedSkill{"skills/build": {Level: "offered", Included: true, UsedBy: []string{}}}
-	team.AvailableSkills = map[string]library.ImportedSkill{"skills/build": {Level: "offered"}, "skills/deploy": {Level: "recommended"}}
+	team.Skills = map[string]library.ImportedSkill{"skills/build": {Level: "available", Included: true, UsedBy: []string{}}}
+	team.AvailableSkills = map[string]library.ImportedSkill{"skills/build": {Level: "available"}, "skills/deploy": {Level: "recommended"}}
 	team.Files["skills/build/SKILL.md"] = []byte("---\nname: build\n---\n")
 	team.Files["skills/build/run.sh"] = []byte("#!/bin/sh\n")
 	team.Executable = []string{"skills/build/run.sh"}
@@ -699,7 +699,7 @@ func TestSnapshotsRoundTripSkillsAndSourcesThatAreNotLibraries(t *testing.T) {
 	if err := verifyExecutable(got, &filetxn.Tree{Files: map[string][]byte{}, Executable: []string{"team/skills/build/run.sh"}}); err != nil {
 		t.Fatal(err)
 	}
-	if err := verifyExecutable(got, &filetxn.Tree{Files: map[string][]byte{}}); err == nil || !strings.Contains(err.Error(), "_managed/vendor/team/skills/build/run.sh") {
+	if err := verifyExecutable(got, &filetxn.Tree{Files: map[string][]byte{}}); err == nil || !strings.Contains(err.Error(), "vendor/team/skills/build/run.sh") {
 		t.Fatalf("got %v; want the vendored script's lost executable bit reported", err)
 	}
 }
@@ -710,11 +710,11 @@ func TestSnapshotRecordsRejectInvalidSkills(t *testing.T) {
 		edit   func(*sourceRecord)
 		want   string
 	}{
-		"library skill without a level": {"team", func(r *sourceRecord) { r.Skills["skills/build"] = recordSkill{} }, "with level required, recommended, offered, or dependency"},
+		"library skill without a level": {"team", func(r *sourceRecord) { r.Skills["skills/build"] = recordSkill{} }, "with level required, recommended, available, or dependency"},
 		"unknown level": {"team", func(r *sourceRecord) {
 			mandatory := "mandatory"
 			r.AvailableSkills["skills/deploy"] = availableSkill{Level: &mandatory}
-		}, "with level required, recommended, offered, or dependency"},
+		}, "with level required, recommended, available, or dependency"},
 		"skill that isn't available": {"team", func(r *sourceRecord) { delete(r.AvailableSkills, "skills/build") }, "expected one of availableSkills"},
 		"level that differs from the available skill's": {"team", func(r *sourceRecord) {
 			required := "required"
@@ -723,7 +723,7 @@ func TestSnapshotRecordsRejectInvalidSkills(t *testing.T) {
 		"library skill outside skills/": {"team", func(r *sourceRecord) {
 			r.Skills["tools/build"] = r.Skills["skills/build"]
 			r.Files["tools/build/SKILL.md"] = r.Files["skills/build/SKILL.md"]
-		}, "with level required, recommended, offered, or dependency"},
+		}, "with level required, recommended, available, or dependency"},
 		"other repository's skill with a level": {"tools", func(r *sourceRecord) { offered := "offered"; r.Skills["tools/review"] = recordSkill{Level: &offered} }, "with a null level"},
 		"nested skill": {"tools", func(r *sourceRecord) {
 			r.Skills["tools/review/inner"] = recordSkill{}

@@ -201,30 +201,30 @@ A skill's new version can use more skills or cite more rules. The preview lists 
 
 `--exclude` takes skill IDs the same way it takes rule IDs, such as `--exclude fabrica:skills/review-change`. Pins, `--keep`, and `--update-fork` are for rules only, and `--merge-fork` is for forked skills only, and `trailguide project update fabrica:skills/build-feature` is refused: skills move only when their whole source updates, in a full update or `trailguide project update fabrica`. In a terminal, skill changes have no questions of their own: the preview lists each major change, retirement, level change, and new skill, a new skill installs as `skills.include` says, and confirming the update takes them all. To hold a skill back, decline the update, then [exclude](/guides/install-skills/#exclude-a-skill) or [fork](/guides/install-skills/#fork-a-skill) it, or set the source's [`ref`](#take-one-library-release), which holds every rule and skill from that source. For a skill you forked, `--merge-fork` merges the source's changes into your fork instead of replacing it; see [Fork a skill](/guides/fork-skills/).
 
-After you confirm, the update rewrites the installed copies in your target folders, `_managed/generated/SKILLS.md`, and `_managed/generated/installed-skills.json` in the same step as `_managed/vendor/` and `_managed/generated/`.
+After you confirm, the update rewrites the installed copies in your target folders, `SKILLS.md`, and `generated/installed-skills.json` in the same step as `vendor/` and `generated/`.
 
 ### Level changes
 
-A library sets a **level** for each skill it offers. A `required` skill installs in every project that uses the library. A `recommended` skill installs in projects that include `recommended`. An `offered` skill installs only when you name it. See [Skill levels](/reference/configuration/#skill-levels).
+A library sets a **level** for each skill it publishes. A `required` skill installs in every project that uses the library. A `recommended` skill installs in projects that include `recommended`. An `available` skill installs only when you name it. See [Skill levels](/reference/configuration/#skill-levels).
 
 A library can change a skill's level in any library release, so an update can start or stop installing a skill you never named. The preview shows each move under the skill's row, with what it means for your project:
 
 ```text
 fabrica
   added     skills/ship-service
-            level: offered -> required
+            level: available -> required
             Now required: it installs whatever skills.include says, and the project can't exclude or fork it.
   removed   skills/write-design-doc
-            level: recommended -> offered
+            level: recommended -> available
             No longer recommended: it installs only when skills.include names it or has "*".
-  level     skills/build-feature  offered -> recommended
+  level     skills/build-feature  available -> recommended
             Now recommended: it installs when skills.include has recommended.
 ```
 
-- A move that installs a skill, such as `offered -> required`, or `offered -> recommended` when you include `recommended`, shows the skill as `added`, with the move on the line below.
-- A move that stops installing one, such as `recommended -> offered` when you don't name the skill, shows it as `removed`. To keep it, add its ID to the source's `skills.include` before you confirm.
+- A move that installs a skill, such as `available -> required`, or `available -> recommended` when you include `recommended`, shows the skill as `added`, with the move on the line below.
+- A move that stops installing one, such as `recommended -> available` when you don't name the skill, shows it as `removed`. To keep it, add its ID to the source's `skills.include` before you confirm.
 - When the skill's files change too, the move appears under its `changed` row, or its `replaced` row for a skill you forked, before the files.
-- A move that installs or removes nothing, such as `offered -> recommended` when you don't include `recommended`, gets a `level` row of its own, so you can decide whether to include the skill.
+- A move that installs or removes nothing, such as `available -> recommended` when you don't include `recommended`, gets a `level` row of its own, so you can decide whether to include the skill.
 
 A skill that becomes required while your project excludes or forks it stops the update: required skills can't be excluded or forked. The error names the library and your exclusion; remove the exclusion, or stop using the source. Levels don't chain: a project sees only the levels of the libraries it names as sources.
 
@@ -259,7 +259,7 @@ Scripts are flagged and warned about as they are for [library skills](#update-sk
 
 ### Curated skills
 
-A library can also offer skills that live in another repository. These are **curated skills**: the library names the other repository, a `ref` in it, and a level for each skill. See [Curated skills](/reference/configuration/#curated-skills).
+A library can also offer skills that live in another repository. These are **curated skills**: the library names the other repository, usually with a `ref` in it, and either lists each skill at a level or uses it from one of its own skills. See [Curated skills](/reference/configuration/#curated-skills).
 
 Your project resolves the curated source's `ref` itself when it updates, so a curated skill can move even when the library doesn't publish a new library release. The preview lists the curated source's move under the library that curates it, with the same rows as a non-library source:
 
@@ -284,7 +284,7 @@ Libraries retire rules and skills that no longer earn their place, often because
 
 An update changes what your agents read and may change scripts they run, so review it like any other change before you commit. `trailguide project update` reports added, changed, and removed file paths. Before committing:
 
-- Inspect the diff of `.trailguide/_managed/vendor/` for changes from your sources, including rules and skills hidden by your exclusions and replacements, and changes to retained licenses and notices.
+- Inspect the diff of `.trailguide/vendor/` for changes from your sources, including rules and skills hidden by your exclusions and replacements, and changes to retained licenses and notices.
 - Inspect the diff of the installed skills in `.claude/skills/` and `.agents/skills/`, especially scripts, which your agents may run.
 - For each `replaced` rule in the preview, compare the library's old and new text before deciding whether your own rule still makes sense.
 - When updated rules introduce competing obligations, use the [conflict-review prompt](/guides/conflicting-guidance/#generate-a-review-prompt) to inspect the combined guidance.

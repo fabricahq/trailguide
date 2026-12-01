@@ -40,9 +40,9 @@ func generateUsing(t *testing.T, snapshot map[string]library.ImportedSkill, file
 
 func TestGenerateShowsWhichSkillsEachSkillUsesAndWhyItIsInstalled(t *testing.T) {
 	snapshot := map[string]library.ImportedSkill{
-		"skills/build": {Level: "offered", Included: true, UsedBy: []string{}},
-		"skills/tdd":   {Level: "offered", UsedBy: []string{"skills/build"}},
-		"skills/how":   {Level: "offered", Included: true, UsedBy: []string{"skills/build"}},
+		"skills/build": {Level: "available", Included: true, UsedBy: []string{}},
+		"skills/tdd":   {Level: "available", UsedBy: []string{"skills/build"}},
+		"skills/how":   {Level: "available", Included: true, UsedBy: []string{"skills/build"}},
 	}
 	files := map[string][]byte{"skills/build": skillFile("build", "skills/tdd"), "skills/tdd": skillFile("tdd"), "skills/how": skillFile("how")}
 	local := map[string]SkillFiles{"skills/release": {Files: map[string][]byte{"SKILL.md": skillFile("release", "team:skills/build")}, Executable: []string{}}}
@@ -50,11 +50,11 @@ func TestGenerateShowsWhichSkillsEachSkillUsesAndWhyItIsInstalled(t *testing.T) 
 	if err != nil {
 		t.Fatal(err)
 	}
-	index := string(output.Files["SKILLS.md"])
+	index := string(output.Indexes["SKILLS.md"])
 	for _, want := range []string{
 		"- **Uses:** `how`, `tdd`\n- **Installed because:** included, and used by `release`\n",
-		"### tdd\n\ntdd.\n\n- **Skill:** `team:skills/tdd`, from release/1, commit `" + commit + "`\n- **Level:** offered by `team`, release 1\n- **Installed because:** used by `build`\n",
-		"### how\n\nhow.\n\n- **Skill:** `team:skills/how`, from release/1, commit `" + commit + "`\n- **Level:** offered by `team`, release 1\n- **Installed because:** included, and used by `build`\n",
+		"### tdd\n\ntdd.\n\n- **Skill:** `team:skills/tdd`, from release/1, commit `" + commit + "`\n- **Level:** available from `team`, release 1\n- **Installed because:** used by `build`\n",
+		"### how\n\nhow.\n\n- **Skill:** `team:skills/how`, from release/1, commit `" + commit + "`\n- **Level:** available from `team`, release 1\n- **Installed because:** included, and used by `build`\n",
 		"- **Skill:** `skills/release`, authored in this project\n- **Uses:** `build`\n- **Installed at:**",
 	} {
 		if !strings.Contains(index, want) {
@@ -64,7 +64,7 @@ func TestGenerateShowsWhichSkillsEachSkillUsesAndWhyItIsInstalled(t *testing.T) 
 }
 
 func TestGenerateRejectsAnAuthoredSkillThatUsesASkillTheProjectDoesNotInstall(t *testing.T) {
-	snapshot := map[string]library.ImportedSkill{"skills/build": {Level: "offered", Included: true, UsedBy: []string{}}}
+	snapshot := map[string]library.ImportedSkill{"skills/build": {Level: "available", Included: true, UsedBy: []string{}}}
 	files := map[string][]byte{"skills/build": skillFile("build")}
 	authored := func(name string, used ...string) SkillFiles {
 		return SkillFiles{Files: map[string][]byte{"SKILL.md": skillFile(name, used...)}, Executable: []string{}}
@@ -108,9 +108,9 @@ func TestGenerateRejectsAnAuthoredSkillThatUsesASkillTheProjectDoesNotInstall(t 
 
 func TestGenerateRedirectsAUseOfAnExcludedSkillToItsReplacement(t *testing.T) {
 	snapshot := map[string]library.ImportedSkill{
-		"skills/build": {Level: "offered", Included: true, UsedBy: []string{}},
-		"skills/tdd":   {Level: "offered", UsedBy: []string{"skills/build"}},
-		"skills/how":   {Level: "offered", Included: true, UsedBy: []string{}},
+		"skills/build": {Level: "available", Included: true, UsedBy: []string{}},
+		"skills/tdd":   {Level: "available", UsedBy: []string{"skills/build"}},
+		"skills/how":   {Level: "available", Included: true, UsedBy: []string{}},
 	}
 	files := map[string][]byte{"skills/build": skillFile("build", "skills/tdd", "skills/how"), "skills/tdd": skillFile("tdd"), "skills/how": skillFile("how")}
 	config, libraries := fixture(t, `[]`)
@@ -129,7 +129,7 @@ func TestGenerateRedirectsAUseOfAnExcludedSkillToItsReplacement(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if index := string(output.Files["SKILLS.md"]); !strings.Contains(index, "### build\n\nbuild.\n\n- **Skill:** `team:skills/build`") || !strings.Contains(index, "- **Uses:** `our-tdd`\n") {
+	if index := string(output.Indexes["SKILLS.md"]); !strings.Contains(index, "### build\n\nbuild.\n\n- **Skill:** `team:skills/build`") || !strings.Contains(index, "- **Uses:** `our-tdd`\n") {
 		t.Errorf("SKILLS.md doesn't show build using our-tdd:\n%s", index)
 	}
 	if len(output.ExcludedUses) != 1 || !strings.Contains(output.ExcludedUses[0], "team:skills/build uses team:skills/how, which the project excludes without a replacement") {

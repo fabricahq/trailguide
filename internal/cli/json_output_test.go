@@ -54,6 +54,7 @@ func TestJSONOutput_ListsAreAlwaysPresent(t *testing.T) {
 		{project, []string{"project", "build"}, []string{"added", "changed", "removed", "warnings"}},
 		{project, []string{"project", "sync"}, []string{"added", "changed", "removed", "warnings"}},
 		{project, []string{"project", "check"}, []string{"problems"}},
+		{project, []string{"project", "migrate"}, []string{"added", "changed", "removed", "warnings", "excludedSkillLinks"}},
 		{project, []string{"project", "list", "rules"}, []string{"rules"}},
 		{library, []string{"library", "init"}, []string{"added", "changed", "warnings", "nextSteps"}},
 		{library, []string{"library", "add", "group", "techs/go", "--name", "Go", "--description", "Go guidance.", "--when-to-read", "When editing Go."}, []string{"added", "changed", "warnings", "nextSteps"}},
@@ -122,7 +123,7 @@ func TestJSONOutput_EnumeratedValuesAreKebabCase(t *testing.T) {
 			t.Fatal(args, code, out, diagnostic)
 		}
 	}
-	if err := os.WriteFile(filepath.Join(directory, ".trailguide", "_managed/generated", "RULES.md"), []byte("Stale.\n"), 0600); err != nil {
+	if err := os.WriteFile(filepath.Join(directory, ".trailguide", "RULES.md"), []byte("Stale.\n"), 0600); err != nil {
 		t.Fatal(err)
 	}
 	out, _, code := invokeReport(t, context.Background(), directory, "project", "check", "--json")

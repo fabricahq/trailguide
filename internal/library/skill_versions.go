@@ -82,15 +82,15 @@ func (g *libraryGit) publishedManifestContext(ctx context.Context, release *publ
 }
 
 // skillLevelsAndForks returns the level manifest gives each of ids, the library's own skills, and the fork of each
-// that a source's skills.forks records. A manifest without a library section gives every skill offered.
+// that a source's skills.forks records. A manifest without a library section gives every skill available.
 func skillLevelsAndForks(manifest []byte, ids []string) (map[string]string, map[string]skillFork, error) {
-	config, err := rules.ParseConfigurationYAML(manifest)
+	config, err := rules.ParseLibraryConfiguration(manifest)
 	if err != nil {
 		return nil, nil, err
 	}
 	levels := map[string]string{}
 	for _, id := range ids {
-		levels[id] = skills.LevelOffered
+		levels[id] = skills.LevelAvailable
 		if config.Library != nil {
 			levels[id] = config.Library.Skills.Level(id)
 		}

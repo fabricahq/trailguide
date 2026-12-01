@@ -128,7 +128,7 @@ func TestRelease_VersionsChangedSkillsFromTheirNotes(t *testing.T) {
 	if _, err := Release(ctx, ReleaseRequest{Options: options}); err != nil {
 		t.Fatal(err)
 	}
-	if message := tagMessage(t, fixture, remoteDir(fixture), "release/1"); !strings.HasPrefix(message, "Library release 1 publishes 2 rules and 3 skills.\n") || !strings.Contains(message, "- **skills/triage** `1.0.0`, new, offered\n") || !strings.Contains(message, "skills:\n  versions:\n    skills/ratchet-files: 1.0.0\n    skills/review: 1.0.0\n    skills/triage: 1.0.0\n  changes:\n") || !strings.Contains(message, "      summaries:\n        - Add the skill.\n") {
+	if message := tagMessage(t, fixture, remoteDir(fixture), "release/1"); !strings.HasPrefix(message, "Library release 1 publishes 2 rules and 3 skills.\n") || !strings.Contains(message, "- **skills/triage** `1.0.0`, new, available\n") || !strings.Contains(message, "skills:\n  versions:\n    skills/ratchet-files: 1.0.0\n    skills/review: 1.0.0\n    skills/triage: 1.0.0\n  changes:\n") || !strings.Contains(message, "      summaries:\n        - Add the skill.\n") {
 		t.Fatalf("first library release:\n%s", message)
 	}
 
@@ -158,13 +158,13 @@ func TestRelease_VersionsChangedSkillsFromTheirNotes(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if rows := skillRows(checked.PendingRelease.Skills); !slices.Equal(rows, []string{"skills/ratchet-files minor 1.0.0 1.1.0 required offered " + movedBase + " " + forkBase, "skills/triage retired 1.0.0 -   "}) {
+	if rows := skillRows(checked.PendingRelease.Skills); !slices.Equal(rows, []string{"skills/ratchet-files minor 1.0.0 1.1.0 required available " + movedBase + " " + forkBase, "skills/triage retired 1.0.0 -   "}) {
 		t.Fatalf("pending skills %q", rows)
 	}
 	if _, err := Release(ctx, ReleaseRequest{Options: options}); err != nil {
 		t.Fatal(err)
 	}
-	notes := "Library release 2 changes 2 skills: 1 minor and 1 retired.\n\n## Skills\n\n- **skills/ratchet-files** `1.0.0` → `1.1.0`, minor, now required, was offered, fork of **dzhng:skills/engineering/ratchet-files** now based on `1f2e3d4`, was `8105a34`\n  - Run the counting script directly.\n- **skills/triage**, last version `1.0.0`, retired, replaced by **skills/review**\n  - Covered by review.\n\nThis library release also updates shared files, such as group descriptions or shared assets.\n\n"
+	notes := "Library release 2 changes 2 skills: 1 minor and 1 retired.\n\n## Skills\n\n- **skills/ratchet-files** `1.0.0` → `1.1.0`, minor, now required, was available, fork of **dzhng:skills/engineering/ratchet-files** now based on `1f2e3d4`, was `8105a34`\n  - Run the counting script directly.\n- **skills/triage**, last version `1.0.0`, retired, replaced by **skills/review**\n  - Covered by review.\n\nThis library release also updates shared files, such as group descriptions or shared assets.\n\n"
 	record := "skills:\n  versions:\n    skills/ratchet-files: 1.1.0\n    skills/review: 1.0.0\n  changes:\n    skills/ratchet-files:\n      change: minor\n      from: 1.0.0\n      summaries:\n        - Run the counting script directly.\n  retired:\n    skills/triage:\n      lastVersion: 1.0.0\n      replacedBy: skills/review\n      summaries:\n        - Covered by review.\n"
 	if message := tagMessage(t, fixture, remoteDir(fixture), "release/2"); !strings.HasPrefix(message, notes) || !strings.HasSuffix(message, record) {
 		t.Fatalf("tag message:\n%s\nwant it to start with:\n%s\nand end with:\n%s", message, notes, record)
@@ -249,7 +249,7 @@ func TestChange_RecordsSkillNotesThatLibraryCheckAccepts(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if rows := skillRows(checked.PendingRelease.Skills); !slices.Equal(rows, []string{"skills/fix-bug new - 1.0.0 offered  ", "skills/review minor 1.0.0 1.1.0 offered  ", "skills/triage retired 1.0.0 -   "}) {
+	if rows := skillRows(checked.PendingRelease.Skills); !slices.Equal(rows, []string{"skills/fix-bug new - 1.0.0 available  ", "skills/review minor 1.0.0 1.1.0 available  ", "skills/triage retired 1.0.0 -   "}) {
 		t.Fatalf("pending skills %q", rows)
 	}
 }
