@@ -203,7 +203,7 @@ func configuration(ctx context.Context, root *os.Root) ([]byte, rules.Configurat
 // configMigrationNeeded is the failure of every command but migrate in a project whose configuration is of schema
 // version 2.
 func configMigrationNeeded() error {
-	return failure("config-migration-needed", fmt.Sprintf(".trailguide/config.yaml: schemaVersion: the configuration is of version 2, which Trail Guide 0.10 and earlier wrote. Run trailguide project migrate once to move it to version %d, which moves each source's rules and skills to the top-level rules and skills sections, and commit the result", rules.CurrentSchema), nil)
+	return failure("config-migration-needed", fmt.Sprintf(".trailguide/config.yaml: schemaVersion: the configuration is of version 2, which Trail Guide 0.10 and earlier wrote. Run trailguide project migrate once to move it to version %d, which moves each source's rules and skills to the top-level rules and skills sections, and commit the result; if you changed the configuration since the last sync, run trailguide project sync instead, which moves it too", rules.CurrentSchema), nil)
 }
 
 // migratableConfiguration reads the configuration as configuration does, except that for a project's configuration
@@ -220,11 +220,12 @@ func migratableConfiguration(ctx context.Context, root *os.Root) (data []byte, c
 	if stored, err := rules.ParseConfigurationYAML(data); err != nil || stored.Library != nil {
 		return data, config, nil, err
 	}
-	if migrated, err = rules.MigrateConfiguration(data); err != nil {
-		return nil, rules.Configuration{}, nil, err
+	if migrated, err = rules.MigrateConfiguration(data); err == nil {
+		_, config, err = withLibraryFile(ctx, root, migrated)
 	}
-	if _, config, err = withLibraryFile(ctx, root, migrated); err != nil {
-		return nil, rules.Configuration{}, nil, err
+	if err != nil {
+		// The problem is in a document Trail Guide built and never wrote, so say so, under a code of its own.
+		return nil, rules.Configuration{}, nil, failure("config-migration-failed", fmt.Sprintf(".trailguide/config.yaml is of version 2, which Trail Guide 0.10 and earlier wrote, and couldn't be moved to version %d: %v. Fix it in config.yaml, or rewrite config.yaml in the version %d shape, as https://trailguide.fabricahq.com/reference/configuration/#move-from-version-2 describes", rules.CurrentSchema, err, rules.CurrentSchema), nil)
 	}
 	return data, config, migrated, nil
 }

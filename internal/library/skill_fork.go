@@ -51,6 +51,9 @@ type ForkedSkill struct {
 	// then empty.
 	Files   []string `json:"files"`
 	Removed bool     `json:"removed,omitempty"`
+	// BasedOnField names the field that records BasedOn, with the file that holds it, such as
+	// skills.forks.skills/fix.basedOn in .trailguide/library.yaml.
+	BasedOnField string `json:"basedOnField"`
 }
 
 // SkillReader reads skill id from the source the library declares under name, with its repository and ref, at the
@@ -442,6 +445,14 @@ func forkedSkills(ctx context.Context, manifest []byte, forks ForkReader) ([]For
 		changed, err := forks(ctx, source.Name, rules.CuratedSource{Repository: source.Repository, Ref: source.Ref, Manifest: manifestLocation(manifest)}, replaced)
 		if err != nil {
 			return nil, err
+		}
+		for i := range changed {
+			// library.yaml keys a fork by the library's own skill; a library section of schema 2 keys it in the
+			// source's forks by the source's skill.
+			changed[i].BasedOnField = fmt.Sprintf("sources.%s.skills.forks.%s.basedOn in .trailguide/%s", source.Name, changed[i].ID, librarytree.Manifest)
+			if librarytree.ManifestName(manifest) == librarytree.LibraryFile {
+				changed[i].BasedOnField = fmt.Sprintf("skills.forks.%s.basedOn in .trailguide/%s", changed[i].Skill, librarytree.LibraryFile)
+			}
 		}
 		rows = append(rows, changed...)
 	}

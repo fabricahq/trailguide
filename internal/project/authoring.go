@@ -82,10 +82,15 @@ func InitializeWithSkillTargets(ctx context.Context, options Options, skillTarge
 		}
 		var config rules.Configuration
 		if old != nil {
-			config, err = rules.ParseConfigurationYAML(old)
+			// A project's configuration of version 2 moves with migrate first, before init writes anything.
+			_, parsed, migrated, err := migratableConfiguration(ctx, root)
 			if err != nil {
 				return nil, err
 			}
+			if migrated != nil {
+				return nil, configMigrationNeeded()
+			}
+			config = parsed
 		}
 		if err := requireSkillsMoved(ctx, root, config); err != nil {
 			return nil, err

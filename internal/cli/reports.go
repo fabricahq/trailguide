@@ -326,14 +326,14 @@ func formatForkedSkills(out *strings.Builder, rows []library.ForkedSkill) {
 		fmt.Fprintf(out, "  %s, forked from %s:%s at commit %s\n", row.Skill, row.Source, row.ID, shortCommit(row.BasedOn))
 		if row.Removed {
 			fmt.Fprintf(out, "    %s no longer has the skill at %s, commit %s.\n", row.Source, row.Revision, shortCommit(row.Commit))
-			fmt.Fprintf(out, "    Your fork stays the library's own skill. To stop comparing it with the source, remove\n    skills.forks.%s.basedOn from .trailguide/library.yaml.\n", row.Skill)
+			fmt.Fprintf(out, "    Your fork stays the library's own skill. To stop comparing it with the source, remove\n    %s.\n", row.BasedOnField)
 			continue
 		}
 		fmt.Fprintf(out, "    Changed at %s, commit %s:\n", row.Revision, shortCommit(row.Commit))
 		for _, file := range row.Files {
 			fmt.Fprintf(out, "      %s\n", file)
 		}
-		fmt.Fprintf(out, "    Once your fork has the changes you want, set skills.forks.%s.basedOn\n    in .trailguide/library.yaml to %q.\n", row.Skill, row.Commit)
+		fmt.Fprintf(out, "    Once your fork has the changes you want, set %s\n    to %q.\n", row.BasedOnField, row.Commit)
 	}
 	out.WriteString("  Compare them with your forks, which check leaves as they are.\n")
 }

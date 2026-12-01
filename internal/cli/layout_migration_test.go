@@ -191,6 +191,25 @@ func TestProjectMigrate_MovesAVersion2Configuration(t *testing.T) {
 	if code != 1 || !strings.Contains(diagnostic, "the configuration is of version 2, which Trail Guide 0.10 and earlier wrote. Run trailguide project migrate once") {
 		t.Fatalf("build: exit %d\n%s%s", code, out, diagnostic)
 	}
+	out, diagnostic, code = runCLI(t, binary, directory, "project", "build", "--json")
+	var refused struct {
+		OK    bool `json:"ok"`
+		Error struct {
+			Code string `json:"code"`
+			Kind string `json:"kind"`
+		} `json:"error"`
+	}
+	if code != 1 || json.Unmarshal([]byte(out), &refused) != nil || refused.OK || refused.Error.Code != "config-migration-needed" || refused.Error.Kind != "operation" {
+		t.Fatalf("build --json: exit %d\n%s%s", code, out, diagnostic)
+	}
+	for _, args := range [][]string{{"project", "init"}, {"project", "init", "--skill-targets", "claude"}} {
+		if out, diagnostic, code := runCLI(t, binary, directory, args...); code != 1 || !strings.Contains(diagnostic, "Run trailguide project migrate once") {
+			t.Fatalf("%v: exit %d\n%s%s", args, code, out, diagnostic)
+		}
+	}
+	if data, err := os.ReadFile(config); err != nil || !strings.HasPrefix(string(data), "schemaVersion: 2\n") {
+		t.Fatalf("a refused init changed config.yaml:\n%s\n%v", data, err)
+	}
 	out, diagnostic, code = runCLI(t, binary, directory, "project", "migrate")
 	if code != 0 || diagnostic != "" || !strings.Contains(out, "  Change: config.yaml\n") || !strings.Contains(out, "Next: Review the diff and commit .trailguide/.\n") {
 		t.Fatalf("migrate: exit %d\n%s%s", code, out, diagnostic)

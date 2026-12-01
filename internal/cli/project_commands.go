@@ -100,6 +100,9 @@ func projectMigrateCommand(options Options, output *commandOutput) *cobra.Comman
 func projectMigratedReport(result project.MigrateResult, root, workdir string) commandReport {
 	if !result.Migrated {
 		human := "Nothing to migrate: the configuration is of version 3, and the project keeps nothing where Trail Guide 0.8 and 0.9 did, neither folders under .trailguide/_managed/ nor skills in origin folders. Run trailguide project check to confirm the rest is current.\n"
+		if result.LibraryConfiguration {
+			human = "Nothing for project migrate to move: .trailguide/config.yaml has a library section, of library schema version 2, so it stays at configuration version 2 until trailguide library migrate moves the section to .trailguide/library.yaml and the rest of the configuration to version 3. Run trailguide library migrate.\n"
+		}
 		if result.Recovered {
 			human = "First recovered an interrupted earlier command, which restored or finished that command's files.\n" + human
 		}

@@ -6,6 +6,7 @@ import (
 	"reflect"
 	"slices"
 	"strconv"
+	"strings"
 
 	"go.yaml.in/yaml/v4"
 
@@ -68,9 +69,9 @@ func MigrateConfiguration(input []byte) ([]byte, error) {
 			for j := 0; j+1 < len(declaration.Content); j += 2 {
 				switch declaration.Content[j].Value {
 				case "skills":
-					sourceSkills = append(sourceSkills, sourceSection{name, declaration.Content[j+1]})
+					sourceSkills = append(sourceSkills, sourceSection{name: name, key: declaration.Content[j], fields: declaration.Content[j+1]})
 				case "rules":
-					sourceRules = append(sourceRules, sourceSection{name, declaration.Content[j+1]})
+					sourceRules = append(sourceRules, sourceSection{name: name, key: declaration.Content[j], fields: declaration.Content[j+1]})
 				default:
 					kept = append(kept, declaration.Content[j], declaration.Content[j+1])
 				}
@@ -112,10 +113,49 @@ func MigrateConfiguration(input []byte) ([]byte, error) {
 	return output, nil
 }
 
-// sourceSection is the rules or skills mapping of the source named name in a version 2 configuration.
+// sourceSection is the rules or skills mapping of the source named name in a version 2 configuration, under key.
 type sourceSection struct {
 	name   string
+	key    *yaml.Node
 	fields *yaml.Node
+	// carried reports that the comments on key moved to an entry already.
+	carried bool
+}
+
+// field returns the value of field in the section, with the comments on its key, and on the section's key until an
+// earlier field took them, moved to the first of items, the field's moved entries or keys, so migrate keeps them.
+func (s *sourceSection) field(field string) *yaml.Node {
+	for i := 0; i+1 < len(s.fields.Content); i += 2 {
+		if s.fields.Content[i].Value != field {
+			continue
+		}
+		key, value := s.fields.Content[i], s.fields.Content[i+1]
+		if len(value.Content) == 0 {
+			return value
+		}
+		first := value.Content[0]
+		// The value's own comments go too, such as one beside a flow list, whose items move without it.
+		moveComments(first, value)
+		moveComments(first, key)
+		if !s.carried {
+			s.carried = true
+			moveComments(first, s.key)
+		}
+		return value
+	}
+	return nil
+}
+
+// moveComments moves the comments of from, a key Trail Guide drops, to the head of to, ahead of its own.
+func moveComments(to, from *yaml.Node) {
+	parts := []string{}
+	for _, comment := range []string{from.HeadComment, from.LineComment, from.FootComment, to.HeadComment} {
+		if comment != "" {
+			parts = append(parts, comment)
+		}
+	}
+	to.HeadComment = strings.Join(parts, "\n")
+	from.HeadComment, from.LineComment, from.FootComment = "", "", ""
 }
 
 // qualify prefixes a scalar node's value with name, the source's name, as name:value.
@@ -147,23 +187,24 @@ func moveSkills(skillFields *yaml.Node, sections []sourceSection) {
 		return lists[key]
 	}
 	for _, field := range []string{"include", "exclude", "forks", "aliases", "uses"} {
-		for _, section := range sections {
+		for i := range sections {
+			section := &sections[i]
 			name := section.name
 			switch field {
 			case "include":
-				if include := mappingValue(section.fields, "include"); include != nil {
+				if include := section.field("include"); include != nil {
 					target := list("include", yaml.SequenceNode)
 					for _, item := range include.Content {
 						target.Content = append(target.Content, qualify(item, name))
 					}
 				}
 			case "exclude":
-				if exclude := mappingValue(section.fields, "exclude"); exclude != nil {
+				if exclude := section.field("exclude"); exclude != nil {
 					target := list("exclude", yaml.SequenceNode)
 					target.Content = append(target.Content, qualifyEntries(exclude, name)...)
 				}
 			case "forks":
-				forks := mappingValue(section.fields, "forks")
+				forks := section.field("forks")
 				for i := 0; forks != nil && i+1 < len(forks.Content); i += 2 {
 					key, fork := forks.Content[i], forks.Content[i+1]
 					as := mappingValue(fork, "as")
@@ -179,13 +220,13 @@ func moveSkills(skillFields *yaml.Node, sections []sourceSection) {
 					target.Content = append(target.Content, newKey, entry)
 				}
 			case "aliases":
-				renames := mappingValue(section.fields, "rename")
+				renames := section.field("rename")
 				for i := 0; renames != nil && i+1 < len(renames.Content); i += 2 {
 					target := list("aliases", yaml.MappingNode)
 					target.Content = append(target.Content, qualify(renames.Content[i], name), renames.Content[i+1])
 				}
 			case "uses":
-				uses := mappingValue(section.fields, "uses")
+				uses := section.field("uses")
 				for i := 0; uses != nil && i+1 < len(uses.Content); i += 2 {
 					// YAML quotes a source:id in a flow list, so the qualified list is a block list.
 					uses.Content[i+1].Style = 0
@@ -211,23 +252,24 @@ func moveRules(ruleFields *yaml.Node, sections []sourceSection) {
 		return lists[key]
 	}
 	for _, field := range []string{"include", "exclude", "pins", "forks"} {
-		for _, section := range sections {
+		for i := range sections {
+			section := &sections[i]
 			name := section.name
 			switch field {
 			case "include":
-				if include := mappingValue(section.fields, "include"); include != nil {
+				if include := section.field("include"); include != nil {
 					target := list("include", yaml.SequenceNode)
 					for _, item := range include.Content {
 						target.Content = append(target.Content, qualify(item, name))
 					}
 				}
 			case "pins":
-				if pins := mappingValue(section.fields, "pins"); pins != nil {
+				if pins := section.field("pins"); pins != nil {
 					target := list("pins", yaml.SequenceNode)
 					target.Content = append(target.Content, qualifyEntries(pins, name)...)
 				}
 			case "exclude", "forks":
-				exclude := mappingValue(section.fields, "exclude")
+				exclude := section.field("exclude")
 				if exclude == nil {
 					continue
 				}

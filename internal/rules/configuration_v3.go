@@ -228,7 +228,14 @@ func (g *gathering) translate(err error) error {
 	if best == "" {
 		return err
 	}
-	return invalid(g.locations[best]+strings.TrimPrefix(location, best), validation.ValidationProblem())
+	problem := validation.ValidationProblem()
+	// A section that every source shares, such as skills.include, doesn't say which source's entries are at fault.
+	if shared := g.locations[best]; slices.Contains([]string{"skills", "skills.include", "rules", "rules.include"}, shared) {
+		if name, _, ok := strings.Cut(strings.TrimPrefix(location, "sources."), "."); ok {
+			problem = "source " + name + ": " + problem
+		}
+	}
+	return invalid(g.locations[best]+strings.TrimPrefix(location, best), problem)
 }
 
 // list decodes a version 3 list at location.
@@ -526,6 +533,9 @@ func (g *gathering) rules(input json.RawMessage) error {
 			g.at(fmt.Sprintf("%s[%d]", prefix, k), where)
 			g.at(prefix+"."+id, where)
 			g.at(prefix+"."+id+".replacedBy", where)
+			// A problem with the rule the entry names is a problem with from.
+			g.at(fmt.Sprintf("%s[%d].id", prefix, k), where+".from")
+			g.at(prefix+"."+id+".id", where+".from")
 		}
 	}
 	return g.encode()

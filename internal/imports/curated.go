@@ -296,7 +296,7 @@ func (l curatedSource) read(ctx context.Context, repo *repository, revision libr
 		}
 		ids, levels[id], usedOnly[id] = append(ids, id), skill.level, !skill.included
 	}
-	origin := rules.Source{Name: l.library}
+	origin := l.librarySource()
 	plan := sourcePlan{release: revision.Release, commit: revision.Commit}
 	// A curated library's skills can use skills it curates in turn, which levels don't chain to, so they aren't
 	// followed.

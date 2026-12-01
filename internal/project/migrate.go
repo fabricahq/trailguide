@@ -13,6 +13,7 @@ import (
 	"github.com/fabricahq/trailguide/internal/filetxn"
 	"github.com/fabricahq/trailguide/internal/imports"
 	"github.com/fabricahq/trailguide/internal/librarytree"
+	"github.com/fabricahq/trailguide/internal/rules"
 )
 
 // MigrateResult reports what Migrate moved or, for a dry run, would move. Migrated is false when the project already
@@ -23,6 +24,9 @@ type MigrateResult struct {
 	Migrated           bool   `json:"migrated"`
 	DryRun             bool   `json:"dryRun"`
 	SetsMinimumVersion string `json:"setsMinTrailguideVersion,omitempty"`
+	// LibraryConfiguration reports that config.yaml stays at schema version 2 because it has a library section, which
+	// trailguide library migrate moves, with the rest of the configuration.
+	LibraryConfiguration bool `json:"libraryConfiguration,omitempty"`
 }
 
 // Migrate moves a project's configuration of schema version 2, which Trail Guide 0.10 and earlier wrote, to version
@@ -57,6 +61,7 @@ func Migrate(ctx context.Context, options Options, dryRun bool) (MigrateResult, 
 		// The project is checked as the skill moves leave it, so a problem in a skill not yet moved names where it sits.
 		defer func() { err = atStoredPaths(err, before.skillMoves) }()
 		if !before.previousLayout() && before.configMigration == nil {
+			result.LibraryConfiguration = before.config.Schema < rules.CurrentSchema
 			return nil
 		}
 		result.Migrated = true

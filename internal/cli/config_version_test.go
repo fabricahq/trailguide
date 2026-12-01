@@ -1,3 +1,5 @@
+// Convert test configurations of schema version 2 to version 3, and read their sources back, for the CLI tests.
+
 package cli
 
 import (

@@ -50,7 +50,7 @@ A library can also publish skills from another repository, **curating** them, su
 
 ## How projects use a library
 
-Each [project](/concepts/project/) names the libraries it uses as **sources** in `.trailguide/config.yaml`, and includes rules and skills from each with selectors, such as `practices/testing/*` or `recommended`. A project can use several libraries and add its own rules and skills.
+Each [project](/concepts/project/) names the libraries it uses as **sources** in `.trailguide/config.yaml`, and includes skills and rules from them with selectors that name the source, such as `fabrica:recommended` or `fabrica:practices/testing/*`. A project can use several libraries and add its own rules and skills.
 
 Running `trailguide project sync` downloads the included rules and skills, generates the guidance agents read, and installs the skills. Rule groups with the same ID combine, and the project's exclusions and replacements determine which rules appear.
 

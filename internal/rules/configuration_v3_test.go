@@ -189,6 +189,37 @@ func TestMigrateConfiguration(t *testing.T) {
 	}
 }
 
+// TestMigrateConfiguration_KeepsCommentsOnTheKeysItDrops moves the comments on a source's skills and rules keys, and on
+// their fields' keys, which version 3 doesn't have, to the first entry moved from them.
+func TestMigrateConfiguration_KeepsCommentsOnTheKeysItDrops(t *testing.T) {
+	input := `schemaVersion: 2
+sources:
+  team:
+    repository: https://example.com/team.git
+    ref: release/4
+    # The team's Go rules.
+    rules:
+      include: [techs/go/*] # every Go rule
+      # Ours differ.
+      exclude:
+        - id: techs/go/b
+          reason: Not here.
+    # Skills for reviews.
+    skills:
+      include: [recommended]
+`
+	out, err := rules.MigrateConfiguration([]byte(input))
+	if err != nil {
+		t.Fatal(err)
+	}
+	text := string(out)
+	for _, want := range []string{"# Skills for reviews.\n    - team:recommended", "# The team's Go rules.\n    # every Go rule\n    - team:techs/go/*", "# Ours differ.\n    - id: team:techs/go/b"} {
+		if !strings.Contains(text, want) {
+			t.Errorf("missing %q in:\n%s", want, text)
+		}
+	}
+}
+
 // TestEditConfigurationVersion3 adds a source, its fork, pins, exclusions, and a rule fork to a version 3
 // configuration, naming each entry as source:id in the top-level sections, then sets basedOn and removes them.
 func TestEditConfigurationVersion3(t *testing.T) {
@@ -227,7 +258,8 @@ skills:
       basedOn: "9f2c4e1a7b3d5f60817a2b4c6d8e0f1a3b5c7d9e"
       reason: We build with make.
   uses:
-    team:skills/plan: ['team:skills/tdd']
+    team:skills/plan:
+      - team:skills/tdd
 rules:
   include:
     - team:techs/go/*

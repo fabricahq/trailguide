@@ -25,7 +25,7 @@ Preconditions:
 - A project `app` from `TG_LAB=<lab> tg-lab project app`. Run the commands below in `<lab>/projects/app`.
 
 - **Init.** Run `TG_LAB=<lab> tg-lab run install-init -- trailguide project init --non-interactive`. Exit 0; output lists `.trailguide/config.yaml` and `AGENTS.md` as added, and `config.yaml` contains `schemaVersion: 3` and `installFor: [claude-code, codex]` under `skills`.
-- **Add source.** Run `TG_LAB=<lab> tg-lab run install-add-source -- trailguide project add source skills --repository https://verify.invalid/skills --ref main --skills skills/alpha --non-interactive`. Exit 0; `config.yaml` has `sources.skills` with `ref: main` and `include: [skills/alpha]`, and the output's next step is `trailguide project sync`.
+- **Add source.** Run `TG_LAB=<lab> tg-lab run install-add-source -- trailguide project add source skills --repository https://verify.invalid/skills --ref main --skills skills/alpha --non-interactive`. Exit 0; `config.yaml` has `sources.skills` with only `repository` and `ref: main`, and the top-level `skills.include` lists `skills:skills/alpha`, and the output's next step is `trailguide project sync`.
 - **Sync.** Run `TG_LAB=<lab> tg-lab run install-sync -- trailguide project sync`. Exit 0; `.claude/skills/alpha/SKILL.md` and `.agents/skills/alpha/SKILL.md` exist, start with the `trailguide:installed skills:skills/alpha` marker after the frontmatter, and `beta` is not installed. `lock.json` records the remote's commit.
 - **List.** Run `TG_LAB=<lab> tg-lab run install-list -- trailguide project list skills --json`. `skills:skills/alpha` is `installed` and `skills:skills/beta` is `available`.
 - **Check.** Run `TG_LAB=<lab> tg-lab run install-check -- trailguide project check`. Exit 0 and `Status: up to date.`

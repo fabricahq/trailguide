@@ -135,7 +135,8 @@ func appendSourceV3(document *yaml.Node, alias string, source Source) error {
 		if len(source.SkillUses) > 0 {
 			uses := child(skillFields, "uses", yaml.MappingNode)
 			for _, id := range slices.Sorted(maps.Keys(source.SkillUses)) {
-				list := &yaml.Node{Kind: yaml.SequenceNode, Tag: "!!seq", Style: yaml.FlowStyle}
+				// YAML quotes a source:id in a flow list, so the list is a block list.
+				list := &yaml.Node{Kind: yaml.SequenceNode, Tag: "!!seq"}
 				for _, used := range qualify(source.SkillUses[id]) {
 					list.Content = append(list.Content, textNode(used))
 				}

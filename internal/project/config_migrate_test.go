@@ -1,7 +1,10 @@
+// Test that project migrate and sync move a configuration of schema version 2 to version 3, and that other commands refuse it.
+
 package project
 
 import (
 	"context"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -13,7 +16,7 @@ import (
 // keeps.
 const version2Configuration = "schemaVersion: 2\nskillTargets: [claude]\nsources:\n  # The team's library.\n  team:\n    repository: REPOSITORY\n    ref: release/1\n    rules:\n      include:\n        - techs/go/*\n      exclude:\n        - id: techs/go/errors\n          reason: Ours.\n          replacedBy: techs/go/our-errors\n          basedOn: \"1.0.0\"\n"
 
-// TestMigrate_MovesAVersion2Configuration: every command but migrate refuses a configuration of schema version 2,
+// TestMigrate_MovesAVersion2Configuration: every command but migrate and sync refuses a configuration of schema version 2,
 // naming migrate and writing nothing; a dry run reports the move without writing; and migrate writes version 3 in
 // the same transaction as the rest of the project, keeping comments, raising minTrailguideVersion from a release
 // build, and leaving a project that is current offline. A second migrate changes nothing.
@@ -36,10 +39,9 @@ func TestMigrate_MovesAVersion2Configuration(t *testing.T) {
 	before := projectTree(t, options)
 	_, buildErr := Build(ctx, options)
 	_, checkErr := Check(ctx, options)
-	_, syncErr := Sync(ctx, options, git)
 	_, updateErr := PlanUpdate(ctx, options, git, nil, nil)
 	_, listErr := ListSkills(ctx, options)
-	for _, err := range []error{buildErr, checkErr, syncErr, updateErr, listErr} {
+	for _, err := range []error{buildErr, checkErr, updateErr, listErr} {
 		projectCode(t, err, "config-migration-needed")
 		if !strings.Contains(err.Error(), "trailguide project migrate") {
 			t.Fatalf("got %v; want it to name trailguide project migrate", err)
@@ -75,5 +77,56 @@ func TestMigrate_MovesAVersion2Configuration(t *testing.T) {
 	again, err := Migrate(ctx, options, false)
 	if err != nil || again.Migrated {
 		t.Fatalf("second migrate: %+v, %v", again, err)
+	}
+}
+
+// TestSync_MovesAVersion2ConfigurationChangedSinceTheLastSync: a version 2 configuration edited after the last sync
+// doesn't match the project's snapshots, so migrate, which builds offline from them, can't move it; sync moves it as
+// it takes the edit, and the project is current afterwards.
+func TestSync_MovesAVersion2ConfigurationChangedSinceTheLastSync(t *testing.T) {
+	ctx := context.Background()
+	f, options, git := syncProject(t)
+	root, err := openProject(ctx, options, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer root.Close()
+	writeFixture(t, root, configurationFile, "schemaVersion: 3\nsources:\n  team:\n    repository: "+f.Repository+"\n    ref: release/1\n")
+	if _, err := Sync(ctx, options, git); err != nil {
+		t.Fatal(err)
+	}
+	// On Trail Guide 0.10, someone includes the team's Go rules and doesn't sync before upgrading.
+	writeFixture(t, root, configurationFile, strings.ReplaceAll(version2Configuration, "REPOSITORY", f.Repository))
+	writeFixture(t, root, "rules/techs/go/our-errors.md", forkedRule("Our own rule."))
+	if _, err := Migrate(ctx, options, false); err == nil || !strings.Contains(err.Error(), "run trailguide project sync") {
+		t.Fatalf("migrate: %v; want it to name trailguide project sync", err)
+	}
+	if _, err := Sync(ctx, options, git); err != nil {
+		t.Fatalf("sync: %v", err)
+	}
+	data, err := root.ReadFile(configurationFile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if config, err := rules.ParseConfigurationYAML(data); err != nil || config.Schema != rules.CurrentSchema || !strings.Contains(string(data), "# The team's library.") {
+		t.Fatalf("config.yaml after sync:\n%s\n%v", data, err)
+	}
+	requireCurrent(t, options)
+}
+
+// TestMigrate_ReportsALibraryConfiguration: a configuration with a library section of library schema version 2 stays
+// at configuration schema version 2 until library migrate moves its manifest out, so project migrate changes nothing
+// and says why, rather than reporting the project current.
+func TestMigrate_ReportsALibraryConfiguration(t *testing.T) {
+	ctx := context.Background()
+	root := openTestProject(t)
+	options := Options{Directory: filepath.Dir(root.Name())}
+	if _, err := Initialize(ctx, options); err != nil {
+		t.Fatal(err)
+	}
+	writeFixture(t, root, configurationFile, "schemaVersion: 2\nsources: {}\nlibrary: {schemaVersion: 2, name: library}\n")
+	result, err := Migrate(ctx, options, false)
+	if err != nil || result.Migrated || !result.LibraryConfiguration {
+		t.Fatalf("got %+v, %v; want nothing migrated and the library configuration reported", result, err)
 	}
 }

@@ -656,7 +656,7 @@ A personal skill with the same name as a skill the repository installs wins in s
 
 ## Move from version 2
 
-Trail Guide 0.10 and earlier wrote configuration of version 2, where each source held its own `rules` and `skills`, and `skillTargets` named the folders to install into. Every command except `trailguide project migrate` fails on it with `config-migration-needed` and writes nothing:
+Trail Guide 0.10 and earlier wrote configuration of version 2, where each source held its own `rules` and `skills`, and `skillTargets` named the folders to install into. `trailguide project migrate` moves it to version 3, and so does `trailguide project sync`, for a configuration you changed since the last sync. Every other command fails on it with `config-migration-needed` and writes nothing:
 
 ```text
 Error: .trailguide/config.yaml: schemaVersion: the configuration is of version 2, which Trail Guide 0.10 and earlier wrote. Run trailguide project migrate once to move it to version 3, which moves each source's rules and skills to the top-level rules and skills sections, and commit the result
