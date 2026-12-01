@@ -18,8 +18,10 @@ import (
 type SourceInput struct {
 	Repository string
 	Ref        string
-	Rules      []string
-	Skills     []string
+	// Path is the folder of the repository the source is, or empty for the whole repository.
+	Path   string
+	Rules  []string
+	Skills []string
 }
 
 // ParseSourceRef returns the library release, latest-release, branch, tag, or full commit SHA, without surrounding
@@ -53,8 +55,16 @@ func ParseSourceSkills(selectors []string) ([]string, error) {
 }
 
 func parseSourceInput(input SourceInput) (rules.Source, error) {
-	source := rules.Source{Repository: input.Repository}
+	source := rules.Source{Repository: input.Repository, Path: input.Path}
 	var err error
+	if input.Path != "" {
+		if err := rules.ValidateSourcePath(input.Path, "--path"); err != nil {
+			return rules.Source{}, err
+		}
+		if source.Ref, err = ParseSourceRef(input.Ref); err == nil && source.Ref.FollowsReleases() {
+			return rules.Source{}, &ValidationError{Location: "--ref", Problem: rules.PathRefProblem(source.Ref)}
+		}
+	}
 	if source.Ref, err = ParseSourceRef(input.Ref); err != nil {
 		return rules.Source{}, err
 	}

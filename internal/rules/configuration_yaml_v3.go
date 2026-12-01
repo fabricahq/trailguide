@@ -123,6 +123,9 @@ func appendSourceV3(document *yaml.Node, alias string, source Source) error {
 	if !source.Ref.IsZero() {
 		declaration = withField(declaration, "ref", textNode(source.Ref.String()))
 	}
+	if source.Path != "" {
+		declaration = withField(declaration, "path", textNode(source.Path))
+	}
 	sources.Content = append(sources.Content, keyNode(alias), declaration)
 	qualify := func(ids []string) []string {
 		result := []string{}
