@@ -51,7 +51,7 @@ rules:
 To add selectors from the command line, run `trailguide add rule`. It adds each one to `rules.include`, adding the source first when the project doesn't have one for that repository, and syncs:
 
 ```sh
-trailguide add rule fabrica:practices/testing/* fabrica:practices/observability/*
+trailguide add rule 'fabrica:practices/testing/*' 'fabrica:practices/observability/*'
 ```
 
 See [add skill and add rule](/reference/cli/#add-skill-and-add-rule).

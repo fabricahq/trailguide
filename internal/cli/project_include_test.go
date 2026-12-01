@@ -30,8 +30,10 @@ func TestAddRule_IncludesASourcesRuleAndSyncs(t *testing.T) {
 	if _, ok := f.versions(t)["practices/testing/verify"]; !ok {
 		t.Fatalf("the sync didn't lock the rule: %v", f.versions(t))
 	}
+	// A hand-formatted configuration stays byte for byte as it was when the list already has the selector.
+	f.write(t, "config.yaml", strings.Replace(string(f.read(t, "config.yaml")), "rules:\n", "rules:   # ours\n", 1))
 	config := string(f.read(t, "config.yaml"))
-	out, diagnostic, code = f.run(t, "add", "rule", "team:practices/testing/verify")
+	out, diagnostic, code = f.run(t, "add", "rule", "team:practices/testing/verify", "team:practices/testing/verify")
 	if code != 0 || !strings.HasPrefix(out, "rules.include already has team:practices/testing/verify.\n") || string(f.read(t, "config.yaml")) != config {
 		t.Fatalf("exit %d:\n%s%s", code, out, diagnostic)
 	}
@@ -158,9 +160,11 @@ func TestAddSkill_RefusesARepositoryWithoutReleases(t *testing.T) {
 // names a source, which can't exist yet.
 func TestAddRule_RefusesASourceNameBeforeInitializing(t *testing.T) {
 	binary, directory := buildCLI(t), t.TempDir()
-	out, diagnostic, code := runCLI(t, binary, directory, "add", "rule", "team:techs/go/*")
-	if code != 1 || !strings.Contains(diagnostic, "team names no source of the project and no repository (the project has no sources yet)") {
-		t.Fatalf("exit %d:\n%s%s", code, out, diagnostic)
+	for _, target := range []string{"team:techs/go/*", "team:curated:skills/x", "https://github.com/o/r"} {
+		out, diagnostic, code := runCLI(t, binary, directory, "add", "skill", target)
+		if code != 1 || !strings.Contains(diagnostic, "team names no source of the project and no repository (the project has no sources yet)") && !strings.Contains(diagnostic, "names a repository but no selector") {
+			t.Fatalf("%s: exit %d:\n%s%s", target, code, out, diagnostic)
+		}
 	}
 	if entries, err := os.ReadDir(directory); err != nil || len(entries) != 0 {
 		t.Fatal("a refused add wrote files", entries, err)

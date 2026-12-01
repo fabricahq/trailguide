@@ -339,8 +339,12 @@ func AddConfigurationIncludes(input []byte, alias, kind string, selectors []stri
 	if !slices.ContainsFunc(config.Sources, func(source Source) bool { return source.Name == alias }) {
 		return nil, nil, invalid("sources."+alias, "source doesn't exist")
 	}
-	fields := section(document.Content[0], kind)
-	existing := mappingValue(fields, "include")
+	// Look up the list without section, which restyles the section, so a selector the list already holds leaves
+	// the configuration byte for byte as it was.
+	var existing *yaml.Node
+	if current := mappingValue(document.Content[0], kind); current != nil {
+		existing = mappingValue(current, "include")
+	}
 	added := []string{}
 	for _, selector := range selectors {
 		qualified := QualifiedID(alias, selector)
@@ -349,7 +353,10 @@ func AddConfigurationIncludes(input []byte, alias, kind string, selectors []stri
 		}
 		added = append(added, qualified)
 	}
-	appendToList(fields, "include", added)
+	if len(added) == 0 {
+		return input, added, nil
+	}
+	appendToList(section(document.Content[0], kind), "include", added)
 	output, err := encodeConfiguration(document)
 	return output, added, err
 }

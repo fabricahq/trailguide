@@ -412,7 +412,7 @@ When a project installs a skill, Trail Guide writes a copy of its folder into th
 - A marker comment becomes the first line after the frontmatter, so the frontmatter still starts the file:
 
   ```markdown
-  <!-- trailguide:installed fabrica:skills/build-feature 1.3.0. Do not edit; fork it with trailguide project fork skill. -->
+  <!-- trailguide:installed fabrica:skills/build-feature 1.3.0. Do not edit; trailguide project sync replaces this copy. -->
   ```
 
 - When the skill cites rules, a generated **Rules this skill applies** section is appended at the end. It links to the project's version of each rule the skill cites, including an authored rule that replaces one, and marks a rule the project excluded. A **Skills this skill uses** line follows when the skill calls others.

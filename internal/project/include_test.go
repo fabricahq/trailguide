@@ -35,10 +35,19 @@ func TestSplitTarget_EndsTheSourceWhereTheProjectsSourcesSay(t *testing.T) {
 		"https://example.com/lib:practices/testing/*":       {"https://example.com/lib", "practices/testing/*"},
 		"https://example.com:8443/lib:curated:skills/x":     {"https://example.com:8443/lib", "curated:skills/x"},
 		"git@fixture.invalid:rules:techs/go/errors":         {"git@fixture.invalid:rules", "techs/go/errors"},
+		"other:curated:skills/x":                            {"other", "curated:skills/x"},
 		"other:skills/review":                               {"other", "skills/review"},
 	} {
-		if source, selector := splitTarget(config, value); source != want[0] || selector != want[1] {
+		if source, selector, ok := splitTarget(config, value); !ok || source != want[0] || selector != want[1] {
 			t.Errorf("%s: %q, %q; want %q, %q", value, source, selector, want[0], want[1])
+		}
+	}
+}
+
+func TestSplitTarget_RefusesARepositoryWithoutASelector(t *testing.T) {
+	for _, value := range []string{"https://github.com/o/r", "git@github.com:o/r.git"} {
+		if _, _, ok := splitTarget(rules.Configuration{}, value); ok {
+			t.Errorf("%s: split", value)
 		}
 	}
 }

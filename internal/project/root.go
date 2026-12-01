@@ -85,18 +85,19 @@ func requireToolVersion(ctx context.Context, root *os.Root, version string) erro
 }
 
 // Directory returns the path of the Trail Guide directory of the project at root: .trailguide/, or .code-rules/ when
-// Initialized reports whether the project at root has a configuration in its Trail Guide directory.
-func Initialized(root string) bool {
-	_, err := os.Stat(filepath.Join(Directory(root), configurationFile))
-	return err == nil
-}
-
 // UsesLegacyDirectory reports the project still keeps its files there.
 func Directory(root string) string {
 	if UsesLegacyDirectory(root) {
 		return filepath.Join(root, librarytree.LegacyDirectory)
 	}
 	return filepath.Join(root, librarytree.Directory)
+}
+
+// Initialized reports whether the project at root has a configuration in its Trail Guide directory; it reports
+// false when the configuration can't be read, as when it is missing.
+func Initialized(root string) bool {
+	_, err := os.Stat(filepath.Join(Directory(root), configurationFile))
+	return err == nil
 }
 
 // UsesLegacyDirectory reports whether the project at root has no Trail Guide directory but has a directory under the
