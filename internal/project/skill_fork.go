@@ -61,6 +61,8 @@ type SkillForkPlan struct {
 	// name is the skill's install name, which names the fork's folder, and commit the commit of the source's
 	// repository that the source's lock entry records, which the fork records as basedOn.
 	name, commit string
+	// folder is the repository path of the fork's folder.
+	folder string
 	// renamed reports whether the source's skills.rename gave the skill its install name; Commit then removes that
 	// entry, since the fork replaces it.
 	renamed bool
@@ -159,6 +161,7 @@ func PlanSkillFork(ctx context.Context, from SkillForkSource, options Options) (
 			return err
 		}
 		folder := skillFolderPath(config.SkillOrigins().ForkOf(from.Source), plan.name)
+		plan.folder = librarytree.Directory + "/" + folder
 		if err := requireSkillForkTarget(ctx, root, config, from.Source, plan.name); err != nil {
 			return err
 		}
@@ -208,7 +211,8 @@ func PlanSkillFork(ctx context.Context, from SkillForkSource, options Options) (
 }
 
 // requireSkillForkTarget fails when the Trail Guide directory already has a skill named name, the fork's name, in
-// source's origin folder, where the fork goes, or any other, or when another fork already installs as the authored
+// the folder the fork goes in, directly in skills/ in a project or source's origin folder in a library of library
+// schema version 2, or in any other, or when another fork already installs as the authored
 // skill skills/<name>.
 func requireSkillForkTarget(ctx context.Context, root *os.Root, config rules.Configuration, source, name string) error {
 	id := skills.AuthoredID(name)
@@ -219,11 +223,14 @@ func requireSkillForkTarget(ctx context.Context, root *os.Root, config rules.Con
 			}
 		}
 	}
-	return requireNoSkillNamed(ctx, root, source, name)
+	return requireNoSkillNamed(ctx, root, config.SkillOrigins().ForkOf(source), name)
 }
 
 // Name returns the fork's name, which is the skill's install name, so its ID is skills/<name>.
 func (p *SkillForkPlan) Name() string { return p.name }
+
+// Folder returns the repository path of the fork's folder, such as .trailguide/skills/fix-bug.
+func (p *SkillForkPlan) Folder() string { return p.folder }
 
 // Fixes says what the author must change in the fork's SKILL.md, which then carries the draft marker, or is empty
 // when the fork is complete.

@@ -35,7 +35,7 @@ const backupPrefix = "old-"
 // 13 moves the managed trees back to the top of the Trail Guide directory, removing their places under _managed/,
 // and adds RULES.md and SKILLS.md beside them, and format 14 moves a project's authored skill folders back directly
 // into skills/, removing them from their origin folders.
-var maxJournalEntries = map[int]int{1: 2, 2: 2, 3: 3, 4: 4, 5: 4 + maxLocalGroupMetadata, 6: 4 + maxLocalGroupMetadata + 2*maxLocalRules, 7: 4 + maxLocalGroupMetadata + 2*maxLocalRules + maxSkillFolders, 8: 5 + maxLocalGroupMetadata + 2*maxLocalRules + maxSkillFolders, 9: 5 + maxLocalGroupMetadata + 2*maxLocalRules + maxSkillFolders + maxAuthoredSkills, 10: 6 + maxLocalGroupMetadata + 2*maxLocalRules + maxSkillFolders + maxAuthoredSkills, 11: 8 + maxLocalGroupMetadata + 2*maxLocalRules + maxSkillFolders + maxAuthoredSkills, 12: 8 + maxLocalGroupMetadata + 2*maxLocalRules + maxSkillFolders + maxAuthoredSkills, 13: 10 + maxLocalGroupMetadata + 2*maxLocalRules + maxSkillFolders + maxAuthoredSkills, 14: 10 + maxLocalGroupMetadata + 2*maxLocalRules + maxSkillFolders + maxAuthoredSkills}
+var maxJournalEntries = map[int]int{1: 2, 2: 2, 3: 3, 4: 4, 5: 4 + maxLocalGroupMetadata, 6: 4 + maxLocalGroupMetadata + 2*maxLocalRules, 7: 4 + maxLocalGroupMetadata + 2*maxLocalRules + maxSkillFolders, 8: 5 + maxLocalGroupMetadata + 2*maxLocalRules + maxSkillFolders, 9: 5 + maxLocalGroupMetadata + 2*maxLocalRules + maxSkillFolders + maxAuthoredSkills, 10: 6 + maxLocalGroupMetadata + 2*maxLocalRules + maxSkillFolders + maxAuthoredSkills, 11: 8 + maxLocalGroupMetadata + 2*maxLocalRules + maxSkillFolders + maxAuthoredSkills, 12: 8 + maxLocalGroupMetadata + 2*maxLocalRules + maxSkillFolders + maxAuthoredSkills, 13: 10 + maxLocalGroupMetadata + 2*maxLocalRules + maxSkillFolders + maxAuthoredSkills, 14: 10 + maxLocalGroupMetadata + 2*maxLocalRules + maxSkillFolders + 2*maxAuthoredSkills}
 
 // legacySkillFormat reports whether target is an authored skill folder that a journal of format version can't
 // name: formats 9 to 11 and 14 and later name one as skills/<name>, and format 12 and later as
@@ -292,7 +292,7 @@ func (w *Writer) ApplyModes(output map[Target]map[string][]byte, executable map[
 	defer places.close()
 	order := []Target{PreviousVendor, PreviousGenerated, Vendor, Generated, RulesIndex, SkillsIndex, GuideReadme, GuideStandalone, Config, Lock, AgentsFile}
 	fixed := len(order)
-	metadata, localRules, authoredSkills, skillFolders := 0, 0, 0, 0
+	metadata, localRules, authoredSkills, movedSkills, skillFolders := 0, 0, 0, 0, 0
 	for target, files := range output {
 		if !validTarget(target) {
 			return failure("invalid-target", fmt.Sprintf("%q: only managed trees, RULES.md, SKILLS.md, project guides, the configuration, the lockfile, AGENTS.md, local group metadata, local rules and their asset directories, authored skills, and skill folders may be replaced", target), nil)
@@ -309,6 +309,9 @@ func (w *Writer) ApplyModes(output map[Target]map[string][]byte, executable map[
 			metadata++
 		case localRuleTarget(target):
 			localRules++
+		case isAuthoredSkill(target) && files == nil:
+			// A removal is the other half of a move out of an origin folder, which migrate makes for every skill.
+			movedSkills++
 		case isAuthoredSkill(target):
 			authoredSkills++
 		case skill:
@@ -352,8 +355,8 @@ func (w *Writer) ApplyModes(output map[Target]map[string][]byte, executable map[
 		}
 	}
 	// Local targets and skill folders follow the fixed targets in path order, so journals are deterministic.
-	if metadata > maxLocalGroupMetadata || localRules > maxLocalRules || len(order)-fixed-metadata-localRules-authoredSkills-skillFolders > maxLocalRules || authoredSkills > maxAuthoredSkills || skillFolders > maxSkillFolders {
-		return failure("invalid-target", fmt.Sprintf("one transaction can hold at most %d local group metadata files, %d local rules with their asset directories, %d authored skills, and %d skill folders", maxLocalGroupMetadata, maxLocalRules, maxAuthoredSkills, maxSkillFolders), nil)
+	if metadata > maxLocalGroupMetadata || localRules > maxLocalRules || len(order)-fixed-metadata-localRules-authoredSkills-movedSkills-skillFolders > maxLocalRules || authoredSkills > maxAuthoredSkills || movedSkills > maxAuthoredSkills || skillFolders > maxSkillFolders {
+		return failure("invalid-target", fmt.Sprintf("one transaction can hold at most %d local group metadata files, %d local rules with their asset directories, %d authored skills and as many removed from origin folders, and %d skill folders", maxLocalGroupMetadata, maxLocalRules, maxAuthoredSkills, maxSkillFolders), nil)
 	}
 	slices.Sort(order[fixed:])
 	if err := w.root.Mkdir(transactionName, 0700); err != nil {

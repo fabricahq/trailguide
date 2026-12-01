@@ -20,9 +20,11 @@ type skillMove struct{ origin, name string }
 
 // flattenedSkills returns tree, a project's skills/ folder, with each skill that sits in an origin folder, as Trail
 // Guide 0.9 kept them, moved directly into skills/ and its Markdown links rewritten for the move, and the
-// moves, sorted by name. It returns tree and no moves when no skill sits in an origin folder. It fails for the first
-// problem a move can't fix, such as two skills with one name, which the project must settle by hand.
-func flattenedSkills(tree *filetxn.Tree) (*filetxn.Tree, []skillMove, error) {
+// moves, sorted by name. A link into skills/<source>/<name>, for any of sources, the project's source names, names
+// skills/<name> too, where the flat layout links to the skill source installs. It returns tree and no moves when no
+// skill sits in an origin folder. It fails for the first problem a move can't fix, such as two skills with one name,
+// which the project must settle by hand.
+func flattenedSkills(tree *filetxn.Tree, sources []string) (*filetxn.Tree, []skillMove, error) {
 	if tree == nil {
 		return nil, nil, nil
 	}
@@ -40,9 +42,13 @@ func flattenedSkills(tree *filetxn.Tree) (*filetxn.Tree, []skillMove, error) {
 		return tree, nil, nil
 	}
 	slices.SortFunc(moves, func(a, b skillMove) int { return strings.Compare(a.name, b.name) })
-	origins := map[string]bool{}
+	origins, linked := map[string]bool{}, map[string]bool{}
 	for _, move := range moves {
 		origins[move.origin] = true
+		linked[move.origin] = true
+	}
+	for _, source := range sources {
+		linked[source] = true
 	}
 	moved := func(file string) (string, bool) {
 		for _, move := range moves {
@@ -57,7 +63,7 @@ func flattenedSkills(tree *filetxn.Tree) (*filetxn.Tree, []skillMove, error) {
 		next, inMove := moved(file)
 		if inMove {
 			var err error
-			if data, err = rewriteSkillMoveLinks(skillsPath(file), skillsPath(next), data, origins); err != nil {
+			if data, err = rewriteSkillMoveLinks(skillsPath(file), skillsPath(next), data, linked); err != nil {
 				return nil, nil, err
 			}
 		}
@@ -87,7 +93,7 @@ func skillsPath(file string) string {
 
 // rewriteSkillMoveLinks returns data, the file at repository path from that moves to to, with each relative link
 // rewritten for the flat layout: a link into skills/<origin>/<name>, for any of origins, names skills/<name>, where
-// that skill sits, or, for a source's skill a fork links to, where build points a link to it; any other link keeps
+// that skill sits, or, for a source's skill, where the flat layout links to its installed copy; any other link keeps
 // its target. A link whose text still names its target from the new place keeps its text. A file that isn't Markdown
 // is returned as it is.
 func rewriteSkillMoveLinks(from, to string, data []byte, origins map[string]bool) ([]byte, error) {
@@ -142,6 +148,12 @@ func rewriteSkillMoveLinks(from, to string, data []byte, origins map[string]bool
 // folder: the folder in skills/<origin>/ removed, and the skill's files, from moved, the flattened skills/ folder,
 // written to skills/<name>/. Change paths are relative to the Trail Guide directory.
 func skillMoveTargets(moves []skillMove, before, moved *filetxn.Tree, targets map[filetxn.Target]map[string][]byte, executable map[filetxn.Target][]string, changes *FileChanges) {
+	// replaced holds each origin folder a moved skill of that name replaces whole, which removes the origin folder's
+	// other skills with it, so none of them gets a removal of its own nested in that replacement.
+	replaced := map[string]bool{}
+	for _, move := range moves {
+		replaced[move.name] = true
+	}
 	for _, move := range moves {
 		files := map[string][]byte{}
 		for file, data := range moved.Files {
@@ -161,10 +173,21 @@ func skillMoveTargets(moves []skillMove, before, moved *filetxn.Tree, targets ma
 				running = append(running, rest)
 			}
 		}
-		targets[filetxn.AuthoredSkill(move.origin, move.name)] = nil
+		if !replaced[move.origin] {
+			targets[filetxn.AuthoredSkill(move.origin, move.name)] = nil
+		}
 		targets[filetxn.AuthoredSkill("", move.name)] = files
 		executable[filetxn.AuthoredSkill("", move.name)] = running
 	}
 	slices.Sort(changes.Added)
 	slices.Sort(changes.Removed)
+}
+
+// sourceNames returns the names of config's sources.
+func sourceNames(config rules.Configuration) []string {
+	names := make([]string, 0, len(config.Sources))
+	for _, source := range config.Sources {
+		names = append(names, source.Name)
+	}
+	return names
 }

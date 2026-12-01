@@ -113,6 +113,9 @@ func TestLayoutProblemsInAProjectsFlatSkillsFolder(t *testing.T) {
 			{"skills/local/fix", "Trail Guide 0.9 kept skills in a folder for their origin; this one moves to skills/fix/", "skills/fix"},
 			{"skills/pstack/fix", "skills/local/fix is also a skill named fix, and a skill's name is its ID; keep one of the two, with any edits you want from the other, and delete the other", ""},
 		}},
+		"a skill inside another skill's folder": {[]string{"fix/SKILL.md", "fix/references/steps.md", "fix/child/SKILL.md"}, nil, []skills.LayoutProblem{
+			{"skills/fix/child", "a skill folder can't hold another skill's SKILL.md, which would install as part of fix; move this folder out of the skill, or rename its SKILL.md", ""},
+		}},
 		"a file directly in skills/ and a folder without SKILL.md": {[]string{"notes.md"}, []string{"empty"}, []skills.LayoutProblem{
 			{"skills/empty", "missing SKILL.md; each folder in skills/ is a skill, so add its SKILL.md or move the folder out of skills/", ""},
 			{"skills/notes.md", "skills/ holds a folder for each skill, and its README.md; move this file into a skill's folder", ""},

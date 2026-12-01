@@ -277,7 +277,8 @@ func LayoutProblems(files, directories []string, origins Origins) []LayoutProble
 
 // flatLayoutProblems returns every problem in a skills/ folder without origin folders, whose file and directory
 // paths, relative to skills/, are files and directories, sorted by location: a file directly in skills/ other than
-// its guide, a folder whose name breaks the skill name grammar or that has no SKILL.md, and two skills with one name.
+// its guide, a folder whose name breaks the skill name grammar or that has no SKILL.md, a SKILL.md inside another
+// skill's folder, and two skills with one name.
 // A skill in an origin folder, as Trail Guide 0.9 kept them, is a problem with MoveTo set to the folder
 // directly in skills/ that it moves to, unless another skill already has its name.
 func flatLayoutProblems(files, directories []string) []LayoutProblem {
@@ -304,6 +305,9 @@ func flatLayoutProblems(files, directories []string) []LayoutProblem {
 			top[first] = true
 			if !withSkillFile[first] && !strings.Contains(rest, "/") {
 				inOrigin[first] = append(inOrigin[first], rest)
+			}
+			if inner, nestedSkill := strings.CutSuffix(rest, "/"+File); withSkillFile[first] && nestedSkill {
+				add(first+"/"+inner, "a skill folder can't hold another skill's "+File+", which would install as part of "+first+"; move this folder out of the skill, or rename its "+File, "")
 			}
 		}
 	}

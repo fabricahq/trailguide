@@ -332,7 +332,7 @@ func readProject(ctx context.Context, root *os.Root) (projectState, error) {
 	}
 	if config.SkillOrigins().Flat && !state.content.AtRoot() {
 		state.storedSkills = state.skills
-		if state.skills, state.skillMoves, err = flattenedSkills(state.skills); err != nil {
+		if state.skills, state.skillMoves, err = flattenedSkills(state.skills, sourceNames(config)); err != nil {
 			return projectState{}, err
 		}
 	}
@@ -454,9 +454,10 @@ func requireUnchanged(ctx context.Context, root *os.Root, before projectState) e
 }
 
 // sameProject reports whether two reads hold the same layout, configuration and lockfile bytes, rules, assets,
-// skills, vendor, and generated trees, and RULES.md and SKILLS.md.
+// skills, vendor, and generated trees, and RULES.md and SKILLS.md. It compares the skills/ folder as stored too, since
+// two layouts of it can flatten to the same skills.
 func sameProject(a, b projectState) bool {
-	return a.layout == b.layout && maps.EqualFunc(a.indexes, b.indexes, bytes.Equal) && bytes.Equal(a.configBytes, b.configBytes) && (a.lock == nil) == (b.lock == nil) && bytes.Equal(a.lock, b.lock) && a.local.Digest() == b.local.Digest() && a.assets.Digest() == b.assets.Digest() && a.skills.Digest() == b.skills.Digest() && a.vendor.Digest() == b.vendor.Digest() && a.generated.Digest() == b.generated.Digest()
+	return a.layout == b.layout && maps.EqualFunc(a.indexes, b.indexes, bytes.Equal) && bytes.Equal(a.configBytes, b.configBytes) && (a.lock == nil) == (b.lock == nil) && bytes.Equal(a.lock, b.lock) && a.local.Digest() == b.local.Digest() && a.assets.Digest() == b.assets.Digest() && a.skills.Digest() == b.skills.Digest() && a.storedSkills.Digest() == b.storedSkills.Digest() && a.vendor.Digest() == b.vendor.Digest() && a.generated.Digest() == b.generated.Digest()
 }
 
 // authoredFiles returns the project's authored files keyed as build.Generate takes them: each file in rules/ by its

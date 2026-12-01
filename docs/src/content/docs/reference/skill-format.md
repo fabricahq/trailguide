@@ -108,7 +108,7 @@ The origin folder isn't part of the skill's [ID](#skill-ids), so moving a skill 
 
 `skills/` holds only origin folders and an optional `README.md`, and each origin folder holds only skill folders, with the same rules for each skill folder as in a project. Two skills can't share a name, even in different origin folders. A skill in the wrong origin folder fails validation with a message that names the folder to move it to. [`trailguide library migrate`](/reference/cli/#library-migrate) moves a library to library schema version 3, which has no origin folders.
 
-Trail Guide 0.8 and earlier kept skill folders directly in `skills/`. In a library of library schema version 2 that still keeps any there, every command fails and writes nothing of its own, listing each folder and the origin folder it belongs in, from the repository root. Move each folder with every file it bundles, add one `../` to each link from it to a file outside its folder, and run the command again.
+Trail Guide 0.8 and earlier kept skill folders directly in `skills/`. In a library of library schema version 2 that still keeps any there, every command but `trailguide library migrate` fails and writes nothing of its own, listing each folder and the origin folder it belongs in, from the repository root. `trailguide library migrate` moves those folders to library schema version 3, rewriting their links. To stay on version 2, move each folder with every file it bundles, add one `../` to each link from it to a file outside its folder, and run the command again.
 
 ### Git-tracked files
 

@@ -53,14 +53,14 @@ func TestMigrate_MovesSkillsOutOfTheirOriginFolders(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(options.Directory, "docs/notes.md"), []byte("# Notes\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	ours := "---\nname: ours\ndescription: Ours.\n---\nBuild with [the fork](%s), read [the notes](%s), and see [below](#ours).\n"
-	flat := strings.Replace(strings.Replace(ours, "%s", "../build-feature/SKILL.md", 1), "%s", "../../../docs/notes.md", 1)
+	ours := "---\nname: ours\ndescription: Ours.\n---\nBuild with [the fork](%s), review with [the source's skill](%s), read [the notes](%s), and see [below](#ours).\n"
+	flat := strings.Replace(strings.Replace(strings.Replace(ours, "%s", "../build-feature/SKILL.md", 1), "%s", "../review/SKILL.md", 1), "%s", "../../../docs/notes.md", 1)
 	writeFixture(t, root, "skills/ours/SKILL.md", flat)
 	if _, err := Sync(ctx, options, git); err != nil {
 		t.Fatal(err)
 	}
 	toOriginFolders(t, root, map[string]string{"ours": "local", "build-feature": "team"})
-	nested := strings.Replace(strings.Replace(ours, "%s", "../../team/build-feature/SKILL.md", 1), "%s", "../../../../docs/notes.md", 1)
+	nested := strings.Replace(strings.Replace(strings.Replace(ours, "%s", "../../team/build-feature/SKILL.md", 1), "%s", "../../team/review/SKILL.md", 1), "%s", "../../../../docs/notes.md", 1)
 	writeFixture(t, root, "skills/local/ours/SKILL.md", nested)
 	before := projectTree(t, options)
 
@@ -68,7 +68,12 @@ func TestMigrate_MovesSkillsOutOfTheirOriginFolders(t *testing.T) {
 	_, checkErr := Check(ctx, options)
 	_, updateErr := PlanUpdate(ctx, options, git, nil, nil)
 	_, addErr := PlanLocalSkill(ctx, "tidy", options)
-	for name, err := range map[string]error{"build": buildErr, "check": checkErr, "update": updateErr, "add skill": addErr} {
+	review, err := ParseSkillForkSource("team:skills/review")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, forkErr := PlanSkillFork(ctx, review, options)
+	for name, err := range map[string]error{"build": buildErr, "check": checkErr, "update": updateErr, "add skill": addErr, "fork": forkErr} {
 		var failure *filetxn.Error
 		if !errors.As(err, &failure) || failure.Code != "layout-migration-needed" || !strings.Contains(err.Error(), "trailguide project migrate") {
 			t.Errorf("%s: %v", name, err)
@@ -145,4 +150,35 @@ func TestMigrate_RefusesTwoSkillsWithOneName(t *testing.T) {
 	if projectTree(t, options).Digest() != before.Digest() {
 		t.Fatal("a refused migrate changed the project")
 	}
+}
+
+// TestMigrate_MovesASkillNamedForItsOriginFolder moves skills/local/local, a skill with its origin folder's name, to
+// skills/local/, with the folder's other skill, in one transaction that leaves no journal behind.
+func TestMigrate_MovesASkillNamedForItsOriginFolder(t *testing.T) {
+	ctx := context.Background()
+	f, _ := skillLibrary(t)
+	options, git := skillProject(t, f, skillConfig(""))
+	if _, err := Sync(ctx, options, git); err != nil {
+		t.Fatal(err)
+	}
+	root, err := openProject(ctx, options, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer root.Close()
+	writeFixture(t, root, "skills/local/local/SKILL.md", "---\nname: local\ndescription: Local.\n---\nSee [ours](../ours/SKILL.md).\n")
+	writeFixture(t, root, "skills/local/ours/SKILL.md", "---\nname: ours\ndescription: Ours.\n---\nSee [local](../local/SKILL.md).\n")
+	if _, err := Migrate(ctx, options, false); err != nil {
+		t.Fatal(err)
+	}
+	if got := readRepositoryFile(t, options, ".trailguide/skills/local/SKILL.md"); !strings.Contains(got, "See [ours](../ours/SKILL.md).") {
+		t.Errorf("skills/local/SKILL.md:\n%s", got)
+	}
+	if got := readRepositoryFile(t, options, ".trailguide/skills/ours/SKILL.md"); !strings.Contains(got, "See [local](../local/SKILL.md).") {
+		t.Errorf("skills/ours/SKILL.md:\n%s", got)
+	}
+	if exists(t, options, ".trailguide/skills/local/local") || exists(t, options, ".trailguide/skills/local/ours") {
+		t.Error("the origin folder's skills are still there")
+	}
+	requireCurrent(t, options)
 }

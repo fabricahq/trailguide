@@ -40,7 +40,7 @@ func projectSkillCommand(options Options, output *commandOutput) *cobra.Command 
 			if !sf.interactive() {
 				return usage(fmt.Errorf("--reason is required: the fork replaces %s's %s, and its skills.forks entry records why", from.Source, from.Skill))
 			}
-			sf.introduction = fmt.Sprintf("Forking %s into:\n  .trailguide/skills/%s/%s/\n\nThe fork replaces the source's skill: config.yaml gets an exclusion that names\nthe fork and records your reason.\n\n", from, from.Source, plan.Name())
+			sf.introduction = fmt.Sprintf("Forking %s into:\n  %s/\n\nThe fork replaces the source's skill: config.yaml gets a skills.forks entry that\nnames the fork and records your reason.\n\n", from, plan.Folder())
 			if reason, err = sf.askValidated("Why use the fork instead of the source's skill?", func(value string) error { return validateAnswer("reason", value) }); err != nil {
 				return err
 			}
