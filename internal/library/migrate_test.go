@@ -225,7 +225,7 @@ func TestMigrate_FinishesASplitAnInterruptedRunLeft(t *testing.T) {
 		".trailguide/skills/pstack/tdd/SKILL.md": "---\nname: tdd\ndescription: Test first. Use when writing code.\n---\n\nWrite the test first.\n",
 	})
 	result, err := Migrate(ctx, options, false)
-	if err != nil || result.Already || len(result.Moves) != 0 || !result.ConfigRemoved || !slices.Equal(result.Removed, []string{".trailguide/skills/"}) {
+	if err != nil || result.Already || len(result.Moves) != 0 || !result.ConfigRemoved || !result.Resumed || !slices.Equal(result.Removed, []string{".trailguide/skills/"}) {
 		t.Fatalf("got %+v, %v; want the split finished without moves, removing .trailguide/skills/", result, err)
 	}
 	for _, gone := range []string{".trailguide/config.yaml", ".trailguide/skills"} {
@@ -271,7 +271,7 @@ func TestMigrate_KeepsNestedContentAnInterruptedRunDidntMove(t *testing.T) {
 	writeFiles(t, options.Directory, map[string]string{".trailguide/config.yaml": schemaTwoConfig, ".trailguide/skills/pstack/tdd/SKILL.md": edited})
 	for _, dryRun := range []bool{true, false} {
 		result, err := Migrate(ctx, options, dryRun)
-		if failureCode(err) != "migrate-conflict" || !strings.Contains(err.Error(), "skills/src/skills/tdd/SKILL.md doesn't match its copy in .trailguide/") {
+		if failureCode(err) != "migrate-conflict" || !strings.Contains(err.Error(), "skills/src/skills/tdd/SKILL.md, which an earlier migration stopped after moving, doesn't match .trailguide/skills/pstack/tdd/SKILL.md") {
 			t.Fatalf("dry run %v: got %+v, %v; want migrate-conflict naming the moved skill", dryRun, result, err)
 		}
 	}

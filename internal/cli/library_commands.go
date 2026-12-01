@@ -249,12 +249,14 @@ func libraryMigratedReport(result library.MigrateResult, scope authoringScope) c
 		fmt.Fprintf(&out, "Warning: %s\n", warning)
 	}
 	if len(result.Notes) > 0 {
-		fmt.Fprintf(&out, "Review what projects get from the library now:\n  - %s\n", strings.Join(result.Notes, "\n  - "))
+		fmt.Fprintf(&out, "Review what changes:\n  - %s\n", strings.Join(result.Notes, "\n  - "))
 	}
 	if len(result.Rewritten) > 0 {
 		fmt.Fprintf(&out, "%s links in:\n  %s\n", rewrote, strings.Join(result.Rewritten, "\n  "))
 	}
-	if len(result.Removed) > 0 {
+	if len(result.Removed) > 0 && result.Resumed {
+		fmt.Fprintf(&out, "%s the old folders, whose content an earlier migration moved before it stopped:\n  %s\n", removed, strings.Join(result.Removed, "\n  "))
+	} else if len(result.Removed) > 0 {
 		fmt.Fprintf(&out, "%s files outside any rule group or skill, which library schema version 2 didn't read either:\n  %s\n", removed, strings.Join(result.Removed, "\n  "))
 	}
 	if len(result.Problems) > 0 {

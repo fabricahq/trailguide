@@ -71,7 +71,7 @@ func TestLibraryMigrate_DryRunChangesNothing(t *testing.T) {
 		t.Fatal(err)
 	}
 	out, diagnostic, code := runCLI(t, binary, directory, "library", "migrate", "--dry-run")
-	for _, want := range []string{"Dry run: nothing was changed.", ".trailguide/skills/library/a/ -> skills/src/skills/a/ (1 file(s))", "Would move the library section of .trailguide/config.yaml to .trailguide/library.yaml, at library schema version 3. config.yaml keeps what the repository uses as a project.", "Review what projects get from the library now:\n  - library.skills.offered listed helper:skills/help", "skills/src/skills/a/SKILL.md: ", "Next: Run it, then move", "leaves skills/src/ for .trailguide/README.md"} {
+	for _, want := range []string{"Dry run: nothing was changed.", ".trailguide/skills/library/a/ -> skills/src/skills/a/ (1 file(s))", "Would move the library section of .trailguide/config.yaml to .trailguide/library.yaml, at library schema version 3. config.yaml keeps what the repository uses as a project.", "Review what changes:\n  - library.skills.offered listed helper:skills/help", "skills/src/skills/a/SKILL.md: ", "Next: Run it, then move", "leaves skills/src/ for .trailguide/README.md"} {
 		if code != 0 || !strings.Contains(out, want) {
 			t.Errorf("exit %d, output lacks %q:\n%s%s", code, want, out, diagnostic)
 		}

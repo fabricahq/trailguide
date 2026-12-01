@@ -54,10 +54,13 @@ type MigrateResult struct {
 	ConfigRemoved bool     `json:"configRemoved"`
 	// WorkflowUpdated reports that migrate pointed the check workflow an earlier Trail Guide wrote at library.yaml,
 	// and Warnings say what to change in a check workflow it can't update, so its next check doesn't fail.
-	WorkflowUpdated bool        `json:"workflowUpdated"`
-	Warnings        []string    `json:"warnings"`
-	SchemaVersion   int         `json:"schemaVersion"`
-	Built           BuildResult `json:"built"`
+	WorkflowUpdated bool     `json:"workflowUpdated"`
+	Warnings        []string `json:"warnings"`
+	// Resumed reports that migrate finished a migration an earlier run stopped after it wrote library.yaml: the
+	// content had moved already, and Removed lists the old folders it removes.
+	Resumed       bool        `json:"resumed"`
+	SchemaVersion int         `json:"schemaVersion"`
+	Built         BuildResult `json:"built"`
 }
 
 // Migrate moves the library in options.Directory from library schema version 2 to 3, under the writer of its Trail
@@ -164,7 +167,9 @@ type migration struct {
 	rewritten, removed          []string
 	library, config             []byte
 	notes                       []string
-	nested                      bool
+	nested, resumed             bool
+	// from maps the repository path of each file the move writes to the path it moves from.
+	from map[string]string
 	// workflow is the check workflow, pointed at library.yaml, or nil to leave it as it is; warnings say what to
 	// change in a workflow migrate can't update.
 	workflow []byte
@@ -192,7 +197,7 @@ func planMigration(ctx context.Context, root *os.Root, resumed bool) (*migration
 	moved := map[string]string{}
 	content := map[string][]byte{}
 	executable := map[string]bool{}
-	plan := &migration{rules: map[string][]byte{}, sources: map[string][]byte{}, rulesExecutable: []string{}, executable: []string{}, rewritten: []string{}, removed: []string{}, nested: true}
+	plan := &migration{rules: map[string][]byte{}, sources: map[string][]byte{}, rulesExecutable: []string{}, executable: []string{}, rewritten: []string{}, removed: []string{}, nested: true, from: map[string]string{}}
 	read := func(folder string) (*filetxn.Tree, error) {
 		tree, err := filetxn.ReadTree(ctx, root, folder)
 		if tree == nil || err != nil {
@@ -264,6 +269,7 @@ func planMigration(ctx context.Context, root *os.Root, resumed bool) (*migration
 	}
 	for _, from := range slices.Sorted(maps.Keys(moved)) {
 		to := moved[from]
+		plan.from[to] = from
 		data, err := rewriteMovedLinks(from, to, content[from], moved)
 		if err != nil {
 			return nil, err
@@ -308,11 +314,12 @@ func resumedMigration(ctx context.Context, root *os.Root) (*migration, error) {
 		}
 		for _, name := range slices.Sorted(maps.Keys(want)) {
 			if tree == nil || !bytes.Equal(tree.Files[name], want[name]) {
-				return nil, failure("migrate-conflict", fmt.Sprintf("%s/%s doesn't match its copy in .trailguide/, which an interrupted migration left behind, so removing .trailguide/'s copy would lose one of them. Keep the version you want in %s/, remove %s, then run the command again", folder, name, folder, strings.Join(nestedFolders, "/, ")+"/"), nil)
+				moved := folder + "/" + name
+				return nil, failure("migrate-conflict", fmt.Sprintf("%s, which an earlier migration stopped after moving, doesn't match %s, which it left behind, so removing the old folders would lose one of them. Keep the version you want at %s, remove %s, then run the command again", moved, plan.from[moved], moved, plan.from[moved]), nil)
 			}
 		}
 	}
-	resumed := &migration{removed: []string{}, nested: true}
+	resumed := &migration{removed: []string{}, nested: true, resumed: true}
 	for _, folder := range nestedFolders {
 		if _, err := root.Lstat(folder); err == nil {
 			resumed.removed = append(resumed.removed, folder+"/")
@@ -386,7 +393,7 @@ func rewriteMovedLinks(from, to string, data []byte, moved map[string]string) ([
 // result returns what the migration does, as MigrateResult reports it, with the problems the moved skills' build
 // would report.
 func (m *migration) result(dryRun bool) MigrateResult {
-	result := MigrateResult{DryRun: dryRun, Moves: m.moves, Rewritten: m.rewritten, Removed: m.removed, Problems: []string{}, Notes: m.notes, ConfigRemoved: m.config == nil, WorkflowUpdated: m.workflow != nil, Warnings: m.warnings, SchemaVersion: librarytree.RootLayoutSchema, Built: unbuilt()}
+	result := MigrateResult{DryRun: dryRun, Moves: m.moves, Rewritten: m.rewritten, Removed: m.removed, Problems: []string{}, Notes: m.notes, ConfigRemoved: m.config == nil, WorkflowUpdated: m.workflow != nil, Warnings: m.warnings, Resumed: m.resumed, SchemaVersion: librarytree.RootLayoutSchema, Built: unbuilt()}
 	for _, list := range []*[]string{&result.Rewritten, &result.Removed, &result.Notes, &result.Warnings} {
 		if *list == nil {
 			*list = []string{}
