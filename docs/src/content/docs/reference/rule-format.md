@@ -5,7 +5,7 @@ description: "What Trail Guide accepts in rule files, rule group metadata, and s
 
 This page defines what Trail Guide accepts in a rule file and in rule group metadata. The same format applies to rules in a library and to a project's own rules. For how to write a rule well, see [Rule rubric and template](/reference/rule-authoring/).
 
-Each rule is a Markdown file, and related rules belong to a **rule group**: a directory under `.trailguide/rules/techs/` or `.trailguide/rules/practices/` that holds a `_group.yaml` file. [Library schema](/reference/library-schema/) covers where rule groups live in a library.
+Each rule is a Markdown file, and related rules belong to a **rule group**: a directory under `rules/techs/` or `rules/practices/` that holds a `_group.yaml` file. A project keeps its own `rules/` in `.trailguide/`, and a library keeps it at the repository root; see [Library layout](/reference/library-schema/#library-layout).
 
 Rule group metadata and rule frontmatter use YAML. Duplicate keys, anchors, aliases, and explicit tags are rejected.
 
@@ -90,10 +90,10 @@ Markdown within assets is supporting text and does not need rule frontmatter.
 
 Keep the rule's obligations and exceptions in the rule itself. Use assets for explanations, images, sample data, and other supporting material.
 Link from the rule with ordinary Markdown, such as `[Explanation](assets/verify-retries/explanation.md)`.
-Use `../../../assets/retry-lifecycle.svg` from this rule to reference a shared image in `.trailguide/assets/`.
+Use `../../assets/retry-lifecycle.svg` from this rule to reference a shared image in the library's shared assets directory, `rules/assets/`. In a project, and in a library of library schema version 2, the shared assets directory is `.trailguide/assets/`, beside `rules/`, so the link is `../../../assets/retry-lifecycle.svg`. A link that starts with `/` resolves from the repository root in a library of library schema version 3, such as `/rules/assets/retry-lifecycle.svg`, and from `.trailguide/` otherwise, such as `/assets/retry-lifecycle.svg`.
 
 Trail Guide preserves each included rule's complete asset directory, including files that are not individually linked.
-From the library's `.trailguide/assets/` directory, Trail Guide takes only the files an included rule or its Markdown assets link to, including files those shared files link to in turn. Shared files aren't part of a rule's [version](/reference/rule-versions/#what-a-version-covers): a project gets them from the library release that supplies its library-wide files, which `trailguide project update` moves to the newest library release. Keep a rule's obligations in the rule itself, and use shared files to explain and illustrate.
+From the library's shared assets directory, Trail Guide takes only the files an included rule or its Markdown assets link to, including files those shared files link to in turn. Shared files aren't part of a rule's [version](/reference/rule-versions/#what-a-version-covers): a project gets them from the library release that supplies its library-wide files, which `trailguide project update` moves to the newest library release. Keep a rule's obligations in the rule itself, and use shared files to explain and illustrate.
 Other shared assets are omitted. Nested folders and binary files are allowed within these directories, subject to the size and file-type limits for reading a source.
 No asset is executed. Markdown assets must be UTF-8 so their standard Markdown references can be checked.
 

@@ -166,6 +166,12 @@ func PlanSkill(ctx context.Context, name, stack string, options Options) (*Skill
 	return &SkillPlan{name, stack, folder, options, released}, nil
 }
 
+// Built reports whether library build builds the planned skill from its source, as it does in a library of library
+// schema version 3, so the author runs library build after editing it.
+func (p *SkillPlan) Built() bool {
+	return strings.HasPrefix(p.folder, skillbuild.SourceFolder+"/")
+}
+
 // Folder returns the path in the library of the planned skill's folder, such as skills/src/skills/fix-bug, or, in a
 // library of library schema version 2, .trailguide/skills/acme/fix-bug.
 func (p *SkillPlan) Folder() string { return p.folder }

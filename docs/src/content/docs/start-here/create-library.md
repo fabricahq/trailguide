@@ -28,11 +28,10 @@ trailguide library init
 `engineering-rules` is an example repository name; you can choose another. `trailguide library init` creates:
 
 - `.trailguide/config.yaml`, with a `library` section, the **manifest**, that makes the repository a library. It names the library `engineering-rules`, after its folder; pass `--name` to choose another [name](/reference/library-schema/#library-name).
-- `.trailguide/rules/` and `.trailguide/skills/`, where you write the rules and skills the library publishes.
 - A README for authors at the repository root.
 - `.github/workflows/trailguide.yml`, which checks pull requests once the library is on GitHub.
 
-You'll publish this repository to your Git host in step 5.
+You'll write the library's rules in `rules/` and its skills in `skills/src/`, at the repository root, where anyone who opens the repository sees them first. You'll publish this repository to your Git host in step 5.
 
 Initialize from the repository root. After that, library commands also work from its subdirectories.
 
@@ -59,7 +58,7 @@ trailguide library add rule practices/error-handling/make-errors-actionable \
   --impact-description 'Helps people recover from a failure without guessing what went wrong.'
 ```
 
-Open `.trailguide/rules/practices/error-handling/make-errors-actionable.md` in your editor and replace its entire contents with this complete rule:
+Open `rules/practices/error-handling/make-errors-actionable.md` in your editor and replace its entire contents with this complete rule:
 
 ```md
 ---
@@ -83,7 +82,7 @@ Check the message against the failure it describes: the explanation should be ac
 
 The fields at the top describe the rule; the Markdown below tells the agent what to do. Replacing the draft removes its unfinished-draft marker.
 
-The rule's path in `.trailguide/rules/` without `.md` is its ID: `practices/error-handling/make-errors-actionable`. Keep that path stable after projects start including it.
+The rule's path in `rules/` without `.md` is its ID: `practices/error-handling/make-errors-actionable`. Keep that path stable after projects start including it.
 
 Your library now looks like this:
 
@@ -91,18 +90,17 @@ Your library now looks like this:
 engineering-rules/
   .github/workflows/trailguide.yml
   README.md
+  rules/
+    practices/
+      error-handling/
+        _group.yaml
+        README.md
+        make-errors-actionable.md
   .trailguide/
     config.yaml
-    rules/
-      practices/
-        error-handling/
-          _group.yaml
-          README.md
-          make-errors-actionable.md
-    skills/
 ```
 
-Library rules live under `.trailguide/rules/practices/` or `.trailguide/rules/techs/`, in the same Trail Guide directory every repository uses. A library doesn't need generated agent guidance to publish; that belongs to the projects that take its rules, including the library repository itself if you also use it as a project.
+Library rules live under `rules/practices/` or `rules/techs/`. The manifest, and later the change notes, stay in `.trailguide/`. A library doesn't need generated agent guidance to publish; that belongs to the projects that take its rules, including the library repository itself if you also use it as a project.
 
 ## 3. Check the library
 
@@ -114,7 +112,7 @@ trailguide library check
 
 The result should report **1 group and 1 rule**, and preview the first library release, which gives `practices/error-handling/make-errors-actionable` version `1.0.0`. The command checks the manifest, rule group definitions, and rule format without changing your files. Read the rule yourself to decide whether its advice is clear and useful.
 
-There is no library build step. A library publishes source rules; each consuming project builds its own agent guidance after choosing rules and applying its exclusions and replacements. See [how project builds work](/start-here/set-up-project/#3-build-the-guidance-your-agent-will-read).
+Rules need no build step. A library publishes source rules; each consuming project builds its own agent guidance after choosing rules and applying its exclusions and replacements. Skills are different: `trailguide library build` builds them, as you'll see in [Optional: add a skill](#optional-add-a-skill). See [how project builds work](/start-here/set-up-project/#3-build-the-guidance-your-agent-will-read).
 
 ## 4. Choose terms before sharing
 
@@ -126,7 +124,7 @@ For example, if you choose MIT for your own rules, add the complete MIT text wit
 schemaVersion: 2
 sources: {}
 library:
-  schemaVersion: 2
+  schemaVersion: 3
   name: engineering-rules
   license:
     spdxExpression: MIT
@@ -149,7 +147,7 @@ The check verifies that the declared files exist and that the declaration is val
 Once the library passes its checks and you've reviewed the rule and license, commit the files:
 
 ```sh
-git add .github README.md LICENSE.md .trailguide/
+git add .github README.md LICENSE.md rules/ .trailguide/
 git commit -m "Create the first shared rule"
 ```
 
@@ -205,7 +203,7 @@ Other projects can take rules from the same library. You maintain the shared rul
 
 ## Optional: add a skill
 
-A library can also hold **skills**: coarser-grained playbooks, such as how to fix a reported bug, that cite the rules they apply. Skills live in `.trailguide/skills/` beside your rules, in a folder named for the library, and are versioned like rules. Create a draft:
+A library can also hold **skills**: coarser-grained playbooks, such as how to fix a reported bug, that cite the rules they apply. You write a skill in `skills/src/`, and `trailguide library build` builds the copy projects install into `skills/dist/`. Skills are versioned like rules. Create a draft:
 
 ```sh
 trailguide library add skill fix-bug \
@@ -213,7 +211,14 @@ trailguide library add skill fix-bug \
   --type playbook
 ```
 
-Complete `.trailguide/skills/engineering-rules/fix-bug/SKILL.md`, list the rules its steps apply, such as `practices/error-handling/make-errors-actionable`, in its `trailguide-rules-used` metadata, and run `trailguide library check`. The skill is offered: projects install it only when they name it. To recommend it to every project, or require it, add it to the manifest's `library.skills` levels; see [Skill levels](/reference/library-schema/#skill-levels). Your library has published its first library release, so record the new skill with `trailguide library change skills/fix-bug --summary '...'` before you publish the next one. [Write a skill](/guides/write-skills/) walks through each step.
+Complete `skills/src/skills/fix-bug/SKILL.md`, list the rules its steps apply, such as `practices/error-handling/make-errors-actionable`, in its `trailguide-rules-used` metadata, remove its draft marker, then build and check the library:
+
+```sh
+trailguide library build
+trailguide library check
+```
+
+Commit `skills/` with the rest of the library: `skills/dist/` holds the built skill, and `skills/README.md` lists the library's skills for anyone browsing the repository. `trailguide library check` fails when either isn't what the sources build, so run `trailguide library build` after every skill change. The skill is offered: projects install it only when they name it. To recommend it to every project, or require it, add it to the manifest's `library.skills` levels; see [Skill levels](/reference/library-schema/#skill-levels). Your library has published its first library release, so record the new skill with `trailguide library change skills/fix-bug --summary '...'` before you publish the next one. [Write a skill](/guides/write-skills/) walks through each step.
 
 ## Next steps
 

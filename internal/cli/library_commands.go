@@ -63,7 +63,7 @@ func addLibraryCommands(root *cobra.Command, options Options, output *commandOut
 // libraryInitCommand reads explicit publisher terms before creating library-owned files.
 func libraryInitCommand(options Options, output *commandOutput) *cobra.Command {
 	cmd, f := newLibraryCommand("init", "Initialize a rule library without overwriting authored files", cobra.NoArgs, options)
-	for name, description := range map[string]string{"name": "Library name, which names the folder of its own skills; defaults to the library folder's name", "spdx": "Library SPDX expression", "license-file": "Existing UTF-8 license text", "notice-file": "Existing UTF-8 notice text"} {
+	for name, description := range map[string]string{"name": "Library name; defaults to the library folder's name", "spdx": "Library SPDX expression", "license-file": "Existing UTF-8 license text", "notice-file": "Existing UTF-8 notice text"} {
 		f.add(cmd, name, description)
 	}
 	cmd.RunE = func(cmd *cobra.Command, _ []string) error {
@@ -220,26 +220,32 @@ func libraryMigratedReport(result library.MigrateResult, scope authoringScope) c
 		fmt.Fprintf(&out, "The library is already in library schema version %d; nothing to migrate.\n", result.SchemaVersion)
 		return commandReport{value: result, human: out.String()}
 	}
+	moved, set, rewrote, removed := "Moved", "Set", "Rewrote", "Removed"
 	if result.DryRun {
-		out.WriteString("Dry run: nothing was changed. library migrate would:\n")
+		out.WriteString("Dry run: nothing was changed.\n")
+		moved, set, rewrote, removed = "Would move", "Would set", "Would rewrite", "Would remove"
 	} else {
 		out.WriteString("Migrated the library to library schema version 3.\n")
 	}
 	if len(result.Moves) > 0 {
-		out.WriteString("Moved:\n")
+		out.WriteString(moved + ":\n")
 		for _, move := range result.Moves {
 			fmt.Fprintf(&out, "  %s -> %s (%d file(s))\n", move.From, move.To, move.Files)
 		}
 	}
-	fmt.Fprintf(&out, "Set library.schemaVersion to %d in .trailguide/config.yaml.\n", result.SchemaVersion)
+	fmt.Fprintf(&out, "%s library.schemaVersion to %d in .trailguide/config.yaml.\n", set, result.SchemaVersion)
 	if len(result.Rewritten) > 0 {
-		fmt.Fprintf(&out, "Rewrote links in:\n  %s\n", strings.Join(result.Rewritten, "\n  "))
+		fmt.Fprintf(&out, "%s links in:\n  %s\n", rewrote, strings.Join(result.Rewritten, "\n  "))
 	}
 	if len(result.Removed) > 0 {
-		fmt.Fprintf(&out, "Removed guides schema 3 doesn't use:\n  %s\n", strings.Join(result.Removed, "\n  "))
+		fmt.Fprintf(&out, "%s the old folders' guides:\n  %s\n", removed, strings.Join(result.Removed, "\n  "))
 	}
 	if len(result.Problems) > 0 {
 		fmt.Fprintf(&out, "\nThese skill links leave the skill's folder for something library build can't copy:\n  - %s\n", strings.Join(result.Problems, "\n  - "))
+		if result.DryRun {
+			fmt.Fprintf(&out, "\nNext: Run it, then move what each link points to into skills/src/shared/, or link to a web address instead, and build and validate the library:\n  %s\n  %s\n  %s\n", scope.command("migrate"), scope.command("build"), scope.command("check"))
+			return commandReport{value: result, human: out.String()}
+		}
 		fmt.Fprintf(&out, "\nNext: Move what each link points to into skills/src/shared/, or link to a web address instead, then build and validate the library:\n  %s\n  %s\n", scope.command("build"), scope.command("check"))
 		return commandReport{value: result, human: out.String()}
 	}

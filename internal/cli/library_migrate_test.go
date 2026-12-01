@@ -70,7 +70,7 @@ func TestLibraryMigrate_DryRunChangesNothing(t *testing.T) {
 		t.Fatal(err)
 	}
 	out, diagnostic, code := runCLI(t, binary, directory, "library", "migrate", "--dry-run")
-	for _, want := range []string{"Dry run: nothing was changed.", ".trailguide/skills/library/a/ -> skills/src/skills/a/ (1 file(s))", "Set library.schemaVersion to 3", "skills/src/skills/a/SKILL.md: ", "leaves skills/src/ for .trailguide/README.md"} {
+	for _, want := range []string{"Dry run: nothing was changed.", ".trailguide/skills/library/a/ -> skills/src/skills/a/ (1 file(s))", "Would set library.schemaVersion to 3", "skills/src/skills/a/SKILL.md: ", "Next: Run it, then move", "leaves skills/src/ for .trailguide/README.md"} {
 		if code != 0 || !strings.Contains(out, want) {
 			t.Errorf("exit %d, output lacks %q:\n%s%s", code, want, out, diagnostic)
 		}

@@ -412,7 +412,7 @@ JSON output lists the rules in `value.rules`, each with its `id`, `path`, `activ
 
 ## Library commands
 
-`trailguide library` manages a **library**, a repository whose [manifest](/reference/library-schema/#the-manifest) publishes its authored rule groups and skills for projects to take. Library commands use the same `.trailguide/` directory and `config.yaml` as project commands, so a repository can be both. Initialize from the repository root. Other library commands find that root from subdirectories. Use `--directory PATH` to target another library; see [Working directories](#working-directories).
+`trailguide library` manages a **library**, a repository whose [manifest](/reference/library-schema/#the-manifest) publishes its authored rule groups and skills for projects to take. A library keeps its manifest in the same `.trailguide/config.yaml` as a project, so a repository can be both, and keeps the rules and skills it publishes at the repository root, in `rules/` and `skills/`; see [Library layout](/reference/library-schema/#library-layout). Library commands also work in a library of library schema version 2, which keeps them in `.trailguide/`, until you [migrate](#library-migrate) it. Initialize from the repository root. Other library commands find that root from subdirectories. Use `--directory PATH` to target another library; see [Working directories](#working-directories).
 
 ### library init
 
@@ -420,14 +420,16 @@ JSON output lists the rules in `value.rules`, each with its `id`, `path`, `activ
 trailguide library init [options]
 ```
 
-Add a `library` section, the [manifest](/reference/library-schema/#the-manifest), to `.trailguide/config.yaml`, creating the configuration with `schemaVersion: 2` and `sources: {}` when it doesn't exist, and create the authored `rules/` and `skills/` directories, an authoring README, and a GitHub Actions workflow, without overwriting existing authored files. Optionally copy explicitly supplied license terms into the library and declare them in `library.license`. A configuration that already has a `library` section keeps it.
+Add a `library` section, the [manifest](/reference/library-schema/#the-manifest), with `schemaVersion: 3`, to `.trailguide/config.yaml`, creating the configuration with `schemaVersion: 2` and `sources: {}` when it doesn't exist, and create an authoring README and a GitHub Actions workflow, without overwriting existing authored files. Optionally copy explicitly supplied license terms into the library and declare them in `library.license`. A configuration that already has a `library` section keeps it.
+
+In a repository that's already a project with rules or skills of its own, in `.trailguide/rules/`, `.trailguide/assets/`, or `.trailguide/skills/`, init moves them to where a library keeps them, as [library migrate](#library-migrate) does, builds the skills, and lists each move. It lists each skill link the build can't keep instead of building; fix them, then run `trailguide library build`. The moved rules and skills become the library's: rule and skill IDs don't change, so the project's configuration needs no edits.
 
 The workflow, `.github/workflows/trailguide.yml`, runs `trailguide library check` on every pull request, using the release that the library's [`minTrailguideVersion`](/reference/configuration/#minimum-trail-guide-version) names when it runs, so it moves when `trailguide project update` raises the minimum. When the configuration names none, such as one a development build created, it uses the latest release. Either way, the workflow installs only that version's archive, after verifying it against the release's attested `SHA256SUMS`, and prints the version it installed in the job's log and summary. Rerunning `trailguide library init` never changes an existing workflow, so one written by Trail Guide 0.8 or earlier keeps installing the release it names; `trailguide project update` warns when raising the minimum would make that release refuse the library. See [Check changes in CI](/guides/version-rules/#check-changes-in-ci).
 
 | Option | Meaning |
 | --- | --- |
 | `--directory PATH` | Directory to operate in. Defaults to your working directory; repository discovery applies. Init must target the repository root. |
-| `--name NAME` | The library's [name](/reference/library-schema/#library-name), which names the folder of its own skills, `.trailguide/skills/NAME/`. Defaults to the repository folder's name, lowercased with each run of other characters turned into a hyphen, or `library` when that isn't a valid name. Ignored when the configuration already has a `library` section. |
+| `--name NAME` | The library's [name](/reference/library-schema/#library-name). Defaults to the repository folder's name, lowercased with each run of other characters turned into a hyphen, or `library` when that isn't a valid name. Ignored when the configuration already has a `library` section. |
 | `--spdx EXPRESSION` | Library SPDX expression. Must be supplied together with `--license-file`. |
 | `--license-file PATH` | UTF-8 license text to copy to `LICENSE.md`. Relative to your working directory, even with `--directory`. |
 | `--notice-file PATH` | Optional UTF-8 notice text to copy to `NOTICE.md`. Requires both license options. Relative to your working directory. |
@@ -441,7 +443,7 @@ If you omit the license options, the manifest leaves the license undeclared. Ini
 trailguide library add group ID [options]
 ```
 
-Create a rule group in `.trailguide/rules/ID/`, with `_group.yaml` metadata and an authoring README. `ID` is a rule group path such as `practices/testing` or `techs/typescript`. It writes the same files as `trailguide project add group`.
+Create a rule group in `rules/ID/`, with `_group.yaml` metadata and an authoring README, or in `.trailguide/rules/ID/` in a library of library schema version 2. `ID` is a rule group path such as `practices/testing` or `techs/typescript`. It writes the same files as `trailguide project add group`.
 
 | Option | Meaning |
 | --- | --- |
@@ -459,7 +461,7 @@ Empty rule groups are valid. Existing rule group files are preserved.
 trailguide library add rule ID [options]
 ```
 
-Create a rule in an existing rule group, at `.trailguide/rules/ID.md`. `ID` includes the rule group path and rule name, such as `techs/javascript/prefer-for-of`, without `.md`.
+Create a rule in an existing rule group, at `rules/ID.md`, or `.trailguide/rules/ID.md` in a library of library schema version 2. `ID` includes the rule group path and rule name, such as `techs/javascript/prefer-for-of`, without `.md`.
 
 | Option | Meaning |
 | --- | --- |
@@ -479,16 +481,17 @@ Create the rule group first with `trailguide library add group`; rule creation d
 trailguide library add skill NAME [options]
 ```
 
-Create a skill in `.trailguide/skills/<library.name>/NAME/`, the folder for the library's own skills. `NAME` follows the [skill name grammar](/reference/skill-format/#skill-ids), such as `fix-bug`; the skill's ID is `skills/NAME`. A new skill that the manifest's levels don't list is offered; to require or recommend it, add it to `library.skills`. See [Skill levels](/reference/library-schema/#skill-levels).
+Create a standalone skill in `skills/src/skills/NAME/`, or, with `--stack`, a skill in a stack, in `skills/src/stacks/STACK/skills/NAME/`, then build the library's skills. In a library of library schema version 2, the skill goes in `.trailguide/skills/<library.name>/NAME/`, the folder for the library's own skills, with nothing to build. `NAME` follows the [skill name grammar](/reference/skill-format/#skill-ids), such as `fix-bug`; the skill's ID is `skills/NAME`. A new skill that the manifest's levels don't list is offered; to require or recommend it, add it to `library.skills`. See [Skill levels](/reference/library-schema/#skill-levels).
 
 | Option | Meaning |
 | --- | --- |
 | `--directory PATH` | Directory to operate in. Defaults to your working directory; repository discovery applies. |
 | `--description TEXT` | Required. What the skill does and when to use it, at most 1,024 characters. |
 | `--type TYPE` | Optional. `playbook` or `review`, recorded as `trailguide-skill-type`. See [Skill types](/concepts/skill/#skill-types). |
+| `--stack STACK` | Optional. The [stack](/reference/library-schema/#skills) to add the skill to, in `skills/src/stacks/STACK/skills/`. The stack's folder doesn't need to exist yet. Leave it out for a standalone skill. Not accepted in a library of library schema version 2. |
 | `--non-interactive` | Never prompt. Supply all required inputs as flags. |
 
-The command writes `.trailguide/skills/<library.name>/NAME/SKILL.md` with the name, description, and type in its frontmatter, and a body with the `trailguide:draft` marker. Complete the draft and remove the marker before validation; see [Write a skill](/guides/write-skills/). An invalid name, or a description that's blank or too long, fails before prompts with exit code `2`. Existing skills are not overwritten, and the command refuses a name that another of the library's skills has in any origin folder.
+The command writes `SKILL.md` with the name, description, and type in its frontmatter, and a body with the `trailguide:draft` marker. Complete the draft and remove the marker before validation; see [Write a skill](/guides/write-skills/). An invalid name, or a description that's blank or too long, fails before prompts with exit code `2`. Existing skills are not overwritten, and the command refuses a name that another of the library's skills has, in any stack or origin folder. The built copy in `skills/dist/` keeps the draft marker, so library check fails until you complete the skill and run `trailguide library build` again.
 
 After the first library release, the next steps include adding the new skill's change note with `trailguide library change`. Like `trailguide library check`, it fails with instructions in a shallow clone, or a clone with change notes but no release tags, where it can't tell whether the library has a library release.
 
@@ -498,7 +501,7 @@ After the first library release, the next steps include adding the new skill's c
 trailguide library add skill --from SOURCE:SKILL [options]
 ```
 
-Copy a skill from a source the library declares into `.trailguide/skills/<source>/`, the folder for forks of that source's skills, so the library publishes its own version of it. `SOURCE:SKILL` names a source in the library's `sources` and the skill's ID in its repository, such as `pstack:pstack/skills/show-me-your-work`. The fork keeps the skill's name, so leave out `NAME`.
+Copy a skill from a source the library declares into `skills/src/skills/`, then build the library's skills, so the library publishes its own version of it. In a library of library schema version 2, the fork goes in `.trailguide/skills/<source>/`, the folder for forks of that source's skills. `SOURCE:SKILL` names a source in the library's `sources` and the skill's ID in its repository, such as `pstack:pstack/skills/show-me-your-work`. The fork keeps the skill's name, so leave out `NAME`.
 
 | Option | Meaning |
 | --- | --- |
@@ -509,7 +512,7 @@ Copy a skill from a source the library declares into `.trailguide/skills/<source
 
 The command:
 
-1. Copies the skill's folder from the source's repository, with every file's executable bit, to `.trailguide/skills/<source>/<name>/`, such as `.trailguide/skills/pstack/show-me-your-work/`, where `<name>` is the skill's name, or the name the source's `skills.rename` gives it. It reads the source as library check does, so it needs access to the repository.
+1. Copies the skill's folder from the source's repository, with every file's executable bit, to `skills/src/skills/<name>/`, such as `skills/src/skills/show-me-your-work/`, where `<name>` is the skill's name, or the name the source's `skills.rename` gives it. It reads the source as library check does, so it needs access to the repository.
 2. Rewrites the fork's `trailguide-skills-used` so each skill it uses, including those the source's `skills.uses` adds for it, names the library's fork of it, such as `skills/tdd`, when the library has forked it, and otherwise names it as a skill the library [curates](/reference/configuration/#curated-skills), with the source's name, such as `pstack:skills/tdd`. Projects install a curated skill only when `library.skills` lists it, so a skill that uses one the library neither forked nor lists is refused: list that skill in `library.skills`, at a level or as a dependency, or fork it first. A skill that cites rules of a library source is forked as a draft for you to remove them from, because a library's skills cite only its own rules.
 3. Adds a [`skills.forks`](/reference/configuration/#fork-a-skill) entry for the skill to the source, with `skills/<name>` as `as`, the full commit SHA it copied as `basedOn`, and your reason. The library repository is a project too, so the entry records where the fork came from the way a [project's fork](#fork-a-skill) does, and the library's own agents use the fork in place of the source's skill. The source needs no `skills.include` entry for the skill.
 4. When `library.skills` lists the skill as one the library curates, such as `pstack:pstack/skills/show-me-your-work`, lists `skills/<name>` in its place, at the same level. Otherwise the fork is offered.
@@ -519,6 +522,23 @@ When it can't adapt the skill's `SKILL.md` for the library, because its frontmat
 When the source's `ref` later moves, [library check](#library-check) lists the source's changes to the skill since `basedOn`. The source's license still applies to the copied files; credit it in your library's notices, as [License rules](/guides/license-rules/#license-skills) describes.
 
 When the library forks a skill that another skill it curates from the same source uses, projects that install the curated skill would install the source's copy of the forked skill beside the fork, under the same name. [Library check](#library-check) fails then, and asks you to fork the skill that uses it too, so the fork uses your fork.
+
+### library build
+
+```sh
+trailguide library build [options]
+```
+
+Build the library's skills from `skills/src/` into `skills/dist/`, and write the skills index, `skills/README.md`. Each skill in `skills/src/skills/` or `skills/src/stacks/<stack>/skills/` builds to `skills/dist/<name>/`: its folder without its `README.md`, plus a copy of each shared file or folder its Markdown links to, in `skills/src/shared/` or its stack's `shared/`, with those links rewritten. A link to another of the library's skills points at that skill's built folder. See [What a built skill holds](/reference/library-schema/#what-a-built-skill-holds).
+
+| Option | Meaning |
+| --- | --- |
+| `--directory PATH` | Directory to operate in. Defaults to your working directory; repository discovery applies. |
+| `--non-interactive` | Accepted; library build does not prompt. |
+
+Build replaces `skills/dist/` and `skills/README.md` with what the sources build, and lists each skill whose built folder changed or was removed; in JSON, `value.changed` and `value.removed`. It fails, writing nothing, with the same `invalid-skill` problems as [library check](#library-check) when `skills/src/` doesn't build, such as a link to a file outside `skills/src/`. It doesn't validate the skills' frontmatter or metadata; library check does. A library of library schema version 2 has nothing to build, so build fails with `needs-schema-3` and says to run `trailguide library migrate`. Build copies files only; it runs no commands.
+
+Commit `skills/dist/` and `skills/README.md` with the sources. `trailguide library check` fails with `stale-build` until they're what the sources build.
 
 ### library change
 
@@ -548,7 +568,7 @@ See [Choose a version change](/reference/rule-versions/#choose-a-version-change)
 trailguide library check [options]
 ```
 
-Validate the manifest, all rule groups and rules, all skills and their levels, change notes, supporting assets, and declared license and notice files. After the first library release, also check that every changed rule and skill has a change note. Does not change files.
+Validate the manifest, all rule groups and rules, all skills and their levels, change notes, supporting assets, and declared license and notice files. In a library of library schema version 3, also check that `skills/dist/` and `skills/README.md` are what `skills/src/` builds, failing with `stale-build` when they aren't, and that nothing is left in `.trailguide/rules/`, `.trailguide/assets/`, or `.trailguide/skills/`, failing with `nested-content`. After the first library release, also check that every changed rule and skill has a change note. Does not change files.
 
 | Option | Meaning |
 | --- | --- |
@@ -557,7 +577,7 @@ Validate the manifest, all rule groups and rules, all skills and their levels, c
 
 Reports rule group, rule, and skill counts, `value.groupCount`, `value.ruleCount`, and `value.skillCount` in JSON, such as `Library is valid: 3 group(s), 6 rule(s), 3 skill(s).`, and file-specific errors. The human output leaves out the skill count when the library has no skills. Empty rule groups are valid. Unfinished marked drafts fail. Undeclared licenses produce warnings; invalid declarations, missing declared files, and declared files inside a rule's version (a rule's Markdown file or its asset directory) fail validation. Library check validates the format, not writing quality or legal permissions. Use the [authoring rubric](/reference/rule-authoring/#authoring-rubric) to review guidance quality.
 
-Check validates every skill folder and its `SKILL.md`: the folder's name and contents, the frontmatter fields, the `trailguide-skill-type`, `trailguide-rules-used`, and `trailguide-skills-used` metadata keys, and links. It lists every skill problem it finds and fails with the code `invalid-skill`. It warns when a skill's `license` differs from the library's SPDX expression, and about a file in a skill folder that Git neither tracks nor ignores. [Validation](/reference/skill-format/#validation) lists each check and its message. Each skill's local links, and the links of the Markdown files they reach, must name files the repository has and Git doesn't ignore, as a project that installs the skill keeps them; check fails on the first link that doesn't, with its `reference-` code, the chain of links that reached it, and without reading the network. For a library that curates skills, check reads each curated skill's links in the repository it comes from.
+Check validates every skill folder and its `SKILL.md`: the folder's name and contents, each skill page's images, the frontmatter fields, the `trailguide-skill-type`, `trailguide-rules-used`, and `trailguide-skills-used` metadata keys, and links. It lists every skill problem it finds and fails with the code `invalid-skill`. It warns when a skill's `license` differs from the library's SPDX expression, and about a file in a skill folder that Git neither tracks nor ignores. [Validation](/reference/skill-format/#validation) lists each check and its message. In a library of library schema version 3, each link must work in the built skill, as [Links in a library's skills](/reference/skill-format/#links-in-a-librarys-skills) describes. In a library of version 2, each skill's local links, and the links of the Markdown files they reach, must name files the repository has and Git doesn't ignore, as a project that installs the skill keeps them; check fails on the first link that doesn't, with its `reference-` code, the chain of links that reached it, and without reading the network. For a library that curates skills, check reads each curated skill's links in the repository it comes from.
 
 Check also validates the manifest's skill levels. It fails when a level lists a skill the library doesn't have, a skill appears in two levels, or two listed skills, authored or curated, have the same name. To check curated skills, it reads each curated source at the `ref` the library's configuration names, so it needs access to those repositories; see [Name clashes](/reference/library-schema/#name-clashes). Levels are library-wide settings, so changing one needs no change note.
 
@@ -581,6 +601,30 @@ A skill is compared with the newest library release whose release record has a `
 This comparison needs the repository's history and tags. Check fails with instructions in a shallow clone, with `shallow-clone`, and in a clone whose commit has change notes but no `release/<number>` tags, such as one made with `git clone --no-tags`, with `missing-release-tags`; fetch the tags with `git fetch --tags`. Check never fetches, so it refuses such a clone; `trailguide library release` fetches the remote's release tags itself. In CI, check out with full history, such as `fetch-depth: 0`. Before the first library release, rules need no notes, and check validates everything else. A library outside a Git repository has no library releases.
 
 When checks pass, the result previews the pending library release: each rule and skill, its change, and its current and next version, in one list with the rules first and then the skills, each sorted by ID. Each skill also shows its level, and a skill whose level changed, that became a fork or stopped being one, or whose fork moved to another `basedOn` commit, is listed with that change, and with `-` as its change when its files didn't change. When no rule or skill change is pending and no library-wide file changed, it says there is nothing to publish, as `trailguide library release` does, except before the first library release, which always publishes the library-wide files, even without rules, so check says that instead. When library-wide files, such as the manifest, rule group metadata, shared assets, or license files, changed since the latest library release, the preview lists them too, so you know a library release would publish them even when no rule changed. JSON output includes this preview in `value.pendingRelease`, with its `release` number, a `rules` list, and a `libraryFiles` list of the changed library-wide files, which is empty before the first library release. Each rule has its `id` and `change`; `from` and `to`, its version before and after the library release (`from` is absent for a new rule); for a retired rule, `lastVersion` and any `replacedBy` instead; and `summaries`, one per change note that names it, in note order, as the release record and `trailguide project update` name them. `value.pendingRelease.skills` lists pending skill changes in the same form, with each skill's `level`, its `previousLevel` when its level changed, and a `fork` with the `source`, `id`, `basedOn`, `previousBasedOn`, and whether the fork was `added`, when it's new or moved, or with `removed: true` when the skill stopped forking that source skill; a skill whose only change is its level or fork has no `change` or `summaries`. `trailguide library release` reports the rules and skills it publishes in `value.rules` and `value.skills` the same way.
+
+### library migrate
+
+```sh
+trailguide library migrate [options]
+```
+
+Move a library of library schema version 2 to version 3, with its content at the repository root:
+
+| From | To |
+| --- | --- |
+| `.trailguide/rules/` | `rules/` |
+| `.trailguide/assets/` | `rules/assets/` |
+| `.trailguide/skills/<origin>/<name>/` | `skills/src/skills/<name>/` |
+
+| Option | Meaning |
+| --- | --- |
+| `--directory PATH` | Directory to operate in. Defaults to your working directory; repository discovery applies. |
+| `--dry-run` | List what would move, without changing anything. |
+| `--non-interactive` | Accepted; library migrate does not prompt. |
+
+Migrate rewrites the links the moved Markdown files make to each other, so each still names the same file, sets `library.schemaVersion` to `3`, moves declared license and notice files that were in `.trailguide/assets/`, removes the old folders' guides, and builds the skills. Rule and skill IDs don't change, and `skills.forks` stays as it is. It lists each skill link library build can't keep, such as a link to a rule or another file outside the skill's folder, and doesn't build: move what each link points to into `skills/src/shared/`, or link a web address, then run `trailguide library build`. In JSON, `value.moves`, `value.rewritten`, `value.removed`, and `value.problems` list what it did.
+
+Migrate refuses, with `migrate-conflict` and writing nothing, when `rules/`, `skills/src/`, `skills/dist/`, or `skills/README.md` already exists. A library already at version 3 has nothing to migrate. Projects need a Trail Guide that reads library schema version 3 before they update to the library's first library release in it; see [Libraries in library schema version 2](/reference/library-schema/#libraries-in-library-schema-version-2).
 
 ### library release
 

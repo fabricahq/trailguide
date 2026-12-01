@@ -9,7 +9,47 @@ A skill uses the [Agent Skills](https://agentskills.io) format. Trail Guide adds
 
 ## Skill folders
 
-A repository's authored skills live in `.trailguide/skills/`, beside `rules/`, one folder per skill, inside a folder for the skill's **origin**. [Project files](/reference/files/) shows the whole layout. In a library named `engineering` that forks a skill from its source `pstack`:
+Where a repository keeps the skills it authors depends on what it is:
+
+- A library of [library schema version 3](/reference/library-schema/#schema-version) writes its skills in `skills/src/` at the repository root, and `trailguide library build` builds the skills it publishes into `skills/dist/`, one flat folder per skill.
+- A project, and a library of library schema version 2, keeps its skills in `.trailguide/skills/`, beside `rules/`, inside a folder for each skill's [origin](#origin-folders).
+
+### Skills in a library
+
+A library named `engineering` with a stack of related skills, a standalone skill, and a file its skills share:
+
+```text
+skills/
+  README.md
+  src/
+    stacks/
+      delivery/
+        README.md
+        skills/
+          build-feature/
+            SKILL.md
+            README.md
+            references/
+              slicing.md
+        shared/
+          verify.sh
+    skills/
+      review-tests/
+        SKILL.md
+    shared/
+      review-checklist.md
+  dist/
+    build-feature/
+    review-tests/
+```
+
+`skills/src/skills/<name>/` holds a standalone skill, `skills/src/stacks/<stack>/skills/<name>/` a skill in a stack, and `skills/src/shared/` and a stack's `shared/` files that skills link to. Library build copies each linked shared file or folder into every skill that links to it, so each built skill in `skills/dist/` stands alone. A skill's `README.md` is its page for people browsing the library and never ships. `skills/README.md` is the skills index library build writes. [Skills](/reference/library-schema/#skills) in the library schema defines each folder and what a built skill holds.
+
+Edit `skills/src/`, never `skills/dist/`: run `trailguide library build` after every change and commit both. `trailguide library check` fails until `skills/dist/` and `skills/README.md` are exactly what the sources build.
+
+### Origin folders
+
+A project's authored skills, and those of a library of library schema version 2, live in `.trailguide/skills/`, one folder per skill, inside a folder for the skill's **origin**. [Project files](/reference/files/) shows the whole layout. In a library named `engineering` that forks a skill from its source `pstack`:
 
 ```text
 skills/
@@ -30,14 +70,14 @@ skills/
 
 The origin folder says where a skill comes from:
 
-- **The repository's own skills** go in `skills/<library.name>/` in a library, such as `skills/engineering/`, and in `skills/local/` in a project that isn't a library. See [Library name](/reference/library-schema/#library-name).
+- **The repository's own skills** go in `skills/<library.name>/` in a library of library schema version 2, such as `skills/engineering/`, and in `skills/local/` in a project that isn't a library. See [Library name](/reference/library-schema/#library-name).
 - **A fork** of a source's skill goes in the folder named for that source, such as `skills/pstack/`, the source whose `skills.forks` records it. See [Fork a skill](/reference/configuration/#fork-a-skill).
 
 The origin folder isn't part of the skill's [ID](#skill-ids), so moving a skill between origins, such as when you remove its fork entry, doesn't change its ID.
 
-Each skill folder holds a `SKILL.md` file and anything the skill bundles. The Agent Skills format suggests `scripts/` for code the agent runs, `references/` for documents it reads when needed, and `assets/` for templates and other files it uses, but any layout inside the folder works. The `assets/` folder inside a skill belongs to the skill; it isn't a rule asset directory, and the shared `.trailguide/assets/` directory isn't part of any skill.
+Each skill folder holds a `SKILL.md` file and anything the skill bundles. The Agent Skills format suggests `scripts/` for code the agent runs, `references/` for documents it reads when needed, and `assets/` for templates and other files it uses, but any layout inside the folder works. The `assets/` folder inside a skill belongs to the skill; it isn't a rule asset directory, and the library's shared assets directory, `rules/assets/` or `.trailguide/assets/`, isn't part of any skill.
 
-`skills/` holds only origin folders and an optional `README.md`, and each origin folder holds only skill folders. A skill folder can't contain another skill's `SKILL.md`, and it can't contain `_group.yaml`. Two skills can't share a name, even in different origin folders. A skill in the wrong origin folder fails validation with a message that names the folder to move it to. Skills don't belong to rule groups, so a skill folder is never inside `rules/`.
+In `.trailguide/`, `skills/` holds only origin folders and an optional `README.md`, and each origin folder holds only skill folders. A skill folder can't contain another skill's `SKILL.md`, and it can't contain `_group.yaml`. Two skills can't share a name, even in different origin folders. A skill in the wrong origin folder fails validation with a message that names the folder to move it to. Skills don't belong to rule groups, so a skill folder is never inside `rules/`.
 
 Trail Guide 0.8 and earlier kept skill folders directly in `skills/`. Trail Guide doesn't move them. In a project that still keeps any there, every project command, including an update before its preview, fails and writes nothing of its own, though recovering an interrupted earlier command may already have restored or finished that command's files. It lists each folder and the origin folder it belongs in, from the repository root. Move each folder with every file it bundles:
 
@@ -75,7 +115,7 @@ Markdown files in a skill folder, including `SKILL.md`, must be UTF-8, so their 
 
 ## Skill IDs
 
-For a skill a repository authors, its ID is `skills/<name>`, such as `skills/build-feature`, whichever [origin folder](#skill-folders) holds it. For a skill in a [non-library source](#skills-from-non-library-sources), it's the folder's path from the repository root, such as `skills/engineering/to-spec`. A skill's identity is its repository plus its ID, so two sources that reach the same repository name the same skill.
+For a skill a repository authors, its ID is `skills/<name>`, such as `skills/build-feature`, whichever [folder](#skill-folders) holds it: a stack or an origin folder. For a skill in a [non-library source](#skills-from-non-library-sources), it's the folder's path from the repository root, such as `skills/engineering/to-spec`. A skill's identity is its repository plus its ID, so two sources that reach the same repository name the same skill.
 
 In a project, an ID from a source is qualified by the source name the project chose, such as `fabrica:skills/build-feature`. A skill a library curates adds the curated source's name, such as `fabrica:mattpocock:skills/engineering/to-spec`. An authored skill's ID has no source name. See [Source names and IDs](/reference/configuration/#source-names-and-ids).
 
@@ -217,7 +257,21 @@ When your skill's `agents/openai.yaml` sets only `interface.display_name`, `shor
 
 ## Links
 
-A skill's Markdown can link to web pages, to its own files, and to other files in its repository: a sibling skill it compares itself with, a shared checklist in `assets/`, or a diagram outside `.trailguide/`. Write each link as a path relative to the file it's in, such as `references/slicing.md`, `../redesign/SKILL.md` for a sibling in the same [origin folder](#skill-folders), `../../pstack/show-me-your-work/SKILL.md` for one in another, or `../../../assets/review-checklist.md`, so it works while you read the repository. Installed copies keep working too: when a project installs the skill, Trail Guide keeps a copy of every file its links reach, from the same revision, and changes the installed links to point at those copies. See [Files a skill links to](/concepts/skill/#files-a-skill-links-to).
+### Links in a library's skills
+
+In a library of library schema version 3, a skill's Markdown can link to web pages, to its own files, to shared files, and to other skills, each as a path relative to the file it's in, so it works while you read `skills/src/`. Library build rewrites each link so it works in the built skill:
+
+- A link inside the skill's folder, such as `references/slicing.md`, stays as written.
+- A link to a file or folder in `skills/src/shared/`, or in the `shared/` folder of the skill's own stack, such as `../../shared/verify.sh`, copies what it names into the built skill under its own name at the top of the skill's folder, such as `verify.sh`, and points there. A link to a shared folder copies the whole folder.
+- A link to another skill's file, in its stack or anywhere else in `skills/src/`, points at that skill's built folder beside it in `skills/dist/`, such as `../review-tests/SKILL.md`.
+
+Library build follows links in the Markdown files it copies in, too, so a shared checklist can link to another shared file. External URLs, links that start with `#` or `?`, and other addresses with a scheme stay as they are. `trailguide library check` fails, naming each link, when one names a file that doesn't exist, a skill's `README.md`, which never ships, another stack's `shared/` folder, or a file outside `skills/src/`, such as a rule: a built skill can't take that file with it. Move the file into a shared folder, or link a web address. Two copies, or a copy and one of the skill's own files, with the same name in the built skill also fail; rename one. A skill cites the rules it applies with [`trailguide-rules-used`](#rules-a-skill-applies), and a project's installed copy links to the project's version of each one.
+
+Projects install the built skills, which link only to their own files and to each other, so a project keeps no other file of the library for them.
+
+### Links in a project's skills
+
+In a project, and in a library of library schema version 2, a skill's Markdown can link to web pages, to its own files, and to other files in its repository: a sibling skill it compares itself with, a shared checklist in `assets/`, or a diagram outside `.trailguide/`. Write each link as a path relative to the file it's in, such as `references/slicing.md`, `../redesign/SKILL.md` for a sibling in the same [origin folder](#skill-folders), `../../pstack/show-me-your-work/SKILL.md` for one in another, or `../../../assets/review-checklist.md`, so it works while you read the repository. Installed copies keep working too: when a project installs the skill, Trail Guide keeps a copy of every file its links reach, from the same revision, and changes the installed links to point at those copies. See [Files a skill links to](/concepts/skill/#files-a-skill-links-to).
 
 Trail Guide reads Markdown links, images, and reference definitions in every Markdown file of the skill, and in every Markdown file those links reach, so a link from a linked file is kept too. Links in inline code, code blocks, and prose aren't links, and links in raw HTML aren't followed. External URLs, links that start with `#` or `?`, and other addresses with a scheme, such as `mailto:`, stay as they are and are never downloaded. Files other than Markdown, such as scripts, aren't read for links.
 
@@ -238,21 +292,44 @@ A library's license, declared in its [manifest](/reference/library-schema/#licen
 
 ## Validation
 
-`trailguide library check` validates every skill in the library, whatever a project selects. It reports every skill problem it finds, one per line, each starting with the file or folder it's about, and fails with the code `invalid-skill`:
+`trailguide library check` validates every skill in the library, whatever a project selects. It reports every skill problem it finds, one per line, each starting with the file or folder it's about, and fails with the code `invalid-skill`. The examples below are from a library of library schema version 3; in a library of version 2, each location starts in `.trailguide/skills/<origin>/` instead, such as `skills/engineering/build-feature/SKILL.md`:
 
 ```text
 $ trailguide library check
 Error: skills don't pass library check:
-  - skills/engineering/build-feature/SKILL.md: trailguide-rules-used names practices/testing/test-behaviour-not-implementation, which isn't a rule in this library
-  - skills/engineering/build-feature/SKILL.md: trailguide-skills-used names skills/tdd-loop, which isn't a skill in this library
-  - skills/engineering/build-feature/SKILL.md: trailguide-skill-type is design; use playbook or review, or leave it out
+  - skills/src/skills/build-feature/SKILL.md: trailguide-rules-used names practices/testing/test-behaviour-not-implementation, which isn't a rule in this library
+  - skills/src/skills/build-feature/SKILL.md: trailguide-skills-used names skills/tdd-loop, which isn't a skill in this library
+  - skills/src/skills/build-feature/SKILL.md: trailguide-skill-type is design; use playbook or review, or leave it out
 ```
 
-Check fails with these problems:
+In a library of library schema version 3, check first builds `skills/src/` in memory, then checks each skill's page, then compares the build with `skills/dist/`, and then checks the skills themselves. It stops at the first of these steps that fails, so fix what it names and run it again:
 
 | Problem | Message |
 | --- | --- |
-| A file directly in `skills/` | `skills/README.md: skills/ holds only skill folders` |
+| A file or folder `skills/src/` doesn't define | `skills/src/notes.md: skills/src/ holds only skills/, stacks/, and shared/; move it into one of them, or delete it` |
+| A file directly in `skills/src/skills/` | `skills/src/skills/notes.md: skills/src/skills/ holds only a folder for each standalone skill; move the file into a skill's folder, or into skills/src/shared/` |
+| A file directly in `skills/src/stacks/` | `skills/src/stacks/notes.md: skills/src/stacks/ holds only a folder for each stack; move the file into a stack's folder` |
+| A file or folder a stack doesn't define, such as a misspelled `skills/` | `skills/src/stacks/delivery/skils: stack delivery holds only README.md, skills/, and shared/; move it into one of them, or delete it` |
+| A file directly in a stack's `skills/` | `skills/src/stacks/delivery/skills/notes.md: the skills/ folder of stack delivery holds only a folder for each of its skills; move the file into a skill's folder, or into the stack's shared/ folder` |
+| A stack or skill folder name that breaks the [name grammar](#skill-ids) | `skills/src/skills/Build_Feature: a skill's folder name is its name, which uses 1 to 64 lowercase letters, digits, and hyphens, without a leading, trailing, or doubled hyphen; rename it` |
+| A skill folder without `SKILL.md` | `skills/src/skills/build-feature: missing SKILL.md; each folder in a skills/ folder is a skill. Add its SKILL.md, or move the folder out` |
+| Two skills with the same name, in different stacks or outside one | `skills/src/stacks/delivery/skills/review: already a skill named review at skills/src/skills/review, and a skill's name is its ID; rename one of them` |
+| A link to a file that doesn't exist | `skills/src/skills/build-feature/SKILL.md: the link to ../../shared/missing.md names skills/src/shared/missing.md, which doesn't exist; fix the link, or add the file` |
+| A link to a skill's `README.md` | `skills/src/skills/build-feature/SKILL.md: the link to README.md names the skill's README.md, which stays in skills/src/ and never ships; link a file that ships, or a web address` |
+| A link to another stack's `shared/` folder | `skills/src/skills/build-feature/SKILL.md: the link to ../../stacks/delivery/shared/verify.sh names skills/src/stacks/delivery/shared/verify.sh, in the shared/ folder of stack delivery, which only that stack's skills can use; move it to skills/src/shared/, or link a web address` |
+| A link to a file outside `skills/src/`, such as a rule | `skills/src/skills/build-feature/SKILL.md: the link to ../../../../rules/practices/testing/verify-retries.md leaves skills/src/ for rules/practices/testing/verify-retries.md, which a built skill can't take with it. Move it into skills/src/shared/ and link it there, or link a web address` |
+| Two shared copies with the same name in one skill | `skills/src/skills/build-feature: the build copies in both skills/src/shared/checklist.md and skills/src/stacks/delivery/shared/checklist.md, which the skill links to, as checklist.md; rename one of them` |
+| An image in a skill's `README.md` without alt text | `skills/src/skills/build-feature/README.md: the image images/dashboard.png has no alt text; describe what it shows, as in ![The dashboard it builds](images/dashboard.png)` |
+| An image outside the skill's folder, missing, or larger than 2 MB | `skills/src/skills/build-feature/README.md: the image ../../shared/logo.png is outside the skill's folder; keep the images its README.md shows in skills/src/skills/build-feature` |
+| A built skill that isn't what its source builds, with code `stale-build` | `skills/dist/build-feature/ isn't what skills/src/skills/build-feature/ builds. Edit the source, not the built folder` |
+| A built skill without a source, with code `stale-build` | `skills/dist/old-skill/ has no source in skills/src/` |
+| A skills index that isn't what build writes, with code `stale-build` | `skills/README.md is missing or out of date` |
+| Content left in `.trailguide/rules/`, `.trailguide/assets/`, or `.trailguide/skills/`, with code `nested-content` | `.trailguide/skills/ isn't empty, but a library of library schema version 3 keeps that content in skills/src/ and reads nothing from .trailguide/skills/. Run trailguide library migrate to move it, or move it yourself.` |
+
+In every library, check fails with these problems. Rows about origin folders and `.trailguide/skills/` apply to a library of library schema version 2:
+
+| Problem | Message |
+| --- | --- |
 | Two skills the manifest lists, authored or curated, with the same name | `library.skills lists skills/review and mattpocock:skills/review, which both install as review; list one of them, or rename the folder of your own skill` |
 | A skill listed in more than one level | `library.skills lists skills/fix-bug as both required and recommended; list it once` |
 | A skill listed both at a level and as a dependency | `library.skills.dependencies[0]: skills/format-skill is already offered, so projects can choose it; a dependency installs only with the skills that use it, so list it in one place` |
@@ -269,34 +346,34 @@ Check fails with these problems:
 | Two skills with the same name in different origin folders | `skills/pstack/build-feature: skills/engineering/build-feature is also a skill named build-feature, and a skill's name is its ID, skills/build-feature; rename one of them` |
 | A fork outside its source's folder | `skills/engineering/show-me-your-work: this skill forks a skill of the source pstack, so it sits in that source's folder; move it to skills/pstack/show-me-your-work/` |
 | A skill in a source's folder that forks none of its skills | `skills/pstack/review: this skill forks no skill of the source pstack, so it's one of the repository's own skills; move it to skills/engineering/review/, or record the fork in sources.pstack.skills.forks` |
-| A skill inside another skill's folder | `skills/engineering/build-feature/steps/SKILL.md: a skill folder can't contain another skill; move it to its own folder in skills/` |
-| Rule group metadata in a skill folder | `skills/engineering/build-feature/_group.yaml: a skill folder can't contain group metadata` |
-| A symbolic link, submodule, or Git LFS pointer | `skills/engineering/build-feature/scripts/verify.sh: symbolic links, submodules, and Git LFS pointers aren't supported in a skill folder` |
-| A Markdown file that isn't UTF-8 | `skills/engineering/build-feature/references/slicing.md: expected UTF-8 Markdown` |
-| No frontmatter at the start of `SKILL.md` | `skills/engineering/build-feature/SKILL.md: expected YAML frontmatter at the start of the file` |
-| Invalid YAML, such as a duplicate key or an alias | `skills/engineering/build-feature/SKILL.md: ` followed by the YAML problem and its line |
-| A blank body | `skills/engineering/build-feature/SKILL.md: expected instructions after the frontmatter` |
-| An unfinished draft | `skills/engineering/build-feature/SKILL.md: complete the draft and remove its trailguide:draft marker` |
-| An unknown top-level field | `skills/engineering/build-feature/SKILL.md: unknown field version; SKILL.md accepts name, description, license, compatibility, allowed-tools, and metadata` |
-| A missing or blank `name` or `description` | `skills/engineering/build-feature/SKILL.md: description is required` |
-| A `name` that differs from the folder name | `skills/engineering/build-feature/SKILL.md: name is build-features, but the folder is build-feature; they must match` |
-| A `description` over 1,024 characters | `skills/engineering/build-feature/SKILL.md: description is 1,310 characters; use at most 1,024` |
-| A `compatibility` over 500 characters, or blank | `skills/engineering/build-feature/SKILL.md: compatibility is 612 characters; use at most 500` |
-| A field or `metadata` value that isn't a string | `skills/engineering/build-feature/SKILL.md: metadata.trailguide-skill-type must be a string` |
-| A reserved `trailguide-` key Trail Guide doesn't define | `skills/engineering/build-feature/SKILL.md: metadata.trailguide-groups isn't a Trail Guide key; use trailguide-skill-type, trailguide-rules-used, or trailguide-skills-used` |
-| A type that isn't on the canonical list | `skills/engineering/build-feature/SKILL.md: trailguide-skill-type is design; use playbook or review, or leave it out` |
-| A cited rule that doesn't exist | `skills/engineering/build-feature/SKILL.md: trailguide-rules-used names practices/testing/test-behaviour-not-implementation, which isn't a rule in this library` |
-| A cited rule with a source name or `.md` | `skills/engineering/build-feature/SKILL.md: trailguide-rules-used names fabrica:practices/testing/test-behavior-not-implementation; cite a rule by its ID in this library, such as practices/testing/test-behavior-not-implementation` |
-| A cited rule that a library release or a pending change note retired, with a replacement | `skills/engineering/build-feature/SKILL.md: trailguide-rules-used names practices/testing/check-retry-backoff, which is retired and replaced by practices/testing/verify-retries; cite the replacement` |
-| A cited rule that was retired without a replacement | `skills/engineering/build-feature/SKILL.md: trailguide-rules-used names practices/code-design/comment-intent, which is retired; remove it` |
-| An ID listed twice | `skills/engineering/build-feature/SKILL.md: trailguide-rules-used names practices/testing/verify-retries twice` |
-| A used skill that doesn't exist | `skills/engineering/build-feature/SKILL.md: trailguide-skills-used names skills/tdd-loop, which isn't a skill in this library` |
-| A used curated skill that `library.skills` doesn't list | `skills/engineering/add-skill/SKILL.md: trailguide-skills-used names anthropic:skills/skill-creator, which isn't a skill the library curates; list it in library.skills, at a level or as a dependency, so projects that install the skill can install it too` |
-| A used curated skill whose source name `library.skills` doesn't use | `skills/engineering/add-skill/SKILL.md: trailguide-skills-used names anthropik:skills/skill-creator, but library.skills lists no skill from a source named anthropik; the library curates skills from anthropic. Correct the source name, or name a skill of this library as skills/<name>` |
-| A curated skill named without its source name | `skills/engineering/add-skill/SKILL.md: trailguide-skills-used names skills/skill-creator, which isn't a skill in this library; the library curates anthropic:skills/skill-creator, so name it that way` |
-| A used skill that is retired | `skills/engineering/build-feature/SKILL.md: trailguide-skills-used names skills/triage-bug, which is retired and replaced by skills/fix-bug; use the replacement`, or `which is retired; remove it` when nothing replaces it |
-| A skill that uses itself | `skills/engineering/build-feature/SKILL.md: trailguide-skills-used names the skill itself` |
-| Skills that use each other in a cycle | `skills/engineering/build-feature/SKILL.md: trailguide-skills-used forms a cycle: skills/build-feature -> skills/tdd -> skills/build-feature` |
+| A skill inside another skill's folder | `skills/src/skills/build-feature/steps/SKILL.md: a skill folder can't contain another skill; move it to its own folder in skills/` |
+| Rule group metadata in a skill folder | `skills/src/skills/build-feature/_group.yaml: a skill folder can't contain group metadata` |
+| A symbolic link, submodule, or Git LFS pointer | `skills/src/skills/build-feature/scripts/verify.sh: symbolic links, submodules, and Git LFS pointers aren't supported in a skill folder` |
+| A Markdown file that isn't UTF-8 | `skills/src/skills/build-feature/references/slicing.md: expected UTF-8 Markdown` |
+| No frontmatter at the start of `SKILL.md` | `skills/src/skills/build-feature/SKILL.md: expected YAML frontmatter at the start of the file` |
+| Invalid YAML, such as a duplicate key or an alias | `skills/src/skills/build-feature/SKILL.md: ` followed by the YAML problem and its line |
+| A blank body | `skills/src/skills/build-feature/SKILL.md: expected instructions after the frontmatter` |
+| An unfinished draft | `skills/src/skills/build-feature/SKILL.md: complete the draft and remove its trailguide:draft marker` |
+| An unknown top-level field | `skills/src/skills/build-feature/SKILL.md: unknown field version; SKILL.md accepts name, description, license, compatibility, allowed-tools, and metadata` |
+| A missing or blank `name` or `description` | `skills/src/skills/build-feature/SKILL.md: description is required` |
+| A `name` that differs from the folder name | `skills/src/skills/build-feature/SKILL.md: name is build-features, but the folder is build-feature; they must match` |
+| A `description` over 1,024 characters | `skills/src/skills/build-feature/SKILL.md: description is 1,310 characters; use at most 1,024` |
+| A `compatibility` over 500 characters, or blank | `skills/src/skills/build-feature/SKILL.md: compatibility is 612 characters; use at most 500` |
+| A field or `metadata` value that isn't a string | `skills/src/skills/build-feature/SKILL.md: metadata.trailguide-skill-type must be a string` |
+| A reserved `trailguide-` key Trail Guide doesn't define | `skills/src/skills/build-feature/SKILL.md: metadata.trailguide-groups isn't a Trail Guide key; use trailguide-skill-type, trailguide-rules-used, or trailguide-skills-used` |
+| A type that isn't on the canonical list | `skills/src/skills/build-feature/SKILL.md: trailguide-skill-type is design; use playbook or review, or leave it out` |
+| A cited rule that doesn't exist | `skills/src/skills/build-feature/SKILL.md: trailguide-rules-used names practices/testing/test-behaviour-not-implementation, which isn't a rule in this library` |
+| A cited rule with a source name or `.md` | `skills/src/skills/build-feature/SKILL.md: trailguide-rules-used names fabrica:practices/testing/test-behavior-not-implementation; cite a rule by its ID in this library, such as practices/testing/test-behavior-not-implementation` |
+| A cited rule that a library release or a pending change note retired, with a replacement | `skills/src/skills/build-feature/SKILL.md: trailguide-rules-used names practices/testing/check-retry-backoff, which is retired and replaced by practices/testing/verify-retries; cite the replacement` |
+| A cited rule that was retired without a replacement | `skills/src/skills/build-feature/SKILL.md: trailguide-rules-used names practices/code-design/comment-intent, which is retired; remove it` |
+| An ID listed twice | `skills/src/skills/build-feature/SKILL.md: trailguide-rules-used names practices/testing/verify-retries twice` |
+| A used skill that doesn't exist | `skills/src/skills/build-feature/SKILL.md: trailguide-skills-used names skills/tdd-loop, which isn't a skill in this library` |
+| A used curated skill that `library.skills` doesn't list | `skills/src/skills/add-skill/SKILL.md: trailguide-skills-used names anthropic:skills/skill-creator, which isn't a skill the library curates; list it in library.skills, at a level or as a dependency, so projects that install the skill can install it too` |
+| A used curated skill whose source name `library.skills` doesn't use | `skills/src/skills/add-skill/SKILL.md: trailguide-skills-used names anthropik:skills/skill-creator, but library.skills lists no skill from a source named anthropik; the library curates skills from anthropic. Correct the source name, or name a skill of this library as skills/<name>` |
+| A curated skill named without its source name | `skills/src/skills/add-skill/SKILL.md: trailguide-skills-used names skills/skill-creator, which isn't a skill in this library; the library curates anthropic:skills/skill-creator, so name it that way` |
+| A used skill that is retired | `skills/src/skills/build-feature/SKILL.md: trailguide-skills-used names skills/triage-bug, which is retired and replaced by skills/fix-bug; use the replacement`, or `which is retired; remove it` when nothing replaces it |
+| A skill that uses itself | `skills/src/skills/build-feature/SKILL.md: trailguide-skills-used names the skill itself` |
+| Skills that use each other in a cycle | `skills/src/skills/build-feature/SKILL.md: trailguide-skills-used forms a cycle: skills/build-feature -> skills/tdd -> skills/build-feature` |
 | A local link to a file the library doesn't have, including one Git ignores, or a link from a file a skill's links reach, with code `reference-missing` | `.trailguide/skills/engineering/build-feature/SKILL.md: links to references/slices.md (.trailguide/skills/engineering/build-feature/references/slices.md), which the library doesn't have. Add the file, or fix the link; projects that install the skill keep a copy of every file its links reach.` |
 | A link to a folder, a symbolic link, a rule file, or another file a project can't keep, with code `reference-unsupported` | `.trailguide/skills/engineering/build-feature/SKILL.md: links to ../../../rules/practices/testing/verify-retries.md (.trailguide/rules/practices/testing/verify-retries.md), which is a file in .trailguide/ that isn't a skill's file or a shared asset in .trailguide/assets/, such as a rule, which installed skills cite instead of linking. Cite a rule with trailguide-rules-used instead of linking to it, or move the file out of .trailguide/.` |
 | An absolute link, or one that leaves the repository, with code `reference-escapes` | `.trailguide/skills/engineering/build-feature/SKILL.md: links to /etc/checklist.md, which is an absolute path, so it depends on where the files are read rather than on the repository. Link with a path relative to the file.` |
@@ -306,8 +383,8 @@ After the first library release, check also compares every skill with the latest
 
 Check warns, without failing, when:
 
-- A skill's `license` differs from the library's declared SPDX expression: `skills/engineering/build-feature/SKILL.md: license is Apache-2.0, but the library declares MIT. The library's license applies to its skills; make them match.`
-- A skill declares a `license` and the library declares none: `skills/engineering/build-feature/SKILL.md: license is MIT, but the library declares no license. Declare the library's terms in library.license.`
+- A skill's `license` differs from the library's declared SPDX expression: `skills/src/skills/build-feature/SKILL.md: license is Apache-2.0, but the library declares MIT. The library's license applies to its skills; make them match.`
+- A skill declares a `license` and the library declares none: `skills/src/skills/build-feature/SKILL.md: license is MIT, but the library declares no license. Declare the library's terms in library.license.`
 - A file in a skill folder is neither tracked nor ignored by Git: `skills/build-feature/scripts/new-check.sh isn't tracked by Git, so it isn't part of the skill. Add it with git add, or ignore it.`
 - A skill ships its own `agents/openai.yaml` that sets only the text the metadata keys generate: `skills/add-skill/agents/openai.yaml: it sets only interface text, which Trail Guide generates for each project from SKILL.md. Set metadata.display-name, short-description, and default-prompt in SKILL.md instead, then delete this file.` See [Text agents show](#text-agents-show).
 

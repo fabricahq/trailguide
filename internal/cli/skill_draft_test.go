@@ -24,7 +24,7 @@ func TestLibraryAddSkill_CreatesADraftThatCheckRefusesUntilComplete(t *testing.T
 		t.Fatalf("exit %d:\n%s%s", code, out, diagnostic)
 	}
 	out, diagnostic, code := runCLI(t, binary, directory, "library", "add", "skill", "fix-bug", "--description", "Fix a reported bug: prove it with a regression test.", "--type", "playbook")
-	if code != 0 || !strings.Contains(out, "Skill draft created.") || !strings.Contains(out, "add skills/fix-bug to library.skills") {
+	if code != 0 || !strings.Contains(out, "Skill draft created.") || !strings.Contains(out, "add skills/fix-bug to library.skills") || !strings.Contains(out, "run:\n  trailguide library build\n  trailguide library check\n") {
 		t.Fatalf("exit %d:\n%s%s", code, out, diagnostic)
 	}
 	file := filepath.Join(directory, "skills", "src", "skills", "fix-bug", "SKILL.md")

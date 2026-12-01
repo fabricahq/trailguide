@@ -440,6 +440,10 @@ func (b *builder) rewrite(source Source, name, src string, units []unit) ([]byte
 	report := func(link skillrefs.Link, text string) {
 		problems = append(problems, Problem{Location: SourceFolder + "/" + src, Problem: "the link to " + link.Destination + " " + text})
 	}
+	moveShared := "Move it into skills/src/shared/ and link it there, or link a web address"
+	if source.Stack != "" {
+		moveShared = "Move it into skills/src/shared/ or the shared/ folder of stack " + source.Stack + " and link it there, or link a web address"
+	}
 	// from is the file's place in skills/dist/, which the rewritten links are relative to. A file keeps each link
 	// within the folder it was copied from, its unit's or the skill's own, as written.
 	from := source.Name + "/" + name
@@ -459,7 +463,7 @@ func (b *builder) rewrite(source Source, name, src string, units []unit) ([]byte
 			return relative
 		}
 		if outside, ok := strings.CutPrefix(target, "/"); ok {
-			report(link, "leaves skills/src/ for "+outside+", which a built skill can't take with it. Move it into skills/src/shared/ or the stack's shared/ folder and link it there, or link a web address")
+			report(link, "leaves skills/src/ for "+outside+", which a built skill can't take with it. "+moveShared)
 			return ""
 		}
 		if b.kind(target) == skillrefs.Absent {
@@ -496,7 +500,7 @@ func (b *builder) rewrite(source Source, name, src string, units []unit) ([]byte
 			report(link, "names "+SourceFolder+"/"+target+", in the shared/ folder of stack "+parts[1]+", which only that stack's skills can use; move it to skills/src/shared/, or link a web address")
 			return ""
 		}
-		report(link, "leaves the skill's folder for "+SourceFolder+"/"+target+", which a built skill can't take with it. Move it into skills/src/shared/ or the stack's shared/ folder and link it there, or link a web address")
+		report(link, "leaves the skill's folder for "+SourceFolder+"/"+target+", which a built skill can't take with it. "+moveShared)
 		return ""
 	})
 	return rewritten, problems
