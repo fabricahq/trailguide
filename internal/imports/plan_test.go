@@ -878,13 +878,17 @@ func TestUnreleasedWarning_AFolderSourceHasNoReleases(t *testing.T) {
 // taken from another folder of the repository, so no commit or rule record of that folder carries over.
 func TestNewPlanner_IgnoresARecordOfAnotherFolder(t *testing.T) {
 	recorded := &library.Snapshot{Repository: "https://example.com/mono.git", Path: "team"}
+	ref, err := rules.ParseGitRef("refs/heads/main", "ref")
+	if err != nil {
+		t.Fatal(err)
+	}
 	for path, kept := range map[string]bool{"team": true, "other": false, "": false} {
-		source := rules.Source{Name: "team", Repository: "https://example.com/mono.git", Path: path}
+		source := rules.Source{Name: "team", Repository: "https://example.com/mono.git", Path: path, Ref: ref}
 		if got := newPlanner(context.Background(), nil, source, recorded).recorded != nil; got != kept {
 			t.Errorf("path %q: kept the record = %v, want %v", path, got, kept)
 		}
-		if followsRef(source, recorded) && !kept {
-			t.Errorf("path %q: update follows the ref of another folder's record", path)
+		if got := followsRef(source, recorded); got != kept {
+			t.Errorf("path %q: update follows the recorded ref = %v, want %v", path, got, kept)
 		}
 	}
 }

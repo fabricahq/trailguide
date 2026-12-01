@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
@@ -228,5 +229,90 @@ func TestPlanFork_RefusesAFolderSource(t *testing.T) {
 	var validation *ValidationError
 	if !errors.As(err, &validation) || !strings.Contains(validation.Problem, "takes the pstack folder") {
 		t.Fatalf("got %v; want the folder refusal", err)
+	}
+}
+
+// TestSync_AFolderLibraryImportsItsRules takes the rules of a library a repository keeps in a folder, by IDs relative
+// to the folder, without versions, and warns that the folder has no library releases.
+func TestSync_AFolderLibraryImportsItsRules(t *testing.T) {
+	ctx := context.Background()
+	f, err := gitfixture.New(ctx, map[string][]byte{
+		"README.md":                       []byte("# Mono\n"),
+		"team/.trailguide/library.yaml":   []byte("schemaVersion: 3\nname: team\nlicense:\n  spdxExpression: MIT\n  file: LICENSE.md\n  notices: []\n"),
+		"team/LICENSE.md":                 []byte("MIT License text\n"),
+		"team/rules/techs/go/_group.yaml": []byte("name: Go\ndescription: Go guidance.\nwhenToRead: When editing Go.\n"),
+		"team/rules/techs/go/errors.md":   []byte("---\ntitle: Return errors\nwhenToRead: When calling functions.\nimpact: HIGH\nimpactDescription: Keep failures.\n---\n\nReturn errors to callers.\n"),
+		"rules/techs/go/_group.yaml":      []byte("name: Root\ndescription: Not a library.\nwhenToRead: Never.\n"),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = f.Close() })
+	options, git := skillProject(t, f, `{"schemaVersion":3,"rules":{"include":["team:techs/go/*"]},"sources":{"team":{"ref":"main","path":"team","repository":REPOSITORY}}}`)
+	result, err := Sync(ctx, options, git)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if rule := readRepositoryFile(t, options, ".trailguide/generated/rules/team/techs/go/errors.md"); !strings.Contains(rule, "Rule ID: `team:techs/go/errors`") {
+		t.Fatalf("generated rule:\n%s", rule)
+	}
+	if !exists(t, options, ".trailguide/vendor/team/library.yaml") {
+		t.Fatal("the folder's manifest wasn't retained")
+	}
+	if lock := readRepositoryFile(t, options, ".trailguide/lock.json"); !strings.Contains(lock, `"techs/go/errors": {"release": null, "rootLayout": true, "version": null}`) {
+		t.Fatalf("lock.json doesn't record the rule without a version:\n%s", lock)
+	}
+	if !slices.ContainsFunc(result.Warnings, func(warning string) bool { return strings.Contains(warning, "takes the team folder of its repository") }) {
+		t.Fatalf("warnings = %q", result.Warnings)
+	}
+	requireCurrent(t, options)
+}
+
+// TestUpdate_AFolderSourceTakesOnlyItsFolderChanges moves a folder source on a branch to its newest commit, taking the
+// folder's changed skill.
+func TestUpdate_AFolderSourceTakesOnlyItsFolderChanges(t *testing.T) {
+	ctx := context.Background()
+	f := pathFixture(t)
+	options, git := skillProject(t, f, `{"schemaVersion":3,"skills":{"include":["pstack:*"],"installFor":["claude-code"]},"sources":{"pstack":{"ref":"main","path":"pstack","repository":REPOSITORY}}}`)
+	if _, err := Sync(ctx, options, git); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.Commit(ctx, f.Worktree(), "Change both folders", map[string][]byte{
+		"pstack/skills/how/SKILL.md":   []byte("---\nname: how\ndescription: Explain how.\n---\n\n# How\n\nMore.\n"),
+		"other/skills/review/SKILL.md": []byte("---\nname: review\ndescription: Review a change.\n---\n\n# Review\n\nNot taken.\n"),
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := updateProject(ctx, options, git); err != nil {
+		t.Fatal(err)
+	}
+	if installed := readRepositoryFile(t, options, ".claude/skills/how/SKILL.md"); !strings.Contains(installed, "More.") {
+		t.Fatalf("installed how:\n%s", installed)
+	}
+	if exists(t, options, ".claude/skills/review") {
+		t.Fatal("update installed a skill from outside the folder")
+	}
+	requireCurrent(t, options)
+}
+
+// TestSync_AnIDFromTheRepositoryRootPointsToTheFolderID refuses a skill named by its path from the repository root,
+// as before the source had a path, and names the ID relative to the folder.
+func TestSync_AnIDFromTheRepositoryRootPointsToTheFolderID(t *testing.T) {
+	f := pathFixture(t)
+	options, git := skillProject(t, f, `{"schemaVersion":3,"skills":{"include":["pstack:pstack/skills/architect"]},"sources":{"pstack":{"ref":"main","path":"pstack","repository":REPOSITORY}}}`)
+	_, err := Sync(context.Background(), options, git)
+	if err == nil || !strings.Contains(err.Error(), "the skill at pstack/skills/architect in the repository is skills/architect") {
+		t.Fatalf("got %v", err)
+	}
+}
+
+// TestSync_APathThatNamesAFileFails refuses a path that names a file, rather than a folder, of the repository.
+func TestSync_APathThatNamesAFileFails(t *testing.T) {
+	f := pathFixture(t)
+	options, git := skillProject(t, f, `{"schemaVersion":3,"skills":{"include":["pstack:*"]},"sources":{"pstack":{"ref":"main","path":"pstack/skills/how/SKILL.md","repository":REPOSITORY}}}`)
+	_, err := Sync(context.Background(), options, git)
+	var failure *gitexec.Error
+	if !errors.As(err, &failure) || failure.Code != "path-not-found" || !strings.Contains(err.Error(), "is a file at commit") {
+		t.Fatalf("got %v", err)
 	}
 }

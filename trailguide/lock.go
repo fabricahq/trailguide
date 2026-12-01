@@ -282,6 +282,17 @@ func entryIntegrity(name string, entry map[string]any) string {
 	return "sha256-" + base64.StdEncoding.EncodeToString(sum[:])
 }
 
+// MaxSourcePathSegments is the most folders a source's path may name.
+const MaxSourcePathSegments = 32
+
+// ValidSourcePath reports whether folder is a valid source path: a folder of a repository, relative to its root and
+// written with forward slashes, such as pstack or plugins/pstack, without a leading or trailing slash, . and ..
+// segments, backslashes, colons, or control characters, and at most MaxSourcePathSegments folders deep.
+func ValidSourcePath(folder string) bool {
+	return folder != "" && folder != "." && fs.ValidPath(folder) && !strings.ContainsAny(folder, "\\:") && utf8.ValidString(folder) &&
+		!strings.ContainsFunc(folder, func(r rune) bool { return r < 32 || r == 127 }) && len(strings.Split(folder, "/")) <= MaxSourcePathSegments
+}
+
 // The fields every entry has, and those only a library's has. A library's entry may also have release, and any entry
 // curated.
 var (
@@ -332,7 +343,7 @@ func parseLockedSource(name string, value any) (LockedSource, error) {
 		if source.Path, err = textField(entry, "path", where); err != nil {
 			return LockedSource{}, err
 		}
-		if source.Path == "." || !fs.ValidPath(source.Path) || strings.ContainsAny(source.Path, "\\:") || strings.ContainsFunc(source.Path, func(r rune) bool { return r < 32 || r == 127 }) {
+		if !ValidSourcePath(source.Path) {
 			return LockedSource{}, invalid(where+".path", "expected a folder of the repository, relative to its root")
 		}
 	}

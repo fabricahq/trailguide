@@ -293,13 +293,23 @@ func (r *repository) repositoryTree(ctx context.Context, commit string) (map[str
 	treeish := commit
 	if r.path != "" {
 		treeish = commit + ":" + r.path
-		// Everything after the colon is the path, so the object's type is asked separately rather than peeled.
-		found, err := r.runner.Run(ctx, r.directory, []string{"cat-file", "-t", treeish}, 4096, nil)
+		// Listing the path's own entry tells a folder from a file or submodule without fetching any blob.
+		listed, err := r.runner.Run(ctx, r.directory, []string{"ls-tree", "-z", commit, "--", r.path}, 64<<10, nil)
 		if err != nil {
 			return nil, err
 		}
-		if found.Status != 0 || strings.TrimSpace(string(found.Output)) != "tree" {
+		if listed.Status != 0 {
+			return nil, gitFailure("git-failed", fmt.Sprintf("Could not list sources.%s.path, %s, at commit %s.", r.source, r.path, commit), listed.Diagnostics)
+		}
+		mode, _, _ := strings.Cut(string(listed.Output), " ")
+		switch mode {
+		case "040000":
+		case "":
 			return nil, fail("path-not-found", fmt.Sprintf("sources.%s.path: the repository has no folder %s at commit %s; check the path, and whether the folder was moved, renamed, or deleted.", r.source, r.path, commit), nil)
+		case "160000":
+			return nil, fail("path-not-found", fmt.Sprintf("sources.%s.path: %s is a submodule at commit %s, not a folder of the repository; add the submodule's own repository as the source instead.", r.source, r.path, commit), nil)
+		default:
+			return nil, fail("path-not-found", fmt.Sprintf("sources.%s.path: %s is a file at commit %s, not a folder; set path to the folder that holds the source's skills or rules.", r.source, r.path, commit), nil)
 		}
 	}
 	data, err := r.runner.Output(ctx, r.directory, []string{"ls-tree", "-r", "-z", "--full-tree", treeish}, maxTreeBytes)

@@ -7,14 +7,13 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io/fs"
 	"maps"
 	"slices"
 	"strings"
-	"unicode/utf8"
 
 	"github.com/fabricahq/trailguide/internal/decode"
 	"github.com/fabricahq/trailguide/internal/errs"
+	"github.com/fabricahq/trailguide/trailguide"
 )
 
 // CurrentSchema is the schema version of the project configuration this release writes and reads. A configuration
@@ -624,7 +623,7 @@ func PathRefProblem(ref GitRef) string {
 
 // ParseSourcePath validates raw, a source's path at location: a folder of the repository, relative to its root and
 // written with forward slashes, such as pstack or plugins/pstack, without a leading or trailing slash, dot segments,
-// backslashes, colons, or control characters, and at most maxPathSegments folders deep. It returns the path as written.
+// backslashes, colons, or control characters, and at most trailguide.MaxSourcePathSegments folders deep. It returns the path as written.
 func ParseSourcePath(raw json.RawMessage, location string) (string, error) {
 	folder, err := decode.Text(raw, location)
 	if err != nil {
@@ -636,14 +635,10 @@ func ParseSourcePath(raw json.RawMessage, location string) (string, error) {
 	return folder, nil
 }
 
-// maxPathSegments is the most folders a source's path may name.
-const maxPathSegments = 32
-
 // ValidateSourcePath checks folder, a source's path at location, as ParseSourcePath describes.
 func ValidateSourcePath(folder, location string) error {
-	if folder == "" || folder == "." || !fs.ValidPath(folder) || strings.ContainsAny(folder, "\\:\x00") || !utf8.ValidString(folder) ||
-		strings.ContainsFunc(folder, func(r rune) bool { return r < 32 || r == 127 }) || len(strings.Split(folder, "/")) > maxPathSegments {
-		return invalid(location, fmt.Sprintf("expected a folder of the repository, relative to its root, such as pstack or plugins/pstack, at most %d folders deep, without a leading or trailing slash, . and .. segments, backslashes, colons, or control characters, got %s", maxPathSegments, decode.Quote(folder)))
+	if !trailguide.ValidSourcePath(folder) {
+		return invalid(location, fmt.Sprintf("expected a folder of the repository, relative to its root, such as pstack or plugins/pstack, at most %d folders deep, without a leading or trailing slash, . and .. segments, backslashes, colons, or control characters, got %s", trailguide.MaxSourcePathSegments, decode.Quote(folder)))
 	}
 	return nil
 }
