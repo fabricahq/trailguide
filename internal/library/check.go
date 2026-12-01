@@ -98,6 +98,10 @@ func checkLibrary(ctx context.Context, root *os.Root, git *libraryGit, curated C
 	// locations maps each skill's ID to the folder its problems name: its source's, where the author edits it.
 	locations := map[string]string{}
 	if input.layout.AtRoot() {
+		// A leftover library section first, since it means an interrupted migration, which a second run finishes.
+		if err = requireNoLibrarySection(ctx, root); err != nil {
+			return checkedLibrary{}, err
+		}
 		if err = requireNoNestedContent(root); err != nil {
 			return checkedLibrary{}, err
 		}
@@ -108,7 +112,7 @@ func checkLibrary(ctx context.Context, root *os.Root, git *libraryGit, curated C
 		if err != nil {
 			return checkedLibrary{}, err
 		}
-		if err = requireCurrentBuild(built, input.skills, input.index, input.tree.Files[librarytree.Manifest]); err != nil {
+		if err = requireCurrentBuild(built, input.skills, input.index, manifestIn(input.tree.Files)); err != nil {
 			return checkedLibrary{}, err
 		}
 		if err = requireReadmes(input.sources); err != nil {
@@ -118,7 +122,7 @@ func checkLibrary(ctx context.Context, root *os.Root, git *libraryGit, curated C
 			locations[skills.AuthoredID(name)] = skill.Source.Path()
 		}
 	}
-	found, err := librarySkills(input.skills, input.tree.Files[librarytree.Manifest], input.layout)
+	found, err := librarySkills(input.skills, manifestIn(input.tree.Files), input.layout)
 	if err != nil {
 		return checkedLibrary{}, err
 	}
@@ -127,13 +131,13 @@ func checkLibrary(ctx context.Context, root *os.Root, git *libraryGit, curated C
 			locations[id] = skills.Directory + "/" + skill.Folder()
 		}
 	}
-	if err = requireLeveledSkills(found, input.tree.Files[librarytree.Manifest], input.layout); err != nil {
+	if err = requireLeveledSkills(found, manifestIn(input.tree.Files), input.layout); err != nil {
 		return checkedLibrary{}, err
 	}
 	if input.references, err = requireSkillReferences(ctx, root, git, input.skills, found, input.layout); err != nil {
 		return checkedLibrary{}, err
 	}
-	curatedCalls, err := requireCuratedSkills(ctx, input.tree.Files[librarytree.Manifest], found, curated)
+	curatedCalls, err := requireCuratedSkills(ctx, manifestIn(input.tree.Files), found, locations, curated)
 	if err != nil {
 		return checkedLibrary{}, err
 	}
@@ -142,7 +146,7 @@ func checkLibrary(ctx context.Context, root *os.Root, git *libraryGit, curated C
 		return checkedLibrary{}, err
 	}
 	result := CheckResult{GroupCount: len(catalog.Groups), Warnings: []string{}}
-	if result.ForkedSkills, err = forkedSkills(ctx, input.tree.Files[librarytree.Manifest], forks); err != nil {
+	if result.ForkedSkills, err = forkedSkills(ctx, manifestIn(input.tree.Files), forks); err != nil {
 		return checkedLibrary{}, err
 	}
 	current := []string{}
@@ -166,23 +170,37 @@ func checkLibrary(ctx context.Context, root *os.Root, git *libraryGit, curated C
 		}
 		return checkedLibrary{}, failure("change-notes", "change notes don't match the "+changed+" since "+changes.history.latest.tagName()+":\n  - "+strings.Join(problems, "\n  - "), nil)
 	}
-	declaration, err := rules.ParseLibraryManifest(input.tree.Files[librarytree.Manifest], manifestPath)
+	declaration, err := rules.ParseAuthoredManifest(manifestIn(input.tree.Files), manifestPath)
 	if err != nil {
 		return checkedLibrary{}, err
 	}
-	curatedSkills, dependencies := []string{}, []string{}
-	if declaration != nil {
-		curatedSkills, dependencies = declaration.Skills.Curated(), declaration.Skills.Dependencies
+	levels, _ := libraryLevels(declaration, found)
+	var sources []string
+	if declaration != nil && declaration.SchemaVersion >= skills.LibraryFileSchemaVersion {
+		sources = slices.Sorted(maps.Keys(declaration.Curated))
+		if sources == nil {
+			sources = []string{}
+		}
 	}
-	problems := skillProblems(found, locations, current, curatedSkills, changes)
-	if problems = append(problems, uncalledDependencies(found, dependencies, curatedCalls)...); len(problems) > 0 {
+	forked := map[string]string{}
+	if declaration != nil {
+		for id, fork := range declaration.Forks {
+			forked[fork.From] = id
+		}
+	}
+	problems := skillProblems(found, locations, current, levels.Curated(), sources, forked, changes)
+	if sources == nil {
+		// From library schema version 3 on, the library lists no dependencies: each is a skill its own skills use.
+		problems = append(problems, uncalledDependencies(found, levels.Dependencies, curatedCalls)...)
+	}
+	if len(problems) > 0 {
 		return checkedLibrary{}, failure("invalid-skill", "skills don't pass library check:\n  - "+strings.Join(problems, "\n  - "), nil)
 	}
 	plan, err := changes.plan()
 	if err != nil {
 		return checkedLibrary{}, err
 	}
-	manifestNotes, err := git.releaseManifestContext(ctx, changes.history.latest, input.tree.Files[librarytree.Manifest], currentSkills)
+	manifestNotes, err := git.releaseManifestContext(ctx, changes.history.latest, manifestIn(input.tree.Files), currentSkills)
 	if err != nil {
 		return checkedLibrary{}, err
 	}
@@ -335,7 +353,7 @@ func validateLibraryInventory(ctx context.Context, files map[string][]byte, term
 			}
 			spellings[key] = prefix
 		}
-		if name == librarytree.Manifest || slices.Contains(terms, name) || librarytree.IsGroupReadme(name) {
+		if name == librarytree.Manifest || name == librarytree.LibraryFile || slices.Contains(terms, name) || librarytree.IsGroupReadme(name) {
 			continue
 		}
 		asset := slices.Contains(parts, "assets")
@@ -372,7 +390,7 @@ func validateLibraryInventory(ctx context.Context, files map[string][]byte, term
 			if !utf8.Valid(files[name]) {
 				return failure("invalid-library", name+": expected UTF-8 Markdown", nil)
 			}
-			targets, err := rules.LibraryTargets(string(files[name]), name, librarytree.ManifestLayout(files[librarytree.Manifest]))
+			targets, err := rules.LibraryTargets(string(files[name]), name, librarytree.ManifestLayout(manifestIn(files)))
 			if err != nil {
 				return err
 			}
@@ -424,7 +442,7 @@ func libraryCheckInput(ctx context.Context, root *os.Root) (checkInput, error) {
 	if err != nil {
 		return checkInput{}, err
 	}
-	layout := librarytree.ManifestLayout(inventory.Files[librarytree.Manifest])
+	layout := librarytree.ManifestLayout(manifestIn(inventory.Files))
 	authoredSkills, err := filetxn.ReadTree(ctx, root, layout.SkillsFolder())
 	if err != nil {
 		return checkInput{}, err
@@ -454,10 +472,10 @@ func requireLibraryUnchanged(ctx context.Context, root *os.Root, before checkInp
 	return nil
 }
 
-// requireLeveledSkills fails when manifest, the library's configuration, gives a level to an own skill the library
+// requireLeveledSkills fails when manifest, the library's manifest, gives a level to an own skill the library
 // doesn't have: one of found, the library's skills by ID, which layout places.
 func requireLeveledSkills(found map[string]skills.Skill[[]byte], manifest []byte, layout librarytree.Layout) error {
-	declaration, err := rules.ParseLibraryManifest(manifest, manifestPath)
+	declaration, err := rules.ParseAuthoredManifest(manifest, manifestPath)
 	if err != nil || declaration == nil {
 		return err
 	}
@@ -472,7 +490,7 @@ func requireLeveledSkills(found map[string]skills.Skill[[]byte], manifest []byte
 			if layout.AtRoot() {
 				where = layout.SkillsFolder() + "/ has no skill named " + name
 			}
-			return &ValidationError{Location: manifestPath + ": " + declaration.Skills.Field(id), Problem: id + " names no skill of the library, because " + where + "; add the skill, or remove it from the list"}
+			return &ValidationError{Location: manifestLocation(manifest) + ": " + declaration.Field(id), Problem: id + " names no skill of the library, because " + where + "; add the skill, or remove it from the list"}
 		}
 	}
 	return nil

@@ -269,7 +269,7 @@ func (r *repository) tree(ctx context.Context, commit string) (map[string]treeEn
 	if err != nil {
 		return nil, err
 	}
-	manifest, _, err := r.manifest(ctx, parsed)
+	_, manifest, _, err := r.manifest(ctx, parsed)
 	if err != nil {
 		return nil, err
 	}

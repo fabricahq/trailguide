@@ -150,7 +150,8 @@ func resolve(config rules.Configuration, libraries map[string]Library, localFile
 			}
 		}
 		snapshot := supplied.Snapshot
-		sourceLayout := librarytree.ManifestLayout(snapshot.Files[librarytree.Manifest])
+		_, manifest := librarytree.ManifestOf(snapshot.Files)
+		sourceLayout := librarytree.ManifestLayout(manifest)
 		ref, err := rules.ParseGitRef(snapshot.Commit, source.Name+".resolvedCommit")
 		if err != nil || ref.Kind() != rules.GitRefCommit {
 			return resolution{}, invalid(source.Name, "resolvedCommit must be a full commit SHA")

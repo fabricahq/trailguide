@@ -204,7 +204,22 @@ func configuration(ctx context.Context, root *os.Root) ([]byte, rules.Configurat
 		return nil, rules.Configuration{}, err
 	}
 	config, err := rules.ParseConfigurationYAML(data)
-	return data, config, err
+	if err != nil {
+		return data, config, err
+	}
+	// A library of library schema version 3 or later keeps its manifest in library.yaml, beside the configuration
+	// that sets it up as a project, and its own rules and skills where that manifest's layout places them.
+	manifest, err := filetxn.ReadOptional(ctx, root, librarytree.LibraryFile)
+	if err != nil || manifest == nil {
+		return data, config, err
+	}
+	if config.Library != nil {
+		return nil, rules.Configuration{}, &ValidationError{Location: ".trailguide/config.yaml: library", Problem: "the repository's library manifest is .trailguide/library.yaml, so the configuration can't have a library section too. Run trailguide library migrate to finish moving it, or remove the section"}
+	}
+	if config.Library, err = rules.ParseLibraryFile(manifest, ".trailguide/"+librarytree.LibraryFile); err != nil {
+		return nil, rules.Configuration{}, err
+	}
+	return data, config, nil
 }
 
 // contentLayout returns the layout of the project's authored rules, shared assets, and skills: the layout its library

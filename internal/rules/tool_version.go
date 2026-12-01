@@ -9,6 +9,7 @@ import (
 	"go.yaml.in/yaml/v4"
 
 	"github.com/fabricahq/trailguide/internal/decode"
+	"github.com/fabricahq/trailguide/internal/librarytree"
 	"github.com/fabricahq/trailguide/trailguide"
 )
 
@@ -91,7 +92,8 @@ func MinimumVersion(input []byte) (ToolVersion, bool) {
 	return *version, true
 }
 
-// UpgradeRequired decides whether running, this build's version, may work on the configuration in config. It
+// UpgradeRequired decides whether running, this build's version, may work on the configuration in config, or on a
+// library's library.yaml, which can name a minTrailguideVersion too. It
 // reports a problem to show the user, and true, when the configuration's minTrailguideVersion is newer than a release
 // running. A development or prerelease build, a missing configuration, and one without the field may work on it.
 func UpgradeRequired(config []byte, running string) (string, bool) {
@@ -103,5 +105,6 @@ func UpgradeRequired(config []byte, running string) (string, bool) {
 	if !ok || minimum.Compare(release) <= 0 {
 		return "", false
 	}
-	return fmt.Sprintf(".trailguide/config.yaml: %s is %s, but this is trailguide %s; upgrade trailguide to %s or newer, then run the command again", MinimumVersionField, minimum, release, minimum), true
+	file := librarytree.RepositoryPath(librarytree.ManifestName(config))
+	return fmt.Sprintf("%s: %s is %s, but this is trailguide %s; upgrade trailguide to %s or newer, then run the command again", file, MinimumVersionField, minimum, release, minimum), true
 }

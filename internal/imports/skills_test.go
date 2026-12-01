@@ -202,7 +202,7 @@ func TestInstalledSkillsReportsTheSkillsAMissingUseOrCycleInvolves(t *testing.T)
 }
 
 func TestCuratedSkillsWildcardSkipsDotFolders(t *testing.T) {
-	manifest := &rules.Library{Skills: trailguide.SkillLevels{Required: []string{}, Recommended: []string{}, Offered: []string{"pocock:.claude/skills/local", "pocock:skills/grilling"}}}
+	manifest := &rules.Library{Skills: trailguide.SkillLevels{Required: []string{}, Recommended: []string{}, Available: []string{"pocock:.claude/skills/local", "pocock:skills/grilling"}}}
 	for _, test := range []struct {
 		include []string
 		want    []string
@@ -222,14 +222,14 @@ func TestCuratedSkillsWildcardSkipsDotFolders(t *testing.T) {
 }
 
 func TestCuratedSkillsAddsTheCuratedSkillsTheLibrarysSkillsUse(t *testing.T) {
-	manifest := &rules.Library{Skills: trailguide.SkillLevels{Required: []string{}, Recommended: []string{"anthropic:skills/skill-creator"}, Offered: []string{"pocock:skills/grilling"}}}
+	manifest := &rules.Library{Skills: trailguide.SkillLevels{Required: []string{}, Recommended: []string{"anthropic:skills/skill-creator"}, Available: []string{"pocock:skills/grilling"}}}
 	got, err := curatedSkills(manifest, rules.Source{Name: "team", Skills: []string{"pocock:skills/grilling"}}, 1, map[string][]string{"anthropic:skills/skill-creator": {"skills/add-skill"}})
 	if err != nil {
 		t.Fatal(err)
 	}
 	want := map[string][]curatedSkill{
 		"anthropic": {{id: "anthropic:skills/skill-creator", level: "recommended", usedBy: []string{"skills/add-skill"}}},
-		"pocock":    {{id: "pocock:skills/grilling", level: "offered", included: true}},
+		"pocock":    {{id: "pocock:skills/grilling", level: "available", included: true}},
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("curatedSkills = %+v; want %+v", got, want)
@@ -238,12 +238,19 @@ func TestCuratedSkillsAddsTheCuratedSkillsTheLibrarysSkillsUse(t *testing.T) {
 	if err == nil || !strings.Contains(err.Error(), "the library's skill skills/add-skill uses anthropic:skills/unlisted, which the library doesn't list at any level or as a dependency") {
 		t.Errorf("got %v; want the unlisted curated skill refused", err)
 	}
+	// From library schema version 3 on, a curated skill the library's skills use from a declared source is a
+	// dependency, which the project installs with them.
+	declared := &rules.Library{Library: trailguide.Library{SchemaVersion: 3, Skills: manifest.Skills}, Curated: map[string]rules.CuratedSource{"anthropic": {Repository: "https://github.com/anthropics/skills.git"}}}
+	got, err = curatedSkills(declared, rules.Source{Name: "team"}, 1, map[string][]string{"anthropic:skills/unlisted": {"skills/add-skill"}})
+	if err != nil || len(got["anthropic"]) != 1 || got["anthropic"][0].id != "anthropic:skills/unlisted" || got["anthropic"][0].level != "dependency" || !slices.Equal(got["anthropic"][0].usedBy, []string{"skills/add-skill"}) {
+		t.Errorf("schema 3: curatedSkills = %+v, %v; want the used skill installed as a dependency", got, err)
+	}
 }
 
 func TestChooseSkillsLeavesOutTheExcludedLevels(t *testing.T) {
 	const locked = "1111111111111111111111111111111111111111"
 	available := []string{"skills/build", "skills/lint", "skills/review", "skills/ship"}
-	levels := &trailguide.SkillLevels{Required: []string{"skills/ship"}, Recommended: []string{"skills/review"}, Offered: []string{"skills/build"}}
+	levels := &trailguide.SkillLevels{Required: []string{"skills/ship"}, Recommended: []string{"skills/review"}, Available: []string{"skills/build"}}
 	source := func(include []string, exclude ...string) rules.Source {
 		excluded := map[string]string{}
 		for _, id := range exclude {

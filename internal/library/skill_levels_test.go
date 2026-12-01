@@ -18,6 +18,10 @@ func TestLibraryCheck_RequiresEveryLeveledSkillToExist(t *testing.T) {
 	if _, err := Initialize(context.Background(), withToolVersion(options, "1.2.3"), "", nil); err != nil {
 		t.Fatal(err)
 	}
+	// The library goes back to library schema version 2, whose manifest is config.yaml's library section.
+	if err := os.Remove(filepath.Join(options.Directory, libraryFilePath)); err != nil {
+		t.Fatal(err)
+	}
 	write := func(name, text string) {
 		t.Helper()
 		file := filepath.Join(options.Directory, librarytree.Directory, filepath.FromSlash(name))
@@ -44,6 +48,10 @@ func TestLibraryCheck_RequiresEveryLeveledSkillToExist(t *testing.T) {
 func TestLibraryCheck_RequiresEveryDependencyToBeUsed(t *testing.T) {
 	options := Options{Directory: t.TempDir()}
 	if _, err := Initialize(context.Background(), withToolVersion(options, "1.2.3"), "", nil); err != nil {
+		t.Fatal(err)
+	}
+	// The library goes back to library schema version 2, whose manifest is config.yaml's library section.
+	if err := os.Remove(filepath.Join(options.Directory, libraryFilePath)); err != nil {
 		t.Fatal(err)
 	}
 	write := func(name, text string) {

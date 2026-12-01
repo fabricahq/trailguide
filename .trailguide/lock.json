@@ -15,7 +15,7 @@
         "skills/create-verification-skill": {"level": "recommended"},
         "skills/maintain-verification-skill": {"level": "recommended"},
         "skills/ratchet-files": {"level": "recommended"},
-        "skills/show-me-your-work": {"level": "offered"}
+        "skills/show-me-your-work": {"level": "available"}
       },
       "commit": "19c3ab93eddd3865b4c800915e8c0a5fb26a3f56",
       "curated": {
@@ -141,7 +141,7 @@
         "techs/javascript",
         "techs/typescript"
       ],
-      "integrity": "sha256-QDO3XC9q2W+eGmT50RYT4DMLDgHi72GW2HdgPRKy08s=",
+      "integrity": "sha256-GXkMoBv6neNPdQ14Bjr6BwH7Ts155z77bnEUFwlzyNw=",
       "kind": "library",
       "ref": "release/9",
       "release": 9,
@@ -232,7 +232,7 @@
         "skills/create-verification-skill": {"included": true, "level": "recommended", "usedBy": []},
         "skills/maintain-verification-skill": {"included": true, "level": "recommended", "usedBy": []},
         "skills/ratchet-files": {"included": true, "level": "recommended", "usedBy": []},
-        "skills/show-me-your-work": {"included": false, "level": "offered", "usedBy": ["skills/build"]}
+        "skills/show-me-your-work": {"included": false, "level": "available", "usedBy": ["skills/build"]}
       }
     }
   }

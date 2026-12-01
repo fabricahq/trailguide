@@ -615,7 +615,7 @@ func planOverriddenCurating(ctx context.Context, configuration rules.Configurati
 	if err := repo.fetchCommits(ctx, []string{recorded.Commit}, fmt.Sprintf("The commit that .trailguide/lock.json records for sources.%s is missing from its repository, so the repository may have rewritten its history. Run trailguide project sync, then trailguide project update again.", source.Name)); err != nil {
 		return nil, err
 	}
-	manifest, err := repo.manifestAt(ctx, recorded.Commit)
+	_, manifest, err := repo.manifestAt(ctx, recorded.Commit)
 	if err != nil || manifest == nil {
 		return []CuratedUpdate{}, err
 	}

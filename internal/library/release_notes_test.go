@@ -72,14 +72,14 @@ func guideSkillsRecord() (trailguide.ReleaseRecord, manifestContext) {
 	}
 	context := manifestContext{
 		levels:         map[string]string{"skills/build-feature": "required", "skills/fix-bug": "recommended", "skills/review-tests": "recommended"},
-		previousLevels: map[string]string{"skills/build-feature": "required", "skills/fix-bug": "offered", "skills/review-tests": "offered"},
+		previousLevels: map[string]string{"skills/build-feature": "required", "skills/fix-bug": "available", "skills/review-tests": "available"},
 	}
 	return record, context
 }
 
 // guideSkillsNotes is the example GitHub Release page of a library release that changes only skills in the version
 // rules guide.
-const guideSkillsNotes = "Library release 5 changes 3 skills: 1 new, 1 major, and 1 retired.\n\n## Skills\n\nA major skill change can change what the skill produces or requires, so review these before updating.\n\n- **skills/fix-bug** `1.0.0`, new, recommended\n  - Add a playbook for fixing a reported bug with a regression test.\n- **skills/build-feature** `1.3.0` → `2.0.0`, major, required\n  - Require an agreed design before the first slice.\n- **skills/triage-bug**, last version `1.2.0`, retired, replaced by **skills/fix-bug**\n  - Covered by the fix-bug playbook, which also writes the regression test.\n- **skills/review-tests** `1.1.0`, now recommended, was offered\n\nThis library release also updates shared files, such as group descriptions or shared assets.\n\n<details>\n<summary>All rule versions in this library release</summary>\n\n| Rule | Version |\n| --- | --- |\n| practices/code-design/organize-code-by-feature | 1.1.0 |\n| practices/testing/verify-backoff | 1.3.0 |\n| practices/testing/verify-retries | 1.0.0 |\n| practices/testing/verify-retry-limits | 2.0.0 |\n| techs/react/prefer-server-components | 1.4.0 |\n| techs/react/test-hooks-in-isolation | 2.2.0 |\n\n</details>\n\n<details>\n<summary>All skill versions in this library release</summary>\n\n| Skill | Version |\n| --- | --- |\n| skills/build-feature | 2.0.0 |\n| skills/fix-bug | 1.0.0 |\n| skills/review-tests | 1.1.0 |\n\n</details>"
+const guideSkillsNotes = "Library release 5 changes 3 skills: 1 new, 1 major, and 1 retired.\n\n## Skills\n\nA major skill change can change what the skill produces or requires, so review these before updating.\n\n- **skills/fix-bug** `1.0.0`, new, recommended\n  - Add a playbook for fixing a reported bug with a regression test.\n- **skills/build-feature** `1.3.0` → `2.0.0`, major, required\n  - Require an agreed design before the first slice.\n- **skills/triage-bug**, last version `1.2.0`, retired, replaced by **skills/fix-bug**\n  - Covered by the fix-bug playbook, which also writes the regression test.\n- **skills/review-tests** `1.1.0`, now recommended, was available\n\nThis library release also updates shared files, such as group descriptions or shared assets.\n\n<details>\n<summary>All rule versions in this library release</summary>\n\n| Rule | Version |\n| --- | --- |\n| practices/code-design/organize-code-by-feature | 1.1.0 |\n| practices/testing/verify-backoff | 1.3.0 |\n| practices/testing/verify-retries | 1.0.0 |\n| practices/testing/verify-retry-limits | 2.0.0 |\n| techs/react/prefer-server-components | 1.4.0 |\n| techs/react/test-hooks-in-isolation | 2.2.0 |\n\n</details>\n\n<details>\n<summary>All skill versions in this library release</summary>\n\n| Skill | Version |\n| --- | --- |\n| skills/build-feature | 2.0.0 |\n| skills/fix-bug | 1.0.0 |\n| skills/review-tests | 1.1.0 |\n\n</details>"
 
 // TestRenderReleaseNotes_MatchesTheGuideSkillsExample keeps the generated page of a library release that changes
 // only skills and the guide's example identical, and the record it publishes valid.
@@ -116,10 +116,10 @@ func TestRenderReleaseNotes_CountsSkillChangesBesideRuleChanges(t *testing.T) {
 		want   string
 	}{
 		{both, "Library release 4 changes 4 rules: 1 new, 1 major, 1 minor, and 1 retired. It also changes 2 skills: 1 new and 1 minor.\n\n"},
-		{first, "Library release 1 publishes 1 skill.\n\n## Skills\n\n- **skills/fix-bug** `1.0.0`, new, offered\n\n<details>"},
+		{first, "Library release 1 publishes 1 skill.\n\n## Skills\n\n- **skills/fix-bug** `1.0.0`, new, available\n\n<details>"},
 		{unchanged, "Library release 6 changes no rules or skills. It updates shared files, such as group descriptions or shared assets.\n\n<details>\n<summary>All skill versions"},
 	} {
-		context := manifestContext{levels: map[string]string{"skills/fix-bug": "offered", "skills/new": "offered"}}
+		context := manifestContext{levels: map[string]string{"skills/fix-bug": "available", "skills/new": "available"}}
 		if notes := renderReleaseNotes(test.record, context); !strings.HasPrefix(notes, test.want) {
 			t.Fatalf("notes:\n%s\nwant them to start with:\n%s", notes, test.want)
 		}

@@ -146,7 +146,7 @@ func TestSync_InstallsTheSkillsALibrarySkillUses(t *testing.T) {
 	if !exists(t, options, ".agents/skills/review-tests/SKILL.md") {
 		t.Fatal("sync didn't install the skill fix-bug uses")
 	}
-	if index := readRepositoryFile(t, options, ".trailguide/SKILLS.md"); !strings.Contains(index, "- **Level:** offered by `team`, release 1\n- **Installed because:** used by `fix-bug`\n") {
+	if index := readRepositoryFile(t, options, ".trailguide/SKILLS.md"); !strings.Contains(index, "- **Level:** available from `team`, release 1\n- **Installed because:** used by `fix-bug`\n") {
 		t.Fatalf("SKILLS.md:\n%s", index)
 	}
 }

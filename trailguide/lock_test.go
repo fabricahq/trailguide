@@ -24,7 +24,7 @@ var (
 // and a repository that isn't a library.
 func lockFixture() trailguide.Lock {
 	one, two := 1, 2
-	offered := "offered"
+	available := "available"
 	v1, v2 := trailguide.RuleVersion{Major: 1}, trailguide.RuleVersion{Major: 1, Minor: 1}
 	return trailguide.Lock{Sources: map[string]trailguide.LockedSource{
 		"fabrica": {
@@ -34,15 +34,15 @@ func lockFixture() trailguide.Lock {
 			Groups:         []string{"techs/go"},
 			Rules:          map[string]trailguide.LockedRule{"techs/go/errors": {Version: &v2, Release: &two}, "techs/go/naming": {Version: &v1, Release: &one, LegacyLayout: true}},
 			RetiredRules:   []string{},
-			Skills:         map[string]trailguide.LockedSkill{"skills/review": {Level: &offered, Included: true, UsedBy: []string{}}},
+			Skills:         map[string]trailguide.LockedSkill{"skills/review": {Level: &available, Included: true, UsedBy: []string{}}},
 			AvailableSkills: map[string]trailguide.LockedAvailableSkill{
-				"skills/review": {Level: &offered}, "pocock:skills/grill": {Level: &offered},
+				"skills/review": {Level: &available}, "pocock:skills/grill": {Level: &available},
 			},
 			Files:      map[string]string{"config.yaml": strings.Repeat("a", 64), "techs/go/errors.md": strings.Repeat("b", 64)},
 			Executable: []string{},
 			Curated: map[string]trailguide.LockedCurated{"pocock": {
 				Kind: trailguide.KindNonLibrary, Repository: "https://github.com/mattpocock/skills.git", Ref: "main", Commit: lockOne,
-				Skills:     map[string]trailguide.LockedSkill{"skills/grill": {Level: &offered, Included: false, UsedBy: []string{}, UsedByLibrary: []string{"skills/review"}}},
+				Skills:     map[string]trailguide.LockedSkill{"skills/grill": {Level: &available, Included: false, UsedBy: []string{}, UsedByLibrary: []string{"skills/review"}}},
 				Files:      map[string]string{"skills/grill/SKILL.md": strings.Repeat("c", 64)},
 				Executable: []string{},
 			}},
@@ -66,6 +66,29 @@ func encodeFixture(t *testing.T) string {
 		t.Fatal(err)
 	}
 	return string(data)
+}
+
+// TestParseLock_ReadsAnOfferedSkillAsAvailable reads the level a Trail Guide before v0.10.0 wrote for a skill no level
+// lists, offered, as available, the level's name since, and still verifies the integrity computed with the old name.
+func TestParseLock_ReadsAnOfferedSkillAsAvailable(t *testing.T) {
+	legacy := lockFixture()
+	offered := "offered"
+	entry := legacy.Sources["fabrica"]
+	entry.Skills = map[string]trailguide.LockedSkill{"skills/review": {Level: &offered, Included: true, UsedBy: []string{}}}
+	entry.AvailableSkills = map[string]trailguide.LockedAvailableSkill{"skills/review": {Level: &offered}}
+	legacy.Sources["fabrica"] = entry
+	text, err := legacy.Encode()
+	if err != nil {
+		t.Fatal(err)
+	}
+	parsed, err := trailguide.ParseLock(text)
+	if err != nil {
+		t.Fatal(err)
+	}
+	source := parsed.Sources["fabrica"]
+	if *source.Skills["skills/review"].Level != "available" || *source.AvailableSkills["skills/review"].Level != "available" {
+		t.Fatalf("got %+v; want the offered skill read as available", source)
+	}
 }
 
 // TestLock_RoundTripsAndComputesIntegrity parses what Encode writes back to the same entries, each with the integrity
@@ -94,7 +117,7 @@ func TestLock_RoundTripsAndComputesIntegrity(t *testing.T) {
 		`  "lockVersion": 1,`,
 		`      "ref": "latest-release",`,
 		`        "techs/go/naming": {"legacyLayout": true, "release": 1, "version": "1.0.0"}`,
-		`        "skills/review": {"included": true, "level": "offered", "usedBy": []}`,
+		`        "skills/review": {"included": true, "level": "available", "usedBy": []}`,
 		`        "1": "` + lockOne + `",`,
 	} {
 		if !strings.Contains(text, line+"\n") {

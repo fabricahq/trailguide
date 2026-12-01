@@ -14,8 +14,8 @@ import (
 const (
 	// SkillInstalled is a skill the project installs.
 	SkillInstalled = "installed"
-	// SkillAvailable is a source's skill the project doesn't include, so it could add it.
-	SkillAvailable = "available"
+	// SkillNotInstalled is a source's skill the project doesn't include, so it could add it.
+	SkillNotInstalled = "not-installed"
 	// SkillExcluded is a source's skill the project excludes, and SkillReplaced one it excludes and installs an
 	// authored skill in place of.
 	SkillExcluded = "excluded"
@@ -38,7 +38,7 @@ type ListedSkill struct {
 	Level string `json:"level,omitempty"`
 	// SetBy names the library that set Level, or is nil when Level is empty.
 	SetBy *LevelSetter `json:"setBy,omitempty"`
-	// Status is SkillInstalled, SkillAvailable, SkillExcluded, or SkillReplaced.
+	// Status is SkillInstalled, SkillNotInstalled, SkillExcluded, or SkillReplaced.
 	Status string `json:"status"`
 	// ReplacedBy is the authored skill installed in place of a replaced skill, or empty.
 	ReplacedBy string `json:"replacedBy,omitempty"`
@@ -93,7 +93,7 @@ func ListSkills(ctx context.Context, options Options) (SkillListing, error) {
 			}
 		}
 		for _, id := range slices.Sorted(maps.Keys(levels)) {
-			skill := ListedSkill{ID: source.Name + ":" + id, Source: source.Name, Level: levels[id].Level, Status: SkillAvailable}
+			skill := ListedSkill{ID: source.Name + ":" + id, Source: source.Name, Level: levels[id].Level, Status: SkillNotInstalled}
 			if skill.Level != "" {
 				skill.SetBy = &LevelSetter{Source: source.Name, Release: snapshot.Release, Commit: snapshot.Commit}
 			}

@@ -20,15 +20,15 @@ func TestFormatSkillListing_AlignsLevelsAndWhoSetThem(t *testing.T) {
 	commit := strings.Repeat("a", 40)
 	listing := project.SkillListing{Skills: []project.ListedSkill{
 		{ID: "team:skills/ship", Source: "team", Level: "required", SetBy: &project.LevelSetter{Source: "team", Release: 3, Commit: commit}, Status: project.SkillInstalled},
-		{ID: "team:skills/deploy", Source: "team", Level: "offered", SetBy: &project.LevelSetter{Source: "team", Commit: commit}, Status: project.SkillReplaced, ReplacedBy: "skills/deploy"},
-		{ID: "tools:tools/review", Source: "tools", Status: project.SkillAvailable},
+		{ID: "team:skills/deploy", Source: "team", Level: "available", SetBy: &project.LevelSetter{Source: "team", Commit: commit}, Status: project.SkillReplaced, ReplacedBy: "skills/deploy"},
+		{ID: "tools:tools/review", Source: "tools", Status: project.SkillNotInstalled},
 		{ID: "skills/check-release", Status: project.SkillInstalled},
 	}}
-	want := `SKILL                 LEVEL     SET BY                     STATUS
-team:skills/ship      required  team, release 3            installed
-team:skills/deploy    offered   team, commit aaaaaaaaaaaa  replaced by skills/deploy
-tools:tools/review    -         tools, not a library       available
-skills/check-release  -         this project               installed
+	want := `SKILL                 LEVEL      SET BY                     STATUS
+team:skills/ship      required   team, release 3            installed
+team:skills/deploy    available  team, commit aaaaaaaaaaaa  replaced by skills/deploy
+tools:tools/review    -          tools, not a library       not installed
+skills/check-release  -          this project               installed
 `
 	if got := formatSkillListing(listing); got != want {
 		t.Fatalf("got:\n%s\nwant:\n%s", got, want)

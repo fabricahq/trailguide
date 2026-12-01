@@ -79,7 +79,7 @@ func (r *repository) installableSkillFolders(ctx context.Context, tree map[strin
 	if !isLibrary {
 		return skillFolders(tree, false, librarytree.NestedLayout), nil
 	}
-	manifest, _, err := r.manifest(ctx, tree)
+	_, manifest, _, err := r.manifest(ctx, tree)
 	if err != nil {
 		return nil, err
 	}
@@ -88,15 +88,15 @@ func (r *repository) installableSkillFolders(ctx context.Context, tree map[strin
 	if len(inSkills) == 0 {
 		return map[string]map[string]treeEntry{}, nil
 	}
-	config, err := rules.ParseConfigurationYAML(manifest)
-	if err != nil {
-		return nil, err
-	}
 	var found map[string]skills.Skill[treeEntry]
 	var problems []skills.LayoutProblem
 	if layout.AtRoot() {
 		found, problems = skills.ReadBuilt(inSkills, nil, nil, layout.SkillsFolder())
 	} else {
+		config, err := rules.ParseConfigurationYAML(manifest)
+		if err != nil {
+			return nil, err
+		}
 		found, problems = skills.Read(inSkills, nil, nil, config.SkillOrigins())
 		for i := range problems {
 			problems[i].Location = librarytree.Directory + "/" + problems[i].Location
@@ -131,7 +131,7 @@ func librarySkillsTree(files map[string]treeEntry, layout librarytree.Layout) ma
 // treeLayout returns the layout the manifest in tree, a commit's tree by repository path, declares: the nested one
 // when it has none.
 func (r *repository) treeLayout(ctx context.Context, tree map[string]treeEntry) (librarytree.Layout, error) {
-	manifest, _, err := r.manifest(ctx, tree)
+	_, manifest, _, err := r.manifest(ctx, tree)
 	return librarytree.ManifestLayout(manifest), err
 }
 
@@ -227,7 +227,7 @@ func chooseSkills(source rules.Source, plan sourcePlan, available []string, leve
 		return nil, &ValidationError{Location: "sources." + source.Name + ".skills.exclude." + skills.Recommended, Problem: fmt.Sprintf("the repository isn't a library at %s, so it recommends no skills to exclude; exclude its skills by ID, or exclude \"*\" to install none of them", revision)}
 	}
 	chosen = slices.DeleteFunc(chosen, func(id string) bool {
-		level := skills.LevelOffered
+		level := skills.LevelAvailable
 		if levels != nil {
 			level = levels.Level(id)
 		}
@@ -242,7 +242,7 @@ func ownSkillLevels(levels trailguide.SkillLevels) trailguide.SkillLevels {
 	own := func(ids []string) []string {
 		return slices.DeleteFunc(slices.Clone(ids), func(id string) bool { return strings.Contains(id, ":") })
 	}
-	return trailguide.SkillLevels{Required: own(levels.Required), Recommended: own(levels.Recommended), Offered: own(levels.Offered), Dependencies: own(levels.Dependencies)}
+	return trailguide.SkillLevels{Required: own(levels.Required), Recommended: own(levels.Recommended), Available: own(levels.Available), Dependencies: own(levels.Dependencies)}
 }
 
 // skillNotInRevision reports that field, a configuration field of source, names skill id, which the plan's revision
@@ -395,8 +395,8 @@ func curatedUses(installed map[string]library.ImportedSkill, files map[string][]
 	return result, nil
 }
 
-// isLibrary reports whether a fetched commit holds a library: a .trailguide/config.yaml with a library section, or a
-// rule-library.yaml in the layout before version 2. A configuration it can't read counts as a library's, so the
+// isLibrary reports whether a fetched commit holds a library: a .trailguide/library.yaml, a .trailguide/config.yaml
+// with a library section, or a rule-library.yaml in the layout before version 2. A configuration it can't read counts as a library's, so the
 // catalog loader reports what is wrong with it.
 func (r *repository) isLibrary(ctx context.Context, commit string) (bool, error) {
 	tree, err := r.repositoryTree(ctx, commit)
@@ -406,9 +406,9 @@ func (r *repository) isLibrary(ctx context.Context, commit string) (bool, error)
 	if _, legacy := tree[librarytree.LegacyManifest]; legacy {
 		return true, nil
 	}
-	data, found, err := r.manifest(ctx, tree)
-	if err != nil || !found {
-		return false, err
+	name, data, found, err := r.manifest(ctx, tree)
+	if err != nil || !found || name == librarytree.LibraryFile {
+		return found, err
 	}
 	_, encoded, err := decode.YAML(data, librarytree.RepositoryPath(librarytree.Manifest))
 	var fields map[string]json.RawMessage
@@ -419,37 +419,65 @@ func (r *repository) isLibrary(ctx context.Context, commit string) (bool, error)
 	return library, nil
 }
 
+// withCuratedDependencies returns levels, the levels the library at commit gives its skills, or nil for none, with
+// each curated skill that one of folders, the library's skills, uses, and that no level lists, added as a dependency,
+// as offeredLevels adds it, from library schema version 3 on, whose libraries list no dependencies.
+func (r *repository) withCuratedDependencies(ctx context.Context, source rules.Source, commit string, folders map[string]map[string]treeEntry, levels *trailguide.SkillLevels) (*trailguide.SkillLevels, error) {
+	if levels == nil {
+		return nil, nil
+	}
+	tree, err := r.repositoryTree(ctx, commit)
+	if err != nil {
+		return nil, err
+	}
+	name, data, found, err := r.manifest(ctx, tree)
+	if err != nil || !found {
+		return levels, err
+	}
+	manifest, err := rules.ParsePublishedManifest(name, data, librarytree.RepositoryPath(name))
+	if err != nil || manifest == nil || manifest.SchemaVersion < skills.LibraryFileSchemaVersion {
+		return levels, err
+	}
+	used, err := r.skillUsers(ctx, source, folders)
+	if err != nil {
+		return nil, err
+	}
+	inferred := offeredLevels(manifest, used)
+	return &inferred, nil
+}
+
 // skillLevels returns the levels the library at a fetched commit gives its skills, or nil when the commit holds no
-// library. A library in the layout before version 2 gives none, so each of its skills is offered.
+// library. A library in the layout before version 2 gives none, so each of its skills is available.
 func (r *repository) skillLevels(ctx context.Context, commit string) (*trailguide.SkillLevels, error) {
 	tree, err := r.repositoryTree(ctx, commit)
 	if err != nil {
 		return nil, err
 	}
 	if _, legacy := tree[librarytree.LegacyManifest]; legacy {
-		return &trailguide.SkillLevels{Required: []string{}, Recommended: []string{}, Offered: []string{}, Dependencies: []string{}}, nil
+		return &trailguide.SkillLevels{Required: []string{}, Recommended: []string{}, Available: []string{}, Dependencies: []string{}}, nil
 	}
-	data, found, err := r.manifest(ctx, tree)
+	name, data, found, err := r.manifest(ctx, tree)
 	if err != nil || !found {
 		return nil, err
 	}
-	declaration, err := rules.ParsePublishedManifest(data, librarytree.RepositoryPath(librarytree.Manifest))
+	declaration, err := rules.ParsePublishedManifest(name, data, librarytree.RepositoryPath(name))
 	if err != nil || declaration == nil {
 		return nil, err
 	}
 	return &declaration.Skills, nil
 }
 
-// manifest reads .trailguide/config.yaml from tree, a commit's tree by repository path, reporting false when it has
-// none.
-func (r *repository) manifest(ctx context.Context, tree map[string]treeEntry) ([]byte, bool, error) {
-	file := librarytree.RepositoryPath(librarytree.Manifest)
+// manifest reads a library's manifest from tree, a commit's tree by repository path, and returns its library path:
+// .trailguide/library.yaml, or else .trailguide/config.yaml, reporting false when it has neither.
+func (r *repository) manifest(ctx context.Context, tree map[string]treeEntry) (string, []byte, bool, error) {
+	name := librarytree.ManifestIn(func(file string) bool { _, ok := tree[librarytree.RepositoryPath(file)]; return ok })
+	file := librarytree.RepositoryPath(name)
 	entry, ok := tree[file]
 	if !ok {
-		return nil, false, nil
+		return name, nil, false, nil
 	}
 	data, err := newGitFiles(ctx, r, map[string]treeEntry{file: entry}).ReadFile(file)
-	return data, err == nil, err
+	return name, data, err == nil, err
 }
 
 // importedSkills is what a source installs of its skills: their files and executable files by snapshot path, each
@@ -485,6 +513,9 @@ func (r *repository) readSkills(ctx context.Context, source rules.Source, plan s
 	}
 	folders, err := r.installableSkillFolders(ctx, tree, isLibrary, "sources."+source.Name, revisionName(plan.release, plan.commit))
 	if err != nil {
+		return importedSkills{}, err
+	}
+	if levels, err = r.withCuratedDependencies(ctx, source, plan.commit, folders, levels); err != nil {
 		return importedSkills{}, err
 	}
 	available := slices.Sorted(maps.Keys(folders))
@@ -576,9 +607,10 @@ func importedSkill(id string, levels *trailguide.SkillLevels) library.ImportedSk
 }
 
 // skillLevelChanges returns, sorted by ID, the update preview's rows for the skills whose level changes between the
-// skills recorded imported and the library at commit, the revision an update takes them from. A recorded source
-// that isn't a library, or a commit that holds none, has none.
-func (r *repository) skillLevelChanges(ctx context.Context, recorded *library.Snapshot, commit string) ([]SkillLevelUpdate, error) {
+// skills recorded imported and the library at commit, the revision an update takes them from, with the curated
+// dependencies the library's skills there give source. A recorded source that isn't a library, or a commit that holds
+// none, has none.
+func (r *repository) skillLevelChanges(ctx context.Context, source rules.Source, recorded *library.Snapshot, commit string) ([]SkillLevelUpdate, error) {
 	rows := []SkillLevelUpdate{}
 	if recorded == nil || recorded.NonLibrary {
 		return rows, nil
@@ -595,8 +627,12 @@ func (r *repository) skillLevelChanges(ctx context.Context, recorded *library.Sn
 	if err != nil {
 		return nil, err
 	}
+	folders := skillFolders(tree, true, layout)
+	if levels, err = r.withCuratedDependencies(ctx, source, commit, folders, levels); err != nil {
+		return nil, err
+	}
 	after := map[string]string{}
-	for id := range skillFolders(tree, true, layout) {
+	for id := range folders {
 		after[id] = levels.Level(id)
 	}
 	// A curated skill is in the library's lists, not its skills/ folder.
@@ -645,7 +681,7 @@ func (r *repository) requireNoNamedDependencies(ctx context.Context, source rule
 		return err
 	}
 	id := named[0]
-	problem := fmt.Sprintf("names %s, which the library lists in library.skills.%s, so it installs only with the library's skills that use it, and a project can't choose it. ", id, skills.Dependencies)
+	problem := fmt.Sprintf("names %s, a dependency of the library: it installs only with the library's skills that use it, and a project can't choose it. ", id)
 	curatedFrom, _, curated := library.SplitCurated(id)
 	switch {
 	case len(users[id]) == 0 && curated:

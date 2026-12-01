@@ -267,7 +267,7 @@ func checkChange(ctx context.Context, root *os.Root, options Options, request Ch
 	if err != nil {
 		return false, nil, err
 	}
-	layout := librarytree.ManifestLayout(manifest[librarytree.Manifest])
+	layout := librarytree.ManifestLayout(manifestIn(manifest))
 	git, err := openLibraryGit(ctx, root.Name(), options.Git)
 	if err != nil {
 		return false, nil, err

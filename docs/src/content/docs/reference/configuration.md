@@ -1,9 +1,9 @@
 ---
 title: "Configuration"
-description: "Fields in .trailguide/config.yaml, the one configuration file of every project and library."
+description: "Fields in .trailguide/config.yaml, what a repository uses as a project, and .trailguide/library.yaml, what a library publishes."
 ---
 
-Every repository that uses Trail Guide has one configuration file, `.trailguide/config.yaml`. It records the repository's sources, the rules and skills it includes from each, its exceptions, and where to install skills. A repository whose configuration also has a [`library` section](#library-manifest) is a **library**, and publishes its authored rules and skills for other repositories. A repository can be a project, a library, or both, with the same file and the same [layout](/reference/files/).
+Every repository that uses Trail Guide as a project has one configuration file, `.trailguide/config.yaml`. It records the repository's sources, the rules and skills it includes from each, its exceptions, and where to install skills. A repository with a [manifest](#library-manifest), `.trailguide/library.yaml`, is a **library**, and publishes its authored rules and skills for other repositories. A repository can be a project, a library, or both: `config.yaml` says what it uses, and `library.yaml` what it publishes.
 
 Initialize from the repository root. In Git repositories, other commands find the nearest Git root and use its `.trailguide/config.yaml`. Outside Git, run commands from the repository root. See [Working directories](/reference/cli/#working-directories).
 Sync, build, and check validate the fields below.
@@ -41,7 +41,7 @@ sources:
         skills/architect: [skills/how]
 ```
 
-This project takes Fabrica's library release 4: every Go rule and every testing rule except one, and keeps one rule at an older version. It installs the skills Fabrica requires, the ones it recommends, and one offered skill, and installs Fabrica's `review-change` skill under another name. From `pstack`, a repository without a manifest, it installs every skill from the newest commit on `main` at its last update.
+This project takes Fabrica's library release 4: every Go rule and every testing rule except one, and keeps one rule at an older version. It installs the skills Fabrica requires, the ones it recommends, and one other available skill, and installs Fabrica's `review-change` skill under another name. From `pstack`, a repository without a manifest, it installs every skill from the newest commit on `main` at its last update.
 
 Repository names, rule IDs, and skill IDs in examples are illustrative.
 Replace them with libraries, rules, and skills your project can access.
@@ -65,7 +65,6 @@ Replace them with libraries, rules, and skills your project can access.
 | `sources.<name>.skills.forks` | Optional map of a skill ID to the authored skill installed in its place, with `as`, a `reason`, and optionally `basedOn`. See [Fork a skill](#fork-a-skill). |
 | `sources.<name>.skills.uses` | Optional map of a skill ID to the skill IDs it calls that its own metadata doesn't declare. See [Declare the skills a skill calls](#declare-the-skills-a-skill-calls). |
 | `sources.<name>.skills.rename` | Optional map of a skill ID to the install name it gets in this repository. See [Rename a skill](#rename-a-skill). |
-| `library` | Optional. The [manifest](#library-manifest): what this repository publishes as a library, and the level of each skill it offers. |
 
 Unknown fields are rejected, at every level.
 Every part of a source except `repository` and `ref` is optional. A source with no `include` still installs the skills its library [requires](#skill-levels), and still supplies the skills it [forks](#fork-a-skill).
@@ -106,7 +105,7 @@ Each rule ID in `include` must name a rule the source publishes, and each prefix
 | --- | --- |
 | *(no `include`)* | The skills the library requires. |
 | `recommended` | The skills the library requires and those it recommends. |
-| `"*"` | Every skill the source offers, at any level, but not a [dependency](#dependencies). |
+| `"*"` | Every skill the source publishes, at any level, but not a [dependency](#dependencies). |
 | `skills/deploy-preview` | That skill, whatever its level, plus the required ones. |
 
 Skill selectors have no prefixes: `skills/*` and `recommended/*` are rejected. A library's required skills always install, whatever `include` says; see [Skill levels](#skill-levels). A skill a library curates from another repository is named as the library's manifest names it, with the curated source's name, such as `mattpocock:skills/engineering/to-spec`; see [Curated skills](#curated-skills).
@@ -116,7 +115,7 @@ Skill selectors have no prefixes: `skills/*` and `recommended/*` are rejected. A
 | Entry | Leaves out |
 | --- | --- |
 | `skills/deploy-preview` | That skill. |
-| `recommended` | Every skill the library recommends, even one `include` names. Use it with `include: ["*"]` to install the offered skills without the recommended ones. |
+| `recommended` | Every skill the library recommends, even one `include` names. Use it with `include: ["*"]` to install the available skills without the recommended ones. |
 | `"*"` | Every skill that isn't required, so the project installs only the library's required skills. Use it to take a library's rules without its optional skills. |
 
 An exclusion wins over `include`, but never over a required skill: excluding a required skill by ID fails validation, and a level exclusion leaves required skills installed. A level exclusion also leaves in a skill that another installed skill uses, so the installed skill works; to leave such a skill out, exclude it by ID. `recommended` fails for a source that isn't a library, since such a repository recommends nothing; exclude its skills by ID, or exclude `"*"` to install none of them.
@@ -129,20 +128,20 @@ A library sets one of three **levels** for each skill it publishes, in its [mani
 | --- | --- |
 | Required | Always, whatever `include` says. The project can't exclude or fork it. |
 | Recommended | `include` lists `recommended` or `"*"`, or names the skill. |
-| Offered | `include` lists `"*"`, or names the skill. |
+| Available | `include` lists `"*"`, or names the skill. |
 
-A library's own skill that no level lists is offered. A source without a manifest, a **non-library source**, offers every skill it has and requires none.
+A library's own skill that no level lists is available. A source without a manifest, a **non-library source**, makes every skill it has available and requires none. Libraries of [library schema version 2](/reference/library-schema/#libraries-in-library-schema-version-2) called this level `offered`; a project reads it as available.
 
 ### Dependencies
 
-A library can also list a skill as a **dependency**, in `library.skills.dependencies`, when it has the skill only because its other skills call it, and projects shouldn't choose it on its own. A dependency isn't a level, and a skill is either at a level or a dependency, never both:
+A curated skill that no level lists, but that one of the library's own skills names in its [`trailguide-skills-used`](/reference/skill-format/#skills-a-skill-uses), is a **dependency**: the library has it only because its skills call it, and projects shouldn't choose it on its own. The library doesn't list it anywhere; Trail Guide infers it from the skills that use it. A dependency isn't a level, and a skill is either at a level or a dependency, never both:
 
 - **It installs only with the skills that call it.** A project installs a dependency when it installs a skill that names it in [`trailguide-skills-used`](/reference/skill-format/#skills-a-skill-uses), or in the project's [`skills.uses`](#declare-the-skills-a-skill-calls), and not otherwise.
 - **A project can't choose it.** `"*"` and `recommended` never include it, and naming it in `include` fails validation with a message that names the library's skills that call it, so the project can include one of those instead.
 - **It shows as a dependency.** `trailguide project list skills`, `SKILLS.md`, and the source's entry in `lock.json` give it the level `dependency`, with the skills that use it.
 - **A project diverges from it as from any skill a skill uses.** Excluding it by ID leaves it uninstalled, and sync warns that the skills that call it lose it. Forking it installs the fork in its place, for the skills that call it.
 
-A dependency can be the library's own skill or one it [curates](#curated-skills). `trailguide library check` fails when nothing calls a dependency, since no project would ever install it: no skill of the library names it in its `trailguide-skills-used`, and, for a curated dependency, no curated skill the library lists uses it in its own repository. It also fails when only other dependencies that nothing installs use it, such as two dependencies that use only each other.
+A library's own skill that only its other skills use stays available, since a project that names it can use it alone. Libraries of library schema version 2 listed dependencies in `library.skills.dependencies`, own skills among them; a project still reads that list from their releases.
 
 A project sees only the levels of the libraries it names as sources. When a library curates a skill from another library, the project sees the level the curating library sets, not the one the original library sets: levels don't chain.
 
@@ -223,11 +222,11 @@ sources:
 | Field | Meaning |
 | --- | --- |
 | *(key)* | The ID of the source's skill, such as `skills/engineering/fix-bug`, or of a skill the source's library [curates](#curated-skills), such as `mattpocock:skills/to-spec`. |
-| `as` | Required. The ID of your authored skill, `skills/<name>`, installed in place of the source's skill under its own name. In a project, its folder is `.trailguide/skills/<name>/`; in a library of [library schema version 3](/reference/library-schema/#skills), its source is `skills/src/skills/<name>/`. |
+| `as` | Required. The ID of your authored skill, `skills/<name>`, installed in place of the source's skill under its own name. Its folder is `.trailguide/skills/<name>/`. |
 | `reason` | Required non-blank text explaining why the repository uses its own skill. |
 | `basedOn` | Optional. The full 40-character commit SHA, in quotes, of the source's copy your skill was made from. For a curated skill, it's a commit of the repository the library curates it from. Leave it out for a skill you wrote from scratch. |
 
-[Forking a skill](/reference/cli/#fork-a-skill) copies it into `.trailguide/skills/<name>/`, or `skills/src/skills/<name>/` in a library of library schema version 3, and writes the entry for you, with the commit it copied as `basedOn`. To fork one by hand, copy its folder there, correct its frontmatter, and add the entry. The entry is the record of where a fork came from: `SKILLS.md` in a project, and a library's [skills index](/reference/library-schema/#the-skills-index), name each fork's source. See [Skill folders](/reference/skill-format/#skill-folders).
+[Forking a skill](/reference/cli/#fork-a-skill) copies it into `.trailguide/skills/<name>/` and writes the entry for you, with the commit it copied as `basedOn`. To fork one by hand, copy its folder there, correct its frontmatter, and add the entry. The entry is the record of where a fork came from, and `SKILLS.md` names each fork's source. See [Skill folders](/reference/skill-format/#skill-folders).
 
 A fork needs no `skills.include` entry. The source supplies each skill it forks from its recorded revision, whatever `include` selects, so updates can compare it with your fork, and never installs it, nor the skills only the source's copy uses: your fork's own `trailguide-skills-used` decides what it needs. A source can exist only for its forks. If the source deletes the skill, your fork stays installed, even when `include` still names the skill, and the next update says the source no longer has it.
 
@@ -237,7 +236,7 @@ When another installed skill calls a skill you fork, its installed copy lists yo
 
 The `trailguide project update` preview lists a forked skill as `replaced` whenever the source's copy at the revision the update takes differs from the copy `basedOn` names, or, without `basedOn`, from the copy at the commit the project recorded. The preview lists the files that changed and, with `basedOn`, whether merging them into your fork finds text conflicts with your edits. When it finds none, [`--merge-fork`](/reference/cli/#merge-a-sources-changes-into-a-forked-skill) merges them and sets `basedOn` to the commit merged. When your edits and the source's changes touch the same lines, the preview lists the conflicting files and `--merge-fork` refuses; merge the changes by hand, then set `basedOn` to the commit the preview names, so later updates list only newer changes.
 
-In a library repository, the same entry records where a skill the library [forked](/reference/cli/#fork-a-skill-into-the-library) came from. [`trailguide library check`](/reference/cli/#library-check) lists the source's changes to the skill whenever its `ref` moves past `basedOn`, and says so when the source deletes it. Projects that use the library install the library's own skill and never the source's.
+A library records the skills it [forked](/reference/cli/#fork-a-skill-into-the-library) in its manifest's `skills.forks` instead; see [Forks](/reference/library-schema/#forks). [`trailguide library check`](/reference/cli/#library-check) lists the source's changes to such a skill whenever the source's `ref` moves past `basedOn`, and says so when the source deletes it. Projects that use the library install the library's own skill and never the source's.
 
 Earlier versions recorded a fork as a `skills.include` entry plus a `skills.exclude` entry with `replacedBy` and `basedOn`. An exclusion with either field now fails validation with the `skills.forks` entry to write instead. Move the entry, and remove the skill from `skills.include` if it's there only for the fork.
 
@@ -331,7 +330,7 @@ When the commit a branch's snapshot records is no longer in the repository, such
 Sources have no declared type. Trail Guide decides when it fetches a source:
 
 - A source whose repository has a [manifest](#library-manifest) is a **library**. It publishes skill levels, and versioned rules and skills once it has library releases. A library without `release/<number>` tags needs a branch, tag, or commit as its `ref`.
-- A source without a manifest is a **non-library source**, such as a third party's skill collection. Every skill in it is offered, it has no rules or versions, and its `ref` names a branch, tag, or commit, because it has no library releases. `rules` is rejected on it.
+- A source without a manifest is a **non-library source**, such as a third party's skill collection. Every skill in it is available, it has no rules or versions, and its `ref` names a branch, tag, or commit, because it has no library releases. `rules` is rejected on it.
 
 All of a source's skills come from its one recorded revision, so skills that call each other always come from the same commit. Skills have no pins. To hold a skill back, exclude or fork it, or keep the source's `ref` where it is, which holds everything from that source. When a source's repository gains or loses its manifest, so that the source's fields no longer fit it, `trailguide project update` fails and names the fields to change.
 
@@ -410,7 +409,9 @@ minTrailguideVersion: 0.10.0
 sources: {}
 ```
 
-You don't need to maintain it. `trailguide project init` and `trailguide library init` write the version that created the configuration, and `trailguide project update` raises it to the version that ran the update, never lowering it, in the same step that writes the lock. Because a raise makes everyone else upgrade, the update's preview lists it, such as `Sets minTrailguideVersion to 0.10.0 in .trailguide/config.yaml`, and asks you to confirm it even when nothing else changes. `trailguide project migrate`, and a sync that moves a project out of the layout of Trail Guide 0.8 and 0.9, its `_managed/` folders or its skills' origin folders, raise it the same way, because those releases would move them back; see [Migrate from Trail Guide 0.9](/reference/provenance/#migrate-from-trail-guide-09). Otherwise sync, build, and check never change it. A library's check workflow installs the release it names, so CI moves with it. Raise it by hand when you want everyone off an older release sooner, such as one with a bug that affects your repository.
+You don't need to maintain it in `config.yaml`. `trailguide project init` writes the version that created the configuration, and `trailguide project update` raises it to the version that ran the update, never lowering it, in the same step that writes the lock. Because a raise makes everyone else upgrade, the update's preview lists it, such as `Sets minTrailguideVersion to 0.10.0 in .trailguide/config.yaml`, and asks you to confirm it even when nothing else changes. `trailguide project migrate`, and a sync that moves a project out of the layout of Trail Guide 0.8 and 0.9, its `_managed/` folders or its skills' origin folders, raise it the same way, because those releases would move them back; see [Migrate from Trail Guide 0.9](/reference/provenance/#migrate-from-trail-guide-09). Otherwise sync, build, and check never change it. Raise it by hand when you want everyone off an older release sooner, such as one with a bug that affects your repository.
+
+A library's [manifest](#library-manifest), `.trailguide/library.yaml`, has its own `minTrailguideVersion`, the oldest release its author's tools may use. `trailguide library init` and `trailguide library migrate` write the version that ran them, and nothing raises it after that: raise it by hand when the library needs a newer release, such as for a library schema feature. The library's check workflow installs the release it names, so CI moves only when you raise it. Projects don't read it, and the library doesn't publish it.
 
 Every project and library command reads `minTrailguideVersion` before anything else in the configuration, and again after it recovers an interrupted command, so a configuration with settings or values an older release doesn't know still gets a clear answer. An older release fails with `upgrade-required` and writes nothing of its own, though recovering an interrupted command may already have restored or finished that command's files:
 
@@ -424,62 +425,65 @@ Releases that predate the field, such as 0.8.0, can't give that answer: they rej
 
 ## Library manifest
 
-The `library` section makes a repository a library. It publishes the repository's authored rules, rule groups, skills, and assets, and sets the level of each skill it offers:
+A library's manifest is its own file, `.trailguide/library.yaml`, beside `config.yaml`. It publishes the repository's authored rules, rule groups, skills, and assets, sets the level of each skill, and declares the sources it curates and forks skills from:
 
 ```yaml
-# fabricahq/.trailguide: .trailguide/config.yaml
-schemaVersion: 2
+# fabricahq/.trailguide: .trailguide/library.yaml
+schemaVersion: 3
+name: fabrica
+license:
+  spdxExpression: MIT
+  file: LICENSE.md
+  notices: []
 sources:
   mattpocock:
     repository: https://github.com/mattpocock/skills.git
     ref: main
-library:
-  schemaVersion: 3
-  name: fabrica
-  license:
-    spdxExpression: MIT
-    file: LICENSE.md
-    notices: []
-  skills:
-    required: [skills/ship-service]
-    recommended:
-      - skills/build-feature
-      - mattpocock:skills/engineering/to-spec
-    offered:
-      - id: mattpocock:skills/productivity/grilling
-        alias: fabrica-grilling
+skills:
+  required: [skills/ship-service]
+  recommended:
+    - skills/build-feature
+    - mattpocock:skills/engineering/to-spec
+  aliases:
+    mattpocock:skills/engineering/to-spec: fabrica-to-spec
 ```
 
-| Field | Meaning |
-| --- | --- |
-| `library.schemaVersion` | Required. `3`, or `2` for a library that hasn't moved yet: the [library schema version](/reference/library-schema/#schema-version) the library publishes, which decides where it keeps its rules and skills. Unrelated to the top-level `schemaVersion`. |
-| `library.name` | Required. The library's [name](/reference/library-schema/#library-name), a source name such as `fabrica`, which the skills index names as the origin of its own skills. It can't be `local` or the name of one of the library's sources. |
-| `library.license` | Optional. The terms that cover everything the library publishes. See [License metadata](/reference/library-schema/#license-metadata). |
-| `library.skills.required` | Skills every project that uses the library installs. |
-| `library.skills.recommended` | Skills a project installs when it includes `recommended`. |
-| `library.skills.offered` | Skills a project installs when it names them or includes `"*"`. |
-| `library.skills.dependencies` | Skills a project installs only with the library's skills that call them; see [Dependencies](#dependencies). |
+[Library schema](/reference/library-schema/#the-manifest) describes each field. Each level lists authored skills, such as `skills/ship-service`, and curated skills, `<source>:<skill-id>`, where `<source>` names an entry in the manifest's `sources`. An authored skill that no level lists is available. `skills.aliases` gives a curated skill the name projects install it under; see [Aliases](/reference/library-schema/#aliases).
 
-A `library` section with only `schemaVersion: 3` and `name` makes a repository a library with no levels and no declared license. Each level, and `dependencies`, is an optional list. Each entry is either an authored skill's ID, such as `skills/ship-service`, or a curated skill, `<source>:<skill-id>`, where `<source>` names an entry in this repository's own `sources`. A curated skill's entry can instead be a mapping of its `id` and the `alias` projects install it under, such as `{id: mattpocock:skills/productivity/grilling, alias: fabrica-grilling}`; see [Aliases](/reference/library-schema/#aliases). A skill can appear in one list only. An authored skill that no list names is offered.
+`trailguide library check` validates the manifest, and fails when two published skills, authored or curated, have the same install name, counting aliases, so projects never inherit a clash from one library.
 
-`trailguide library check` validates the manifest, and fails when two listed skills, authored or curated, have the same install name, counting aliases, so projects never inherit a clash from one library. See [Library schema](/reference/library-schema/).
+The manifest's `sources` are the library's, not the project's: they say where its curated and forked skills come from, and the library repository installs nothing from them. To install skills in the library repository itself, declare a source in `config.yaml` too, as any project does. Projects ignore a library's `config.yaml`.
 
-The manifest replaces the separate `rule-library.yaml` that earlier versions used. A repository with a `rule-library.yaml` fails to load; see [No backward compatibility](#no-backward-compatibility).
+A library of [library schema version 2](/reference/library-schema/#libraries-in-library-schema-version-2) kept its manifest in a `library` section of `config.yaml`. [`trailguide library migrate`](/reference/cli/#library-migrate) moves it to `library.yaml`. The manifest replaces the separate `rule-library.yaml` that earlier versions used; see [No backward compatibility](#no-backward-compatibility).
 
 ### Curated skills
 
-A library can list skills from another repository in `library.skills`, such as a third party's skill it wants its projects to use. The repository it takes them from is a **curated source**: an ordinary entry in the library's own `sources`, with the `ref` the library tracks. A library curates skills only; rules in its sources are for its own use, and it never publishes them.
+A library can publish skills from another repository, such as a third party's skill it wants its projects to use. The repository it takes them from is a **curated source**: an entry in its manifest's `sources`, with the `ref` the library tracks. A library curates skills only; rules in its sources are for its own use, and it never publishes them.
 
-- **Every curated skill is listed.** A skill from a curated source reaches projects only when `library.skills` lists it, at a level or as a dependency.
-- **Files come from the original repository.** A skill's identity is its repository plus its path. Projects fetch a curated skill's files from the curated source, not from the library, and `SKILLS.md` records which library required, recommended, or offered it.
+- **Every curated skill is named.** A skill from a curated source reaches projects only when a level lists it, or when one of the library's skills uses it, which makes it a [dependency](#dependencies).
+- **Files come from the original repository.** A skill's identity is its repository plus its path. Projects fetch a curated skill's files from the curated source, not from the library, and `SKILLS.md` records which library published it, and at which level.
 - **Refs resolve per project.** A library release doesn't lock a curated source's `ref`, which can name a branch, a tag, a commit, a library release of the curated repository, or `latest-release` for its newest library release. Each project resolves it when it first syncs and again when it runs `trailguide project update`, and locks the commit in the library source's entry in `lock.json`, so `ref: main` gives each project the newest commit at its own update, without a new library release. `trailguide project sync` keeps the locked commit. `trailguide library check` resolves the ref on every run to check the skills the library lists, and fails, naming the ref, when the repository has no such branch, tag, or commit.
 - **A project can fork a curated skill.** `trailguide project add skill --from fabrica:mattpocock:skills/to-spec` copies it into the project and replaces it, as for a library's own skill, recording the curated repository's commit as `basedOn`; see [Fork a skill](/reference/cli/#fork-a-skill). A library that wants its own version of a skill it curates forks it with [`trailguide library add skill --from`](/reference/cli/#fork-a-skill-into-the-library), which lists the fork in its place.
 - **A project can override the ref.** When a project declares a source with the same repository as a curated source, its own `ref` decides which commit the curated skills come from. Repository identity decides the match, not the source name; see [Repository addresses](#repository-addresses).
-- **The library's skills can call them.** A skill the library authors can name a curated skill in its [`trailguide-skills-used`](/reference/skill-format/#skills-a-skill-uses), such as `anthropic:skills/skill-creator`, as long as `library.skills` lists it. A project that installs the calling skill installs the curated skill too, whatever its level, and provenance records which of the library's skills use it. List a curated skill the library has only for its own skills to call as a [dependency](#dependencies), so projects get it with those skills but can't choose it alone.
+- **The library's skills can call them.** A skill the library authors can name a curated skill in its [`trailguide-skills-used`](/reference/skill-format/#skills-a-skill-uses), such as `anthropic:skills/skill-creator`, with the name of a source the manifest declares. A project that installs the calling skill installs the curated skill too, whatever its level, and provenance records which of the library's skills use it. A curated skill that no level lists is a [dependency](#dependencies), so projects get it with those skills but can't choose it alone.
 
-The library repository is a project too: it installs the required skills of the sources it curates from, as any project would, and whatever it includes from them for its own use. Listing a curated skill in `library.skills` publishes it to projects but doesn't install it in the library repository. When the library's own skills call it there, also list it in that source's `skills.include`.
+The library repository is a project too, but its manifest's `sources` install nothing in it. When the library's own skills call a curated skill there, also declare the source in `config.yaml` and list the skill in its `skills.include`.
 
-For example, Fabrica's library authors `add-skill`, which calls Anthropic's `skill-creator`. Fabrica wants projects to install `add-skill`, which wraps `skill-creator` in Fabrica's workflow, not `skill-creator` alone. The library's configuration curates `skill-creator` as a dependency of its skills, publishes `add-skill`, and installs `skill-creator` for its own use:
+For example, Fabrica's library authors `add-skill`, which calls Anthropic's `skill-creator`. Fabrica wants projects to install `add-skill`, which wraps `skill-creator` in Fabrica's workflow, not `skill-creator` alone. The manifest declares Anthropic's repository and recommends `add-skill`:
+
+```yaml
+# fabricahq/.trailguide: .trailguide/library.yaml
+schemaVersion: 3
+name: fabrica
+sources:
+  anthropic:
+    repository: https://github.com/anthropics/skills.git
+    ref: main
+skills:
+  recommended: [skills/add-skill]
+```
+
+The repository's configuration installs `skill-creator` for its own use:
 
 ```yaml
 # fabricahq/.trailguide: .trailguide/config.yaml
@@ -490,16 +494,10 @@ sources:
     repository: https://github.com/anthropics/skills.git
     ref: main
     skills:
-      include: [skills/skill-creator] # installs it in this repository
-library:
-  schemaVersion: 3
-  name: fabrica
-  skills:
-    recommended: [skills/add-skill]
-    dependencies: [anthropic:skills/skill-creator] # installs only with add-skill
+      include: [skills/skill-creator]
 ```
 
-`add-skill` names the curated skill by the ID `library.skills` lists it under:
+`add-skill` names the curated skill with the manifest's source name, which makes it a dependency that installs only with `add-skill`:
 
 ```markdown
 <!-- fabricahq/.trailguide: skills/src/skills/add-skill/SKILL.md -->
@@ -677,11 +675,11 @@ There's no upgrade command. Rewrite the file by hand:
 | `exclude` and `pins` maps keyed by rule ID | `rules.exclude` and `rules.pins` lists, each entry with an `id`. |
 | `replacedBy: local/techs/go/x.md` | `replacedBy: techs/go/x`, the authored rule's ID. |
 | `.trailguide/local/<group-id>/` | `.trailguide/rules/<group-id>/` |
-| `rule-library.yaml` and root-level `techs/`, `practices/`, and `assets/` | A `library` section in `.trailguide/config.yaml`, and `.trailguide/rules/` and `.trailguide/assets/`. |
+| `rule-library.yaml` and root-level `techs/`, `practices/`, and `assets/` | A [library manifest](#library-manifest), `.trailguide/library.yaml`, and the [library layout](/reference/library-schema/#library-layout). |
 
 ## Version boundaries
 
-The top-level `schemaVersion` describes this configuration. A library's [`library.schemaVersion`](/reference/library-schema/#schema-version) describes what it publishes, and projects that import the library ignore its top-level `schemaVersion`, so this schema can change without breaking a library's consumers.
+The top-level `schemaVersion` describes this configuration. A library's manifest, `.trailguide/library.yaml`, has its own [`schemaVersion`](/reference/library-schema/#schema-version), which describes what it publishes, and projects that import the library never read its `config.yaml`, so this schema can change without breaking a library's consumers.
 [`minTrailguideVersion`](#minimum-trail-guide-version) says which Trail Guide releases may work on the repository; the files Trail Guide writes don't record the release that wrote them.
 
 Each source's `ref` and pins state which versions the project wants: `ref` names the library release or revision, and every rule without a pin follows the source's lock, which `trailguide project update` moves together with `ref`.

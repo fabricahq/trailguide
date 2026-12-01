@@ -59,10 +59,11 @@ func readLocalInventory(ctx context.Context, root *os.Root) (inventorySnapshot, 
 // the library's repository by repository path; the snapshot holds files by library path.
 func readInventory(ctx context.Context, input FileSource) (inventorySnapshot, error) {
 	r := reader{ctx: ctx, input: portableInventorySource{newRepositoryFiles(input)}, files: map[string][]byte{}}
-	if _, err := r.read(librarytree.Manifest); err != nil {
+	r.manifest = librarytree.ManifestIn(func(file string) bool { _, err := r.input.Lstat(file); return err == nil })
+	if _, err := r.read(r.manifest); err != nil {
 		return inventorySnapshot{}, err
 	}
-	license, err := r.license("library")
+	license, err := r.license("")
 	if err != nil {
 		return inventorySnapshot{}, err
 	}

@@ -242,3 +242,78 @@ func TestLibraryAddSkill_ReadsTheSkillsTheSourcesUsesAdds(t *testing.T) {
 		t.Fatalf("exit %d, want %q:\n%s%s", code, want, out, diagnostic)
 	}
 }
+
+// TestLibraryAddSkill_ForksACuratedSkillIntoLibraryYAMLUnderItsAlias records a fork of library schema version 3 in
+// library.yaml's skills.forks and names it by the alias projects installed the curated skill under, so they keep it.
+func TestLibraryAddSkill_ForksACuratedSkillIntoLibraryYAMLUnderItsAlias(t *testing.T) {
+	directory, pocock, environment := forkingLibrary(t, "")
+	manifest := "schemaVersion: 3\nname: library\nsources:\n  pocock:\n    repository: git@fixture.invalid:pocock\n    ref: stable\nskills:\n  recommended: [pocock:skills/ops/deploy]\n  aliases:\n    pocock:skills/ops/deploy: library-deploy\n"
+	if err := os.WriteFile(filepath.Join(directory, ".trailguide", "library.yaml"), []byte(manifest), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Remove(filepath.Join(directory, ".trailguide", "config.yaml")); err != nil {
+		t.Fatal(err)
+	}
+	binary := buildCLI(t)
+	out, diagnostic, code := runCLIWithEnvironment(t, binary, directory, environment, "library", "add", "skill", "--from", "pocock:skills/ops/deploy", "--reason", "Deploy with our pipeline.")
+	if code != 0 || !strings.Contains(out, "The fork is named library-deploy, the alias the library gave pocock:skills/ops/deploy") {
+		t.Fatalf("exit %d:\n%s%s", code, out, diagnostic)
+	}
+	skill, err := os.ReadFile(filepath.Join(directory, "skills", "src", "skills", "library-deploy", "SKILL.md"))
+	if err != nil || !strings.Contains(string(skill), "name: library-deploy\n") {
+		t.Fatalf("forked SKILL.md: %q, %v", skill, err)
+	}
+	written, err := os.ReadFile(filepath.Join(directory, ".trailguide", "library.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"recommended: [skills/library-deploy]", "forks:\n    skills/library-deploy:\n      from: pocock:skills/ops/deploy\n      basedOn: \"" + pocock.FirstCommit + "\"\n      reason: Deploy with our pipeline.\n"} {
+		if !strings.Contains(string(written), want) {
+			t.Fatalf("library.yaml lacks %q:\n%s", want, written)
+		}
+	}
+	if strings.Contains(string(written), "aliases") {
+		t.Fatalf("the fork is the library's own skill, so the alias goes:\n%s", written)
+	}
+	if out, diagnostic, code := runCLIWithEnvironment(t, binary, directory, environment, "library", "check"); code != 0 {
+		t.Fatalf("library check exit %d:\n%s%s", code, out, diagnostic)
+	}
+}
+
+// TestLibraryAddSkill_ForksAnAliasedDependencyUnderItsAlias forks a curated skill that no level lists, but a skill of
+// the library uses, under the alias library.yaml gives it, removes the alias, and says that the skill that uses it
+// must name the fork, which library check then requires.
+func TestLibraryAddSkill_ForksAnAliasedDependencyUnderItsAlias(t *testing.T) {
+	directory, _, environment := forkingLibrary(t, "")
+	manifest := "schemaVersion: 3\nname: library\nsources:\n  pocock:\n    repository: git@fixture.invalid:pocock\n    ref: stable\nskills:\n  aliases:\n    pocock:skills/ops/deploy: library-deploy\n"
+	files := map[string]string{
+		".trailguide/library.yaml":        manifest,
+		"skills/src/skills/ship/SKILL.md": "---\nname: ship\ndescription: Ship a change.\nmetadata:\n  trailguide-skills-used: pocock:skills/ops/deploy\n---\n# Ship\n",
+	}
+	for name, text := range files {
+		if err := os.MkdirAll(filepath.Dir(filepath.Join(directory, name)), 0700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(directory, name), []byte(text), 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.Remove(filepath.Join(directory, ".trailguide", "config.yaml")); err != nil {
+		t.Fatal(err)
+	}
+	binary := buildCLI(t)
+	out, diagnostic, code := runCLIWithEnvironment(t, binary, directory, environment, "library", "add", "skill", "--from", "pocock:skills/ops/deploy", "--reason", "Deploy with our pipeline.")
+	for _, want := range []string{"The fork is available", "The fork is named library-deploy, the alias the library gave pocock:skills/ops/deploy", "A skill of the library that names pocock:skills/ops/deploy in trailguide-skills-used must name skills/library-deploy"} {
+		if code != 0 || !strings.Contains(out, want) {
+			t.Fatalf("exit %d, want %q:\n%s%s", code, want, out, diagnostic)
+		}
+	}
+	written, err := os.ReadFile(filepath.Join(directory, ".trailguide", "library.yaml"))
+	if err != nil || strings.Contains(string(written), "aliases") {
+		t.Fatalf("library.yaml, %v:\n%s", err, written)
+	}
+	out, diagnostic, code = runCLIWithEnvironment(t, binary, directory, environment, "library", "check")
+	if want := "names pocock:skills/ops/deploy, which the library forks as skills/library-deploy"; code == 0 || !strings.Contains(out+diagnostic, want) {
+		t.Fatalf("library check exit %d, want %q:\n%s%s", code, want, out, diagnostic)
+	}
+}

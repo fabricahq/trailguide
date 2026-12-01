@@ -259,9 +259,9 @@ A skill can only be replaced by a skill, and a rule only by a rule. Remove the r
 
 ### Change a shared file, rule group description, or skill level
 
-Files in the library's shared assets directory, `rules/assets/`, such as a diagram, rule group descriptions in `_group.yaml`, and the manifest in `.trailguide/config.yaml`, with its [skill levels](/reference/library-schema/#skill-levels) and skill forks, are library-wide files. They aren't part of any rule or skill version, so changing them needs no change note. `trailguide library check` lists the ones that changed, and the next library release publishes them, even if no rule changed. Files in a built skill, `skills/dist/<name>/`, are never library-wide: they belong only to the skill's version, so changing one, or a source file that builds into it, needs a note for the skill.
+Files in the library's shared assets directory, `rules/assets/`, such as a diagram, rule group descriptions in `_group.yaml`, and the manifest, `.trailguide/library.yaml`, with its [skill levels](/reference/library-schema/#skill-levels), aliases, and skill forks, are library-wide files. They aren't part of any rule or skill version, so changing them needs no change note. `trailguide library check` lists the ones that changed, and the next library release publishes them, even if no rule changed. Files in a built skill, `skills/dist/<name>/`, are never library-wide: they belong only to the skill's version, so changing one, or a source file that builds into it, needs a note for the skill.
 
-The release notes still name a skill whose level changes, such as offered to recommended, and a skill that becomes a fork or whose fork moves to another `basedOn` commit, so projects can see what the change means for them, even when the skill's files didn't change.
+The release notes still name a skill whose level changes, such as available to recommended, and a skill that becomes a fork or whose fork moves to another `basedOn` commit, so projects can see what the change means for them, even when the skill's files didn't change.
 
 A project receives library-wide files from one library release at a time. `trailguide project update` moves them to the newest library release, even when no rule moves, so a library release that changes only shared files reaches projects with their next update. A project that adds your library as a source gets them from the newest library release; one that only includes more of it keeps the library release it recorded.
 
@@ -304,7 +304,7 @@ Library is valid: 3 group(s), 6 rule(s), 3 skill(s).
 Pending library release 5
   skills/build-feature  major    1.3.0 -> 2.0.0, required
   skills/fix-bug        new      1.0.0, recommended
-  skills/review-tests   -        1.1.0, now recommended, was offered
+  skills/review-tests   -        1.1.0, now recommended, was available
   skills/triage-bug     retired  1.2.0, replaced by skills/fix-bug
 ```
 
@@ -397,7 +397,7 @@ A major skill change can change what the skill produces or requires, so review t
   - Require an agreed design before the first slice.
 - **skills/triage-bug**, last version `1.2.0`, retired, replaced by **skills/fix-bug**
   - Covered by the fix-bug playbook, which also writes the regression test.
-- **skills/review-tests** `1.1.0`, now recommended, was offered
+- **skills/review-tests** `1.1.0`, now recommended, was available
 
 This library release also updates shared files, such as group descriptions or shared assets.
 
@@ -427,7 +427,7 @@ This library release also updates shared files, such as group descriptions or sh
 </details>
 ```
 
-Each skill is labeled with its change and its level, such as `recommended`, or `now recommended, was offered` when the level changed. A skill that forks a source's skill, when it's new or newly a fork, adds the source skill and the commit it's based on, such as forked from **dzhng:skills/engineering/ratchet-files** at `8105a34`, one whose fork moved to another `basedOn` commit names both commits, and one that stopped forking says no longer a fork of the source skill. Changing only a level or a fork changes the manifest, so it publishes a library release, whose opening line counts those skills, such as `Library release 5 changes no rule or skill versions. It changes the level or fork of 1 skill.` Skills are listed in the order new, major, minor, patch, and retired, followed by skills whose only change is their level or fork. When a library release changes both rules and skills, its opening line counts the rule changes as before and adds a sentence for the skills, such as `It also changes 2 skills: 1 new and 1 minor.` The first library release counts its skills beside its rules, such as `Library release 1 publishes 6 rules and 3 skills.`
+Each skill is labeled with its change and its level, such as `recommended`, or `now recommended, was available` when the level changed. A skill that forks a source's skill, when it's new or newly a fork, adds the source skill and the commit it's based on, such as forked from **dzhng:skills/engineering/ratchet-files** at `8105a34`, one whose fork moved to another `basedOn` commit names both commits, and one that stopped forking says no longer a fork of the source skill. Changing only a level or a fork changes the manifest, so it publishes a library release, whose opening line counts those skills, such as `Library release 5 changes no rule or skill versions. It changes the level or fork of 1 skill.` Skills are listed in the order new, major, minor, patch, and retired, followed by skills whose only change is their level or fork. When a library release changes both rules and skills, its opening line counts the rule changes as before and adds a sentence for the skills, such as `It also changes 2 skills: 1 new and 1 minor.` The first library release counts its skills beside its rules, such as `Library release 1 publishes 6 rules and 3 skills.`
 
 To add a general message, such as an introduction to what this library release is about, edit the GitHub Release page on GitHub. The page is only the announcement. The tag message keeps the generated text, and it's what projects read when they update.
 
@@ -486,9 +486,9 @@ jobs:
       - run: trailguide library check
 ```
 
-The install step reads `minTrailguideVersion` from `.trailguide/config.yaml`, or finds the latest release's version when the configuration names none, such as one a development build created. It reads the field with `yq`, which GitHub's Ubuntu runners include, so any YAML spelling that Trail Guide accepts works, such as a quoted key or a flow mapping. It downloads that version's Linux archive and `SHA256SUMS` from the Trail Guide GitHub Release page, verifies that Trail Guide's release workflow built `SHA256SUMS`, and installs the archive only when `SHA256SUMS` lists that exact archive with its checksum. A release whose files were replaced, even with another genuine release's, fails the step instead of installing the wrong version. The step prints the version it installed, such as `Installed Trail Guide 0.2.0.`, in the job's log and summary.
+The install step reads `minTrailguideVersion` from `.trailguide/library.yaml`, or from `.trailguide/config.yaml` in a library of library schema version 2, or finds the latest release's version when the manifest names none, such as one a development build created. It reads the field with `yq`, which GitHub's Ubuntu runners include, so any YAML spelling that Trail Guide accepts works, such as a quoted key or a flow mapping. It downloads that version's Linux archive and `SHA256SUMS` from the Trail Guide GitHub Release page, verifies that Trail Guide's release workflow built `SHA256SUMS`, and installs the archive only when `SHA256SUMS` lists that exact archive with its checksum. A release whose files were replaced, even with another genuine release's, fails the step instead of installing the wrong version. The step prints the version it installed, such as `Installed Trail Guide 0.2.0.`, in the job's log and summary.
 
-To check with a newer Trail Guide, such as one that checks a feature your library started using, [upgrade Trail Guide](/start-here/install/#upgrade) and run `trailguide project update`, which raises `minTrailguideVersion` to the version you run; CI uses it from that pull request on. Rerunning `trailguide library init` never changes an existing workflow.
+To check with a newer Trail Guide, such as one that checks a feature your library started using, [upgrade Trail Guide](/start-here/install/#upgrade) and set `minTrailguideVersion` in `.trailguide/library.yaml` to the version you run; CI uses it from that pull request on. In a library of library schema version 2, `trailguide project update` raises it in `config.yaml` for you. Rerunning `trailguide library init` never changes an existing workflow.
 
 A workflow written by Trail Guide 0.8.0 or earlier pins the version that created it, in a `version=` line of its install step. When an update raises the minimum past that version, its preview warns that the next check fails and names the line to change. To switch to a workflow that follows the minimum, delete `.github/workflows/trailguide.yml`, run `trailguide library init`, and review the difference before you commit it.
 

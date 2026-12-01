@@ -131,17 +131,22 @@ func (g *libraryGit) treeLayout(ctx context.Context, treeish string) (librarytre
 	if layout, ok := g.layouts[treeish]; ok {
 		return layout, nil
 	}
-	entries, err := g.treeEntries(ctx, treeish, []string{manifestPath})
+	entries, err := g.treeEntries(ctx, treeish, []string{libraryFilePath, manifestPath})
 	if err != nil {
 		return librarytree.Layout{}, err
 	}
 	layout := librarytree.NestedLayout
-	if entry, ok := entries[manifestPath]; ok && entry.kind == "blob" {
+	for _, file := range []string{libraryFilePath, manifestPath} {
+		entry, ok := entries[file]
+		if !ok || entry.kind != "blob" {
+			continue
+		}
 		data, err := g.runner.Output(ctx, g.dir, []string{"cat-file", "blob", entry.object}, maxFileBytes)
 		if err != nil {
-			return librarytree.Layout{}, fmt.Errorf("read %s:%s: %w", treeish, manifestPath, err)
+			return librarytree.Layout{}, fmt.Errorf("read %s:%s: %w", treeish, file, err)
 		}
 		layout = librarytree.ManifestLayout(data)
+		break
 	}
 	if g.layouts != nil {
 		g.layouts[treeish] = layout
@@ -332,24 +337,37 @@ func (g *libraryGit) libraryFiles(ctx context.Context, treeish string, paths []s
 			files[name] = entry.object
 		}
 	}
-	if object, ok := files[librarytree.Manifest]; ok {
+	for _, name := range []string{librarytree.Manifest, librarytree.LibraryFile} {
+		object, ok := files[name]
+		if !ok {
+			continue
+		}
 		data, err := g.runner.Output(ctx, g.dir, []string{"cat-file", "blob", object}, maxFileBytes)
 		if err != nil {
-			return nil, fmt.Errorf("read %s:%s: %w", treeish, librarytree.Manifest, err)
+			return nil, fmt.Errorf("read %s:%s: %w", treeish, name, err)
 		}
-		files[librarytree.Manifest] = manifestDigest(data)
+		files[name] = manifestDigest(data)
 	}
 	return files, nil
 }
 
-// manifestDigest identifies what a library publishes of its manifest, data, which is a .trailguide/config.yaml or,
-// in a library release made before the layout of version 2, a rule-library.yaml: its library section and the
-// repository and ref of each source it curates from, as rules.PublishedManifestOf gives them, and the skill forks its
-// release notes report, so a change to only the schema version, the project settings, or a comment isn't a
-// library-wide change. A manifest that doesn't parse, which library check reports, is identified by its bytes.
+// manifestDigest identifies what a library publishes of its manifest, data, which is a .trailguide/library.yaml, a
+// .trailguide/config.yaml, or, in a library release made before the layout of version 2, a rule-library.yaml: all of
+// library.yaml but its minTrailguideVersion, or a configuration's library section and the repository and ref of each
+// source it curates from, as rules.PublishedManifestOf gives them, and the skill forks its release notes report, so
+// a change to only the project settings or a comment isn't a library-wide change. A manifest that doesn't parse,
+// which library check reports, is identified by its bytes.
 func manifestDigest(data []byte) string {
 	published := data
-	if _, decoded, err := decode.YAML(data, librarytree.Manifest); err == nil {
+	if _, decoded, err := decode.YAML(data, librarytree.LibraryFile); err == nil && librarytree.ManifestName(data) == librarytree.LibraryFile {
+		var fields map[string]any
+		if json.Unmarshal(decoded, &fields) == nil {
+			delete(fields, rules.MinimumVersionField)
+			if canonical, err := json.Marshal(fields); err == nil {
+				published = canonical
+			}
+		}
+	} else if _, decoded, err := decode.YAML(data, librarytree.Manifest); err == nil {
 		var fields map[string]json.RawMessage
 		if json.Unmarshal(decoded, &fields) == nil {
 			section := fields["library"]

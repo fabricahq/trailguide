@@ -10,8 +10,8 @@ import (
 	"testing"
 )
 
-// TestInitialize_RecordsTheReleaseVersion writes a release build's version into a new configuration, and nothing
-// for a development build.
+// TestInitialize_RecordsTheReleaseVersion writes a release build's version into a new library.yaml, and nothing for a
+// development build.
 func TestInitialize_RecordsTheReleaseVersion(t *testing.T) {
 	for version, want := range map[string]bool{"0.2.0": true, "0.0.0-development": false} {
 		t.Run(version, func(t *testing.T) {
@@ -19,18 +19,18 @@ func TestInitialize_RecordsTheReleaseVersion(t *testing.T) {
 			if _, err := Initialize(context.Background(), options, "", nil); err != nil {
 				t.Fatal(err)
 			}
-			data, err := os.ReadFile(filepath.Join(options.Directory, ".trailguide", "config.yaml"))
+			data, err := os.ReadFile(filepath.Join(options.Directory, ".trailguide", "library.yaml"))
 			if err != nil {
 				t.Fatal(err)
 			}
-			if got := strings.HasPrefix(string(data), "schemaVersion: 2\nminTrailguideVersion: 0.2.0\nsources: {}\n"); got != want {
-				t.Fatalf("config.yaml:\n%s", data)
+			if got := strings.HasPrefix(string(data), "schemaVersion: 3\nminTrailguideVersion: 0.2.0\nname: "); got != want {
+				t.Fatalf("library.yaml:\n%s", data)
 			}
 		})
 	}
 }
 
-// TestCheck_RefusesAnOlderTrailguide fails with upgrade-required when the library's configuration requires a newer
+// TestCheck_RefusesAnOlderTrailguide fails with upgrade-required when the library's library.yaml requires a newer
 // release, even when it has fields this version doesn't know.
 func TestCheck_RefusesAnOlderTrailguide(t *testing.T) {
 	ctx := context.Background()
@@ -38,7 +38,7 @@ func TestCheck_RefusesAnOlderTrailguide(t *testing.T) {
 	if _, err := Initialize(ctx, options, "", nil); err != nil {
 		t.Fatal(err)
 	}
-	config := filepath.Join(options.Directory, ".trailguide", "config.yaml")
+	config := filepath.Join(options.Directory, ".trailguide", "library.yaml")
 	data, err := os.ReadFile(config)
 	if err != nil {
 		t.Fatal(err)

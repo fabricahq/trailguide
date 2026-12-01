@@ -126,16 +126,41 @@ func TestLibraryCheck_RejectsWhatConsumersIgnore(t *testing.T) {
 			t.Fatal(args, code, out, diagnostic)
 		}
 	}
+	rejects := func(want string) {
+		t.Helper()
+		out, _, code := runCLI(t, binary, dir, "library", "check", "--json")
+		var result response
+		if err := json.Unmarshal([]byte(out), &result); err != nil {
+			t.Fatal(out, err)
+		}
+		if code != 1 || result.Error == nil || !strings.Contains(result.Error.Message, want) {
+			t.Fatalf("exit %d, response %s; want %q", code, out, want)
+		}
+	}
+	file := filepath.Join(dir, ".trailguide", "library.yaml")
+	data, err := os.ReadFile(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(file, append(data, "description: Shared rules.\n"...), 0600); err != nil {
+		t.Fatal(err)
+	}
+	rejects("unknown field description")
+	if err := os.WriteFile(file, data, 0600); err != nil {
+		t.Fatal(err)
+	}
+	// A library section beside library.yaml, which nothing reads, fails too.
 	config := filepath.Join(dir, ".trailguide", "config.yaml")
+	if err := os.WriteFile(config, []byte("schemaVersion: 2\nsources: {}\nlibrary:\n  schemaVersion: 2\n  name: library\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	rejects(".trailguide/config.yaml still has a library section")
+	// So does an unknown field of a library of library schema version 2, whose manifest is that section.
+	if err := os.Remove(file); err != nil {
+		t.Fatal(err)
+	}
 	if err := os.WriteFile(config, []byte("schemaVersion: 2\nsources: {}\nlibrary:\n  schemaVersion: 2\n  name: library\n  description: Shared rules.\n"), 0600); err != nil {
 		t.Fatal(err)
 	}
-	out, _, code := runCLI(t, binary, dir, "library", "check", "--json")
-	var result response
-	if err := json.Unmarshal([]byte(out), &result); err != nil {
-		t.Fatal(out, err)
-	}
-	if code != 1 || result.Error == nil || result.Error.Kind != "validation" || !strings.Contains(result.Error.Message, "unknown field description") {
-		t.Fatalf("exit %d, response %s", code, out)
-	}
+	rejects("unknown field description")
 }

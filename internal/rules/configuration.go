@@ -397,7 +397,7 @@ func (s Source) SkillDivergences() map[string]string {
 }
 
 // ExcludesLevel reports whether the source's skills.exclude leaves out skill id, which its library gives level, by
-// that level, other than a required one, which a project can't exclude: "*" leaves out recommended and offered skills,
+// that level, other than a required one, which a project can't exclude: "*" leaves out recommended and available skills,
 // and recommended the recommended ones. A skill from a repository that isn't a library has no level, and only "*"
 // leaves it out. A skill that skills.exclude names by ID, or skills.forks forks, isn't left out by its level, so the
 // source still imports it, as it does every skill excluded by ID or forked, and its fork, if any, can replace it.
