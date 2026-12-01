@@ -63,8 +63,8 @@ export default defineConfig({
         { label: 'Library', slug: 'concepts/libraries' },
       ] },
       { label: 'Guides', collapsed: true, items: [
-        { label: 'Write a rule', slug: 'guides/write-rules' },
         { label: 'Write a skill', slug: 'guides/write-skills' },
+        { label: 'Write a rule', slug: 'guides/write-rules' },
         { label: 'Projects', collapsed: true, items: [
           { label: 'Include rules', slug: 'guides/select-rules' },
           { label: 'Install skills', slug: 'guides/install-skills' },
