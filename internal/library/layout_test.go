@@ -1,4 +1,4 @@
-// Check that library commands refuse the layout before version 2, share the writer of the repository's Trail Guide
+// Check that library commands refuse the layout before version 2, share the writer of the repository's Trailguide
 // directory, and compare a moved library with a library release made before the move.
 
 package library
@@ -225,7 +225,7 @@ func tree(t *testing.T, dir string) []string {
 }
 
 // TestLibraryCommands_ShareTheWriterOfTheTrailGuideDirectory refuses library check while a project command holds
-// the writer of the repository's Trail Guide directory, and records no change note while it waits.
+// the writer of the repository's Trailguide directory, and records no change note while it waits.
 func TestLibraryCommands_ShareTheWriterOfTheTrailGuideDirectory(t *testing.T) {
 	ctx := context.Background()
 	_, options := authorClone(t, libraryFiles(), releaseOne)

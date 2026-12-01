@@ -1,4 +1,4 @@
-// Verify that init records minTrailguideVersion, update raises it, and every command refuses an older Trail Guide.
+// Verify that init records minTrailguideVersion, update raises it, and every command refuses an older Trailguide.
 
 package project
 

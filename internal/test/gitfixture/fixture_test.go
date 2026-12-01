@@ -70,7 +70,7 @@ func TestNew_ServesPartialCloneFilters(t *testing.T) {
 	}
 }
 
-// TestRelease_TagsARecordThatParses publishes a library release whose tag message Trail Guide can read.
+// TestRelease_TagsARecordThatParses publishes a library release whose tag message Trailguide can read.
 func TestRelease_TagsARecordThatParses(t *testing.T) {
 	ctx := context.Background()
 	f, err := New(ctx, Library(map[string][]byte{"config.yaml": []byte("schemaVersion: 2\nsources: {}\nlibrary: {schemaVersion: 2, name: library}\n")}))

@@ -146,7 +146,7 @@ func TestInteractiveRuleRecoversDeadWriter(t *testing.T) {
 	for _, kind := range []string{"project", "library"} {
 		t.Run(kind, func(t *testing.T) {
 			directory := t.TempDir()
-			// Project and library commands share the writer of the repository's Trail Guide directory.
+			// Project and library commands share the writer of the repository's Trailguide directory.
 			root := filepath.Join(directory, ".trailguide")
 			if _, stderr, code := runCLI(t, binary, directory, kind, "init"); code != 0 {
 				t.Fatal(stderr)

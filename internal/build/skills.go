@@ -43,7 +43,7 @@ type resolvedSkill struct {
 	// ID is the project ID: source:folder for a source's skill, or skills/<name> for an authored one.
 	ID string
 	// Source is the source's name, or empty for an authored skill; Folder is the skill's ID in its source or, for an
-	// authored skill, its folder in the Trail Guide directory, skills/<origin>/<name>, or skills/<name> for the
+	// authored skill, its folder in the Trailguide directory, skills/<origin>/<name>, or skills/<name> for the
 	// built skill of a library of library schema version 3. Path is an authored skill's folder from the repository
 	// root: .trailguide/skills/<origin>/<name>, or skills/dist/<name> for a built skill, which BuiltFrom marks; it is
 	// empty for a source's skill.
@@ -381,7 +381,7 @@ func renderSkills(resolved []resolvedSkill, excluded []excludedSkill) (map[strin
 	return folders, files, nil
 }
 
-// InstalledSkillsFile is the record, in generated/, of the skill folders Trail Guide installed, which is how it knows
+// InstalledSkillsFile is the record, in generated/, of the skill folders Trailguide installed, which is how it knows
 // which folders in the skill targets it owns.
 const InstalledSkillsFile = "installed-skills.json"
 
@@ -389,14 +389,14 @@ const InstalledSkillsFile = "installed-skills.json"
 const skillsIndexPath = librarytree.Directory + "/" + librarytree.SkillsIndex
 
 // InstalledFolders reads the folders an installed-skills.json record lists, by path from the repository root,
-// sorted. A record it can't read lists none, so no folder counts as installed by Trail Guide.
+// sorted. A record it can't read lists none, so no folder counts as installed by Trailguide.
 func InstalledFolders(data []byte) []string {
 	return slices.Sorted(maps.Keys(InstalledSkillIDs(data)))
 }
 
 // InstalledSkillIDs reads the folders an installed-skills.json record lists, by path from the repository root, each
 // with the project ID of the skill installed there. It keeps only folders in a skill target folder whose name
-// follows the skill name grammar. A record it can't read lists none, so no folder counts as installed by Trail Guide.
+// follows the skill name grammar. A record it can't read lists none, so no folder counts as installed by Trailguide.
 func InstalledSkillIDs(data []byte) map[string]string {
 	folders := map[string]string{}
 	for _, skill := range InstalledSkills(data) {
@@ -423,7 +423,7 @@ type InstalledSkill struct {
 func InstalledSkills(data []byte) []InstalledSkill {
 	var record struct {
 		SchemaVersion int `json:"schemaVersion"`
-		// FormatVersion is the field's spelling before Trail Guide 0.8.0, which the next sync rewrites.
+		// FormatVersion is the field's spelling before Trailguide 0.8.0, which the next sync rewrites.
 		FormatVersion int `json:"formatVersion"`
 		Skills        []struct {
 			Name    string   `json:"name"`

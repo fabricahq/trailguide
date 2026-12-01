@@ -95,7 +95,7 @@ func TestSnapshotsRoundTripOwnsExactBytes(t *testing.T) {
 	}
 }
 
-// TestSnapshotRuleLinkToSharedAssetResolvesInVendor stores a rule where it is in the library's Trail Guide directory,
+// TestSnapshotRuleLinkToSharedAssetResolvesInVendor stores a rule where it is in the library's Trailguide directory,
 // under rules/, so its link to a shared asset, written from .trailguide/rules/techs/go/, reaches the vendored asset.
 func TestSnapshotRuleLinkToSharedAssetResolvesInVendor(t *testing.T) {
 	config, input := snapshotFixture(t)
@@ -491,7 +491,7 @@ func TestSnapshotOfALibraryInTheLayoutBeforeVersion2IsUnsupported(t *testing.T) 
 	delete(encoded, "team/config.yaml")
 	got, err := decodeStored(config, encoded)
 	var validation errs.ValidationError
-	want := "records a library in the layout from before this version of Trail Guide, with rule-library.yaml, which this version can't read. Once the library has moved its files into .trailguide/ and published a library release, run trailguide project sync --retake team to resolve the source again at its ref, which imports its unpinned rules at their newest versions"
+	want := "records a library in the layout from before this version of Trailguide, with rule-library.yaml, which this version can't read. Once the library has moved its files into .trailguide/ and published a library release, run trailguide project sync --retake team to resolve the source again at its ref, which imports its unpinned rules at their newest versions"
 	if got != nil || !errors.As(err, &validation) || validation.ValidationLocation() != "lock.json.sources.team" || validation.ValidationProblem() != want {
 		t.Fatalf("got %v, %v; want %s", got, err, want)
 	}

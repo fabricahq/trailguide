@@ -144,7 +144,7 @@ func TestForkSkill_InstallsTheForkInPlaceOfTheSkill(t *testing.T) {
 	}
 }
 
-// TestForkSkill_ForksASkillItCantAdaptAsADraftToFinish forks a skill whose frontmatter Trail Guide can't rewrite,
+// TestForkSkill_ForksASkillItCantAdaptAsADraftToFinish forks a skill whose frontmatter Trailguide can't rewrite,
 // marks the fork as a draft, lists what to fix, and build refuses the fork until the author finishes it.
 func TestForkSkill_ForksASkillItCantAdaptAsADraftToFinish(t *testing.T) {
 	ship := "---\nname: ship\ndescription: Ship a feature.\nmetadata: {trailguide-skills-used: \"skills/build-feature\"}\n---\n# Ship\n"

@@ -200,7 +200,7 @@ func PublishedManifest(name string, text []byte, location string) ([]byte, error
 		if err := json.Unmarshal(data, &value); err != nil {
 			return nil, err
 		}
-		// The oldest Trail Guide its author's tools may use is no part of what the library publishes.
+		// The oldest Trailguide its author's tools may use is no part of what the library publishes.
 		delete(value, MinimumVersionField)
 		encoded, err := json.Marshal(value)
 		if err != nil {

@@ -37,7 +37,7 @@ type Library struct {
 // ImportLibraries imports every configured source or returns no partial result. recorded holds each source's
 // snapshot from the last sync, without files, keyed by source name; its versions are kept, and versions are
 // chosen only where configuration asks for something a snapshot doesn't have. A source without a ref follows library
-// releases, keeping the recorded one, as configuration did before Trail Guide required a ref; project commands refuse
+// releases, keeping the recorded one, as configuration did before Trailguide required a ref; project commands refuse
 // such a source before importing it. It never installs files in a consuming project. Source temporary state is closed
 // on every path.
 func ImportLibraries(ctx context.Context, configuration rules.Configuration, recorded map[string]library.Snapshot, options Options) (map[string]Library, error) {

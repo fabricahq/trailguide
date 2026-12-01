@@ -102,7 +102,7 @@ func Include(ctx context.Context, options Options, git imports.Options, kind str
 			return IncludeResult{}, err
 		}
 		result.Initialized = true
-		// Init reports absolute paths, and sync paths relative to the Trail Guide directory, as this result does.
+		// Init reports absolute paths, and sync paths relative to the Trailguide directory, as this result does.
 		relative := func(files []string) []string {
 			out := []string{}
 			for _, file := range files {

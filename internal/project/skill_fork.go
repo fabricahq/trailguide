@@ -66,9 +66,9 @@ type SkillForkPlan struct {
 	// renamed reports whether the source's skills.rename gave the skill its install name; Commit then removes that
 	// entry, since the fork replaces it.
 	renamed bool
-	// files holds the fork's files, by path relative to the Trail Guide directory, with their executable bits.
+	// files holds the fork's files, by path relative to the Trailguide directory, with their executable bits.
 	files []filetxn.File
-	// fixes says what the author must change in the fork's SKILL.md that Trail Guide couldn't, in which case the
+	// fixes says what the author must change in the fork's SKILL.md that Trailguide couldn't, in which case the
 	// fork's SKILL.md carries the draft marker, so build refuses it until the author fixes it.
 	fixes []string
 	// linksOutside reports that the skill links to files outside every installed skill, which the source's last sync
@@ -83,7 +83,7 @@ type SkillForkPlan struct {
 // doesn't match its configuration, when its last sync didn't install the skill, when the source's library requires
 // the skill, when the source already excludes or forks the skill, or when the project already has an authored skill
 // with that name or another fork installs as it, since existing authored skills, exclusions, and forks are never
-// replaced. When Trail Guide can't make the fork's SKILL.md what the project needs, because forkedSkillFile can't, or
+// replaced. When Trailguide can't make the fork's SKILL.md what the project needs, because forkedSkillFile can't, or
 // because the library curates the skill from another library and the skill cites rules, which the project can't
 // name, the fork's SKILL.md carries the draft marker, and Fixes says what the author must change.
 func PlanSkillFork(ctx context.Context, from SkillForkSource, options Options) (*SkillForkPlan, error) {
@@ -210,7 +210,7 @@ func PlanSkillFork(ctx context.Context, from SkillForkSource, options Options) (
 	return plan, nil
 }
 
-// requireSkillForkTarget fails when the Trail Guide directory already has a skill named name, the fork's name, in
+// requireSkillForkTarget fails when the Trailguide directory already has a skill named name, the fork's name, in
 // the folder the fork goes in, directly in skills/ in a project or source's origin folder in a library of library
 // schema version 2, or in any other, or when another fork already installs as the authored
 // skill skills/<name>.
@@ -319,7 +319,7 @@ func forkedSkillFile(data []byte, metadata skills.Metadata, name, source string,
 	}
 	text, ok := skills.Fork(data, metadata, name, skillsUsed, rulesUsed)
 	if !ok {
-		fix := fmt.Sprintf("Name the skill %s, and cite the source's skills and rules with the source's name, such as %s:skills/tdd; Trail Guide edits only frontmatter written as block mappings.", name, source)
+		fix := fmt.Sprintf("Name the skill %s, and cite the source's skills and rules with the source's name, such as %s:skills/tdd; Trailguide edits only frontmatter written as block mappings.", name, source)
 		if len(skillsUsed) > 0 {
 			fix += fmt.Sprintf(" List exactly these in %s: %s.", skills.SkillsUsedKey, strings.Join(skillsUsed, ", "))
 		}

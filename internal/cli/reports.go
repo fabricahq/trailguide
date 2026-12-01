@@ -99,13 +99,13 @@ func nonNil(list []string) []string {
 func projectInitializedReport(result project.AuthoringResult, workdir string) commandReport {
 	var out strings.Builder
 	if len(result.Written()) == 0 {
-		out.WriteString("Trail Guide is already initialized.\nNo files changed.\n")
+		out.WriteString("Trailguide is already initialized.\nNo files changed.\n")
 		for _, warning := range result.Warnings {
 			fmt.Fprintf(&out, "Warning: %s\n", warning)
 		}
-		out.WriteString("\nTrail Guide directory: .trailguide\nProject configuration: .trailguide/config.yaml\n")
+		out.WriteString("\nTrailguide directory: .trailguide\nProject configuration: .trailguide/config.yaml\n")
 	} else {
-		out.WriteString("Trail Guide initialized!\n")
+		out.WriteString("Trailguide initialized!\n")
 		formatAuthored(&out, result.Added, result.Changed, result.Warnings, workdir)
 	}
 	steps := []nextStep{{Instruction: "Run trailguide project --help to manage this project's rules.", Commands: []string{"trailguide project --help"}}}
@@ -261,14 +261,14 @@ func projectChangesReportFor(action string, result project.FileChanges, root, wo
 		if planned {
 			status = map[string]string{"updated": "to update", "created": "to create"}[status]
 		}
-		fmt.Fprintf(&out, "Trail Guide guide %s: %s\n", status, filepath.Join(trailguide, result.Guide.Path))
+		fmt.Fprintf(&out, "Trailguide guide %s: %s\n", status, filepath.Join(trailguide, result.Guide.Path))
 	}
 	if result.Agents != nil {
 		actions := agentsActions
 		if planned {
 			actions = plannedAgentsActions
 		}
-		fmt.Fprintf(&out, "Trail Guide section %s: %s\n", actions[result.Agents.Action], filepath.Join(filepath.Dir(trailguide), result.Agents.Path))
+		fmt.Fprintf(&out, "Trailguide section %s: %s\n", actions[result.Agents.Action], filepath.Join(filepath.Dir(trailguide), result.Agents.Path))
 	}
 	summary := "%s complete: %d added, %d changed, %d removed.\n"
 	if planned {
@@ -366,9 +366,9 @@ func projectCheckedReport(result projectCheckResult, root, workdir string) comma
 	var out strings.Builder
 	report := commandReport{value: result}
 	if result.Status == "up-to-date" {
-		out.WriteString("Status: up to date.\nGenerated guidance, installed skills, and the Trail Guide guide are current.\nNo files were changed.\n")
+		out.WriteString("Status: up to date.\nGenerated guidance, installed skills, and the Trailguide guide are current.\nNo files were changed.\n")
 	} else {
-		report.failure = &responseError{Kind: "out-of-date", Message: "this project's Trail Guide files are out of date; see the reported problems and next steps"}
+		report.failure = &responseError{Kind: "out-of-date", Message: "this project's Trailguide files are out of date; see the reported problems and next steps"}
 		fmt.Fprintf(&out, "Status: out of date.\nNo files were changed.\nPaths relative to %s:\n\nProblems:\n", relativeDirectory(project.Directory(root), workdir))
 		for _, problem := range result.Problems {
 			fmt.Fprintf(&out, "  %s: %s\n    Next: %s\n", problem.Message, problem.Path, strings.Join(problem.NextSteps[0].Commands, "; "))

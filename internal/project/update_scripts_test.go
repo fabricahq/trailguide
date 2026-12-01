@@ -19,8 +19,8 @@ import (
 
 // The warnings an update gives when its skill rows flag a script, before and after it is applied.
 const (
-	previewScriptsWarning = "some skills in this update add or change scripts. Trail Guide never runs them, but your agents may; read them before you confirm."
-	appliedScriptsWarning = "some skills in this update added or changed scripts. Trail Guide never runs them, but your agents may; read them before you commit the update."
+	previewScriptsWarning = "some skills in this update add or change scripts. Trailguide never runs them, but your agents may; read them before you confirm."
+	appliedScriptsWarning = "some skills in this update added or changed scripts. Trailguide never runs them, but your agents may; read them before you commit the update."
 )
 
 // scriptLibrary returns a library whose release/1 publishes techs/go/errors 1.0.0 and the skill build-feature, with

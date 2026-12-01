@@ -55,7 +55,7 @@ type MigrateResult struct {
 	Problems      []string `json:"problems"`
 	Notes         []string `json:"notes"`
 	ConfigRemoved bool     `json:"configRemoved"`
-	// WorkflowUpdated reports that migrate pointed the check workflow an earlier Trail Guide wrote at library.yaml,
+	// WorkflowUpdated reports that migrate pointed the check workflow an earlier Trailguide wrote at library.yaml,
 	// and Warnings say what to change in a check workflow it can't update, so its next check doesn't fail.
 	WorkflowUpdated bool     `json:"workflowUpdated"`
 	Warnings        []string `json:"warnings"`
@@ -75,7 +75,7 @@ type MigrateResult struct {
 // skills/src/skills/<name>/, rewrites each link a moved Markdown file makes
 // to a file that moves, moves the library section of .trailguide/config.yaml to .trailguide/library.yaml, as
 // rules.SplitLibraryConfiguration splits it, removing config.yaml when nothing a project reads is left in it,
-// removes the guides of the old folders, and builds the skills. A library section of schema 3, as Trail Guide wrote
+// removes the guides of the old folders, and builds the skills. A library section of schema 3, as Trailguide wrote
 // it before library.yaml, only moves to library.yaml, and so does one beside a library.yaml an interrupted
 // migration wrote. With dryRun, it returns what it would do and writes nothing. A library whose manifest is
 // library.yaml already reports Already and changes nothing. It fails with migrate-conflict when rules/,
@@ -132,7 +132,7 @@ func Migrate(ctx context.Context, options Options, dryRun bool) (MigrateResult, 
 			return failure("migrate-conflict", manifestPath+" has a library section, but "+libraryFilePath+" already exists and says something else, so migrating would replace it. Keep the manifest you want in "+libraryFilePath+", remove the library section from "+manifestPath+", then run trailguide library check", nil)
 		}
 		plan := &migration{}
-		// A library of schema 3 whose manifest is still its library section, as Trail Guide wrote it before
+		// A library of schema 3 whose manifest is still its library section, as Trailguide wrote it before
 		// library.yaml, has its content at the root already; so does a migration interrupted after it wrote
 		// library.yaml, which then only splits the configuration and removes the nested folders, once it confirms
 		// that their content is what it moved.
@@ -388,7 +388,7 @@ func rewriteMovedLinks(from, to string, data []byte, moved map[string]string) ([
 		}
 		absolute := strings.HasPrefix(destination.Value, "/")
 		if absolute {
-			// In the nested layout, a link from / names a path in the Trail Guide directory.
+			// In the nested layout, a link from / names a path in the Trailguide directory.
 			target = librarytree.Directory + "/" + target
 		}
 		after := target
@@ -511,7 +511,7 @@ func movedPath(target string, moved map[string]string) (string, bool) {
 	return "", false
 }
 
-// legacyWorkflowVersion is the line of the check workflow that Trail Guide wrote before library.yaml, which reads
+// legacyWorkflowVersion is the line of the check workflow that Trailguide wrote before library.yaml, which reads
 // minTrailguideVersion from config.yaml, and workflowVersion the lines it writes now, which read it from the manifest.
 const (
 	legacyWorkflowVersion = "          version=$(yq -r '.minTrailguideVersion // \"\"' .trailguide/config.yaml)\n"
@@ -519,7 +519,7 @@ const (
 )
 
 // migratedWorkflow returns workflow, the library's check workflow, or nil for none, with the line that reads
-// minTrailguideVersion from config.yaml, as an earlier Trail Guide wrote it, reading it from library.yaml instead, or
+// minTrailguideVersion from config.yaml, as an earlier Trailguide wrote it, reading it from library.yaml instead, or
 // nil when it has no such line. For a workflow that pins a release older than running, or reads config.yaml some
 // other way, it returns a warning instead, naming running, this build's version, as the release to install when it's a release.
 func migratedWorkflow(workflow []byte, running string) ([]byte, []string) {

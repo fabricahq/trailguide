@@ -74,7 +74,7 @@ func (p *UpdatePlan) mergeSkillForks(ctx context.Context, sources []imports.Sour
 		row := previewSkillRow(sources, forks[i].source, forks[i].id)
 		result := p.skillMerges[forks[i].source+":"+row.ID+"@"+row.To]
 		if len(result.conflicts) > 0 {
-			return invalidArguments(fmt.Sprintf("--merge-fork %s:%s: your fork's edits and the source's changes since commit %s touch the same lines of %s, so Trail Guide can't merge them. Merge the source's changes into %s by hand, then set %s to %q", forks[i].source, forks[i].id, shortSHA(row.BasedOn), strings.Join(result.conflicts, ", "), row.LocalSkill, row.BasedOnField, row.To))
+			return invalidArguments(fmt.Sprintf("--merge-fork %s:%s: your fork's edits and the source's changes since commit %s touch the same lines of %s, so Trailguide can't merge them. Merge the source's changes into %s by hand, then set %s to %q", forks[i].source, forks[i].id, shortSHA(row.BasedOn), strings.Join(result.conflicts, ", "), row.LocalSkill, row.BasedOnField, row.To))
 		}
 		forks[i].files = result.merged
 	}
@@ -83,7 +83,7 @@ func (p *UpdatePlan) mergeSkillForks(ctx context.Context, sources []imports.Sour
 
 // mergeSkillFork merges the source's changes to row's skill, from its copy at basedOn to its copy at the commit the
 // update takes it from, into the fork, as forking either copy would have written it. A copy that can't be written as
-// a fork, such as one whose frontmatter Trail Guide can't read, conflicts in its SKILL.md, for the fork's owner
+// a fork, such as one whose frontmatter Trailguide can't read, conflicts in its SKILL.md, for the fork's owner
 // to merge by hand.
 func (p *UpdatePlan) mergeSkillFork(ctx context.Context, source rules.Source, row imports.ReplacedSkillUpdate) (skillMerge, error) {
 	name := path.Base(row.LocalSkill)
@@ -112,7 +112,7 @@ func (p *UpdatePlan) mergeSkillFork(ctx context.Context, source rules.Source, ro
 
 // forkedSkillCopy returns copy, the source's copy of row's skill, as forking it into the authored skill named name
 // writes it: with its SKILL.md rewritten as PlanSkillFork rewrites it, and marked as a draft when the author must
-// finish what Trail Guide couldn't rewrite.
+// finish what Trailguide couldn't rewrite.
 func forkedSkillCopy(source rules.Source, row imports.ReplacedSkillUpdate, copy imports.SkillCopy, name string) (imports.SkillCopy, error) {
 	files := maps.Clone(copy.Files)
 	content, ok := files[skills.File]

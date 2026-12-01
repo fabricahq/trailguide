@@ -385,7 +385,7 @@ func TestIndexPagesWithoutFooter(t *testing.T) {
 }
 
 // allIndexes returns what renderIndexes renders in one map: the group pages by path in generated/, and RULES.md, with
-// any numbered pages, by path in the Trail Guide directory.
+// any numbered pages, by path in the Trailguide directory.
 func allIndexes(resolved resolution, maxLines, inlineMaxBytes int) (map[string]string, error) {
 	pages, index, err := renderIndexes(resolved, maxLines, inlineMaxBytes)
 	if err != nil {
@@ -398,7 +398,7 @@ func allIndexes(resolved resolution, maxLines, inlineMaxBytes int) (map[string]s
 // TestRulesIndexPagesLinkFromTheirOwnFolder resolves every relative link on RULES.md's numbered pages, which sit in
 // generated/ while RULES.md sits beside the configuration, to the file it names from RULES.md.
 func TestRulesIndexPagesLinkFromTheirOwnFolder(t *testing.T) {
-	header := "# Rules\n\nSee [SKILLS.md](SKILLS.md) and [Trail Guide](https://trailguide.fabricahq.com)."
+	header := "# Rules\n\nSee [SKILLS.md](SKILLS.md) and [Trailguide](https://trailguide.fabricahq.com)."
 	entries := []string{}
 	for _, name := range []string{"go", "go tips"} {
 		entries = append(entries, "### "+name+"\n\n"+strings.Repeat("cue\n", 30)+"\n**Open group:** [Go](generated/groups/techs/"+strings.ReplaceAll(name, " ", "%20")+".md#rules)")

@@ -145,7 +145,7 @@ func RelativeTarget(destination, file string) (target, suffix string, local bool
 // LibraryTarget resolves a decoded Markdown destination in the library file at library path file, as
 // RelativeTarget does, from where layout places the file in its repository, and returns the target's library path. A
 // destination starting with / is relative to the root of the repository's library content, as GitHub renders it: the
-// repository root in the root layout, and the Trail Guide directory, .trailguide/, in the nested layout, as in a
+// repository root in the root layout, and the Trailguide directory, .trailguide/, in the nested layout, as in a
 // project's authored files, so /assets/diagram.svg names a shared asset there. A local destination that holds no
 // library file, such as one in .trailguide/vendor/, fails.
 func LibraryTarget(destination, file string, layout librarytree.Layout) (target, suffix string, local bool, err error) {

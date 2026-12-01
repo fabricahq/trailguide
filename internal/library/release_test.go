@@ -125,7 +125,7 @@ func TestRelease_FirstLibraryReleaseGivesEveryRuleOneAndPushesOnlyItsTag(t *test
 	files := libraryFiles()
 	files["practices/testing/README.md"] = []byte("# Testing\n\nHow to author testing rules.\n")
 	fixture, options := authorClone(t, files)
-	options.Git.Environment = append(slices.Clone(options.Git.Environment), "GIT_COMMITTER_NAME=Trail Guide Bot", "GIT_COMMITTER_EMAIL=trailguide-bot@noreply.invalid")
+	options.Git.Environment = append(slices.Clone(options.Git.Environment), "GIT_COMMITTER_NAME=Trailguide Bot", "GIT_COMMITTER_EMAIL=trailguide-bot@noreply.invalid")
 	if _, err := fixture.CommandIn(ctx, options.Directory, "tag", "unrelated"); err != nil {
 		t.Fatal(err)
 	}
@@ -138,7 +138,7 @@ func TestRelease_FirstLibraryReleaseGivesEveryRuleOneAndPushesOnlyItsTag(t *test
 	if message := tagMessage(t, fixture, remoteDir(fixture), "release/1"); message != notes+"\n---\n"+record {
 		t.Fatalf("tag message:\n%s\nwant:\n%s\n---\n%s", message, notes, record)
 	}
-	if object := catTag(t, fixture, remoteDir(fixture), "release/1"); !strings.Contains(object, "\ntagger Trail Guide Bot <trailguide-bot@noreply.invalid> ") || !strings.Contains(object, "object "+fixture.LatestCommit+"\ntype commit\n") {
+	if object := catTag(t, fixture, remoteDir(fixture), "release/1"); !strings.Contains(object, "\ntagger Trailguide Bot <trailguide-bot@noreply.invalid> ") || !strings.Contains(object, "object "+fixture.LatestCommit+"\ntype commit\n") {
 		t.Fatalf("tag object:\n%s", object)
 	}
 	if strings.Contains(tags(t, fixture, remoteDir(fixture)), "unrelated") {
@@ -208,7 +208,7 @@ func TestRelease_PublishesLibraryWideChangesWithoutRuleChanges(t *testing.T) {
 
 // TestRelease_SaysWhenTheLibrarySchemaVersionChanges adds a Library schema section to the notes of a library release
 // whose manifest declares a different library schema version than the latest library release's, which this version
-// of Trail Guide can't otherwise read.
+// of Trailguide can't otherwise read.
 func TestRelease_SaysWhenTheLibrarySchemaVersionChanges(t *testing.T) {
 	ctx := context.Background()
 	files := libraryFiles()
@@ -219,7 +219,7 @@ func TestRelease_SaysWhenTheLibrarySchemaVersionChanges(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := "Library release 2 changes no rules. It updates shared files, such as group descriptions or shared assets.\n\n## Library schema\n\nThis library release moves from library schema version 1 to version 2. Before running `trailguide project update`, ensure your Trail Guide version supports library schema version 2. See [Library schema](https://trailguide.fabricahq.com/reference/library-schema/#schema-version).\n\n<details>"
+	want := "Library release 2 changes no rules. It updates shared files, such as group descriptions or shared assets.\n\n## Library schema\n\nThis library release moves from library schema version 1 to version 2. Before running `trailguide project update`, ensure your Trailguide version supports library schema version 2. See [Library schema](https://trailguide.fabricahq.com/reference/library-schema/#schema-version).\n\n<details>"
 	if !strings.HasPrefix(result.Notes, want) || !strings.HasPrefix(tagMessage(t, fixture, remoteDir(fixture), "release/2"), want) {
 		t.Fatalf("notes:\n%s\nwant prefix:\n%s", result.Notes, want)
 	}
@@ -528,7 +528,7 @@ func TestRelease_FailsWithoutCreatingAPageGHCouldNotLookUp(t *testing.T) {
 	responses[1].Stderr = "HTTP 502: Bad Gateway (https://api.github.com/repos/acme/rules/releases/tags/release/1)\n"
 	fake := withGitHub(t, fixture, &options, responses)
 	_, err := Release(context.Background(), ReleaseRequest{Options: options})
-	if errorCode(err) != "github-release-failed" || !strings.Contains(err.Error(), "couldn't look up the GitHub Release page for release/1: gh failed for a reason Trail Guide doesn't recognize. The tag is published; run gh release view release/1 --repo github.com/acme/rules to read gh's message") || strings.Contains(err.Error(), "Bad Gateway") {
+	if errorCode(err) != "github-release-failed" || !strings.Contains(err.Error(), "couldn't look up the GitHub Release page for release/1: gh failed for a reason Trailguide doesn't recognize. The tag is published; run gh release view release/1 --repo github.com/acme/rules to read gh's message") || strings.Contains(err.Error(), "Bad Gateway") {
 		t.Fatal(err)
 	}
 	requireCalls(t, fake, []ghfixture.Call{{Args: responses[0].Args}, {Args: responses[1].Args}})
@@ -901,14 +901,14 @@ func TestRelease_PushesATagAnInterruptedRunLeftOnTheCommit(t *testing.T) {
 func TestRelease_AsksToUpgradeForAnUnpublishedTagInANewerFormat(t *testing.T) {
 	ctx := context.Background()
 	fixture, options := authorClone(t, libraryFiles())
-	// A newer Trail Guide created this tag, then stopped before pushing it.
+	// A newer Trailguide created this tag, then stopped before pushing it.
 	newer := "Library release 1.\n\n---\nschemaVersion: 2\nrelease: 1\nrules: A later shape.\n"
 	if err := fixture.Tag(ctx, options.Directory, "release/1", newer); err != nil {
 		t.Fatal(err)
 	}
 	local, remote := tags(t, fixture, options.Directory), tags(t, fixture, remoteDir(fixture))
 	_, err := Release(ctx, ReleaseRequest{Options: options})
-	if errorCode(err) != "unsupported-release-record" || !strings.Contains(err.Error(), "Upgrade Trail Guide") || strings.Contains(err.Error(), "git tag --delete") {
+	if errorCode(err) != "unsupported-release-record" || !strings.Contains(err.Error(), "Upgrade Trailguide") || strings.Contains(err.Error(), "git tag --delete") {
 		t.Fatalf("got %v; want unsupported-release-record asking to upgrade", err)
 	}
 	if tags(t, fixture, options.Directory) != local || tags(t, fixture, remoteDir(fixture)) != remote {
@@ -1020,7 +1020,7 @@ func TestChangedLibraryFiles_ListsAddedChangedAndDeletedLibraryWideFiles(t *test
 }
 
 // TestParseRemoteListing_ReadsTheDefaultBranchAndReleaseTagsWithinTheRecordLimit counts every tag record,
-// including peeled ones, toward 20,000, and ignores tags Trail Guide doesn't use.
+// including peeled ones, toward 20,000, and ignores tags Trailguide doesn't use.
 func TestParseRemoteListing_ReadsTheDefaultBranchAndReleaseTagsWithinTheRecordLimit(t *testing.T) {
 	main := upstream{branch: "main", remote: "origin", ref: "refs/heads/main"}
 	commit, tag := strings.Repeat("a", 40), strings.Repeat("b", 64)

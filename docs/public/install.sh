@@ -1,5 +1,5 @@
 #!/bin/sh
-# Install an official Trail Guide release without sudo; set up PATH unless explicitly disabled.
+# Install an official Trailguide release without sudo; set up PATH unless explicitly disabled.
 # Downloads and checksums come from the same release; they are not independent signatures.
 
 # Keep execution at the end so a truncated piped download cannot start installation.
@@ -33,7 +33,7 @@ main() (
             fi
         fi
         mkdir -p "${profile%/*}" || return 1
-        printf '\n# Added by the Trail Guide installer\n%s\n' "$path_entry" >> "$profile" || return 1
+        printf '\n# Added by the Trailguide installer\n%s\n' "$path_entry" >> "$profile" || return 1
         printf 'Added PATH setup to %s\n' "$profile"
     )
     configure_path() {
@@ -120,9 +120,9 @@ main() (
         fail 'version must look like 0.1.0 or 0.2.0-rc.1'
     temporary=$(mktemp -d "${TMPDIR:-/tmp}/trailguide-download.XXXXXX")
     base=$repository/releases/download/v$version
-    printf 'Downloading Trail Guide %s for %s/%s...\n' "$version" "$os" "$arch"
+    printf 'Downloading Trailguide %s for %s/%s...\n' "$version" "$os" "$arch"
     download --output "$temporary/SHA256SUMS" "$base/SHA256SUMS" || fail 'could not download release checksums'
-    # Releases from before Code Rules was renamed Trail Guide name their archive and executable code-rules.
+    # Releases from before Code Rules was renamed Trailguide name their archive and executable code-rules.
     name=trailguide
     if ! awk -v file="trailguide_${version}_${os}_${arch}.tar.gz" '$2 == file { found=1 } END { exit !found }' "$temporary/SHA256SUMS"; then
         name=code-rules
@@ -156,14 +156,14 @@ main() (
     # Check that the verified executable runs before replacing a working installation.
     "$staging/$name" --version || fail 'downloaded executable cannot run; existing installation was not changed'
     mv -f "$staging/$name" "$install_dir/$name"
-    printf 'Installed Trail Guide %s to %s/%s\n' "$version" "$install_dir" "$name"
+    printf 'Installed Trailguide %s to %s/%s\n' "$version" "$install_dir" "$name"
     quoted=$(printf '%s' "$install_dir" | sed "s/'/'\\\\''/g")
     path_entry="case \":\$PATH:\" in *:'$quoted':*) ;; *) export PATH='$quoted':\"\$PATH\" ;; esac"
     if [ "$update_path" = true ]; then
         if configure_path; then
-            printf '\nOpen a new terminal to use Trail Guide.\n'
+            printf '\nOpen a new terminal to use Trailguide.\n'
         else
-            printf '\nTrail Guide is installed, but automatic PATH setup could not be completed for %s.\n' "${SHELL:-an unknown shell}" >&2
+            printf '\nTrailguide is installed, but automatic PATH setup could not be completed for %s.\n' "${SHELL:-an unknown shell}" >&2
             printf 'Your shell may be unsupported or its startup file may be linked or unwritable. Add the installation directory manually.\n' >&2
         fi
     fi

@@ -551,7 +551,7 @@
       "ok": false,
       "error": {
         "location": "release/2.schemaVersion",
-        "message": "release/2.schemaVersion: the release record uses schema version 2, but this version of Trail Guide reads only schema version 1; upgrade Trail Guide to read this library release",
+        "message": "release/2.schemaVersion: the release record uses schema version 2, but this version of Trailguide reads only schema version 1; upgrade Trailguide to read this library release",
         "kind": "unsupported"
       }
     }
@@ -694,7 +694,7 @@
       "error": {
         "kind": "unsupported",
         "location": "release/2.schemaVersion",
-        "message": "release/2.schemaVersion: the release record uses schema version 2, but this version of Trail Guide reads only schema version 1; upgrade Trail Guide to read this library release"
+        "message": "release/2.schemaVersion: the release record uses schema version 2, but this version of Trailguide reads only schema version 1; upgrade Trailguide to read this library release"
       }
     }
   },

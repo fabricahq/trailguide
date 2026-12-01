@@ -27,7 +27,7 @@ type gitHubCLI struct {
 }
 
 // gitHubRepository returns OWNER/REPO when a remote URL names a repository on GitHub.com, including one with
-// credentials in it, and "" for other hosts and for URLs Trail Guide doesn't recognize, such as SSH host aliases.
+// credentials in it, and "" for other hosts and for URLs Trailguide doesn't recognize, such as SSH host aliases.
 func gitHubRepository(remoteURL string) string {
 	repository, ok := parseRemote(remoteURL)
 	if !ok || repository.Web == nil {
@@ -160,7 +160,7 @@ func (c gitHubCLI) createReleasePage(ctx context.Context, repository, tag, notes
 	return releasePageURL(repository, tag), nil
 }
 
-// releasePageURL returns the URL of tag's GitHub Release page in repository, OWNER/REPO. Trail Guide builds it from
+// releasePageURL returns the URL of tag's GitHub Release page in repository, OWNER/REPO. Trailguide builds it from
 // what it knows rather than show the URL gh prints, which could carry anything.
 func releasePageURL(repository, tag string) string {
 	return "https://github.com/" + repository + "/releases/tag/" + tag
@@ -187,9 +187,9 @@ func gitHubCLIFailure(lookup bool, repository, tag, stderr string) string {
 	case gitexec.Mentions(diagnostics, "http 404", "not found", "could not resolve to a repository"):
 		return "GitHub couldn't find " + repository + ", or your account can't see it. The tag is published; check the repository and your access to it" + finish
 	case lookup:
-		return "gh failed for a reason Trail Guide doesn't recognize. The tag is published; run gh release view " + tag + " --repo github.com/" + repository + " to read gh's message" + finish
+		return "gh failed for a reason Trailguide doesn't recognize. The tag is published; run gh release view " + tag + " --repo github.com/" + repository + " to read gh's message" + finish
 	}
-	return "gh failed for a reason Trail Guide doesn't recognize. The tag is published; check that gh works with gh auth status, and that it can reach the repository with gh repo view github.com/" + repository + ", then run trailguide library release again, which creates the page with its notes only if it's still missing."
+	return "gh failed for a reason Trailguide doesn't recognize. The tag is published; check that gh works with gh auth status, and that it can reach the repository with gh repo view github.com/" + repository + ", then run trailguide library release again, which creates the page with its notes only if it's still missing."
 }
 
 // run executes gh with args and stdin, returning its stdout, its stderr, and its exit status. Output beyond

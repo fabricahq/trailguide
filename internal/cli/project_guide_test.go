@@ -226,7 +226,7 @@ func TestCheckVerifiesGuideAndGeneratedOutput(t *testing.T) {
 						if !strings.Contains(out, "Status:") {
 							t.Fatal(out, diagnostic)
 						}
-						if wantCode == 0 && !strings.Contains(out, "the Trail Guide guide are current") {
+						if wantCode == 0 && !strings.Contains(out, "the Trailguide guide are current") {
 							t.Fatal(out)
 						}
 						if guideState != "current" && !strings.Contains(out, guideName) {

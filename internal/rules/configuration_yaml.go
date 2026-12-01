@@ -388,7 +388,7 @@ func addEntries(parent *yaml.Node, field string, entries map[string]*yaml.Node, 
 	if len(entries) == 0 {
 		return nil
 	}
-	// A new list goes where Trail Guide writes it among the section's fields.
+	// A new list goes where Trailguide writes it among the section's fields.
 	target := child(parent, field, yaml.SequenceNode)
 	for _, id := range slices.Sorted(maps.Keys(entries)) {
 		if _, existing := listEntry(target, id); existing != nil {

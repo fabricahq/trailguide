@@ -100,7 +100,7 @@ func (s Snapshot) SkillFolder(id string) string { return SkillFolderIn(s.Files, 
 
 // SkillFolderIn returns the folder, among the paths of files, a snapshot's files or any subset that holds the
 // skill's SKILL.md, that holds the files of skill id. A library's skill, skills/<name>, sits in the origin folder
-// its library put it in, skills/<origin>/<name>, as the library's Trail Guide directory has it, or directly in
+// its library put it in, skills/<origin>/<name>, as the library's Trailguide directory has it, or directly in
 // skills/ for a library of library schema version 1; any other skill sits at its ID. A curated skill's folder is
 // that folder of its ID in the curated repository, inside curated/<source>/.
 func SkillFolderIn[V any](files map[string]V, id string) string {

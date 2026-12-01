@@ -95,19 +95,19 @@ func isAuthoredSkill(target Target) bool {
 	return authored
 }
 
-// AgentsFile is the repository's AGENTS.md, beside the Trail Guide directory, which holds a section Trail Guide maintains.
+// AgentsFile is the repository's AGENTS.md, beside the Trailguide directory, which holds a section Trailguide maintains.
 // Init, build, sync, and update replace it together with their other output, so recovery restores or finishes it with
 // them. Callers must establish that the file's text outside the section is unchanged.
 const AgentsFile Target = "../AGENTS.md"
 
 // SkillFolder is the installed skill folder at folder, a path relative to the repository root, the parent of the
-// Trail Guide directory: a skill target's folder and an install name, such as .claude/skills/build-feature. Sync,
+// Trailguide directory: a skill target's folder and an install name, such as .claude/skills/build-feature. Sync,
 // update, and build replace or, with a nil file map, remove it together with generated output, so recovery restores
-// or finishes them together. Apply creates its missing parent directories. Callers must establish that Trail Guide
+// or finishes them together. Apply creates its missing parent directories. Callers must establish that Trailguide
 // installed an existing folder before replacing or removing it.
 func SkillFolder(folder string) Target { return Target(skillPrefix + folder) }
 
-// skillPrefix begins every SkillFolder target, whose folder is outside the Trail Guide directory.
+// skillPrefix begins every SkillFolder target, whose folder is outside the Trailguide directory.
 const skillPrefix = "../"
 
 // maxSkillFolders bounds the skill folders one transaction can replace or remove, so its journal stays small enough
@@ -181,7 +181,7 @@ func managedTarget(target Target) bool {
 	return target == Vendor || target == Generated || previousManagedTarget(target)
 }
 
-// previousManagedTarget reports whether target is a managed tree where Trail Guide 0.8 and 0.9 kept it.
+// previousManagedTarget reports whether target is a managed tree where Trailguide 0.8 and 0.9 kept it.
 func previousManagedTarget(target Target) bool {
 	return target == PreviousVendor || target == PreviousGenerated
 }
@@ -189,7 +189,7 @@ func previousManagedTarget(target Target) bool {
 // removable reports whether a nil file map may remove target in a journal of format version: a local rule's asset
 // directory or a skill folder; from format 14, an authored skill, which a move to skills/<name> leaves behind in its
 // origin folder; from format 13, SKILLS.md and a managed tree in its previous place under _managed/;
-// and in formats 11 and 12, the managed trees at the top of the Trail Guide directory, where those formats moved
+// and in formats 11 and 12, the managed trees at the top of the Trailguide directory, where those formats moved
 // them from.
 func removable(target Target, version int) bool {
 	_, skill := skillFolderTarget(target)
@@ -208,7 +208,7 @@ func removable(target Target, version int) bool {
 
 // place is where a target and its transaction entries are: the root that holds them, the target's path in it, and
 // the transaction directory's path in it. Rename publishes within one root, so a skill folder or AGENTS.md, which are
-// outside the Trail Guide directory, use the repository root for their staged output and backup too. file reports a
+// outside the Trailguide directory, use the repository root for their staged output and backup too. file reports a
 // file target in the repository root, which renames publish without replacing a file that appeared meanwhile.
 type place struct {
 	root *os.Root
@@ -223,7 +223,7 @@ func (p place) entry(prefix string, target Target) string {
 	return path.Join(p.txn, prefix+entryName(target))
 }
 
-// roots resolves targets to places. project is the Trail Guide directory; repository, its parent, is opened when a
+// roots resolves targets to places. project is the Trailguide directory; repository, its parent, is opened when a
 // skill folder or AGENTS.md first needs it, and close releases it.
 type roots struct {
 	project    *os.Root

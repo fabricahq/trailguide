@@ -1,4 +1,4 @@
-// Move a project's authored skills out of the origin folders Trail Guide 0.9 kept them in.
+// Move a project's authored skills out of the origin folders Trailguide 0.9 kept them in.
 
 package project
 
@@ -20,7 +20,7 @@ import (
 )
 
 // requireSkillsMoved fails with layout-migration-needed when a project, as config describes it, keeps a skill in an
-// origin folder, as Trail Guide 0.9 did. Only sync and migrate move it, so every other command asks to migrate
+// origin folder, as Trailguide 0.9 did. Only sync and migrate move it, so every other command asks to migrate
 // before it reads or writes anything else. A library keeps its own layout, so it passes.
 func requireSkillsMoved(ctx context.Context, root *os.Root, config rules.Configuration) error {
 	if !config.SkillOrigins().Flat {
@@ -192,7 +192,7 @@ func rewriteSkillMoveLinks(from, to string, data []byte, origins map[string]bool
 
 // skillMoveTargets adds to targets, executable, and changes the writes that move each of moves out of its origin
 // folder: the folder in skills/<origin>/ removed, and the skill's files, from moved, the flattened skills/ folder,
-// written to skills/<name>/. Change paths are relative to the Trail Guide directory.
+// written to skills/<name>/. Change paths are relative to the Trailguide directory.
 func skillMoveTargets(moves []skillMove, before, moved *filetxn.Tree, targets map[filetxn.Target]map[string][]byte, executable map[filetxn.Target][]string, changes *FileChanges) {
 	// replaced holds each origin folder a moved skill of that name replaces whole, which removes the origin folder's
 	// other skills with it, so none of them gets a removal of its own nested in that replacement.

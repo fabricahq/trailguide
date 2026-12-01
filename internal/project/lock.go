@@ -17,7 +17,7 @@ import (
 	"github.com/fabricahq/trailguide/trailguide"
 )
 
-// lockFile is the lockfile's path in the Trail Guide directory.
+// lockFile is the lockfile's path in the Trailguide directory.
 const lockFile = trailguide.LockFile
 
 // legacyRecord is the name of the per-source record in each vendor folder that the lockfile replaced.
@@ -35,7 +35,7 @@ func retakeAdvice(name string) string {
 // sourceRecords is how a project records what its sources resolved to. records holds a parsed record for every
 // lock entry, or, when legacy is set, for every per-source record in vendor/ that sync is migrating from. refused
 // holds, by name, the refusal of each lock entry of a source configuration no longer has that was changed outside
-// Trail Guide, which nothing may use but sync may remove.
+// Trailguide, which nothing may use but sync may remove.
 type sourceRecords struct {
 	records map[string]parsedRecord
 	refused map[string]error
@@ -43,7 +43,7 @@ type sourceRecords struct {
 }
 
 // readRecords returns the project's records from its lockfile, data, which is nil when the project has none, and
-// vendor, the files of the vendor tree, which is where layout says. Projects that sync last wrote with Trail Guide 0.5 keep a record in each source's
+// vendor, the files of the vendor tree, which is where layout says. Projects that sync last wrote with Trailguide 0.5 keep a record in each source's
 // vendor folder instead; only sync, with migrate set, reads them, and it fails, without writing, for every state
 // a finished migration can't start from: a configured source whose vendor folder has files but no record, a record
 // changed outside sync or whose files don't match it, or a vendor folder of a source configuration no longer has.
@@ -58,7 +58,7 @@ func readRecords(config rules.Configuration, data []byte, vendor map[string][]by
 		}
 	}
 	if data != nil && len(legacy) > 0 {
-		return sourceRecords{}, failure("mixed-layout", fmt.Sprintf(".trailguide/%s and per-source records from Trail Guide 0.5, such as .trailguide/vendor/%s/%s, are both present. Sync never writes both, so a merge combined a migrated branch with one that wasn't. Take one branch's whole .trailguide/vendor/ folder and %s, then run trailguide project sync", lockFile, legacy[0], legacyRecord, lockFile), nil)
+		return sourceRecords{}, failure("mixed-layout", fmt.Sprintf(".trailguide/%s and per-source records from Trailguide 0.5, such as .trailguide/vendor/%s/%s, are both present. Sync never writes both, so a merge combined a migrated branch with one that wasn't. Take one branch's whole .trailguide/vendor/ folder and %s, then run trailguide project sync", lockFile, legacy[0], legacyRecord, lockFile), nil)
 	}
 	if data != nil {
 		records, err := lockRecords(config, data, retake)
@@ -72,13 +72,13 @@ func readRecords(config rules.Configuration, data []byte, vendor map[string][]by
 			if recorded || slices.Contains(retake, source.Name) || !hasFolder(vendor, source.Name) {
 				continue
 			}
-			return sourceRecords{}, failure("lock-entry-missing", fmt.Sprintf(".trailguide/%s has no entry for sources.%s, though %s%s/ has files a sync wrote, so the entry was removed outside Trail Guide. Restore it, such as with git checkout -- .trailguide/%s, and run trailguide project sync; or %s", lockFile, source.Name, layout.vendorLocation(), source.Name, lockFile, retakeAdvice(source.Name)), nil)
+			return sourceRecords{}, failure("lock-entry-missing", fmt.Sprintf(".trailguide/%s has no entry for sources.%s, though %s%s/ has files a sync wrote, so the entry was removed outside Trailguide. Restore it, such as with git checkout -- .trailguide/%s, and run trailguide project sync; or %s", lockFile, source.Name, layout.vendorLocation(), source.Name, lockFile, retakeAdvice(source.Name)), nil)
 		}
 		return records, nil
 	}
 	if len(legacy) > 0 {
 		if !migrate {
-			return sourceRecords{}, failure("lock-migration-needed", "the project was last synced by Trail Guide 0.5, which kept a record in each source's vendor folder instead of .trailguide/"+lockFile+". Run trailguide project sync once to migrate it, which moves no source, and commit the result.", nil)
+			return sourceRecords{}, failure("lock-migration-needed", "the project was last synced by Trailguide 0.5, which kept a record in each source's vendor folder instead of .trailguide/"+lockFile+". Run trailguide project sync once to migrate it, which moves no source, and commit the result.", nil)
 		}
 		return legacyRecords(config, vendor, retake)
 	}
@@ -92,7 +92,7 @@ func readRecords(config rules.Configuration, data []byte, vendor map[string][]by
 	}
 	for _, source := range config.Sources {
 		if !slices.Contains(retake, source.Name) {
-			return sourceRecords{}, failure("lock-missing", ".trailguide/"+lockFile+" is missing, though "+layout.vendorLocation()+" has files a sync wrote. Restore it, such as with git checkout -- .trailguide/"+lockFile+", or, for a project Trail Guide 0.5 last synced, restore each source's .trailguide/vendor/<source>/"+legacyRecord+", then run trailguide project sync. Sync never resolves a source again on its own, which could move it; to resolve every source again at its ref, run trailguide project sync with --retake for each source, such as trailguide project sync --retake "+config.Sources[0].Name, nil)
+			return sourceRecords{}, failure("lock-missing", ".trailguide/"+lockFile+" is missing, though "+layout.vendorLocation()+" has files a sync wrote. Restore it, such as with git checkout -- .trailguide/"+lockFile+", or, for a project Trailguide 0.5 last synced, restore each source's .trailguide/vendor/<source>/"+legacyRecord+", then run trailguide project sync. Sync never resolves a source again on its own, which could move it; to resolve every source again at its ref, run trailguide project sync with --retake for each source, such as trailguide project sync --retake "+config.Sources[0].Name, nil)
 		}
 	}
 	return result, nil

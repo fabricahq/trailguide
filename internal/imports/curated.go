@@ -68,7 +68,7 @@ func curatedSkills(manifest *rules.Library, source rules.Source, release int, us
 	}
 	for _, id := range slices.Sorted(maps.Keys(used)) {
 		if !slices.Contains(curated, id) {
-			return nil, fail("unsupported-content", fmt.Sprintf("sources.%s: the library's skill %s uses %s, which the library doesn't list at any level or as a dependency, so Trail Guide can't install it. Ask the library's maintainer to list it in library.skills; trailguide library check catches this.", source.Name, used[id][0], id), nil)
+			return nil, fail("unsupported-content", fmt.Sprintf("sources.%s: the library's skill %s uses %s, which the library doesn't list at any level or as a dependency, so Trailguide can't install it. Ask the library's maintainer to list it in library.skills; trailguide library check catches this.", source.Name, used[id][0], id), nil)
 		}
 	}
 	result := map[string][]curatedSkill{}
@@ -366,10 +366,10 @@ func (l curatedSource) revision(ctx context.Context, repo *repository, recorded,
 	return revision, false, resolved, err
 }
 
-// vanished explains a commit of the curated source that its repository no longer has, although Trail Guide just read it,
+// vanished explains a commit of the curated source that its repository no longer has, although Trailguide just read it,
 // and names command, what to run again.
 func (l curatedSource) vanished(command string) string {
-	return fmt.Sprintf("A commit of the repository library %s curates skills from as %s disappeared while Trail Guide read it, so the repository's history changed. Run %s again.", l.library, l.name, command)
+	return fmt.Sprintf("A commit of the repository library %s curates skills from as %s disappeared while Trailguide read it, so the repository's history changed. Run %s again.", l.library, l.name, command)
 }
 
 // declares reports whether revision records the repository and ref the library declares for the curated source.
@@ -392,7 +392,7 @@ func (l curatedSource) resolve(ctx context.Context, repo *repository) (_ library
 		return library.CuratedSource{}, "", fail("ref-required", fmt.Sprintf("The library curates skills from its source %s, which has no ref. Set sources.%s.ref in %s to a library release, such as release/4, or latest-release, or to a branch, tag, or full commit SHA.", l.name, l.name, l.manifest()), nil)
 	}
 	// library.yaml can leave the ref out for a repository that publishes library releases, and so can a library
-	// release published before Trail Guide required a ref, which follows the newest library release, as
+	// release published before Trailguide required a ref, which follows the newest library release, as
 	// latest-release does.
 	if l.declared.Ref.IsZero() || l.declared.Ref.LatestRelease() {
 		history, err := p.releases()

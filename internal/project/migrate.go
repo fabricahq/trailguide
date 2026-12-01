@@ -29,14 +29,14 @@ type MigrateResult struct {
 	LibraryConfiguration bool `json:"libraryConfiguration,omitempty"`
 }
 
-// Migrate moves a project's configuration of schema version 2, which Trail Guide 0.10 and earlier wrote, to version
+// Migrate moves a project's configuration of schema version 2, which Trailguide 0.10 and earlier wrote, to version
 // 3, as rules.MigrateConfiguration moves it. It moves a project whose vendor/ and generated/ folders are under
-// _managed/, where Trail Guide 0.8 and 0.9 kept them, to the current layout: vendor/ and generated/ at the top of the
-// Trail Guide directory, RULES.md and SKILLS.md beside the configuration, and the landing README.md with the full
-// guide in generated/GUIDE.md. It also moves each skill in skills/<origin>/<name>/, where Trail Guide 0.9 kept it, to
+// _managed/, where Trailguide 0.8 and 0.9 kept them, to the current layout: vendor/ and generated/ at the top of the
+// Trailguide directory, RULES.md and SKILLS.md beside the configuration, and the landing README.md with the full
+// guide in generated/GUIDE.md. It also moves each skill in skills/<origin>/<name>/, where Trailguide 0.9 kept it, to
 // skills/<name>/, rewriting its relative links for the move and removing the emptied origin folders; a project needs
 // only the moves it has. It builds from the snapshots the project already has, so it needs no network and moves no
-// source, and it refreshes the Trail Guide section of AGENTS.md and the installed skill folders in the same
+// source, and it refreshes the Trailguide section of AGENTS.md and the installed skill folders in the same
 // transaction. A release build also raises minTrailguideVersion to its own version, so the releases that wrote the
 // previous configuration or layout refuse the project instead of misreading it or moving it back. With dryRun, it
 // reports the changes without writing. A project already current is left as it is. It fails, writing nothing and
@@ -110,7 +110,7 @@ func Migrate(ctx context.Context, options Options, dryRun bool) (MigrateResult, 
 }
 
 // refreshSkillsGuide replaces an unedited skills/README.md that an older release wrote with the current one, or, with
-// dryRun, only reports that it would. It returns the file's path in the Trail Guide directory, or empty when the file
+// dryRun, only reports that it would. It returns the file's path in the Trailguide directory, or empty when the file
 // is missing, current, or edited.
 func refreshSkillsGuide(ctx context.Context, root *os.Root, version string, dryRun bool) (string, error) {
 	refresh, err := skillsGuideRefresh(ctx, root)

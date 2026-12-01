@@ -12,15 +12,15 @@ import (
 	"github.com/fabricahq/trailguide/internal/librarytree"
 )
 
-// managedLayout is where a project keeps its vendor snapshots and generated output: at the top of the Trail Guide
-// directory, or, when previous is set, under _managed/, where Trail Guide 0.8 and 0.9 kept them. A project in the
+// managedLayout is where a project keeps its vendor snapshots and generated output: at the top of the Trailguide
+// directory, or, when previous is set, under _managed/, where Trailguide 0.8 and 0.9 kept them. A project in the
 // previous layout keeps RULES.md and SKILLS.md in its generated tree.
 type managedLayout struct {
 	vendor, generated filetxn.Target
 	previous          bool
 }
 
-// currentLayout keeps the managed trees at the top of the Trail Guide directory.
+// currentLayout keeps the managed trees at the top of the Trailguide directory.
 var currentLayout = managedLayout{vendor: filetxn.Vendor, generated: filetxn.Generated}
 
 // vendorLocation names the vendor folder in diagnostics, from the repository root.
@@ -58,7 +58,7 @@ func readLayout(root *os.Root) (managedLayout, error) {
 		current = current || found
 	}
 	if current {
-		return managedLayout{}, failure("mixed-layout", fmt.Sprintf(".trailguide/%s/ and .trailguide/%s/ or %s/, where Trail Guide 0.11 and later keep them, are both present. Migrate never writes both, so a merge combined a migrated branch with one that wasn't. Take one branch's .trailguide/%s/, %s/, and %s/ folders and %s, then run trailguide project sync, which moves the project if you kept _managed/ and rebuilds it either way", previous[0], librarytree.Vendor, librarytree.Generated, librarytree.Managed, librarytree.Vendor, librarytree.Generated, lockFile), nil)
+		return managedLayout{}, failure("mixed-layout", fmt.Sprintf(".trailguide/%s/ and .trailguide/%s/ or %s/, where Trailguide 0.11 and later keep them, are both present. Migrate never writes both, so a merge combined a migrated branch with one that wasn't. Take one branch's .trailguide/%s/, %s/, and %s/ folders and %s, then run trailguide project sync, which moves the project if you kept _managed/ and rebuilds it either way", previous[0], librarytree.Vendor, librarytree.Generated, librarytree.Managed, librarytree.Vendor, librarytree.Generated, lockFile), nil)
 	}
 	return managedLayout{vendor: filetxn.PreviousVendor, generated: filetxn.PreviousGenerated, previous: true}, nil
 }
@@ -77,11 +77,11 @@ func present(root *os.Root, name string) (bool, error) {
 
 // layoutMigrationNeeded is the failure of every command but sync and migrate in a project in the previous layout.
 func layoutMigrationNeeded() error {
-	return failure("layout-migration-needed", fmt.Sprintf("the project keeps .trailguide/%s/ where Trail Guide 0.8 and 0.9 did. Run trailguide project migrate once to move its vendor/ and generated/ folders to .trailguide/, RULES.md and SKILLS.md beside the configuration, and any skill in an origin folder to .trailguide/skills/<name>/, which moves no source, and commit the result", librarytree.Managed), nil)
+	return failure("layout-migration-needed", fmt.Sprintf("the project keeps .trailguide/%s/ where Trailguide 0.8 and 0.9 did. Run trailguide project migrate once to move its vendor/ and generated/ folders to .trailguide/, RULES.md and SKILLS.md beside the configuration, and any skill in an origin folder to .trailguide/skills/<name>/, which moves no source, and commit the result", librarytree.Managed), nil)
 }
 
 // skillsMigrationNeeded is the layout-migration-needed failure of a project whose vendor/ and generated/ have the
-// current layout but whose authored skills sit in origin folders, as Trail Guide 0.9 kept them.
+// current layout but whose authored skills sit in origin folders, as Trailguide 0.9 kept them.
 func skillsMigrationNeeded() error {
-	return failure("layout-migration-needed", "the project keeps its skills in .trailguide/skills/<origin>/ folders, as Trail Guide 0.9 did. Run trailguide project migrate once to move each skill to .trailguide/skills/<name>/, rewriting its links for the move, and commit the result", nil)
+	return failure("layout-migration-needed", "the project keeps its skills in .trailguide/skills/<origin>/ folders, as Trailguide 0.9 did. Run trailguide project migrate once to move each skill to .trailguide/skills/<name>/, rewriting its links for the move, and commit the result", nil)
 }

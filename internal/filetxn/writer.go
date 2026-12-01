@@ -29,10 +29,10 @@ const backupPrefix = "old-"
 // maxJournalEntries is how many targets a journal of each format version can hold: format 2 holds the two managed
 // trees, format 3 adds a project guide, format 4 adds the configuration, format 5 adds local group metadata, format 6
 // adds local rules and their asset directories, which it can remove, format 7 adds skill folders outside the
-// Trail Guide directory, which it can remove too, format 8 adds the repository's AGENTS.md, format 9 adds authored
+// Trailguide directory, which it can remove too, format 8 adds the repository's AGENTS.md, format 9 adds authored
 // skill folders, format 10 adds the lockfile, format 11 moves the two managed trees under _managed/ and adds
 // their legacy places, which it can remove, format 12 moves authored skill folders into origin folders, and format
-// 13 moves the managed trees back to the top of the Trail Guide directory, removing their places under _managed/,
+// 13 moves the managed trees back to the top of the Trailguide directory, removing their places under _managed/,
 // and adds RULES.md and SKILLS.md beside them, and format 14 moves a project's authored skill folders back directly
 // into skills/, removing them from their origin folders.
 var maxJournalEntries = map[int]int{1: 2, 2: 2, 3: 3, 4: 4, 5: 4 + maxLocalGroupMetadata, 6: 4 + maxLocalGroupMetadata + 2*maxLocalRules, 7: 4 + maxLocalGroupMetadata + 2*maxLocalRules + maxSkillFolders, 8: 5 + maxLocalGroupMetadata + 2*maxLocalRules + maxSkillFolders, 9: 5 + maxLocalGroupMetadata + 2*maxLocalRules + maxSkillFolders + maxAuthoredSkills, 10: 6 + maxLocalGroupMetadata + 2*maxLocalRules + maxSkillFolders + maxAuthoredSkills, 11: 8 + maxLocalGroupMetadata + 2*maxLocalRules + maxSkillFolders + maxAuthoredSkills, 12: 8 + maxLocalGroupMetadata + 2*maxLocalRules + maxSkillFolders + maxAuthoredSkills, 13: 10 + maxLocalGroupMetadata + 2*maxLocalRules + maxSkillFolders + maxAuthoredSkills, 14: 10 + maxLocalGroupMetadata + 2*maxLocalRules + maxSkillFolders + 2*maxAuthoredSkills}
@@ -51,16 +51,16 @@ const maxJournalFormat = 14
 const lockName = ".trailguide-lock"
 const cleanupName = ".trailguide-cleanup"
 
-// legacyLockName is the lock Code Rules took before it was renamed Trail Guide. A writer of a project still in
+// legacyLockName is the lock Code Rules took before it was renamed Trailguide. A writer of a project still in
 // legacyDirectory takes it too, before its own, so a Code Rules process can't write the project at the same time.
 const legacyLockName = ".code-rules-lock"
 
-// legacyDirectory is the project directory Code Rules used before it was renamed Trail Guide.
+// legacyDirectory is the project directory Code Rules used before it was renamed Trailguide.
 const legacyDirectory = ".code-rules"
 
-// legacyNames are the lock, transaction, and cleanup names Code Rules used before it was renamed Trail Guide. Their
+// legacyNames are the lock, transaction, and cleanup names Code Rules used before it was renamed Trailguide. Their
 // presence means a Code Rules process is writing the project, or left an interrupted write that only it recovers;
-// legacyLockName can also be held by a Trail Guide writer of a project in legacyDirectory.
+// legacyLockName can also be held by a Trailguide writer of a project in legacyDirectory.
 var legacyNames = []string{legacyLockName, ".code-rules-transaction", ".code-rules-cleanup"}
 
 // requireNoLegacyWriter fails with busy when root holds one of names, which are some of legacyNames.
@@ -87,8 +87,8 @@ func isLegacyRoot(root *os.Root) bool {
 // folder.
 type Target string
 
-// Vendor and Generated are the managed trees, at the top of the Trail Guide directory. PreviousVendor and
-// PreviousGenerated are where Trail Guide 0.8 and 0.9 kept them, under _managed/: sync and migrate remove them, with
+// Vendor and Generated are the managed trees, at the top of the Trailguide directory. PreviousVendor and
+// PreviousGenerated are where Trailguide 0.8 and 0.9 kept them, under _managed/: sync and migrate remove them, with
 // a nil file map, when they move a project to the current layout, and recovery finishes or restores a transaction
 // those versions journaled for them.
 const (
@@ -341,7 +341,7 @@ func (w *Writer) ApplyModes(output map[Target]map[string][]byte, executable map[
 				return err
 			}
 		}
-		// AGENTS.md's one file is named for the target, outside the Trail Guide directory, which writeTarget checks.
+		// AGENTS.md's one file is named for the target, outside the Trailguide directory, which writeTarget checks.
 		if err := rules.ValidatePaths(files, nil); err != nil && target != AgentsFile {
 			return err
 		}
@@ -423,7 +423,7 @@ func (w *Writer) ApplyModes(output map[Target]map[string][]byte, executable map[
 			return err
 		}
 		if fileTarget(target) {
-			// The transaction directory is the same in either root, so the probe uses the Trail Guide directory's.
+			// The transaction directory is the same in either root, so the probe uses the Trailguide directory's.
 			if err := w.probeFileRename(target, path.Join(transactionName, "new-"+entryName(target))); err != nil {
 				return err
 			}
@@ -559,7 +559,7 @@ type parent struct {
 	directory string
 }
 
-// renameIn renames from to to, both paths in p.root, through the writer's rename boundary in the Trail Guide
+// renameIn renames from to to, both paths in p.root, through the writer's rename boundary in the Trailguide
 // directory.
 func (w *Writer) renameIn(p place, from, to string) error {
 	if p.root == w.root {
@@ -649,7 +649,7 @@ func recoverWithRename(root *os.Root, rename func(string, string) error) error {
 	ctx := context.Background()
 	places := &roots{project: root}
 	defer places.close()
-	// renameIn renames within p.root, through rename in the Trail Guide directory.
+	// renameIn renames within p.root, through rename in the Trailguide directory.
 	renameIn := func(p place, from, to string) error {
 		if p.root == root {
 			return rename(from, to)

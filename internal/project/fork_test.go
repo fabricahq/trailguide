@@ -99,7 +99,7 @@ func (f forkFixture) fork(t *testing.T, id, from, reason string) (AuthoringResul
 	return plan.Commit(context.Background(), reason)
 }
 
-// files returns every file of the project's Trail Guide directory.
+// files returns every file of the project's Trailguide directory.
 func (f forkFixture) files(t *testing.T) map[string][]byte {
 	t.Helper()
 	return projectTree(t, f.options).Files

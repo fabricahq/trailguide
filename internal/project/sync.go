@@ -23,7 +23,7 @@ import (
 
 // Sync imports the rule versions each source's lock entry records, choosing versions only where configuration asks
 // for something the entry doesn't have, then validates and renders everything before replacing managed trees and the
-// lockfile. A project last synced by Trail Guide 0.5 migrates in the same transaction: its per-source records become
+// lockfile. A project last synced by Trailguide 0.5 migrates in the same transaction: its per-source records become
 // the lockfile, and no source moves. Each source named in retake is resolved again at its ref, as if it were new.
 // Git settings are trusted caller options. Any failure returns no change report, and, unless a rollback left files
 // to recover, an *UnchangedError. Authored files stay untouched,
@@ -151,7 +151,7 @@ type installation struct {
 // the transaction also writes that copy to rules/<group>/_group.yaml, with a warning. before is the project as read
 // under w; any change to it before replacement fails with concurrent-change. The report lists vendor and generated
 // paths, config.yaml when edited, authored group metadata it adds, and the authored files of each replaced fork. The
-// transaction also refreshes the Trail Guide section of the repository's AGENTS.md, which the report lists separately.
+// transaction also refreshes the Trailguide section of the repository's AGENTS.md, which the report lists separately.
 // When before has the previous layout, the transaction moves it to the current one. With in.dryRun, install returns
 // the report without writing.
 func install(ctx context.Context, root *os.Root, w *filetxn.Writer, before projectState, in installation) (FileChanges, error) {
@@ -168,6 +168,7 @@ func install(ctx context.Context, root *os.Root, w *filetxn.Writer, before proje
 	if err != nil {
 		return FileChanges{}, err
 	}
+	keepVendorAttributes(vendor, before.vendor)
 	kept, err := keptGroupMetadata(in.config, before, in.stored, in.imported)
 	if err != nil {
 		return FileChanges{}, err
@@ -207,7 +208,7 @@ func install(ctx context.Context, root *os.Root, w *filetxn.Writer, before proje
 	}
 	defer agents.close()
 	changes := compareFiles(managedFiles(before.layout, before.lock, treeFiles(before.vendor), treeFiles(before.generated), before.indexes), managedFiles(currentLayout, lock, vendor, output.Files, output.Indexes))
-	// The report's paths are relative to the Trail Guide directory, one folder below the repository root.
+	// The report's paths are relative to the Trailguide directory, one folder below the repository root.
 	mergeChanges(&changes, prefixChanges(installs.changes, "../"))
 	targets := map[filetxn.Target]map[string][]byte{filetxn.Vendor: vendor, filetxn.Generated: output.Files, filetxn.Lock: {lockFile: lock}}
 	includeIndexes(targets, output)
@@ -403,7 +404,7 @@ func groupsWithoutLocalMetadata(state projectState) []string {
 // configured source's copy is the metadata in the library release that now supplies its shared files, from
 // imported, when that release still has the group; otherwise, and for a removed source, it is the vendored copy. It
 // is empty, never nil, when no group needs one. It fails when a removed source's lock entry was changed outside
-// Trail Guide and its vendor folder holds the group's metadata, or the vendored copy it would use differs from its
+// Trailguide and its vendor folder holds the group's metadata, or the vendored copy it would use differs from its
 // record's digest, so modified metadata never becomes authored guidance.
 func keptGroupMetadata(config rules.Configuration, before projectState, stored sourceRecords, imported map[string]imports.Library) (map[string][]byte, error) {
 	supplied := map[string]bool{}
@@ -431,7 +432,7 @@ func keptGroupMetadata(config rules.Configuration, before projectState, stored s
 	}
 	for _, group := range needed {
 		for _, name := range names {
-			// Nothing an entry changed outside Trail Guide lists can be trusted, so one whose source's vendor folder
+			// Nothing an entry changed outside Trailguide lists can be trusted, so one whose source's vendor folder
 			// holds a copy of the group's metadata refuses; one that doesn't is never used.
 			if refusal, refused := stored.refused[name]; refused {
 				if _, holds := vendored[name+"/"+librarytree.SnapshotPath(group+"/_group.yaml")]; holds {
@@ -476,7 +477,7 @@ func managedFiles(layout managedLayout, lock []byte, vendor, generated, indexes 
 	return result
 }
 
-// outputFiles returns the generated files and the index files, RULES.md and SKILLS.md, by path in the Trail Guide
+// outputFiles returns the generated files and the index files, RULES.md and SKILLS.md, by path in the Trailguide
 // directory, with generated in layout's generated folder.
 func outputFiles(layout managedLayout, generated, indexes map[string][]byte) map[string][]byte {
 	result := make(map[string][]byte, len(generated)+len(indexes))

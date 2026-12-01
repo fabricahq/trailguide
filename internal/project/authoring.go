@@ -1,4 +1,4 @@
-// Package project owns a consuming project's Trail Guide state: initialization, local authoring,
+// Package project owns a consuming project's Trailguide state: initialization, local authoring,
 // library adoption, offline generation, and read-only freshness checks. Storage protocols stay private.
 // The lockfile, lock.json, records what each source resolved to: sync restores the recorded rule versions and chooses
 // one only where configuration asks for something the record lacks, so only update moves rules to newer versions on
@@ -45,9 +45,9 @@ type RuleOptions struct {
 // Initialize creates missing scaffolding and refreshes an unmodified managed guide; valid configuration and authored
 // files are preserved. A new configuration installs skills for DefaultInstallFor, claude-code and codex, and, from a
 // release build, records options.ToolVersion as its minTrailguideVersion. It fails, writing nothing, when the project
-// still has a local/ folder, keeps vendor/ and generated/ under _managed/, where Trail Guide 0.8 and 0.9 did, which
+// still has a local/ folder, keeps vendor/ and generated/ under _managed/, where Trailguide 0.8 and 0.9 did, which
 // sync and migrate move (layout-migration-needed), or when AGENTS.md has an edited section or broken markers.
-// Then it adds or refreshes the Trail Guide section of the repository's AGENTS.md, as build does, listing the file among
+// Then it adds or refreshes the Trailguide section of the repository's AGENTS.md, as build does, listing the file among
 // the changed files, or the added ones when it created it; a failure there comes after the other files were written,
 // and running init again finishes it.
 func Initialize(ctx context.Context, options Options) (AuthoringResult, error) {

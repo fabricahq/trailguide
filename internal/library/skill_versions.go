@@ -46,7 +46,7 @@ func (g *libraryGit) releaseManifestContext(ctx context.Context, latest *publish
 	if legacy {
 		return result, nil
 	}
-	// An earlier library release passed check with the Trail Guide that published it, which may have read its
+	// An earlier library release passed check with the Trailguide that published it, which may have read its
 	// manifest differently; a manifest this version rejects only leaves the notes without level and fork changes.
 	if levels, forks, err := skillLevelsAndForks(previous, current); err == nil {
 		result.previousLevels, result.previousForks = levels, forks

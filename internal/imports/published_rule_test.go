@@ -127,7 +127,7 @@ func TestReadPublishedRule_ReportsMissingVersions(t *testing.T) {
 }
 
 // TestReadPublishedRule_ReadsAVersionFromALibraryReleaseOfAnEarlierSchema reads 1.0.0 from release/1, whose
-// configuration declared no library schema version, as libraries did before Trail Guide v0.8.0, and leaves out the
+// configuration declared no library schema version, as libraries did before Trailguide v0.8.0, and leaves out the
 // notice it declared, although the rule links to it.
 func TestReadPublishedRule_ReadsAVersionFromALibraryReleaseOfAnEarlierSchema(t *testing.T) {
 	ctx := context.Background()

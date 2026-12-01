@@ -58,7 +58,7 @@ func newForkFixture(t *testing.T) forkFixture {
 	return forkFixture{u}
 }
 
-// read returns a file of the project's Trail Guide directory, or nil when it's missing.
+// read returns a file of the project's Trailguide directory, or nil when it's missing.
 func (f forkFixture) read(t *testing.T, name string) []byte {
 	t.Helper()
 	data, err := os.ReadFile(filepath.Join(f.directory, ".trailguide", name))

@@ -113,7 +113,7 @@ func MigrateConfiguration(input []byte) ([]byte, error) {
 		return nil, err
 	}
 	if !sameProjectConfiguration(before, after) {
-		return nil, invalid("configuration", "Trail Guide couldn't move the configuration to version "+strconv.Itoa(CurrentSchema)+" without changing what it selects; move it by hand, as the Configuration reference describes")
+		return nil, invalid("configuration", "Trailguide couldn't move the configuration to version "+strconv.Itoa(CurrentSchema)+" without changing what it selects; move it by hand, as the Configuration reference describes")
 	}
 	return output, nil
 }
@@ -151,7 +151,7 @@ func (s *sourceSection) field(field string) *yaml.Node {
 	return nil
 }
 
-// moveComments moves the comments of from, a key Trail Guide drops, to the head of to, ahead of its own.
+// moveComments moves the comments of from, a key Trailguide drops, to the head of to, ahead of its own.
 func moveComments(to, from *yaml.Node) {
 	parts := []string{}
 	for _, comment := range []string{from.HeadComment, from.LineComment, from.FootComment, to.HeadComment} {

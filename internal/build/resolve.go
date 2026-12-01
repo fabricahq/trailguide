@@ -332,7 +332,7 @@ func AuthoredRules(files []string) []string {
 }
 
 // validateLocalLinks checks local rules and Markdown attachments against the shared destination policy, resolving
-// each link from where its file sits in the Trail Guide directory. It checks retained attachments even if no active
+// each link from where its file sits in the Trailguide directory. It checks retained attachments even if no active
 // rule links to them; target existence belongs to rendering.
 func validateLocalLinks(files map[string][]byte, localRules map[string]trailguide.Rule, layout librarytree.Layout) error {
 	for _, file := range slices.Sorted(maps.Keys(files)) {

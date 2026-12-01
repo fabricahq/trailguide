@@ -426,7 +426,7 @@ func updateReport(result project.UpdateResult, cancelled, shown bool, location u
 }
 
 // formatMinimumRaise says, after the preview's sources, that the update raises minTrailguideVersion, which other
-// people's older Trail Guide releases then refuse.
+// people's older Trailguide releases then refuse.
 func formatMinimumRaise(out *strings.Builder, result project.UpdateResult) {
 	if result.SetsMinimumVersion == "" {
 		return

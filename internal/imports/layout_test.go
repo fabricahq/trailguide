@@ -69,7 +69,7 @@ func TestImport_RefusesALibraryReleaseInTheLayoutBeforeVersion2(t *testing.T) {
 	h := movedHistory(t)
 	_, err := h.sync(t, h.source(t, `"ref":"release/1","rules":{"include":["techs/go/*"]}`), nil)
 	requireCode(t, err, "unsupported-library-layout")
-	want := "sources.team: the library's release/1 keeps its files in the layout from before this version of Trail Guide, with rule-library.yaml and rule folders at the repository root. This version reads a library's manifest from the library section of .trailguide/config.yaml and its rules from .trailguide/rules/, so it can't import release/1. Ask the library's maintainer to move the library's files into .trailguide/ and publish a library release, then select that release, such as with trailguide project update team."
+	want := "sources.team: the library's release/1 keeps its files in the layout from before this version of Trailguide, with rule-library.yaml and rule folders at the repository root. This version reads a library's manifest from the library section of .trailguide/config.yaml and its rules from .trailguide/rules/, so it can't import release/1. Ask the library's maintainer to move the library's files into .trailguide/ and publish a library release, then select that release, such as with trailguide project update team."
 	if !strings.HasSuffix(err.Error(), want) {
 		t.Fatalf("got %v\nwant %s", err, want)
 	}
@@ -126,7 +126,7 @@ func TestImport_RefusesARuleVersionWhoseLinksMovedWithTheLibrary(t *testing.T) {
 	h := movedHistory(t)
 	_, err := h.sync(t, h.source(t, `"rules":{"include":["techs/go/*"],"pins":[{"id":"techs/go/b","version":"1.0.0","reason":"Keep."}]}`), nil)
 	requireCode(t, err, "unsupported-library-layout")
-	want := "sources.team: rule techs/go/b version 1.0.0 comes from the library's release/1, which keeps its files in the layout from before this version of Trail Guide, and its link to assets/guide.md resolves differently in the current layout, so this version of Trail Guide can't import the rule's version. Select a version of techs/go/b that the library published after moving its files into .trailguide/, such as with trailguide project update team:techs/go/b, or ask the library's maintainer to publish one."
+	want := "sources.team: rule techs/go/b version 1.0.0 comes from the library's release/1, which keeps its files in the layout from before this version of Trailguide, and its link to assets/guide.md resolves differently in the current layout, so this version of Trailguide can't import the rule's version. Select a version of techs/go/b that the library published after moving its files into .trailguide/, such as with trailguide project update team:techs/go/b, or ask the library's maintainer to publish one."
 	if !strings.HasSuffix(err.Error(), want) {
 		t.Fatalf("got %v\nwant %s", err, want)
 	}

@@ -1,4 +1,4 @@
-// Exercise replacing the repository's AGENTS.md, outside the Trail Guide directory, together with managed trees:
+// Exercise replacing the repository's AGENTS.md, outside the Trailguide directory, together with managed trees:
 // creation, replacement, process death, and journals too old to hold it.
 
 package filetxn

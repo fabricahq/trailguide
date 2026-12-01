@@ -20,7 +20,7 @@ import (
 // newProjectCommand groups project operations with their flags and help sections.
 func newProjectCommand(options Options, output *commandOutput) *cobra.Command {
 	command := &cobra.Command{Use: "project", Short: "Manage rules for this project"}
-	command.Long = command.Short + "\n\nTrail Guide stores this project's configuration and rules in the .trailguide/\ndirectory at its root. Rules can be project-only, imported from libraries, or both.\nRun init from the Git repository root. Other project commands can run from any\nsubdirectory. Outside Git, run commands from the project root." + documentationHelp
+	command.Long = command.Short + "\n\nTrailguide stores this project's configuration and rules in the .trailguide/\ndirectory at its root. Rules can be project-only, imported from libraries, or both.\nRun init from the Git repository root. Other project commands can run from any\nsubdirectory. Outside Git, run commands from the project root." + documentationHelp
 	command.AddGroup(
 		&cobra.Group{ID: "main", Title: "Main commands:"},
 		&cobra.Group{ID: "utility", Title: "Utility commands:"},
@@ -33,7 +33,7 @@ func newProjectCommand(options Options, output *commandOutput) *cobra.Command {
 			cmd.Flags().StringArrayVar(&retake, "retake", nil, "Resolve `SOURCE` again at its ref, ignoring its lock entry; repeat for more sources")
 		}
 		if name == "check" {
-			cmd.Long = "Check project configuration, generated guidance, installed skills, and the Trail Guide guide without changing files or fetching libraries. This checks file consistency, not whether application code follows the rules."
+			cmd.Long = "Check project configuration, generated guidance, installed skills, and the Trailguide guide without changing files or fetching libraries. This checks file consistency, not whether application code follows the rules."
 		}
 		cmd.RunE = func(cmd *cobra.Command, _ []string) error {
 			directory, err := commandDirectory(cmd.Context(), options.Directory, "project", false)
@@ -82,8 +82,8 @@ func newProjectCommand(options Options, output *commandOutput) *cobra.Command {
 
 // projectMigrateCommand moves a project from the configuration and layout earlier releases wrote to the current ones.
 func projectMigrateCommand(options Options, output *commandOutput) *cobra.Command {
-	cmd := &cobra.Command{Use: "migrate", Short: "Move the project to the configuration and layout this version of Trail Guide writes", Args: cobra.NoArgs}
-	cmd.Long = cmd.Short + ".\n\nMoves .trailguide/config.yaml from schema version 2, which Trail Guide 0.10\nand earlier wrote, to version 3: each source's rules and skills entries move to\nthe top-level rules and skills sections, named source:id. Moves\n.trailguide/_managed/vendor/ and .trailguide/_managed/generated/, where Trail\nGuide 0.8 and 0.9 kept them, to .trailguide/vendor/ and .trailguide/generated/,\nputs RULES.md and SKILLS.md beside config.yaml, moves each skill in\n.trailguide/skills/<origin>/<name>/, where Trail Guide 0.9 kept it, to\n.trailguide/skills/<name>/, rewriting its relative links and removing the\nemptied origin folders, and refreshes .trailguide/README.md, the full guide in\n.trailguide/generated/GUIDE.md, the Trail Guide section of AGENTS.md, and the\ninstalled skills. A project needs only the moves it has. It builds from the\nsnapshots the project already has, so it needs no network and moves no source.\nRun it once and commit the result. Use --dry-run to see the changes first." + documentationHelp
+	cmd := &cobra.Command{Use: "migrate", Short: "Move the project to the configuration and layout this version of Trailguide writes", Args: cobra.NoArgs}
+	cmd.Long = cmd.Short + ".\n\nMoves .trailguide/config.yaml from schema version 2, which Trailguide 0.10\nand earlier wrote, to version 3: each source's rules and skills entries move to\nthe top-level rules and skills sections, named source:id. Moves\n.trailguide/_managed/vendor/ and .trailguide/_managed/generated/, where Trail\nGuide 0.8 and 0.9 kept them, to .trailguide/vendor/ and .trailguide/generated/,\nputs RULES.md and SKILLS.md beside config.yaml, moves each skill in\n.trailguide/skills/<origin>/<name>/, where Trailguide 0.9 kept it, to\n.trailguide/skills/<name>/, rewriting its relative links and removing the\nemptied origin folders, and refreshes .trailguide/README.md, the full guide in\n.trailguide/generated/GUIDE.md, the Trailguide section of AGENTS.md, and the\ninstalled skills. A project needs only the moves it has. It builds from the\nsnapshots the project already has, so it needs no network and moves no source.\nRun it once and commit the result. Use --dry-run to see the changes first." + documentationHelp
 	dryRun := cmd.Flags().Bool("dry-run", false, "List what would change without changing anything")
 	cmd.RunE = func(cmd *cobra.Command, _ []string) error {
 		directory, err := commandDirectory(cmd.Context(), options.Directory, "project", false)
@@ -103,7 +103,7 @@ func projectMigrateCommand(options Options, output *commandOutput) *cobra.Comman
 // projectMigratedReport says what project migrate moved, or would move, and what to do next.
 func projectMigratedReport(result project.MigrateResult, root, workdir string) commandReport {
 	if !result.Migrated {
-		human := "Nothing to migrate: the configuration is of version 3, and the project keeps nothing where Trail Guide 0.8 and 0.9 did, neither folders under .trailguide/_managed/ nor skills in origin folders. Run trailguide project check to confirm the rest is current.\n"
+		human := "Nothing to migrate: the configuration is of version 3, and the project keeps nothing where Trailguide 0.8 and 0.9 did, neither folders under .trailguide/_managed/ nor skills in origin folders. Run trailguide project check to confirm the rest is current.\n"
 		if result.LibraryConfiguration {
 			human = "Nothing for project migrate to move: .trailguide/config.yaml has a library section, of library schema version 2, so it stays at configuration version 2 until trailguide library migrate moves the section to .trailguide/library.yaml and the rest of the configuration to version 3. Run trailguide library migrate.\n"
 		}
@@ -143,7 +143,7 @@ func migratedFolders(changes project.FileChanges) []string {
 	}
 	written := slices.Concat(changes.Added, changes.Changed, changes.Removed)
 	for _, folder := range slices.Sorted(maps.Values(rules.SkillTargetFolders)) {
-		// The report lists a target folder's files relative to the Trail Guide directory, one folder below them.
+		// The report lists a target folder's files relative to the Trailguide directory, one folder below them.
 		if slices.ContainsFunc(written, func(file string) bool { return strings.HasPrefix(file, "../"+folder+"/") }) {
 			names = append(names, folder+"/")
 		}
@@ -218,7 +218,7 @@ func parseInstallFor(values []string, passed bool) ([]string, error) {
 			return nil, fmt.Errorf("--install-for none can't be combined with an agent")
 		case value == "none":
 		case rules.InstallAgents[value] == "":
-			return nil, fmt.Errorf("--install-for %q names no agent Trail Guide knows; use %s, or none", value, strings.Join(rules.InstallAgentNames(), ", "))
+			return nil, fmt.Errorf("--install-for %q names no agent Trailguide knows; use %s, or none", value, strings.Join(rules.InstallAgentNames(), ", "))
 		case slices.Contains(agents, value):
 			return nil, fmt.Errorf("--install-for %s is given more than once; give each agent once", value)
 		default:

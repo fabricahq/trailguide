@@ -261,7 +261,7 @@ func (g *libraryGit) requireUnpublishedTag(ctx context.Context, tag releasetag.T
 		return fmt.Errorf("read tag=%q: %w", name, err)
 	}
 	release, err := releasetag.ParseObject(name, body)
-	// A newer Trail Guide may have created the tag and stopped before pushing it; this version can't compare it.
+	// A newer Trailguide may have created the tag and stopped before pushing it; this version can't compare it.
 	var unsupported *trailguide.UnsupportedReleaseRecordError
 	if errors.As(err, &unsupported) {
 		return unsupportedRecord(name, unsupported.SchemaVersion)

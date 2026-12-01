@@ -15,7 +15,7 @@ import (
 // NewConfiguration is the configuration project init writes, before it sets the agents to install skills for.
 const NewConfiguration = "schemaVersion: 3\nsources: {}\n"
 
-// topSections lists the top-level fields of a version 3 configuration in the order Trail Guide writes them, sources
+// topSections lists the top-level fields of a version 3 configuration in the order Trailguide writes them, sources
 // before the sections that use them, and skills before rules.
 var topSections = []string{"schemaVersion", MinimumVersionField, "manageAgentsFile", "sources", "skills", "rules"}
 
@@ -66,7 +66,7 @@ func child(parent *yaml.Node, key string, kind yaml.Kind) *yaml.Node {
 	return value
 }
 
-// sectionFields lists the fields of the skills and rules sections in the order Trail Guide writes them.
+// sectionFields lists the fields of the skills and rules sections in the order Trailguide writes them.
 var sectionFields = []string{"installFor", "include", "exclude", "pins", "forks", "aliases", "uses"}
 
 // dropEmpty removes key from parent when its value is an empty mapping or sequence.
@@ -174,7 +174,7 @@ func addRuleEntriesV3(ruleFields *yaml.Node, alias string, pins map[string]Pin, 
 	for id, pin := range pins {
 		qualifiedPins[QualifiedID(alias, id)] = pin
 	}
-	// The entries keep the order Trail Guide writes the section in: include, exclude, pins, forks.
+	// The entries keep the order Trailguide writes the section in: include, exclude, pins, forks.
 	if err := addEntries(ruleFields, "exclude", exclusionNodes(excluded), "rules"); err != nil {
 		return err
 	}

@@ -19,7 +19,7 @@ import (
 // no longer has the skill.
 type ReplacedSkillUpdate struct {
 	ID string `json:"id"`
-	// LocalSkill is the fork, as the fork's as names it, which is also its folder relative to the Trail Guide
+	// LocalSkill is the fork, as the fork's as names it, which is also its folder relative to the Trailguide
 	// directory.
 	LocalSkill string `json:"localSkill"`
 	// BasedOn is the commit the fork was copied from, as skills.forks records it, or empty when it records none; the

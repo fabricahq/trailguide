@@ -167,14 +167,14 @@ func (o Origins) ForkOf(source string) string {
 	return source
 }
 
-// LayoutProblem is one problem LayoutProblems finds, at Location, a path relative to the repository's Trail Guide
+// LayoutProblem is one problem LayoutProblems finds, at Location, a path relative to the repository's Trailguide
 // directory, such as skills/pstack/show-me-your-work.
 type LayoutProblem struct {
 	Location, Problem string
 	// MoveTo is set only for a skill in the wrong place that a move fixes, so a caller can list every such move at
-	// once: the path, relative to the Trail Guide directory, that the skill belongs in. With origin folders, that's
-	// a skill folder directly in skills/, as Trail Guide 0.8 and earlier kept them, moving into its origin folder; in
-	// a project's flat layout, it's a skill in an origin folder, as Trail Guide 0.9 kept them, moving directly into
+	// once: the path, relative to the Trailguide directory, that the skill belongs in. With origin folders, that's
+	// a skill folder directly in skills/, as Trailguide 0.8 and earlier kept them, moving into its origin folder; in
+	// a project's flat layout, it's a skill in an origin folder, as Trailguide 0.9 kept them, moving directly into
 	// skills/.
 	MoveTo string
 }
@@ -281,7 +281,7 @@ func LayoutProblems(files, directories []string, origins Origins) []LayoutProble
 // paths, relative to skills/, are files and directories, sorted by location: a file directly in skills/ other than
 // its guide, a folder whose name breaks the skill name grammar or that has no SKILL.md, a SKILL.md inside another
 // skill's folder, and two skills with one name. A folder without files is no problem, since Git doesn't keep it.
-// A skill in an origin folder, as Trail Guide 0.9 kept them, is a problem with MoveTo set to the folder
+// A skill in an origin folder, as Trailguide 0.9 kept them, is a problem with MoveTo set to the folder
 // directly in skills/ that it moves to, unless another skill already has its name. Anything else in an origin folder,
 // a file or a folder without SKILL.md directly in it or a SKILL.md inside one of its skills, is a problem at its
 // stored path without MoveTo, so the move never leaves it behind.
@@ -363,12 +363,12 @@ func flatLayoutProblems(files, directories []string) []LayoutProblem {
 			continue
 		}
 		for _, file := range slices.Sorted(slices.Values(inOrigin[folder])) {
-			add(folder+"/"+file, "Trail Guide 0.9 kept skills in a folder for their origin, which holds only skill folders; move this file into a skill's folder", "")
+			add(folder+"/"+file, "Trailguide 0.9 kept skills in a folder for their origin, which holds only skill folders; move this file into a skill's folder", "")
 		}
 		slices.Sort(inner)
 		for _, name := range slices.Sorted(maps.Keys(sub[folder])) {
 			if !slices.Contains(inner, name) {
-				add(folder+"/"+name, "Trail Guide 0.9 kept skills in a folder for their origin, which holds only skill folders, and this folder has no "+File+"; add its "+File+", or move it into a skill's folder or out of skills/", "")
+				add(folder+"/"+name, "Trailguide 0.9 kept skills in a folder for their origin, which holds only skill folders, and this folder has no "+File+"; add its "+File+", or move it into a skill's folder or out of skills/", "")
 			}
 		}
 		for skill := range withSkillFile {
@@ -393,7 +393,7 @@ func flatLayoutProblems(files, directories []string) []LayoutProblem {
 			continue
 		}
 		seen[m.name] = location
-		add(location, fmt.Sprintf("Trail Guide 0.9 kept skills in a folder for their origin; this one moves to %s/%s/", Directory, m.name), Directory+"/"+m.name)
+		add(location, fmt.Sprintf("Trailguide 0.9 kept skills in a folder for their origin; this one moves to %s/%s/", Directory, m.name), Directory+"/"+m.name)
 	}
 	slices.SortFunc(problems, func(a, b LayoutProblem) int { return strings.Compare(a.Location, b.Location) })
 	return problems

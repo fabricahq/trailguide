@@ -174,15 +174,15 @@ func TestInstalledSkillsReportsTheSkillsAMissingUseOrCycleInvolves(t *testing.T)
 	}{
 		"an included skill's missing use": {
 			map[string][]string{"skills/architect": {"skills/how"}}, nil, "sources.team.skills",
-			"skills/architect uses skills/how, which isn't a skill in release/3: skills/architect names it in trailguide-skills-used. Trail Guide installs every skill an installed skill uses, so it can't install skills/architect. Ask the source's maintainer to correct trailguide-skills-used, or stop including skills/architect",
+			"skills/architect uses skills/how, which isn't a skill in release/3: skills/architect names it in trailguide-skills-used. Trailguide installs every skill an installed skill uses, so it can't install skills/architect. Ask the source's maintainer to correct trailguide-skills-used, or stop including skills/architect",
 		},
 		"a used skill's missing use": {
 			map[string][]string{"skills/architect": {"skills/how"}, "skills/how": {"skills/gone"}}, nil, "sources.team.skills",
-			"skills/how uses skills/gone, which isn't a skill in release/3: skills/how names it in trailguide-skills-used. Trail Guide installs every skill an installed skill uses, so it can't install skills/how, which skills/architect uses. Ask the source's maintainer to correct trailguide-skills-used, or stop including skills/architect",
+			"skills/how uses skills/gone, which isn't a skill in release/3: skills/how names it in trailguide-skills-used. Trailguide installs every skill an installed skill uses, so it can't install skills/how, which skills/architect uses. Ask the source's maintainer to correct trailguide-skills-used, or stop including skills/architect",
 		},
 		"a cycle": {
 			map[string][]string{"skills/architect": {"skills/how"}, "skills/how": {"skills/architect"}}, nil, "sources.team.skills",
-			"the skills the source installs use each other in a cycle: skills/architect -> skills/how -> skills/architect. Trail Guide installs every skill an installed skill uses, so uses can't form a cycle. Ask the source's maintainer to correct trailguide-skills-used, or remove the use from sources.team.skills.uses",
+			"the skills the source installs use each other in a cycle: skills/architect -> skills/how -> skills/architect. Trailguide installs every skill an installed skill uses, so uses can't form a cycle. Ask the source's maintainer to correct trailguide-skills-used, or remove the use from sources.team.skills.uses",
 		},
 		"a uses key the source doesn't install": {
 			map[string][]string{"skills/architect": nil}, map[string][]string{"skills/other": {"skills/architect"}}, "sources.team.skills.uses.skills/other",

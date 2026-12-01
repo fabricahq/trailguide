@@ -44,7 +44,7 @@ func TestInteractiveInitAsksInstallFor(t *testing.T) {
 			if tc.steps == nil && strings.Contains(result.Transcript, "Which agents") {
 				t.Fatal("asked although --install-for answered", result.Transcript)
 			}
-			if tc.name == "retry" && !strings.Contains(result.Transcript, `"claude" names no agent Trail Guide knows`) {
+			if tc.name == "retry" && !strings.Contains(result.Transcript, `"claude" names no agent Trailguide knows`) {
 				t.Fatal("missing retry reason", result.Transcript)
 			}
 			data, err := os.ReadFile(filepath.Join(directory, ".trailguide/config.yaml"))

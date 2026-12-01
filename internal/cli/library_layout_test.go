@@ -15,7 +15,7 @@ import (
 
 // legacyLibraryProblem is the problem every library command reports for the library below, in the layout before
 // version 2.
-const legacyLibraryProblem = `this version of Trail Guide reads a library's manifest from the library section of .trailguide/config.yaml, and its groups, shared assets, and change notes from .trailguide/. It no longer reads rule-library.yaml or rule folders at the repository root, and doesn't move them. Move them yourself, keeping each path below its folder:
+const legacyLibraryProblem = `this version of Trailguide reads a library's manifest from the library section of .trailguide/config.yaml, and its groups, shared assets, and change notes from .trailguide/. It no longer reads rule-library.yaml or rule folders at the repository root, and doesn't move them. Move them yourself, keeping each path below its folder:
 
   rule-library.yaml              ->  the library section of .trailguide/config.yaml
   practices/testing/_group.yaml  ->  .trailguide/rules/practices/testing/_group.yaml

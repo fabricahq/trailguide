@@ -45,7 +45,7 @@ func TestRenderRules(t *testing.T) {
 }
 
 // TestRenderLinksSharedAuthoredAssets links a rule in rules/ to a shared asset in assets/ through its place in the
-// Trail Guide directory, three levels up.
+// Trailguide directory, three levels up.
 func TestRenderLinksSharedAuthoredAssets(t *testing.T) {
 	output, err := renderFixture(t, "[diagram](../../../assets/diagram.svg)", map[string][]byte{"assets/diagram.svg": []byte("<svg/>")})
 	if err != nil {

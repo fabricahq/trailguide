@@ -8,7 +8,7 @@ import (
 	"github.com/fabricahq/trailguide/internal/rules"
 )
 
-// TestHasDraftMarker_RecognizesTheCodeRulesMarker that authoring wrote before Code Rules was renamed Trail Guide.
+// TestHasDraftMarker_RecognizesTheCodeRulesMarker that authoring wrote before Code Rules was renamed Trailguide.
 func TestHasDraftMarker_RecognizesTheCodeRulesMarker(t *testing.T) {
 	for document, want := range map[string]bool{
 		"Guidance.\n" + rules.DraftMarker + "\n": true,

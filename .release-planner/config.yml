@@ -28,7 +28,7 @@ first-version: v0.1.0
 # release-checks:
 #   workflow: release-checks.yml
 #
-# Trail Guide runs its release validation (gofmt, go vet, staticcheck, go test -race, and a
+# Trailguide runs its release validation (gofmt, go vet, staticcheck, go test -race, and a
 # fresh govulncheck scan) on Linux and macOS in build-release.yml instead, because a script
 # here runs on Linux only.
 

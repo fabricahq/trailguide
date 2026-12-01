@@ -170,7 +170,7 @@ func TestRelease_VersionsChangedSkillsFromTheirNotes(t *testing.T) {
 		t.Fatalf("tag message:\n%s\nwant it to start with:\n%s\nand end with:\n%s", message, notes, record)
 	}
 
-	// A library release that a Trail Guide without skill support publishes leaves skill versions to release/2.
+	// A library release that a Trailguide without skill support publishes leaves skill versions to release/2.
 	if err := fixture.Tag(ctx, options.Directory, "release/3", "Library release 3 changes no rules.\n---\nschemaVersion: 1\nrelease: 3\nrules:\n  practices/testing/a: 1.0.0\n  practices/testing/b: 1.0.0\n"); err != nil {
 		t.Fatal(err)
 	}
@@ -178,7 +178,7 @@ func TestRelease_VersionsChangedSkillsFromTheirNotes(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	warning := "release/3 has no skills field, because a Trail Guide without skill support published it. Skill versions come from release/2. Raise the Trail Guide version this library's CI uses before publishing skills."
+	warning := "release/3 has no skills field, because a Trailguide without skill support published it. Skill versions come from release/2. Raise the Trailguide version this library's CI uses before publishing skills."
 	if !slices.Contains(checked.Warnings, warning) || len(checked.PendingRelease.Skills) != 0 {
 		t.Fatalf("warnings %q, pending skills %+v", checked.Warnings, checked.PendingRelease.Skills)
 	}

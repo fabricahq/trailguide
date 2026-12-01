@@ -70,7 +70,7 @@ type releaseHistory struct {
 	retired    map[string]int
 	replacedBy map[string]string
 	// skills is the newest reachable library release whose record has a skills field, which skill versions and
-	// skill changes are compared with, or nil when none has. It is older than latest when a Trail Guide without skill
+	// skill changes are compared with, or nil when none has. It is older than latest when a Trailguide without skill
 	// support published the library releases after it.
 	skills *skillRelease
 	// retiredSkills and skillReplacedBy are retired and replacedBy for skills.
@@ -308,10 +308,10 @@ func (g *libraryGit) skillFiles(ctx context.Context, treeish string) (map[string
 	return files, nil
 }
 
-// unsupportedRecord fails with unsupported-release-record for release tag tag, whose record a newer Trail Guide
+// unsupportedRecord fails with unsupported-release-record for release tag tag, whose record a newer Trailguide
 // wrote in release record schema version version, which this one can't read, asking the author to upgrade.
 func unsupportedRecord(tag string, version int) error {
-	return failure("unsupported-release-record", tag+" uses release record schema version "+strconv.Itoa(version)+", which this version of Trail Guide can't read. Upgrade Trail Guide, then run the command again.", nil)
+	return failure("unsupported-release-record", tag+" uses release record schema version "+strconv.Itoa(version)+", which this version of Trailguide can't read. Upgrade Trailguide, then run the command again.", nil)
 }
 
 // releaseFiles lists the blobs under practices/, techs/, and changes/ at a release tag's commit, by library path.
@@ -466,7 +466,7 @@ func (g *libraryGit) libraryEntries(ctx context.Context, treeish string, paths [
 }
 
 // treeEntries maps each entry at or under paths in a commit's tree, or a tag's, to its mode, kind, and object. A
-// tree that keeps its Trail Guide directory under the name from before the rename, as every library release published
+// tree that keeps its Trailguide directory under the name from before the rename, as every library release published
 // before it does, lists that directory's entries as .trailguide/, as librarytree.Upgrade spells them.
 func (g *libraryGit) treeEntries(ctx context.Context, treeish string, paths []string) (map[string]treeEntry, error) {
 	listing, err := g.runner.Output(ctx, g.dir, append([]string{"ls-tree", "-r", "-z", "--full-tree", treeish, "--"}, withLegacyDirectory(paths)...), 32*1024*1024)
@@ -498,8 +498,8 @@ func (g *libraryGit) treeEntries(ctx context.Context, treeish string, paths []st
 	return upgraded, nil
 }
 
-// withLegacyDirectory returns paths, repository paths, followed by the same path under the Trail Guide directory's
-// name from before the rename for each one in the Trail Guide directory, so a listing finds either spelling.
+// withLegacyDirectory returns paths, repository paths, followed by the same path under the Trailguide directory's
+// name from before the rename for each one in the Trailguide directory, so a listing finds either spelling.
 func withLegacyDirectory(paths []string) []string {
 	result := slices.Clone(paths)
 	for _, name := range paths {

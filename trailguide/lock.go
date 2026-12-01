@@ -21,13 +21,13 @@ import (
 	"github.com/fabricahq/trailguide/internal/skills"
 )
 
-// LockFile is the lockfile's path in a project's Trail Guide directory.
+// LockFile is the lockfile's path in a project's Trailguide directory.
 const LockFile = "lock.json"
 
-// LockFormat is the lockfile format this version of Trail Guide writes and reads, recorded in its lockVersion.
+// LockFormat is the lockfile format this version of Trailguide writes and reads, recorded in its lockVersion.
 const LockFormat = 1
 
-// lockNotice is the notice Trail Guide writes at the top of every lockfile.
+// lockNotice is the notice Trailguide writes at the top of every lockfile.
 const lockNotice = "Written by trailguide project sync and update. Do not edit by hand."
 
 // Kinds of locked source: a library, whose repository has a library manifest at the locked commit, or another
@@ -117,13 +117,13 @@ type LockedCurated struct {
 	Executable []string
 }
 
-// UnsupportedLockError reports a lockfile whose lockVersion is newer than LockFormat: a newer Trail Guide wrote it.
+// UnsupportedLockError reports a lockfile whose lockVersion is newer than LockFormat: a newer Trailguide wrote it.
 type UnsupportedLockError struct {
 	Version int
 }
 
 func (e *UnsupportedLockError) Error() string {
-	return fmt.Sprintf("%s was written by a newer version of Trail Guide, in lock format %d, but this version reads only format %d; upgrade Trail Guide to use this project", LockFile, e.Version, LockFormat)
+	return fmt.Sprintf("%s was written by a newer version of Trailguide, in lock format %d, but this version reads only format %d; upgrade Trailguide to use this project", LockFile, e.Version, LockFormat)
 }
 
 // LockConflictError reports a lockfile with unresolved merge conflicts. Sources lists, by name, each source whose
@@ -295,10 +295,10 @@ func parseLockedSource(name string, value any) (LockedSource, error) {
 	if !ok {
 		return LockedSource{}, invalid(where, "expected an object")
 	}
-	// Any change outside Trail Guide, an added or removed field included, fails here first, with one explanation.
+	// Any change outside Trailguide, an added or removed field included, fails here first, with one explanation.
 	integrity, _ := entry["integrity"].(string)
 	if expected := entryIntegrity(name, entry); integrity != expected {
-		return LockedSource{}, invalid(where+".integrity", "doesn't match the entry, so it was changed outside Trail Guide, such as by hand or in a merge that combined both sides; restore the entry Trail Guide wrote, such as from Git, and run trailguide project sync")
+		return LockedSource{}, invalid(where+".integrity", "doesn't match the entry, so it was changed outside Trailguide, such as by hand or in a merge that combined both sides; restore the entry Trailguide wrote, such as from Git, and run trailguide project sync")
 	}
 	kind, _ := entry["kind"].(string)
 	required := lockCommonFields
@@ -848,7 +848,7 @@ func levelField(value any, where string) (*string, error) {
 		return nil, invalid(where, "expected a skill level or null")
 	}
 	if level == skills.LegacyAvailable {
-		// A Trail Guide before v0.10.0 called an available skill offered.
+		// A Trailguide before v0.10.0 called an available skill offered.
 		level = skills.LevelAvailable
 	}
 	return &level, nil

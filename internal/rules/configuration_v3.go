@@ -30,7 +30,7 @@ var InstallAgents = map[string]string{
 	"opencode":    "agents",
 }
 
-// TargetAgents maps each skill target to the agent that installFor names for it when Trail Guide writes installFor
+// TargetAgents maps each skill target to the agent that installFor names for it when Trailguide writes installFor
 // from targets, such as when it migrates skillTargets.
 var TargetAgents = map[string]string{"claude": "claude-code", "agents": "codex"}
 
@@ -59,7 +59,7 @@ var v3Fields = []string{"schemaVersion", MinimumVersionField, "manageAgentsFile"
 // problem at the version 3 field it comes from.
 func parseConfigurationV3(fields map[string]json.RawMessage) (Configuration, error) {
 	if _, ok := fields["skillTargets"]; ok {
-		return Configuration{}, invalid("skillTargets", "a version 3 configuration names the agents to install skills for in skills.installFor, such as [claude-code, codex], and Trail Guide finds their folders; move it there")
+		return Configuration{}, invalid("skillTargets", "a version 3 configuration names the agents to install skills for in skills.installFor, such as [claude-code, codex], and Trailguide finds their folders; move it there")
 	}
 	if _, ok := fields["library"]; ok {
 		return Configuration{}, invalid("library", "a library's manifest is .trailguide/library.yaml, so the configuration can't have a library section; move it there, as trailguide library migrate does")
@@ -584,7 +584,7 @@ func parseInstallFor(input json.RawMessage) ([]string, []string, error) {
 		}
 		target, known := InstallAgents[agent]
 		if !known {
-			return nil, nil, invalid(where, "expected an agent Trail Guide installs skills for, one of "+installAgentNames()+", got "+decode.Quote(agent))
+			return nil, nil, invalid(where, "expected an agent Trailguide installs skills for, one of "+installAgentNames()+", got "+decode.Quote(agent))
 		}
 		if slices.Contains(agents, agent) {
 			return nil, nil, invalid(where, agent+" is listed more than once; list each agent once")

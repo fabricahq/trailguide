@@ -1,4 +1,4 @@
-// Test that library check reports every problem in the name and Trail Guide metadata keys of the library's skills.
+// Test that library check reports every problem in the name and Trailguide metadata keys of the library's skills.
 
 package library
 
@@ -142,7 +142,7 @@ func TestCheck_WarnsOnlyAboutACodexInterfaceFileTheMetadataCanReplace(t *testing
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := "skills/library/fix/agents/openai.yaml: it sets only interface text, which Trail Guide generates for each project from SKILL.md. Set metadata.display-name, short-description, and default-prompt in SKILL.md instead, then delete this file."
+	want := "skills/library/fix/agents/openai.yaml: it sets only interface text, which Trailguide generates for each project from SKILL.md. Set metadata.display-name, short-description, and default-prompt in SKILL.md instead, then delete this file."
 	found := []string{}
 	for _, warning := range result.Warnings {
 		if strings.Contains(warning, "openai.yaml") {

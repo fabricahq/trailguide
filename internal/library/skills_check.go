@@ -1,4 +1,4 @@
-// Check the frontmatter of the skills a library authors: each folder's name, and the metadata keys Trail Guide defines.
+// Check the frontmatter of the skills a library authors: each folder's name, and the metadata keys Trailguide defines.
 
 package library
 
@@ -170,14 +170,14 @@ func uncalledDependencies(found map[string]skills.Skill[[]byte], dependencies []
 }
 
 // interfaceFileWarnings returns a warning, in ID order, for each of found, the library's skills by ID, that ships
-// its own agents/openai.yaml holding only the interface text Trail Guide can generate from the skill's metadata,
+// its own agents/openai.yaml holding only the interface text Trailguide can generate from the skill's metadata,
 // suggesting the metadata keys instead. A file with other settings, such as icons or a policy, is a supported
 // escape hatch and gets no warning.
 func interfaceFileWarnings(found map[string]skills.Skill[[]byte], locations map[string]string) []string {
 	warnings := []string{}
 	for _, id := range slices.Sorted(maps.Keys(found)) {
 		if data, ok := found[id].Files[skills.OpenAIFile]; ok && skills.InterfaceTextOnly(data) {
-			warnings = append(warnings, fmt.Sprintf("%s/%s: it sets only interface text, which Trail Guide generates for each project from SKILL.md. Set metadata.%s, %s, and %s in SKILL.md instead, then delete this file.", locations[id], skills.OpenAIFile, skills.DisplayNameKey, skills.ShortDescriptionKey, skills.DefaultPromptKey))
+			warnings = append(warnings, fmt.Sprintf("%s/%s: it sets only interface text, which Trailguide generates for each project from SKILL.md. Set metadata.%s, %s, and %s in SKILL.md instead, then delete this file.", locations[id], skills.OpenAIFile, skills.DisplayNameKey, skills.ShortDescriptionKey, skills.DefaultPromptKey))
 		}
 	}
 	return warnings

@@ -1,4 +1,4 @@
-// Maintain the Trail Guide section of the repository's AGENTS.md, leaving every line outside its markers to the project.
+// Maintain the Trailguide section of the repository's AGENTS.md, leaving every line outside its markers to the project.
 
 package project
 
@@ -20,8 +20,8 @@ import (
 	"github.com/fabricahq/trailguide/internal/rules"
 )
 
-// agentsFile is the instruction file Trail Guide maintains a section in, at the repository root, the parent of the
-// Trail Guide directory. Agents that read another file, such as Claude Code's CLAUDE.md, import or link it.
+// agentsFile is the instruction file Trailguide maintains a section in, at the repository root, the parent of the
+// Trailguide directory. Agents that read another file, such as Claude Code's CLAUDE.md, import or link it.
 const agentsFile = "AGENTS.md"
 
 // agentsSectionTemplate is the text between the section's markers, written for a project in .trailguide/;
@@ -32,7 +32,7 @@ var agentsSectionTemplate string
 
 // The section is fenced by these markers. The begin marker records the first 16 hexadecimal digits of the SHA-256 of
 // the lines between the markers, so a refresh can tell an unedited section, which it replaces when the text changed,
-// from a hand edit, which it refuses to overwrite. Trail Guide 0.8 and earlier also wrote their version before the
+// from a hand edit, which it refuses to overwrite. Trailguide 0.8 and earlier also wrote their version before the
 // digest and reject a marker without one, so a refresh keeps the version a marker names, and a new section names
 // the running version until the configuration's minTrailguideVersion, which those releases refuse, shuts them out.
 var (
@@ -40,7 +40,7 @@ var (
 	agentsEndMarker   = regexp.MustCompile(`^<!-- trailguide:end -->$`)
 )
 
-// AgentsChange reports how a command changed the Trail Guide section of AGENTS.md.
+// AgentsChange reports how a command changed the Trailguide section of AGENTS.md.
 type AgentsChange struct {
 	Path string `json:"path"` // Relative to the repository root.
 	// Action is created when the command created AGENTS.md, added when it added the section to an existing file, and
@@ -48,7 +48,7 @@ type AgentsChange struct {
 	Action string `json:"action"`
 }
 
-// renderAgentsSection returns the section, markers included, for a project whose Trail Guide directory is named
+// renderAgentsSection returns the section, markers included, for a project whose Trailguide directory is named
 // directory, such as .trailguide. version is the version an existing begin marker names, or empty for none.
 func renderAgentsSection(directory, version string) string {
 	inner := strings.ReplaceAll(agentsSectionTemplate, ".trailguide/", directory+"/")
@@ -63,12 +63,12 @@ func agentsDigest(text string) string {
 	return hex.EncodeToString(sum[:8])
 }
 
-// agentsSection locates the Trail Guide section in AGENTS.md's lines. begin and end are -1 when it has none.
+// agentsSection locates the Trailguide section in AGENTS.md's lines. begin and end are -1 when it has none.
 type agentsSection struct {
 	lines      []string
 	begin, end int
 	edited     bool
-	// version is the Trail Guide version the begin marker names, which only 0.8 and earlier wrote.
+	// version is the Trailguide version the begin marker names, which only 0.8 and earlier wrote.
 	version string
 }
 
@@ -149,12 +149,12 @@ type agentsPlan struct {
 	change     *AgentsChange
 }
 
-// planAgentsSection plans the AGENTS.md beside the Trail Guide directory at root so it holds the current section. It
+// planAgentsSection plans the AGENTS.md beside the Trailguide directory at root so it holds the current section. It
 // plans no change, without reading the file, when config turns off manageAgentsFile, and when
 // the section is current, or when the file has no section but already points to the project's RULES.md, as the block
-// Trail Guide once asked users to paste does: that file stays the project's until its pointer is removed. It fails
+// Trailguide once asked users to paste does: that file stays the project's until its pointer is removed. It fails
 // with agents-pointer-outdated when such a file points to generated/RULES.md or _managed/generated/RULES.md, where
-// Trail Guide 0.9 and earlier kept it, with agents-section-edited when the section's lines changed since Trail
+// Trailguide 0.9 and earlier kept it, with agents-section-edited when the section's lines changed since Trail
 // Guide wrote them, and with agents-section-invalid when its markers are broken.
 func planAgentsSection(ctx context.Context, root *os.Root, config rules.Configuration, toolVersion string) (plan agentsPlan, err error) {
 	if config.SkipAgentsFile {
@@ -189,7 +189,7 @@ func planAgentsSection(ctx context.Context, root *os.Root, config rules.Configur
 	var content, action string
 	switch {
 	case !s.found() && outdatedPointer(existing, directory) != "":
-		return plan, failure("agents-pointer-outdated", fmt.Sprintf("%s: points agents to %s, where Trail Guide 0.9 and earlier kept the rules, which are now in %s/%s. Change the path, or delete the text that points there so Trail Guide keeps a section in the file instead, then run the command again", agentsFile, outdatedPointer(existing, directory), directory, librarytree.RulesIndex), nil)
+		return plan, failure("agents-pointer-outdated", fmt.Sprintf("%s: points agents to %s, where Trailguide 0.9 and earlier kept the rules, which are now in %s/%s. Change the path, or delete the text that points there so Trailguide keeps a section in the file instead, then run the command again", agentsFile, outdatedPointer(existing, directory), directory, librarytree.RulesIndex), nil)
 	case !s.found() && strings.Contains(existing, directory+"/"+librarytree.RulesIndex):
 		return plan, nil
 	case !s.found():
@@ -198,7 +198,7 @@ func planAgentsSection(ctx context.Context, root *os.Root, config rules.Configur
 			action = "created"
 		}
 	case s.edited:
-		return plan, failure("agents-section-edited", agentsFile+": the Trail Guide section was edited after Trail Guide wrote it; move your text outside the trailguide:begin and trailguide:end markers and delete the section, then run the command again to restore it", nil)
+		return plan, failure("agents-section-edited", agentsFile+": the Trailguide section was edited after Trailguide wrote it; move your text outside the trailguide:begin and trailguide:end markers and delete the section, then run the command again to restore it", nil)
 	case s.current() == want:
 		return plan, nil
 	default:
@@ -214,7 +214,7 @@ func readAgentsFile(ctx context.Context, repository *os.Root) ([]byte, error) {
 	data, err := filetxn.ReadOptional(ctx, repository, agentsFile)
 	var unsafe *filetxn.Error
 	if errors.As(err, &unsafe) && unsafe.Code == "unsafe-file" {
-		return nil, failure("unsafe-file", agentsFile+": Trail Guide keeps a section in this file and doesn't write through a link; make AGENTS.md the file, and link or import it from the file your agent reads, such as CLAUDE.md, then run the command again", err)
+		return nil, failure("unsafe-file", agentsFile+": Trailguide keeps a section in this file and doesn't write through a link; make AGENTS.md the file, and link or import it from the file your agent reads, such as CLAUDE.md, then run the command again", err)
 	}
 	return data, err
 }
@@ -250,8 +250,8 @@ func (p agentsPlan) close() {
 	}
 }
 
-// outdatedPointer returns the path in text that points agents to RULES.md where Trail Guide 0.9 and earlier wrote
-// it, under the Trail Guide directory named directory: generated/ through 0.7, and _managed/generated/ in 0.8 and
+// outdatedPointer returns the path in text that points agents to RULES.md where Trailguide 0.9 and earlier wrote
+// it, under the Trailguide directory named directory: generated/ through 0.7, and _managed/generated/ in 0.8 and
 // 0.9. It returns empty when text has neither.
 func outdatedPointer(text, directory string) string {
 	for _, folder := range []string{librarytree.PreviousGenerated, librarytree.Generated} {

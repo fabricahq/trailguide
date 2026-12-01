@@ -167,7 +167,7 @@ func TestSync_FailsWithoutWritingWhenAUsedSkillCannotBeFound(t *testing.T) {
 	}{
 		"a use its metadata declares": {
 			`{"include":["skills/poteto-mode"]}`, "", "skills",
-			"skills/architect uses skills/how, which isn't a skill in commit " + f.FirstCommit + ": skills/architect names it in trailguide-skills-used. Trail Guide installs every skill an installed skill uses, so it can't install skills/architect, which skills/poteto-mode uses. Ask the source's maintainer to correct trailguide-skills-used, or stop including skills/poteto-mode",
+			"skills/architect uses skills/how, which isn't a skill in commit " + f.FirstCommit + ": skills/architect names it in trailguide-skills-used. Trailguide installs every skill an installed skill uses, so it can't install skills/architect, which skills/poteto-mode uses. Ask the source's maintainer to correct trailguide-skills-used, or stop including skills/poteto-mode",
 		},
 		"a use skills.uses declares": {
 			`{"include":["skills/loop"],"uses":{"skills/loop":["skills/gone"]}}`, "", "skills.uses.pstack:skills/loop",

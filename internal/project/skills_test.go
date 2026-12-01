@@ -192,7 +192,7 @@ func TestSync_RefusesToReplaceAFolderTrailGuideDidNotInstall(t *testing.T) {
 	}
 	_, err := Sync(ctx, options, git)
 	projectCode(t, err, "skill-folder-not-managed")
-	if !strings.Contains(err.Error(), ".claude/skills/review already exists, and Trail Guide didn't install it") {
+	if !strings.Contains(err.Error(), ".claude/skills/review already exists, and Trailguide didn't install it") {
 		t.Fatalf("got %v", err)
 	}
 	if readRepositoryFile(t, options, ".claude/skills/review/SKILL.md") != "My own review.\n" || exists(t, options, ".trailguide/vendor/team") {
@@ -453,7 +453,7 @@ func TestBuild_RejectsInvalidAuthoredSkills(t *testing.T) {
 }
 
 // TestProjectCommands_RefuseSkillsInOriginFolders runs build and plans an update in a project that keeps its skills
-// in origin folders, as Trail Guide 0.9 did: one of its own, and a fork of a source's skill. Both fail with
+// in origin folders, as Trailguide 0.9 did: one of its own, and a fork of a source's skill. Both fail with
 // layout-migration-needed before they read a source, so a terminal asks no question it would then throw away.
 func TestProjectCommands_RefuseSkillsInOriginFolders(t *testing.T) {
 	ctx := context.Background()

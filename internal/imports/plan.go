@@ -327,10 +327,10 @@ func (p *planner) versioned() (releaseHistory, error) {
 		return releaseHistory{}, err
 	}
 	if p.ceiling != 0 && history.release(p.ceiling) == nil {
-		return releaseHistory{}, fail("version-not-found", fmt.Sprintf("sources.%s.ref names release/%d, which the library no longer has, so Trail Guide can't choose versions for newly selected or pinned rules. Ask the library's maintainer to restore the tag, or change sources.%s.ref.", p.source.Name, p.ceiling, p.source.Name), nil)
+		return releaseHistory{}, fail("version-not-found", fmt.Sprintf("sources.%s.ref names release/%d, which the library no longer has, so Trailguide can't choose versions for newly selected or pinned rules. Ask the library's maintainer to restore the tag, or change sources.%s.ref.", p.source.Name, p.ceiling, p.source.Name), nil)
 	}
 	if history.newest() == nil {
-		return releaseHistory{}, fail("ref-required", fmt.Sprintf("the repository has no release/<number> tags, so Trail Guide can't choose a library release to take the source from: it isn't a library, or hasn't published its first library release. Set sources.%s.ref to the branch, tag, or full commit SHA to take it from.", p.source.Name), nil)
+		return releaseHistory{}, fail("ref-required", fmt.Sprintf("the repository has no release/<number> tags, so Trailguide can't choose a library release to take the source from: it isn't a library, or hasn't published its first library release. Set sources.%s.ref to the branch, tag, or full commit SHA to take it from.", p.source.Name), nil)
 	}
 	return history, nil
 }

@@ -60,7 +60,7 @@ func TestCheckReportsCurrentProblems(t *testing.T) {
 		"stale-contents":  "RULES.md",
 		"unexpected-file": "generated/unexpected.md",
 		"outdated-readme": "README.md",
-		// Paths are relative to the Trail Guide directory.
+		// Paths are relative to the Trailguide directory.
 		"outdated-agents-section": "../AGENTS.md",
 	}
 	if !reflect.DeepEqual(kinds, want) {
@@ -95,7 +95,7 @@ func TestCheckReportsCurrentProblems(t *testing.T) {
 		if err != nil {
 			t.Fatal(repair, err, string(output))
 		}
-		if !strings.Contains(string(output), "Trail Guide section added to a new file: AGENTS.md\n") {
+		if !strings.Contains(string(output), "Trailguide section added to a new file: AGENTS.md\n") {
 			t.Fatal("build didn't report the AGENTS.md it created", string(output))
 		}
 	}

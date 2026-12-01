@@ -13,7 +13,7 @@ import (
 
 // localFolderProblem is the problem every project command reports for the project below, which still keeps a
 // group, a rule, and a shared asset in local/.
-const localFolderProblem = `this version of Trail Guide reads authored rules and groups from .trailguide/rules/, and shared assets from .trailguide/assets/. It no longer reads .trailguide/local/, and doesn't move its files. Move them yourself, keeping each path below local/, then delete local/:
+const localFolderProblem = `this version of Trailguide reads authored rules and groups from .trailguide/rules/, and shared assets from .trailguide/assets/. It no longer reads .trailguide/local/, and doesn't move its files. Move them yourself, keeping each path below local/, then delete local/:
 
   local/assets/retry.svg              ->  assets/retry.svg
   local/practices/legacy/_group.yaml  ->  rules/practices/legacy/_group.yaml

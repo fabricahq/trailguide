@@ -1,4 +1,4 @@
-// Place a project's authored files where their links resolve: in the Trail Guide directory, or, for a library of
+// Place a project's authored files where their links resolve: in the Trailguide directory, or, for a library of
 // library schema version 3, at the repository root.
 
 package build
@@ -12,7 +12,7 @@ import (
 
 // localLayout returns the layout of the project's authored rules and shared assets: the layout its library section
 // declares when the repository is a library, whose own rules are the ones it publishes, and otherwise the nested
-// layout, in the Trail Guide directory.
+// layout, in the Trailguide directory.
 func localLayout(config rules.Configuration) librarytree.Layout {
 	if config.Library != nil {
 		return librarytree.LayoutFor(config.Library.SchemaVersion)
@@ -20,7 +20,7 @@ func localLayout(config rules.Configuration) librarytree.Layout {
 	return librarytree.NestedLayout
 }
 
-// authoredLocation returns where the authored file keyed file sits, for messages: its path in the Trail Guide
+// authoredLocation returns where the authored file keyed file sits, for messages: its path in the Trailguide
 // directory in the nested layout, such as rules/techs/go/errors.md or assets/diagram.svg, and its path from the
 // repository root in the root layout, such as rules/techs/go/errors.md or rules/assets/diagram.svg. Authored files
 // are keyed as a library keys its files: a shared asset is keyed assets/<path>, and every other file by its path in

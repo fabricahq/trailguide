@@ -1,4 +1,4 @@
-// Test moving the managed trees from _managed/, where Trail Guide 0.8 and 0.9 kept them, to the top of the Trail
+// Test moving the managed trees from _managed/, where Trailguide 0.8 and 0.9 kept them, to the top of the Trail
 // Guide directory, with RULES.md and SKILLS.md beside them, in one transaction.
 
 package filetxn
@@ -112,8 +112,8 @@ func TestRecovery_RefusesTargetsAnOlderJournalCantName(t *testing.T) {
 	}
 }
 
-// TestRecovery_RestoresAFormat11Move recovers the journal Trail Guide 0.8 and 0.9 left when interrupted moving the
-// managed trees from the top of the Trail Guide directory under _managed/, where format 11 names them: uncommitted,
+// TestRecovery_RestoresAFormat11Move recovers the journal Trailguide 0.8 and 0.9 left when interrupted moving the
+// managed trees from the top of the Trailguide directory under _managed/, where format 11 names them: uncommitted,
 // recovery removes the copy under _managed/ and restores the tree at the top, and committed, it keeps the move and
 // discards the backup.
 func TestRecovery_RestoresAFormat11Move(t *testing.T) {

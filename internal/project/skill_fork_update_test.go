@@ -159,7 +159,7 @@ func TestUpdate_RefusesToReplaceASkillForkOrMergeIntoAnUnforkedSkill(t *testing.
 }
 
 // TestUpdate_RefusesToMergeIntoASkillForkWithoutBasedOn refuses before reading any source, since without basedOn
-// Trail Guide can't tell the fork's edits from the source's changes.
+// Trailguide can't tell the fork's edits from the source's changes.
 func TestUpdate_RefusesToMergeIntoASkillForkWithoutBasedOn(t *testing.T) {
 	ctx := context.Background()
 	options, git, commit, _ := forkedSkillProject(t, func(fork string) string { return fork })

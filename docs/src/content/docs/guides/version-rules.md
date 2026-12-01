@@ -455,8 +455,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
-      # Download and verify Trail Guide, then add it to PATH.
-      - name: Install Trail Guide
+      # Download and verify Trailguide, then add it to PATH.
+      - name: Install Trailguide
         run: ...
       - run: trailguide library release
 ```
@@ -468,7 +468,7 @@ The job needs only permission to push tags. It tags as Trail Guide Bot, set thro
 `trailguide library init` creates `.github/workflows/trailguide.yml`, which runs `trailguide library check` on every pull request, using the oldest release the library allows, which its `minTrailguideVersion` names:
 
 ```yaml
-name: Trail Guide
+name: Trailguide
 on: pull_request
 permissions:
   contents: read
@@ -480,8 +480,8 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      # Download and verify Trail Guide, then add it to PATH.
-      - name: Install Trail Guide
+      # Download and verify Trailguide, then add it to PATH.
+      - name: Install Trailguide
         run: ...
       - run: trailguide library check
 ```

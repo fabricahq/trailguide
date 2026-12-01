@@ -39,7 +39,7 @@ func TestAddRule_IncludesASourcesRuleAndSyncs(t *testing.T) {
 	}
 }
 
-// TestAddRule_AddsTheSourceForARepository initializes a repository without Trail Guide, adds a source at
+// TestAddRule_AddsTheSourceForARepository initializes a repository without Trailguide, adds a source at
 // latest-release for the repository a target names, and finds that source again from its repository.
 func TestAddRule_AddsTheSourceForARepository(t *testing.T) {
 	f := newForkFixture(t)
@@ -156,7 +156,7 @@ func TestAddSkill_RefusesARepositoryWithoutReleases(t *testing.T) {
 	}
 }
 
-// TestAddRule_RefusesASourceNameBeforeInitializing fails without writing when a repository without Trail Guide
+// TestAddRule_RefusesASourceNameBeforeInitializing fails without writing when a repository without Trailguide
 // names a source, which can't exist yet.
 func TestAddRule_RefusesASourceNameBeforeInitializing(t *testing.T) {
 	binary, directory := buildCLI(t), t.TempDir()

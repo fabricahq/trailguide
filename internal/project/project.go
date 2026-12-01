@@ -34,11 +34,11 @@ type Options struct {
 	Home string
 }
 
-// FileChanges lists sorted changed paths, relative to the Trail Guide directory. Build, sync, update, and migrate
+// FileChanges lists sorted changed paths, relative to the Trailguide directory. Build, sync, update, and migrate
 // prefix managed tree names, list rules/<group>/_group.yaml when they add an authored group's metadata, and update also lists
 // config.yaml when it writes pins or exclusions.
 // Empty lists mean matching tree output; Guide reports a separate managed-guide update, and Agents a change to the
-// Trail Guide section of the repository's AGENTS.md.
+// Trailguide section of the repository's AGENTS.md.
 type FileChanges struct {
 	Added   []string      `json:"added"`
 	Changed []string      `json:"changed"`
@@ -67,7 +67,7 @@ type GuideChange struct {
 	Created bool   `json:"created"`
 }
 
-// Build generates rules offline and refreshes the managed project guide and the Trail Guide section of the repository's
+// Build generates rules offline and refreshes the managed project guide and the Trailguide section of the repository's
 // AGENTS.md in one recoverable transaction. Cancellation, validation failure, or detected edits preserve existing
 // output; errors return no changes.
 func Build(ctx context.Context, options Options) (FileChanges, error) {
@@ -107,7 +107,7 @@ func Build(ctx context.Context, options Options) (FileChanges, error) {
 		changes = compareFiles(outputFiles(before.layout, treeFiles(before.generated), before.indexes), outputFiles(before.layout, output.Files, output.Indexes))
 		changes.Warnings = append(retiredCitationWarnings(output), output.ExcludedUses...)
 		changes.ExcludedSkillLinks = output.ExcludedLinks
-		// The report's paths are relative to the Trail Guide directory, one folder below the repository root.
+		// The report's paths are relative to the Trailguide directory, one folder below the repository root.
 		mergeChanges(&changes, prefixChanges(installs.changes, "../"))
 		changes.Warnings = append(changes.Warnings, renameWarnings(output)...)
 		targets := map[filetxn.Target]map[string][]byte{filetxn.Generated: output.Files}
@@ -148,14 +148,14 @@ type checkedProject struct {
 
 // checkWithFiles checks generated output, the installed skill folders, and additional root-relative files in one
 // optimistic snapshot. Missing files are reported as additions; invalid paths, unreadable files, concurrent edits, a
-// folder in a skill target that Trail Guide would install into but didn't install, and a rule an authored skill cites
+// folder in a skill target that Trailguide would install into but didn't install, and a rule an authored skill cites
 // that its library retired are errors.
 func checkWithFiles(ctx context.Context, options Options, expected map[string][]byte) (checkedProject, error) {
 	return checkProjectFiles(ctx, options, expected, nil)
 }
 
-// checkProjectFiles is checkWithFiles, also calling inspect, when not nil, with the Trail Guide directory and the
-// project's configuration before it rechecks the snapshot, for checks of files outside the Trail Guide directory.
+// checkProjectFiles is checkWithFiles, also calling inspect, when not nil, with the Trailguide directory and the
+// project's configuration before it rechecks the snapshot, for checks of files outside the Trailguide directory.
 func checkProjectFiles(ctx context.Context, options Options, expected map[string][]byte, inspect func(*os.Root, rules.Configuration) error) (checkedProject, error) {
 	if err := ctx.Err(); err != nil {
 		return checkedProject{}, err
@@ -242,7 +242,7 @@ func requireCheckUnchanged(ctx context.Context, root *os.Root, before projectSta
 
 // projectState holds original bytes and inventories for optimistic change detection before writing. local is the
 // rules/ folder, with files keyed by their path in it, and assets the folder of shared assets, with files keyed by
-// their path in it; authoredFiles combines them. skills is the folder of authored skills: skills/ in the Trail Guide
+// their path in it; authoredFiles combines them. skills is the folder of authored skills: skills/ in the Trailguide
 // directory, or a library's built skills, skills/dist/, in the root layout. content is the layout that places them,
 // as contentLayout says. lock is the lockfile, or nil when the project has none. vendor and generated are the managed
 // trees where layout says the project keeps them.
@@ -258,16 +258,16 @@ type projectState struct {
 	local, assets, skills, vendor, generated *filetxn.Tree
 	// indexes holds RULES.md and SKILLS.md, beside the configuration, by file name; an absent file has no entry.
 	indexes map[string][]byte
-	// directory is the Trail Guide directory's path, beside the files outside it that authored skills link to.
+	// directory is the Trailguide directory's path, beside the files outside it that authored skills link to.
 	directory string
-	// skillMoves are the authored skills that sit in origin folders, as Trail Guide 0.9 kept them, which
+	// skillMoves are the authored skills that sit in origin folders, as Trailguide 0.9 kept them, which
 	// sync and migrate move directly into skills/. skills then holds the folder as it is after the moves, and
 	// storedSkills as it is on disk.
 	skillMoves   []skillMove
 	storedSkills *filetxn.Tree
 }
 
-// previousLayout reports whether the project keeps anything where Trail Guide 0.8 and 0.9 did, which sync and
+// previousLayout reports whether the project keeps anything where Trailguide 0.8 and 0.9 did, which sync and
 // migrate move: vendor/ and generated/ under _managed/, or authored skills in origin folders.
 func (s projectState) previousLayout() bool { return s.layout.previous || len(s.skillMoves) > 0 }
 

@@ -6,8 +6,8 @@
 // It covers libraries of library schema version 3 and later, which keep each skill's source in skills/src/ and
 // publish the skill built from it in skills/dist/<name>/. Like the trailguide package, it parses bytes the caller
 // has already read, such as the files of a library release's commit from Git, and does no Git, filesystem, or network
-// access. Invalid input fails with a *trailguide.ValidationError. This is a public API that follows Trail Guide's own
-// version, and may change before Trail Guide 1.0.0.
+// access. Invalid input fails with a *trailguide.ValidationError. This is a public API that follows Trailguide's own
+// version, and may change before Trailguide 1.0.0.
 package skillcatalog
 
 import (
@@ -162,7 +162,7 @@ func shellWord(word string) string {
 // StandaloneRulesFolder is the folder of a by-hand copy of a skill that holds the rules it cites.
 const StandaloneRulesFolder = "rules"
 
-// StandaloneSkill returns the files of a copy of a skill that people can install by hand, without Trail Guide, by
+// StandaloneSkill returns the files of a copy of a skill that people can install by hand, without Trailguide, by
 // path in the skill's folder: built, the files of its built folder by path in it, with each rule in cited, the rules
 // it cites by ID, such as techs/go/errors, and their Markdown, added at rules/<ID>.md, and a section at the end of
 // its SKILL.md that names them. A skill that cites no rules is returned unchanged. It fails when built has no

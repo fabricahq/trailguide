@@ -31,7 +31,7 @@ type ReleaseRecord struct {
 	// LibraryFiles lists changed library-wide files, such as group metadata and shared assets, in authored order.
 	LibraryFiles []string `json:"libraryFiles"`
 	// Skills records the library's skills, by skill ID, such as skills/build-feature. It is nil when the record has
-	// no skills field: the library never had a skill, or a Trail Guide without skill support published it.
+	// no skills field: the library never had a skill, or a Trailguide without skill support published it.
 	Skills *SkillRecord `json:"skills,omitempty"`
 }
 
@@ -64,13 +64,13 @@ type RetiredRule struct {
 	Summaries   []string    `json:"summaries"`
 }
 
-// ReleaseRecordSchemaVersion is the newest release record schema version this version of Trail Guide writes and
+// ReleaseRecordSchemaVersion is the newest release record schema version this version of Trailguide writes and
 // reads, recorded in each record's schemaVersion. It changes only for incompatible changes: readers ignore fields they
 // don't know, so new optional fields keep the schema version.
 const ReleaseRecordSchemaVersion = 1
 
 // UnsupportedReleaseRecordError reports a release record whose schemaVersion is above ReleaseRecordSchemaVersion: a
-// newer Trail Guide published it, and only a version of Trail Guide, and of this package, that supports its schema
+// newer Trailguide published it, and only a version of Trailguide, and of this package, that supports its schema
 // version can read it. Check for it with errors.As.
 type UnsupportedReleaseRecordError struct {
 	// Location is the record's schema version field, such as release/4.schemaVersion.
@@ -79,9 +79,9 @@ type UnsupportedReleaseRecordError struct {
 	SchemaVersion int
 }
 
-// Error names the record's schema version and asks the reader to upgrade Trail Guide.
+// Error names the record's schema version and asks the reader to upgrade Trailguide.
 func (e *UnsupportedReleaseRecordError) Error() string {
-	return e.Location + ": the release record uses schema version " + strconv.Itoa(e.SchemaVersion) + ", but this version of Trail Guide reads only schema version " + strconv.Itoa(ReleaseRecordSchemaVersion) + "; upgrade Trail Guide to read this library release"
+	return e.Location + ": the release record uses schema version " + strconv.Itoa(e.SchemaVersion) + ", but this version of Trailguide reads only schema version " + strconv.Itoa(ReleaseRecordSchemaVersion) + "; upgrade Trailguide to read this library release"
 }
 
 // Limits on a release record's collections bound the work of reading a record from a library nobody vetted. A
@@ -112,7 +112,7 @@ func thousands(count int) string {
 // ParseReleaseRecord parses a release record: the YAML after the last --- line of a library release tag's message.
 // location names the record in errors, such as its tag name. It reads schemaVersion before anything else and
 // fails with *UnsupportedReleaseRecordError when it's above ReleaseRecordSchemaVersion, so it never misreads a newer
-// schema version. Records published before Trail Guide 0.8.0 spell the field formatVersion, which it reads when
+// schema version. Records published before Trailguide 0.8.0 spell the field formatVersion, which it reads when
 // schemaVersion is absent. It ignores fields it doesn't know, at any level and whatever their values, so later schema
 // versions can add fields that older readers skip; the record must still be one YAML document without anchors, aliases, explicit
 // tags, or duplicate keys. It validates every field it knows, including that each change leads to the version in

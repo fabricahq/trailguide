@@ -92,7 +92,7 @@ func interruptedUpdate(t *testing.T, blocked filetxn.Target) updateFixture {
 	return u
 }
 
-// updateOutput returns what the update installed in completed, the Trail Guide directory of a copy of project
+// updateOutput returns what the update installed in completed, the Trailguide directory of a copy of project
 // that ran it: the vendor and generated trees, config.yaml, and the managed guide when it changed.
 func updateOutput(t *testing.T, project, completed string) map[filetxn.Target]map[string][]byte {
 	t.Helper()

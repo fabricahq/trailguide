@@ -63,7 +63,7 @@ func requireAuthoredSkillReferences(ctx context.Context, state projectState, out
 	for _, target := range state.config.SkillTargets {
 		view.targets = append(view.targets, rules.SkillTargetFolders[target])
 	}
-	retention := skillrefs.Retention{View: view, Absent: skillrefs.Missing, AbsentProblem: "isn't in the project, or among the files Trail Guide installs and generates. Add the file, or fix the link."}
+	retention := skillrefs.Retention{View: view, Absent: skillrefs.Missing, AbsentProblem: "isn't in the project, or among the files Trailguide installs and generates. Add the file, or fix the link."}
 	// A link into the files output writes must name one, but their own links are build's to deliver, such as the
 	// skills index's links into the vendor snapshot when no skill target is configured, so they aren't followed.
 	retention.Folders = append([]string{librarytree.Directory + "/" + librarytree.Vendor, librarytree.Directory + "/" + librarytree.Generated, librarytree.Directory + "/" + librarytree.RulesIndex, librarytree.Directory + "/" + librarytree.SkillsIndex}, view.targets...)
@@ -98,7 +98,7 @@ func requireAuthoredSkillReferences(ctx context.Context, state projectState, out
 }
 
 // requireLinkedFilesUnchanged fails with concurrent-change unless each of linked, the files the project's skills
-// link to, by path from the root of the repository that holds the Trail Guide directory at directory, is still a
+// link to, by path from the root of the repository that holds the Trailguide directory at directory, is still a
 // regular file with the same bytes.
 func requireLinkedFilesUnchanged(ctx context.Context, directory string, linked map[string][]byte) error {
 	if len(linked) == 0 {
@@ -139,8 +139,8 @@ type projectView struct {
 	read      map[string][]byte
 }
 
-// written reports whether output owns repository path file: it is in a skill target's folder, or one Trail Guide
-// writes in the Trail Guide directory.
+// written reports whether output owns repository path file: it is in a skill target's folder, or one Trailguide
+// writes in the Trailguide directory.
 func (v *projectView) written(file string) bool {
 	if librarytree.Written(file) {
 		return true

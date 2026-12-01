@@ -53,7 +53,7 @@ func consumingProject(t *testing.T, f *gitfixture.Fixture) (string, func(args ..
 }
 
 // TestSyncAndBuild_ConsumeALibraryWhateverItsProjectSettings imports a library whose configuration uses a project
-// schema version, project settings, and a manifest field this Trail Guide doesn't know, then builds and checks the
+// schema version, project settings, and a manifest field this Trailguide doesn't know, then builds and checks the
 // project offline from the snapshot, which keeps only the published manifest.
 func TestSyncAndBuild_ConsumeALibraryWhateverItsProjectSettings(t *testing.T) {
 	f := formattedLibrary(t, `schemaVersion: 9
@@ -66,7 +66,7 @@ sources:
 library:
   schemaVersion: 2
   name: library
-  description: A field a later Trail Guide may add, which consumers can ignore.
+  description: A field a later Trailguide may add, which consumers can ignore.
 `)
 	directory, run := consumingProject(t, f)
 	for _, args := range [][]string{{"project", "sync"}, {"project", "build"}, {"project", "check"}} {
@@ -79,7 +79,7 @@ library:
 		t.Fatalf("generated guidance lacks the library's group: %v\n%s", err, rules)
 	}
 	manifest, err := os.ReadFile(filepath.Join(directory, ".trailguide", "vendor", "team", "config.yaml"))
-	want := `{"library":{"description":"A field a later Trail Guide may add, which consumers can ignore.","name":"library","schemaVersion":2},"sources":{}}` + "\n"
+	want := `{"library":{"description":"A field a later Trailguide may add, which consumers can ignore.","name":"library","schemaVersion":2},"sources":{}}` + "\n"
 	if err != nil || string(manifest) != want {
 		t.Fatalf("vendored manifest %s, %v; want only the published contract: %s", manifest, err, want)
 	}
@@ -109,7 +109,7 @@ func TestSync_ReportsAnInvalidOrUnsupportedLibrarySchema(t *testing.T) {
 			if code != 1 || result.Error == nil || result.Error.Kind != test.kind || result.Error.Code != test.code || result.Error.Location != test.location {
 				t.Fatalf("exit %d, response %s", code, out)
 			}
-			if test.code != "" && (!strings.Contains(result.Error.Message, "library schema versions 2 to 3") || !strings.Contains(result.Error.Message, "upgrade Trail Guide")) {
+			if test.code != "" && (!strings.Contains(result.Error.Message, "library schema versions 2 to 3") || !strings.Contains(result.Error.Message, "upgrade Trailguide")) {
 				t.Fatalf("message %q doesn't name the schema versions and the upgrade", result.Error.Message)
 			}
 		})
@@ -117,7 +117,7 @@ func TestSync_ReportsAnInvalidOrUnsupportedLibrarySchema(t *testing.T) {
 }
 
 // TestLibraryCheck_RejectsWhatConsumersIgnore holds the library's author to the whole configuration: a manifest
-// field this Trail Guide doesn't know, which consumers ignore, fails library check.
+// field this Trailguide doesn't know, which consumers ignore, fails library check.
 func TestLibraryCheck_RejectsWhatConsumersIgnore(t *testing.T) {
 	binary := buildCLI(t)
 	dir := t.TempDir()

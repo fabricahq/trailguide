@@ -1,5 +1,5 @@
 // Check that projects and libraries that keep their files in .code-rules/, the directory Code Rules used before it
-// was renamed Trail Guide, keep working or are told how to move.
+// was renamed Trailguide, keep working or are told how to move.
 
 package cli
 
@@ -122,7 +122,7 @@ func TestLibrary_MovesOutOfTheLegacyDirectory(t *testing.T) {
 }
 
 // legacyLibraryDirectoryProblem is the problem library commands report for a library in .code-rules/.
-const legacyLibraryDirectoryProblem = `Code Rules is now Trail Guide, and library commands read a library's files from .trailguide/. Rename the directory, keeping everything in it, then run the command again:
+const legacyLibraryDirectoryProblem = `Code Rules is now Trailguide, and library commands read a library's files from .trailguide/. Rename the directory, keeping everything in it, then run the command again:
 
   git mv .code-rules .trailguide
 

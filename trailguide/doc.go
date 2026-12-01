@@ -1,4 +1,4 @@
-// Package trailguide parses the files and Git tags of a Trail Guide library exactly as Trail Guide reads them:
+// Package trailguide parses the files and Git tags of a Trailguide library exactly as Trailguide reads them:
 // library release tag names and messages, the release records in those messages, the library's manifest (the library
 // section of .trailguide/config.yaml), rule files, group metadata (_group.yaml), and the canonical group list. It also
 // places each library file in the library's repository: Library.RepositoryPath and Library.LibraryPath map between
@@ -9,7 +9,7 @@
 // https://trailguide.fabricahq.com/reference/rule-versions/.
 //
 // The package only parses. It has no Git, filesystem, or network access: every function takes bytes or text the
-// caller has already read, such as a tag message read with go-git, and returns typed values. Trail Guide itself
+// caller has already read, such as a tag message read with go-git, and returns typed values. Trailguide itself
 // reads libraries through this package, so the two can't disagree.
 //
 // A catalog typically reads a library in three steps. ParseReleaseTag recognizes the release/<number> tag names
@@ -25,7 +25,7 @@
 // Read the manifest before a library's other files, so a library in another schema version fails with
 // *UnsupportedLibrarySchemaError rather than an error about a file whose meaning that version changed.
 // ParseLibraryManifest reads a library as its consumers do: it ignores the configuration's top-level schemaVersion
-// and project settings, which only the library's author's Trail Guide reads.
+// and project settings, which only the library's author's Trailguide reads.
 //
 // Errors start with the input's location, such as a tag name, a field in a record, or a file path, and describe
 // the problem for people. Callers can inspect four errors: ErrNotReleaseTag, with errors.Is, for a tag name that
@@ -35,6 +35,6 @@
 // invalid input, including a missing or malformed schema version. Every error these functions return means the input
 // is invalid or unsupported.
 //
-// This is a public API that follows Trail Guide's own version: each Trail Guide release includes it, and it may
-// change before Trail Guide 1.0.0.
+// This is a public API that follows Trailguide's own version: each Trailguide release includes it, and it may
+// change before Trailguide 1.0.0.
 package trailguide

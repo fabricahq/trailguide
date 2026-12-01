@@ -1,4 +1,4 @@
-// Validate the frontmatter of a skill a repository authors: its name, and the metadata keys Trail Guide defines.
+// Validate the frontmatter of a skill a repository authors: its name, and the metadata keys Trailguide defines.
 
 package skills
 
@@ -11,14 +11,14 @@ import (
 	"github.com/fabricahq/trailguide/internal/librarytree"
 )
 
-// The metadata keys Trail Guide defines. Every other key that starts with trailguide- is reserved.
+// The metadata keys Trailguide defines. Every other key that starts with trailguide- is reserved.
 const (
 	TypeKey       = "trailguide-skill-type"
 	RulesUsedKey  = "trailguide-rules-used"
 	SkillsUsedKey = "trailguide-skills-used"
 )
 
-// Types lists the values trailguide-skill-type accepts. A type is a label only: Trail Guide shows it and treats every skill
+// Types lists the values trailguide-skill-type accepts. A type is a label only: Trailguide shows it and treats every skill
 // the same way.
 var Types = []string{"playbook", "review"}
 
@@ -69,7 +69,7 @@ func Check(folder string, metadata Metadata, qualified bool) []string {
 		problems = append(problems, fmt.Sprintf("%s is %s; use %s, or leave it out", TypeKey, decode.Quote(metadata.Type), strings.Join(Types, " or ")))
 	}
 	for _, key := range metadata.ReservedKeys {
-		problems = append(problems, fmt.Sprintf("metadata.%s isn't a Trail Guide key; use %s, %s, or %s", decode.Quote(key), TypeKey, RulesUsedKey, SkillsUsedKey))
+		problems = append(problems, fmt.Sprintf("metadata.%s isn't a Trailguide key; use %s, %s, or %s", decode.Quote(key), TypeKey, RulesUsedKey, SkillsUsedKey))
 	}
 	problems = append(problems, checkLines(RulesUsedKey, metadata.RulesUsed, qualified, "", ruleProblem)...)
 	return append(problems, checkLines(SkillsUsedKey, metadata.SkillsUsed, qualified, AuthoredID(folder), skillProblem)...)

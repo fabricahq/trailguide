@@ -1,4 +1,4 @@
-// Check that commands refuse a project in the layout Trail Guide 0.8 and 0.9 wrote until migrate moves it.
+// Check that commands refuse a project in the layout Trailguide 0.8 and 0.9 wrote until migrate moves it.
 
 package cli
 
@@ -117,7 +117,7 @@ func readFiles(t *testing.T, directory string) map[string]string {
 }
 
 // TestProjectMigrate_MovesSkillsOutOfTheirOriginFolders adds a skill, completes it, then moves it to .trailguide/skills/local/, as
-// Trail Guide 0.9 kept a project's skills. build fails with layout-migration-needed in both output modes, naming
+// Trailguide 0.9 kept a project's skills. build fails with layout-migration-needed in both output modes, naming
 // migrate and changing nothing, and migrate lists the move and makes it.
 func TestProjectMigrate_MovesSkillsOutOfTheirOriginFolders(t *testing.T) {
 	binary := buildCLI(t)
@@ -143,7 +143,7 @@ func TestProjectMigrate_MovesSkillsOutOfTheirOriginFolders(t *testing.T) {
 	}
 	before := readFiles(t, directory)
 	out, diagnostic, code := runCLI(t, binary, directory, "project", "build")
-	if code != 1 || !strings.Contains(diagnostic, "as Trail Guide 0.9 did. Run trailguide project migrate once") {
+	if code != 1 || !strings.Contains(diagnostic, "as Trailguide 0.9 did. Run trailguide project migrate once") {
 		t.Fatalf("build: exit %d\n%s%s", code, out, diagnostic)
 	}
 	out, diagnostic, code = runCLI(t, binary, directory, "--json", "project", "build")
@@ -188,7 +188,7 @@ func TestProjectMigrate_MovesAVersion2Configuration(t *testing.T) {
 		t.Fatal(err)
 	}
 	out, diagnostic, code := runCLI(t, binary, directory, "project", "build")
-	if code != 1 || !strings.Contains(diagnostic, "the configuration is of version 2, which Trail Guide 0.10 and earlier wrote. Run trailguide project migrate once") {
+	if code != 1 || !strings.Contains(diagnostic, "the configuration is of version 2, which Trailguide 0.10 and earlier wrote. Run trailguide project migrate once") {
 		t.Fatalf("build: exit %d\n%s%s", code, out, diagnostic)
 	}
 	out, diagnostic, code = runCLI(t, binary, directory, "project", "build", "--json")

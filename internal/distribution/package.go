@@ -189,7 +189,7 @@ func buildTarget(ctx context.Context, source, directory, version, revision, targ
 		return Artifact{}, err
 	}
 	name := "trailguide_" + version + "_" + strings.ReplaceAll(target, "/", "_") + ".tar.gz"
-	note := "Trail Guide " + version + "\nExtract trailguide to a private directory and run ./trailguide --help.\nOffline commands need no Node or Bun. Sync also requires Git on PATH.\n"
+	note := "Trailguide " + version + "\nExtract trailguide to a private directory and run ./trailguide --help.\nOffline commands need no Node or Bun. Sync also requires Git on PATH.\n"
 	if candidate {
 		note += "UNPUBLISHED REVIEW CANDIDATE. This archive does not grant a tool license or imply release approval.\n"
 	}

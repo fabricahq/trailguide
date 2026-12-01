@@ -97,7 +97,7 @@ const checkWorkflowPath = ".github/workflows/trailguide.yml"
 // wrote, which pins the release it installs.
 var pinnedWorkflowVersion = regexp.MustCompile(`(?m)^[ \t]*version=([0-9]+\.[0-9]+\.[0-9]+)[ \t]*$`)
 
-// CheckWorkflowRelease returns the Trail Guide release that the check workflow in the repository at root installs,
+// CheckWorkflowRelease returns the Trailguide release that the check workflow in the repository at root installs,
 // reporting false when the repository has no check workflow or its workflow pins no release, such as one that
 // installs the release minTrailguideVersion names.
 func CheckWorkflowRelease(ctx context.Context, root *os.Root) (rules.ToolVersion, bool, error) {
@@ -121,7 +121,7 @@ func CheckWorkflowRaiseWarning(installed, raised rules.ToolVersion) string {
 
 // openLibrary opens the library repository's root, enforcing the same final-root no-link policy as project
 // authoring. It fails, closing the root, when the repository is in the library layout before version 2 or keeps
-// its Trail Guide directory under the name Code Rules used.
+// its Trailguide directory under the name Code Rules used.
 func openLibrary(ctx context.Context, options Options, create bool) (*os.Root, error) {
 	directory := options.Directory
 	if directory == "" {
@@ -432,7 +432,7 @@ func unfinishedMove(err error) error {
 // version without a v prefix, such as 0.2.0 or 0.0.0-development.
 func requireCompleteVersion(version string) error {
 	if canonical, err := rules.TagVersion(version, "version"); err != nil || canonical != version {
-		return failure("invalid-version", "Trail Guide version "+strconv.Quote(version)+" is not a complete semantic version", err)
+		return failure("invalid-version", "Trailguide version "+strconv.Quote(version)+" is not a complete semantic version", err)
 	}
 	return nil
 }
@@ -448,7 +448,7 @@ func readOptionalBelow(ctx context.Context, root *os.Root, name string) ([]byte,
 	return filetxn.ReadOptional(ctx, root, name)
 }
 
-// editLibrary revalidates manifest and the target category under the writer of the Trail Guide directory before
+// editLibrary revalidates manifest and the target category under the writer of the Trailguide directory before
 // publication; prepare returns files by repository path, which layout, the manifest's, places.
 func editLibrary(ctx context.Context, options Options, group string, prepare func(*os.Root, librarytree.Layout) ([]filetxn.File, error)) (AuthoringResult, error) {
 	root, err := openLibrary(ctx, options, false)

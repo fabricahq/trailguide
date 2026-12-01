@@ -89,7 +89,7 @@ func newUpdateFixtureWith(t *testing.T, binary string) updateFixture {
 	return u
 }
 
-// write writes a file in the project's Trail Guide directory.
+// write writes a file in the project's Trailguide directory.
 func (u updateFixture) write(t *testing.T, name, text string) {
 	t.Helper()
 	file := filepath.Join(u.directory, ".trailguide", name)
@@ -730,7 +730,7 @@ func TestUpdate_NeverSaysNoFilesWereWrittenAfterRecovering(t *testing.T) {
 func TestUpdateReport_CountsARefreshedGuideAsAWrite(t *testing.T) {
 	result := project.UpdateResult{Applied: true, Sources: []imports.SourceUpdate{}, FileChanges: project.FileChanges{Added: []string{}, Changed: []string{}, Removed: []string{}, Guide: &project.GuideChange{Path: "README.md"}}}
 	report := updateReport(result, false, false, updateLocation{root: t.TempDir(), workdir: t.TempDir()})
-	if strings.Contains(report.human, "No files were written") || !strings.Contains(report.human, "Trail Guide guide updated") {
+	if strings.Contains(report.human, "No files were written") || !strings.Contains(report.human, "Trailguide guide updated") {
 		t.Fatalf("report:\n%s", report.human)
 	}
 }
