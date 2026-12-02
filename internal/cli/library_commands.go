@@ -305,7 +305,7 @@ func libraryBuiltReport(result library.BuildResult, scope authoringScope) comman
 		fmt.Fprintf(&out, "  %s\n", displayPath(scope.workdir, file))
 	}
 	if result.MinimumRaised != "" {
-		fmt.Fprintf(&out, "\nSet minTrailguideVersion in .trailguide/library.yaml to %s: the built skills record their provenance, which\nreleases before %s would call stale and strip. Teammates need trailguide %s or newer.\n", result.MinimumRaised, rules.ProvenanceRelease, result.MinimumRaised)
+		fmt.Fprintf(&out, "\nSet minTrailguideVersion in .trailguide/library.yaml to %s: %s\nTeammates need trailguide %s or newer.\n", result.MinimumRaised, result.MinimumReason, result.MinimumRaised)
 	}
 	for _, warning := range result.Warnings {
 		fmt.Fprintf(&out, "Warning: %s\n", warning)

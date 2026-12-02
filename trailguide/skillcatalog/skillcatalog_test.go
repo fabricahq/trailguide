@@ -157,12 +157,12 @@ func TestSkillOverview_ReturnsThePageWithRepositoryPaths(t *testing.T) {
 	if !slices.Equal(page.Images, []string{media + "result.png"}) || !strings.HasPrefix(strings.TrimSpace(string(page.Body)), "Build it.") {
 		t.Errorf("images, body = %q, %q", page.Images, page.Body)
 	}
-	if _, ok, err := skillcatalog.FolderOverview(files, skillcatalog.StackSourcePath("fk-stack")); ok || err != nil {
+	if _, ok, err := skillcatalog.StackOverview(files, "fk-stack"); ok || err != nil {
 		t.Errorf("a stack without a page: ok, err = %v, %v", ok, err)
 	}
 	files[skillcatalog.StackSourcePath("fk-stack")+"/overview.md"] = []byte("---\nsummary: No tagline.\n---\n\nPitch.\n")
 	var validation *trailguide.ValidationError
-	if _, _, err := skillcatalog.FolderOverview(files, skillcatalog.StackSourcePath("fk-stack")); !errors.As(err, &validation) || validation.Location != "skills/src/stacks/fk-stack/overview.md" {
+	if _, _, err := skillcatalog.StackOverview(files, "fk-stack"); !errors.As(err, &validation) || validation.Location != "skills/src/stacks/fk-stack/overview.md" {
 		t.Errorf("err = %v, want a ValidationError at the stack's overview.md", err)
 	}
 }

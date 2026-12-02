@@ -38,7 +38,7 @@ engineering-rules/
     library.yaml
 ```
 
-Rules and skills sit at the root, where anyone who opens the repository sees them first, and each skill's `README.md` is its page for people browsing the library. See [Library layout](/reference/library-schema/#library-layout).
+Rules and skills sit at the root, where anyone who opens the repository sees them first, and each skill's `README.md` is its page for people browsing the repository, beside an optional overview page that catalogs such as Skillmart show. See [Library layout](/reference/library-schema/#library-layout).
 
 The repository name is your choice. Rules can also include [supporting assets](/reference/rule-format/#supporting-assets). A library can also be a project: its `.trailguide/config.yaml` can take rules and skills from other sources for the library's own work, and projects that use the library never read it.
 

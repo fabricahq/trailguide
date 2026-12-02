@@ -1,9 +1,9 @@
 // Package skillbuild builds the skills a library of library schema version 3 publishes. Authors edit skill sources
 // in skills/src/, and Build turns them into built skills, one folder each, which a library writes to skills/dist/.
-// A built skill works on its own: its source folder without README.md, the files only README.md links to, overview.md,
-// and media/, plus a
-// copy of each shared file or folder its Markdown links to, with those links rewritten. There's no build file: the
-// links in a skill's Markdown are its declaration, so check can rebuild without running anyone's code.
+// A built skill works on its own: its source folder without README.md, the files only README.md links to,
+// overview.md, and media/, plus a copy of each shared file or folder its Markdown links to, with those links
+// rewritten. There's no build file: the links in a skill's Markdown are its declaration, so check can rebuild without
+// running anyone's code.
 package skillbuild
 
 import (
@@ -24,12 +24,13 @@ const (
 	BuiltFolder = "skills/dist"
 	// Index is the repository path of the generated index of a library's skills.
 	Index = "skills/README.md"
-	// Readme is the file of a skill's source folder that people read, on GitHub and as its Skillmart page. It never
-	// ships in the built skill; a stack's README.md describes the stack.
+	// Readme is the file of a skill's source folder that people read on GitHub, which Skillmart shows as its README
+	// tab. It never ships in the built skill; a stack's README.md describes the stack.
 	Readme = "README.md"
-	// OverviewFile is the file of a skill's or stack's source folder that holds its overview page: a short page for people
-	// deciding whether to use it, which catalogs such as Skillmart show as its Overview tab. MediaFolder holds the
-	// images and video the page and README.md show. Neither ever ships in a built skill.
+	// OverviewFile is the file of a skill's or stack's source folder that holds its overview page: a short page for
+	// people deciding whether to use it, which catalogs such as Skillmart show as its Overview tab. MediaFolder holds
+	// the images and video the page and README.md show. Both names are reserved in every skill folder, and neither
+	// ever ships in a built skill.
 	OverviewFile = "overview.md"
 	MediaFolder  = "media"
 	// SkillsFolder, StacksFolder, and SharedFolder are the three folders of skills/src/: standalone skills, one
@@ -448,8 +449,7 @@ func (b *builder) build(source Source) (Skill, []Problem) {
 // rewrite returns the Markdown file at src, relative to skills/src/, as it ships at name in source's built skill,
 // which copies in units: each link to a copied shared file or folder, or to another skill, points at its place in
 // skills/dist/. It reports each link that names nothing, a README.md, an overview.md, or a file in media/, which
-// never ship, or a place outside the
-// skill's folder that isn't a shared folder it may use or another skill.
+// never ship, or a place outside the skill's folder that isn't a shared folder it may use or another skill.
 func (b *builder) rewrite(source Source, name, src string, units []unit) ([]byte, []Problem) {
 	links, problem := b.links(src)
 	if problem != nil {

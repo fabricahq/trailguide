@@ -362,7 +362,9 @@ Generate a verify skill for your project, so any agent can prove its work on you
 
 The Markdown after the front matter must not be blank: its first paragraph is the page's pitch, and its `##` sections follow. Images in it need alt text, as in a `README.md`.
 
-Every file the page names, and every local image its Markdown shows, is a path relative to `overview.md` that must be in `media/`. Images are PNG, JPEG, WebP, or GIF files of at most 2 MB. The front matter takes no other keys; duplicate keys, anchors, aliases, and explicit tags are rejected, as in `SKILL.md`.
+Every file the page names, and every local image its Markdown shows, is a path relative to `overview.md` that must be in `media/`, with its kind's extension: `.png`, `.jpg`, `.jpeg`, `.webp`, or `.gif` for an image, `.mp4` or `.webm` for a video, and `.vtt` for captions. Each file must also hold what its extension says, and images are at most 2 MB. Write images in Markdown: check fails on an HTML `<img>` tag, which it can't verify. The front matter takes no other keys; duplicate keys, anchors, aliases, and explicit tags are rejected, as in `SKILL.md`.
+
+`overview.md` and `media/` are reserved names in every skill folder of a library of library schema version 3: a skill can't ship a file of either name, and a link to one from a file that ships fails the build. [`trailguide library add skill`](/reference/cli/#library-add-skill) writes a starter page with the `trailguide:draft` marker, which fails check until you write the page and remove the marker, or delete the file. Releases of Trailguide before 0.14.0 ship overview pages in the built skills, so `trailguide library build` raises the library's `minTrailguideVersion` to its own release the first time the sources have one; see [library build](/reference/cli/#library-build).
 
 A skill without an overview page still has an Overview tab in Skillmart: the opening section of its `README.md`, up to the first `##` heading, or its `## Overview` section if it has one.
 
@@ -405,11 +407,14 @@ In a library of library schema version 3, check first refuses content left in `.
 | An image outside the skill's folder, missing, or larger than 2 MB | `skills/src/skills/build-feature/README.md: the image ../../shared/logo.png is outside the skill's folder; keep the images its README.md shows in skills/src/skills/build-feature` |
 | A link from a shipped file to the skill's `overview.md` or into its `media/` folder | `skills/src/skills/build-feature/SKILL.md: the link to media/demo.mp4 names skills/src/skills/build-feature/media/demo.mp4, in the skill's media/ folder, which holds its page's images and video and never ships; move the file out of media/, or link a web address` |
 | An overview page without a tagline, with a key it doesn't define, or without Markdown after its front matter | `skills/src/skills/build-feature/overview.md: expected a tagline: one line that says what the skill does for its reader` |
-| A file an overview page names that isn't in `media/` | `skills/src/skills/build-feature/overview.md: cover names shot.png, which isn't in media/; keep the page's images and video in skills/src/skills/build-feature/media/` |
+| A starter overview page that still has its `trailguide:draft` marker | `skills/src/skills/build-feature/overview.md: it's still the starter page; write its tagline, pitch, and media, then remove its trailguide:draft marker, or delete overview.md` |
+| A file an overview page names that isn't in `media/`, or doesn't have its kind's extension | `skills/src/skills/build-feature/overview.md: cover: shot.png isn't in media/; keep the page's images and video in its media/ folder` |
 | A file an overview page names that doesn't exist | `skills/src/skills/build-feature/overview.md: gallery[0] names media/tree.png, which doesn't exist in skills/src/skills/build-feature/` |
-| An overview page's video that isn't an MP4 or WebM, or is larger than 10 MB | `skills/src/skills/build-feature/overview.md: video.file names media/demo.mov, which isn't an MP4 or WebM video; encode it as MP4 with H.264, or as WebM` |
+| An overview page's video that isn't an MP4 or WebM, or is larger than 10 MB | `skills/src/skills/build-feature/overview.md: video.file names media/demo.mp4, which isn't an MP4 or WebM video; encode it as MP4 with H.264, or as WebM` |
+| A file an overview page names that's a Git LFS pointer | `skills/src/skills/build-feature/overview.md: video.file names media/demo.mp4, which is a Git LFS pointer; skills/src/ holds files in Git itself, so commit the file without LFS` |
+| An HTML `<img>` tag in an overview page, outside code | `skills/src/skills/build-feature/overview.md: an HTML <img> tag shows an image that library check can't verify; write it in Markdown, as in ![The question tree](media/tree.png)` |
 | An overview page's image that isn't a PNG, JPEG, WebP, or GIF, or is larger than 2 MB | `skills/src/skills/build-feature/overview.md: video.poster names media/poster.png, which is larger than 2 MB; shrink it to 2 MB or less` |
-| An overview page's captions that aren't WebVTT | `skills/src/skills/build-feature/overview.md: video.captions names media/demo.srt, which isn't a WebVTT file; it starts with WEBVTT and ends in .vtt` |
+| An overview page's captions that aren't WebVTT | `skills/src/skills/build-feature/overview.md: video.captions names media/demo.vtt, which isn't a WebVTT file; it starts with WEBVTT and ends in .vtt` |
 | A built skill that isn't what its source builds, with code `stale-build` | `skills/dist/build-feature/ isn't what skills/src/skills/build-feature/ builds. Edit the source, not the built folder` |
 | A built skill without a source, with code `stale-build` | `skills/dist/old-skill/ has no source in skills/src/` |
 | A skills index that isn't what build writes, with code `stale-build` | `skills/README.md is missing or out of date` |
@@ -477,7 +482,7 @@ Check warns, without failing, when:
 - A skill declares a `license` and the library declares none: `skills/src/skills/build-feature/SKILL.md: license is MIT, but the library declares no license. Declare the library's terms in library.license.`
 - A file in a skill folder is neither tracked nor ignored by Git: `skills/build-feature/scripts/new-check.sh isn't tracked by Git, so it isn't part of the skill. Add it with git add, or ignore it.`
 - A skill ships its own `agents/openai.yaml` that sets only the text the metadata keys generate: `skills/add-skill/agents/openai.yaml: it sets only interface text, which Trailguide generates for each project from SKILL.md. Set metadata.display-name, short-description, and default-prompt in SKILL.md instead, then delete this file.` See [Text agents show](#text-agents-show).
-- A skill or stack has no overview page: `No overview page yet for skills/src/skills/build-feature, skills/src/stacks/delivery. Add an overview.md to each, so catalogs such as Skillmart can show what it does and why: https://trailguide.fabricahq.com/guides/write-skills/#write-the-overview-page`
+- A skill or stack has no overview page, naming the first five and counting the rest: `No overview page yet for skills/src/skills/build-feature, skills/src/stacks/delivery. Add an overview.md to each, so catalogs such as Skillmart can show what it does and why: https://trailguide.fabricahq.com/guides/write-skills/#write-the-overview-page`
 
 To find curated skills' names, check reads each curated source at its `ref`, so it needs access to those repositories.
 

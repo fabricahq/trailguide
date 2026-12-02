@@ -60,12 +60,22 @@ func TestBuild_WritesTheBuiltSkillsAndIndexThatCheckRequires(t *testing.T) {
 	if !slices.ContainsFunc(result.Changed, func(file string) bool { return strings.HasSuffix(file, "skills/dist") }) {
 		t.Fatalf("adding a skill didn't build it: %+v", result)
 	}
-	// The draft fails check at its source, where the author edits it.
+	// The starter overview page fails check first, then the SKILL.md draft, each at its source, where the author
+	// edits it.
+	if _, err := Check(ctx, options); failureCode(err) != "invalid-skill" || !strings.Contains(err.Error(), "skills/src/stacks/fk-stack/skills/fk-build-ui/overview.md: it's still the starter page") {
+		t.Fatalf("check accepted the starter overview page: %v", err)
+	}
+	if err := os.Remove(filepath.Join(options.Directory, "skills/src/stacks/fk-stack/skills/fk-build-ui/overview.md")); err != nil {
+		t.Fatal(err)
+	}
 	if _, err := Check(ctx, options); err == nil || !strings.Contains(err.Error(), "skills/src/stacks/fk-stack/skills/fk-build-ui/SKILL.md: complete the draft") {
 		t.Fatalf("check accepted the draft, or named it elsewhere: %v", err)
 	}
 	writeFiles(t, options.Directory, map[string]string{
 		"skills/src/stacks/fk-stack/README.md":                               "# FK stack\n\nSkills that build with the FK components.\n",
+		"skills/src/stacks/fk-stack/skills/fk-build-ui/overview.md":          "---\ntagline: Build pages from the FK components.\nvideo:\n  file: media/demo.mp4\n  poster: media/poster.png\n---\n\nBuild a page.\n",
+		"skills/src/stacks/fk-stack/skills/fk-build-ui/media/demo.mp4":       "\x00\x00\x00\x18ftypmp42rest",
+		"skills/src/stacks/fk-stack/skills/fk-build-ui/media/poster.png":     "\x89PNG\r\n\x1a\nrest",
 		"skills/src/stacks/fk-stack/skills/fk-build-ui/SKILL.md":             "---\nname: fk-build-ui\ndescription: Builds pages from the FK components. Use when building a page.\n---\n\nUse the [components](../../shared/components/).\n",
 		"skills/src/stacks/fk-stack/skills/fk-build-ui/README.md":            "# FK build UI\n\n![A dashboard it built](images/dashboard.png)\n",
 		"skills/src/stacks/fk-stack/skills/fk-build-ui/images/dashboard.png": "png",
@@ -85,7 +95,7 @@ func TestBuild_WritesTheBuiltSkillsAndIndexThatCheckRequires(t *testing.T) {
 	if err != nil || !strings.Contains(string(skill), "[components](components/)") {
 		t.Fatalf("built SKILL.md = %q, %v", skill, err)
 	}
-	for _, absent := range []string{"skills/dist/fk-build-ui/README.md", "skills/dist/fk-build-ui/images"} {
+	for _, absent := range []string{"skills/dist/fk-build-ui/README.md", "skills/dist/fk-build-ui/images", "skills/dist/fk-build-ui/overview.md", "skills/dist/fk-build-ui/media"} {
 		if _, err := os.Stat(filepath.Join(options.Directory, absent)); !os.IsNotExist(err) {
 			t.Errorf("%s shipped: %v", absent, err)
 		}
@@ -94,8 +104,15 @@ func TestBuild_WritesTheBuiltSkillsAndIndexThatCheckRequires(t *testing.T) {
 	if err != nil || !strings.Contains(string(index), "## [FK stack](src/stacks/fk-stack/)") || !strings.Contains(string(index), "| [fk-build-ui](src/stacks/fk-stack/skills/fk-build-ui/) | available | acme |") {
 		t.Fatalf("index = %s, %v", index, err)
 	}
-	if _, err := Check(ctx, options); err != nil {
+	checked, err := Check(ctx, options)
+	if err != nil {
 		t.Fatal(err)
+	}
+	// The stack has no overview page, so check notes it, without failing.
+	if !slices.ContainsFunc(checked.Warnings, func(w string) bool {
+		return strings.HasPrefix(w, "No overview page yet for skills/src/stacks/fk-stack. Add an overview.md")
+	}) {
+		t.Fatalf("warnings = %q, want one naming the stack without an overview page", checked.Warnings)
 	}
 	again, err := Build(ctx, options)
 	if err != nil || len(again.Written) != 0 || len(again.Changed) != 0 {
@@ -125,6 +142,11 @@ func TestBuild_WritesTheBuiltSkillsAndIndexThatCheckRequires(t *testing.T) {
 	writeFiles(t, options.Directory, map[string]string{"skills/src/skills/other/README.md": "# Other\n\n![](shot.png)\n", "skills/src/skills/other/shot.png": "png"})
 	if _, err := Check(ctx, options); failureCode(err) != "invalid-skill" || !strings.Contains(err.Error(), "skills/src/skills/other/README.md: the image shot.png has no alt text") {
 		t.Fatalf("check accepted an image without alt text: %v", err)
+	}
+	// So does an overview page that names a file it doesn't have.
+	writeFiles(t, options.Directory, map[string]string{"skills/src/skills/other/README.md": "# Other\n\n![The other screen](shot.png)\n", "skills/src/skills/other/overview.md": "---\ntagline: T\ngallery:\n  - file: media/gone.png\n    alt: Gone\n---\n\nPitch.\n"})
+	if _, err := Check(ctx, options); failureCode(err) != "invalid-skill" || !strings.Contains(err.Error(), "an overview page has problems:\n  - skills/src/skills/other/overview.md: gallery[0] names media/gone.png, which doesn't exist") {
+		t.Fatalf("check accepted an overview page's missing image: %v", err)
 	}
 }
 

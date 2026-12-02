@@ -86,6 +86,12 @@ func TestParseOverview_RejectsWhatACatalogCantShow(t *testing.T) {
 		{"a gallery image without alt text", "---\ntagline: T\ngallery:\n  - file: media/g.png\n---\n\nPitch.\n", "expected alt"},
 		{"an empty gallery", "---\ntagline: T\ngallery: []\n---\n\nPitch.\n", "expected a list of images"},
 		{"a path that leaves the folder", "---\ntagline: T\ncover: ../x.png\n---\n\nPitch.\n", "contained relative path"},
+		{"a cover outside media/", "---\ntagline: T\ncover: shot.png\n---\n\nPitch.\n", "shot.png isn't in media/"},
+		{"a video that isn't MP4 or WebM", "---\ntagline: T\nvideo:\n  file: media/v.mov\n  poster: media/p.png\n---\n\nPitch.\n", "media/v.mov isn't an MP4 or WebM video"},
+		{"an SVG poster", "---\ntagline: T\nvideo:\n  file: media/v.mp4\n  poster: media/p.svg\n---\n\nPitch.\n", "media/p.svg isn't a PNG, JPEG, WebP, or GIF image"},
+		{"captions that aren't WebVTT", "---\ntagline: T\nvideo:\n  file: media/v.mp4\n  poster: media/p.png\n  captions: media/c.srt\n---\n\nPitch.\n", "media/c.srt isn't a WebVTT file"},
+		{"thirteen gallery images", "---\ntagline: T\ngallery:\n" + strings.Repeat("  - file: media/g.png\n    alt: G\n", MaxGalleryImages+1) + "---\n\nPitch.\n", "has 13 images; keep it to 12 or fewer"},
+		{"invalid YAML on its own line", "---\nsummary: S\ntagline: Ship faster: verify\n---\n\nPitch.\n", "line 3"},
 		{"no body", "---\ntagline: T\n---\n\n", "expected Markdown after the front matter"},
 	} {
 		_, err := ParseOverview([]byte(test.text), "overview.md")
@@ -106,12 +112,17 @@ func TestOverviewProblems_ChecksEveryFileThePageShows(t *testing.T) {
 		"skills/a/media/slide-2.png":  png,
 		"skills/a/media/gap.png":      png,
 		"skills/b/SKILL.md":           skillFile("b", "B.\n"),
-		"skills/b/overview.md":        "---\ntagline: T\ncover: shot.png\nvideo:\n  file: media/v.mov\n  poster: media/big.png\n  captions: media/c.srt\ngallery:\n  - file: media/gone.png\n    alt: Gone\n  - file: media/fake.png\n    alt: Fake\n---\n\nPitch. ![](media/x.png) ![Out](../a/media/gap.png) <img src=\"x.png\">\n",
-		"skills/b/shot.png":           png,
-		"skills/b/media/v.mov":        mp4,
+		"skills/b/overview.md":        "---\ntagline: T\ncover: media/lfs.png\nvideo:\n  file: media/v.mp4\n  poster: media/big.png\n  captions: media/c.vtt\ngallery:\n  - file: media/gone.png\n    alt: Gone\n  - file: media/fake.png\n    alt: Fake\n---\n\nPitch. ![](media/x.png) ![Out](../a/media/gap.png) ![Loose](notes.png) <img src=\"x.png\">\n",
+		"skills/b/media/lfs.png":      "version https://git-lfs.github.com/spec/v1\noid sha256:abc\nsize 12\n",
+		"skills/b/notes.png":          png,
+		"skills/b/media/v.mp4":        webm,
 		"skills/b/media/big.png":      png + strings.Repeat("x", MaxReadmeImageBytes),
-		"skills/b/media/c.srt":        "1\n00:00:00,000 --> 00:00:02,000\nHi\n",
+		"skills/b/media/c.vtt":        "1\n00:00:00,000 --> 00:00:02,000\nHi\n",
 		"skills/b/media/fake.png":     "not an image",
+		"skills/d/SKILL.md":           skillFile("d", "D.\n"),
+		"skills/d/overview.md":        string(OverviewDraft()),
+		"skills/e/SKILL.md":           skillFile("e", "E.\n"),
+		"skills/e/overview.md":        "---\ntagline: " + strings.Repeat("a", MaxTaglineLength+1) + "\n---\n\nPitch.\n",
 		"stacks/fk/overview.md":       "---\ntagline: T\nvideo:\n  file: media/v.webm\n  poster: media/p.png\n---\n\nPitch.\n",
 		"stacks/fk/media/v.webm":      webm + strings.Repeat("x", MaxVideoBytes),
 		"stacks/fk/media/p.png":       png,
@@ -126,22 +137,29 @@ func TestOverviewProblems_ChecksEveryFileThePageShows(t *testing.T) {
 	}
 	b := got["skills/src/skills/b/overview.md"]
 	for _, want := range []string{
-		"cover names shot.png, which isn't in media/",
-		"video.file names media/v.mov, which isn't an MP4 or WebM video",
+		"cover names media/lfs.png, which is a Git LFS pointer",
+		"video.file names media/v.mp4, which isn't an MP4 or WebM video",
 		"video.poster names media/big.png, which is larger than 2 MB",
-		"video.captions names media/c.srt, which isn't a WebVTT file",
+		"video.captions names media/c.vtt, which isn't a WebVTT file",
 		"gallery[0] names media/gone.png, which doesn't exist in skills/src/skills/b/",
 		"gallery[1] names media/fake.png, which isn't a PNG, JPEG, WebP, or GIF image",
 		"the image media/x.png has no alt text",
 		"the image ../a/media/gap.png is outside skills/src/skills/b/",
+		"the image notes.png names notes.png, which isn't in media/",
 		"an HTML <img> tag",
 	} {
 		if !slices.ContainsFunc(b, func(problem string) bool { return strings.HasPrefix(problem, want) }) {
 			t.Errorf("missing %q in %q", want, b)
 		}
 	}
-	if len(b) != 9 {
-		t.Errorf("b's problems = %q, want 9", b)
+	if len(b) != 10 {
+		t.Errorf("b's problems = %q, want 10", b)
+	}
+	if d := got["skills/src/skills/d/overview.md"]; len(d) != 1 || !strings.HasPrefix(d[0], "it's still the starter page") {
+		t.Errorf("the starter page's problems = %q, want one saying it's the starter", d)
+	}
+	if e := got["skills/src/skills/e/overview.md"]; len(e) != 1 || e[0] != "tagline: is 121 characters; keep it to 120 or fewer" {
+		t.Errorf("a long tagline's problems = %q, want one naming the field", e)
 	}
 	if fk := got["skills/src/stacks/fk/overview.md"]; len(fk) != 1 || !strings.Contains(fk[0], "larger than 10 MB") {
 		t.Errorf("stack's problems = %q, want one about the video's size", fk)
@@ -211,5 +229,17 @@ func TestOverviewProblems_ReportsADefaultCoversProblemOnce(t *testing.T) {
 	}))
 	if len(problems) != 1 || !strings.HasPrefix(problems[0].Problem, "video.poster names media/p.png, which is larger than 2 MB") {
 		t.Fatalf("problems = %+v, want one about the poster", problems)
+	}
+}
+
+func TestParseOverview_AcceptsEachLimit(t *testing.T) {
+	text := "---\ntagline: " + strings.Repeat("é", MaxTaglineLength) + "\nsummary: " + strings.Repeat("é", MaxSummaryLength) +
+		"\ngallery:\n" + strings.Repeat("  - file: media/g.png\n    alt: G\n", MaxGalleryImages) + "---\n\nPitch.\n"
+	page, err := ParseOverview([]byte(text), "overview.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(page.Gallery) != MaxGalleryImages {
+		t.Errorf("gallery has %d images, want %d", len(page.Gallery), MaxGalleryImages)
 	}
 }

@@ -1,7 +1,7 @@
 // Package skillcatalog reads what a catalog shows for each skill a library publishes, such as Skillmart's skill page:
-// where the skill's built and source folders are in the library's repository, the README.md that is its page and
-// the images it shows, its overview page and the media it shows, where a forked skill came from, the commands that install it, and the files of a copy people
-// can install by hand.
+// where the skill's built and source folders are in the library's repository, its README.md and the images it shows,
+// its overview page and the media it shows, where a forked skill came from, the commands that install it, and the
+// files of a copy people can install by hand.
 //
 // It covers libraries of library schema version 3 and later, which keep each skill's source in skills/src/ and
 // publish the skill built from it in skills/dist/<name>/. Like the trailguide package, it parses bytes the caller
@@ -63,7 +63,8 @@ func SkillSourcePath(paths []string, name string) (Source, bool) {
 	return found, found.Path != ""
 }
 
-// Readme is a skill's README.md, its page for people: Path, its repository path, Text, its bytes, and Images, the
+// Readme is a skill's README.md, its page for people reading the repository, which a catalog may show beside the
+// overview page: Path, its repository path, Text, its bytes, and Images, the
 // sorted repository paths of the images in the skill's folder that it shows. Images on the web, such as an https
 // URL, aren't listed; a page shows them as they are.
 type Readme struct {
@@ -128,15 +129,21 @@ type Image struct {
 
 // SkillOverview returns the overview page of the skill whose source is at source, from files, the files of the
 // library's commit by repository path, which must hold at least its overview.md. It reports false when the skill has
-// none, and fails when its front matter is invalid. trailguide library check also fails a library whose overview
-// page names a missing file, one outside the skill's media/ folder, or one of the wrong format or size.
+// none, and fails when its front matter is invalid. Every file the page names, and every image in Images, is in the
+// skill's media/ folder and has an image's, a video's, or captions' extension, so a catalog may serve them by
+// extension; whether the files exist and hold what their extensions say, and their sizes, only trailguide library
+// check verifies.
 func SkillOverview(files map[string][]byte, source Source) (Overview, bool, error) {
-	return FolderOverview(files, source.Path)
+	return folderOverview(files, source.Path)
 }
 
-// FolderOverview returns the overview page in folder, the repository path of a skill's or stack's source folder,
-// such as StackSourcePath returns, as SkillOverview does.
-func FolderOverview(files map[string][]byte, folder string) (Overview, bool, error) {
+// StackOverview returns the overview page of the stack named name, as SkillOverview does for a skill.
+func StackOverview(files map[string][]byte, name string) (Overview, bool, error) {
+	return folderOverview(files, StackSourcePath(name))
+}
+
+// folderOverview returns the overview page in folder, the repository path of a skill's or stack's source folder.
+func folderOverview(files map[string][]byte, folder string) (Overview, bool, error) {
 	name := folder + "/" + skillbuild.OverviewFile
 	data, ok := files[name]
 	if !ok {
@@ -161,7 +168,8 @@ func FolderOverview(files map[string][]byte, folder string) (Overview, bool, err
 	}
 	for _, image := range rules.MarkdownImages(page.Body) {
 		target, _, local, err := rules.RelativeTarget(image.Destination, name)
-		if err == nil && local && strings.HasPrefix(target, folder+"/") && !slices.Contains(overview.Images, target) {
+		relative, inFolder := strings.CutPrefix(target, folder+"/")
+		if err == nil && local && inFolder && skillbuild.IsOverviewImage(relative) && !slices.Contains(overview.Images, target) {
 			overview.Images = append(overview.Images, target)
 		}
 	}

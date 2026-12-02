@@ -35,6 +35,8 @@ type BuildResult struct {
 	Written []string `json:"written"`
 	// MinimumRaised is the release the build set library.yaml's minTrailguideVersion to, or empty; see raiseMinimum.
 	MinimumRaised string `json:"minimumRaised,omitempty"`
+	// MinimumReason says why the build raised minTrailguideVersion, in a sentence, or is empty.
+	MinimumReason string `json:"minimumReason,omitempty"`
 	// Warnings says that the repository's check workflow installs a release older than MinimumRaised, or is empty.
 	Warnings []string `json:"warnings"`
 }
@@ -97,7 +99,7 @@ func buildIn(ctx context.Context, root *os.Root, options gitexec.Options, versio
 	if err != nil {
 		return BuildResult{}, err
 	}
-	raise, err := planMinimumRaise(ctx, root, built, manifest, version)
+	raise, err := planMinimumRaise(ctx, root, built, skillbuild.HasOverviewPages(buildTree(sources)), manifest, version)
 	if err != nil {
 		return BuildResult{}, err
 	}
@@ -147,7 +149,7 @@ func buildIn(ctx context.Context, root *os.Root, options gitexec.Options, versio
 		if err := filetxn.ReplaceFile(ctx, root, libraryFilePath, raise.manifest); err != nil {
 			return BuildResult{}, err
 		}
-		result.MinimumRaised = raise.version
+		result.MinimumRaised, result.MinimumReason = raise.version, raise.reason
 		result.Warnings = append(result.Warnings, raise.warnings...)
 		result.Written = append(result.Written, filepath.Join(root.Name(), filepath.FromSlash(libraryFilePath)))
 	}
@@ -160,16 +162,18 @@ func buildIn(ctx context.Context, root *os.Root, options gitexec.Options, versio
 type minimumRaise struct {
 	manifest []byte
 	version  string
+	reason   string
 	warnings []string
 }
 
 // planMinimumRaise decides, before the build writes anything, whether it raises minTrailguideVersion in manifest, the
-// library's library.yaml, to version, this build's version: when version is a release, built, the library's built
-// skills, record provenance, and the field still admits a release before rules.ProvenanceRelease. Those releases read
-// the provenance keys as reserved and build without them, so their check would call the built skills stale and their
-// build would strip what this one wrote; the raise shuts them out with a message naming the release to install, once,
-// as moving a project's layout does.
-func planMinimumRaise(ctx context.Context, root *os.Root, built skillbuild.Library, manifest []byte, version string) (minimumRaise, error) {
+// library's library.yaml, to version, this build's version, when version is a release: when built, the library's
+// built skills, record provenance and the field still admits a release before rules.ProvenanceRelease, or when
+// overviews, which reports whether the sources hold overview pages, is true and the field still admits a release
+// before rules.OverviewRelease. Those releases read the provenance keys as reserved, or ship the overview pages, so
+// their check would call the built skills stale and their build would undo what this one wrote; the raise shuts them
+// out with a message naming the release to install, once, as moving a project's layout does.
+func planMinimumRaise(ctx context.Context, root *os.Root, built skillbuild.Library, overviews bool, manifest []byte, version string) (minimumRaise, error) {
 	release, ok := rules.ReleaseVersion(version)
 	if !ok || librarytree.ManifestName(manifest) != librarytree.LibraryFile {
 		return minimumRaise{}, nil
@@ -178,21 +182,27 @@ func planMinimumRaise(ctx context.Context, root *os.Root, built skillbuild.Libra
 	if minimum, ok := rules.MinimumVersion(manifest); ok {
 		declared = &minimum
 	}
-	if !rules.AdmitsPreProvenance(declared) || (declared != nil && declared.Compare(release) >= 0) {
+	if declared != nil && declared.Compare(release) >= 0 {
 		return minimumRaise{}, nil
 	}
+	var reason string
 	stamped := slices.ContainsFunc(slices.Collect(maps.Values(built.Skills)), func(skill skillbuild.Skill) bool {
 		metadata, err := skills.ReadMetadata(skill.Files[skills.File], "")
 		return err == nil && !skills.ReadProvenance(metadata).IsZero()
 	})
-	if !stamped {
+	switch {
+	case overviews && (declared == nil || declared.Compare(rules.OverviewRelease) < 0):
+		reason = "the skill sources have overview pages, which releases before " + rules.OverviewRelease.String() + " would ship in the built skills and call them stale."
+	case stamped && rules.AdmitsPreProvenance(declared):
+		reason = "the built skills record their provenance, which releases before " + rules.ProvenanceRelease.String() + " would call stale and strip."
+	default:
 		return minimumRaise{}, nil
 	}
 	raised, err := rules.SetLibraryMinimumVersion(manifest, release)
 	if err != nil {
 		return minimumRaise{}, err
 	}
-	plan := minimumRaise{manifest: raised, version: release.String()}
+	plan := minimumRaise{manifest: raised, version: release.String(), reason: reason}
 	if installed, pinned, err := CheckWorkflowRelease(ctx, root); err != nil {
 		return minimumRaise{}, err
 	} else if pinned && installed.Compare(release) < 0 {
@@ -299,13 +309,19 @@ func requireOverviews(sources *filetxn.Tree) error {
 }
 
 // missingOverviewsWarning returns the warning that the skills and stacks in sources, the files of skills/src/,
-// without an overview page have none, or empty when every one has one.
+// without an overview page have none, naming the first five, or empty when every one has one.
 func missingOverviewsWarning(sources *filetxn.Tree) string {
 	missing := skillbuild.MissingOverviews(buildTree(sources))
 	if len(missing) == 0 {
 		return ""
 	}
-	return "No overview page yet for " + strings.Join(missing, ", ") + ". Add an overview.md to each, so catalogs such as Skillmart can show what it does and why: https://trailguide.fabricahq.com/guides/write-skills/#write-the-overview-page"
+	// A library with many skills gets a short warning, which names a few and counts the rest.
+	const named = 5
+	list := strings.Join(missing[:min(len(missing), named)], ", ")
+	if len(missing) > named {
+		list += fmt.Sprintf(", and %d more", len(missing)-named)
+	}
+	return "No overview page yet for " + list + ". Add an overview.md to each, so catalogs such as Skillmart can show what it does and why: https://trailguide.fabricahq.com/guides/write-skills/#write-the-overview-page"
 }
 
 // problemsFailure returns an invalid-skill failure whose message is heading and then each problem on its own line.

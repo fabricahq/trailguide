@@ -102,6 +102,10 @@ func skillCreatedReport(added, changed, warnings []string, name string, scope au
 	instruction := "Next: Open SKILL.md above in your editor.\nKeep the frontmatter between the --- lines at the top. Below it:\n  - Number the steps, in the order the agent takes them.\n  - Name the rules each step applies, and list their IDs in metadata.trailguide-rules-used.\n  - Replace <...> placeholders and remove the sections you don't need." +
 		"\n  - Remove the " + rules.DraftMarker + " marker when the skill is complete."
 	steps := []nextStep{{Instruction: instruction}}
+	if built {
+		// A library of library schema version 3 also gets a starter overview page, which check refuses as it is.
+		steps = append(steps, nextStep{Instruction: "Then write overview.md, the page catalogs such as Skillmart show people deciding whether to install\nthe skill, and remove its marker too, or delete it for now. See\nhttps://trailguide.fabricahq.com/guides/write-skills/#write-the-overview-page"})
+	}
 	validate, then := []string{scope.command("check")}, "Then validate the library:"
 	if built {
 		validate, then = []string{scope.command("build"), scope.command("check")}, "Then build and validate the library:"

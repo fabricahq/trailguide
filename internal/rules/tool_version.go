@@ -44,6 +44,11 @@ func ReleaseVersion(running string) (ToolVersion, bool) {
 // build without them, so their check calls the copies stale and their build strips the keys.
 var ProvenanceRelease = ToolVersion{trailguide.RuleVersion{Major: 0, Minor: 13, Patch: 0}}
 
+// OverviewRelease is the first release that reads overview pages, overview.md and media/ in a skill's or stack's
+// source folder. Earlier releases ship both in the skills they build and refuse them in a stack, so their check calls
+// the built skills stale.
+var OverviewRelease = ToolVersion{trailguide.RuleVersion{Major: 0, Minor: 14, Patch: 0}}
+
 // AdmitsPreProvenance reports whether minimum, a minTrailguideVersion or nil when there is none, still lets a release
 // before ProvenanceRelease work in the repository, so that a release that writes provenance should raise it.
 func AdmitsPreProvenance(minimum *ToolVersion) bool {

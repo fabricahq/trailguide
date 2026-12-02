@@ -6,9 +6,9 @@ package skillbuild
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"maps"
-	"net/http"
 	"path"
 	"slices"
 	"strings"
@@ -73,7 +73,8 @@ func ParseOverview(data []byte, location string) (Overview, error) {
 	if err != nil {
 		return Overview{}, overviewInvalid(location, "expected front matter with at least a tagline, between --- lines, then the page's Markdown")
 	}
-	_, value, err := decode.YAML([]byte(document.Frontmatter), location)
+	// The front matter starts on the file's second line, after its opening ---.
+	_, value, err := decode.YAMLAt([]byte(document.Frontmatter), location, 2)
 	if err != nil {
 		return Overview{}, err
 	}
@@ -97,7 +98,7 @@ func ParseOverview(data []byte, location string) (Overview, error) {
 		}
 	}
 	if raw, ok := fields["cover"]; ok {
-		if page.Cover, err = decode.Path(raw, location+".cover"); err != nil {
+		if page.Cover, err = mediaPath(raw, location+".cover", imageMedia); err != nil {
 			return Overview{}, err
 		}
 	}
@@ -141,14 +142,14 @@ func parseVideo(raw json.RawMessage, location string) (OverviewVideo, error) {
 			return OverviewVideo{}, overviewInvalid(location, "expected "+required+": the video's file and poster, the image shown before it plays")
 		}
 	}
-	if video.File, err = decode.Path(fields["file"], location+".file"); err != nil {
+	if video.File, err = mediaPath(fields["file"], location+".file", videoMedia); err != nil {
 		return OverviewVideo{}, err
 	}
-	if video.Poster, err = decode.Path(fields["poster"], location+".poster"); err != nil {
+	if video.Poster, err = mediaPath(fields["poster"], location+".poster", imageMedia); err != nil {
 		return OverviewVideo{}, err
 	}
 	if raw, ok := fields["captions"]; ok {
-		if video.Captions, err = decode.Path(raw, location+".captions"); err != nil {
+		if video.Captions, err = mediaPath(raw, location+".captions", captionsMedia); err != nil {
 			return OverviewVideo{}, err
 		}
 	}
@@ -185,7 +186,7 @@ func parseGallery(raw json.RawMessage, location string) ([]OverviewImage, error)
 			}
 		}
 		var image OverviewImage
-		if image.File, err = decode.Path(fields["file"], where+".file"); err != nil {
+		if image.File, err = mediaPath(fields["file"], where+".file", imageMedia); err != nil {
 			return nil, err
 		}
 		if image.Alt, err = decode.Line(fields["alt"], where+".alt"); err != nil {
@@ -211,6 +212,43 @@ func shortLine(raw json.RawMessage, location string, limit int) (string, error) 
 		return "", overviewInvalid(location, fmt.Sprintf("is %d characters; keep it to %d or fewer", n, limit))
 	}
 	return line, nil
+}
+
+// mediaKind is a kind of file an overview page shows: the extensions it may have, and what it must be.
+type mediaKind struct {
+	extensions []string
+	want       string
+}
+
+var (
+	imageMedia    = mediaKind{[]string{".png", ".jpg", ".jpeg", ".webp", ".gif"}, "a PNG, JPEG, WebP, or GIF image"}
+	videoMedia    = mediaKind{[]string{".mp4", ".webm"}, "an MP4 or WebM video; encode it as MP4 with H.264, or as WebM"}
+	captionsMedia = mediaKind{[]string{".vtt"}, "a WebVTT file, ending in .vtt"}
+)
+
+// IsOverviewImage reports whether name, a path relative to a skill's or stack's folder, is where an overview page
+// may keep an image: in media/, with an image's extension.
+func IsOverviewImage(name string) bool {
+	return inMedia(name) && slices.Contains(imageMedia.extensions, strings.ToLower(path.Ext(name)))
+}
+
+// inMedia reports whether name, a clean path relative to a page's folder, is in its media/ folder.
+func inMedia(name string) bool { return strings.HasPrefix(name, MediaFolder+"/") }
+
+// mediaPath returns the path at location, which must be in the page's media/ folder, with an extension of kind, so a
+// catalog that serves the page's files by their extension serves only images, video, and captions.
+func mediaPath(raw json.RawMessage, location string, kind mediaKind) (string, error) {
+	name, err := decode.Path(raw, location)
+	if err != nil {
+		return "", err
+	}
+	if !inMedia(name) {
+		return "", overviewInvalid(location, name+" isn't in media/; keep the page's images and video in its media/ folder")
+	}
+	if !slices.Contains(kind.extensions, strings.ToLower(path.Ext(name))) {
+		return "", overviewInvalid(location, name+" isn't "+kind.want)
+	}
+	return name, nil
 }
 
 func overviewInvalid(location, problem string) error {
@@ -248,6 +286,9 @@ func MissingOverviews(tree Tree) []string {
 // folder, of the wrong format, or too large. Images in the page's Markdown need alt text and must be in media/ too,
 // unless they're on the web, and an HTML <img> tag, which it can't check, is a problem. An overview page never
 // ships, so these don't stop Build; library check reports them.
+//
+// A page that still carries rules.DraftMarker, as OverviewDraft writes it, is a problem of its own, so a starter page
+// can't reach a catalog.
 func OverviewProblems(tree Tree) []Problem {
 	problems := []Problem{}
 	for _, folder := range OverviewFolders(tree) {
@@ -256,14 +297,19 @@ func OverviewProblems(tree Tree) []Problem {
 			continue
 		}
 		location := SourceFolder + "/" + folder + "/" + OverviewFile
+		if rules.HasDraftMarker(data) {
+			problems = append(problems, Problem{Location: location, Problem: "it's still the starter page; write its tagline, pitch, and media, then remove its trailguide:draft marker, or delete overview.md"})
+			continue
+		}
 		page, err := ParseOverview(data, location)
 		if err != nil {
 			problem := err.Error()
-			if validation, ok := err.(*decode.ValidationError); ok && validation.Location == location {
+			var validation *decode.ValidationError
+			if errors.As(err, &validation) {
 				problem = validation.Problem
-			} else {
-				problem = strings.TrimPrefix(problem, location)
-				problem = strings.TrimPrefix(problem, ": ")
+				if field := strings.TrimPrefix(validation.Location, location+"."); field != validation.Location {
+					problem = field + ": " + problem
+				}
 			}
 			problems = append(problems, Problem{Location: location, Problem: problem})
 			continue
@@ -343,7 +389,18 @@ func (m *mediaCheck) file(field, name string) ([]byte, string) {
 	if !ok {
 		return nil, fmt.Sprintf("%s names %s, which doesn't exist in %s/", field, name, SourceFolder+"/"+m.folder)
 	}
+	if strings.HasPrefix(strings.ReplaceAll(string(data[:min(len(data), 128)]), "\r\n", "\n"), "version https://git-lfs.github.com/spec/v1\n") {
+		return nil, fmt.Sprintf("%s names %s, which is a Git LFS pointer; skills/src/ holds files in Git itself, so commit the file without LFS", field, name)
+	}
 	return data, ""
+}
+
+// isImage reports whether data starts as a PNG, JPEG, GIF, or WebP image does.
+func isImage(data []byte) bool {
+	return bytes.HasPrefix(data, []byte("\x89PNG\r\n\x1a\n")) ||
+		bytes.HasPrefix(data, []byte{0xff, 0xd8, 0xff}) ||
+		bytes.HasPrefix(data, []byte("GIF87a")) || bytes.HasPrefix(data, []byte("GIF89a")) ||
+		(len(data) >= 12 && string(data[:4]) == "RIFF" && string(data[8:12]) == "WEBP")
 }
 
 // image returns what's wrong with the image name, or empty: it must be a PNG, JPEG, WebP, or GIF of at most
@@ -353,7 +410,7 @@ func (m *mediaCheck) image(field, name string) string {
 	if problem != "" {
 		return problem
 	}
-	if !slices.Contains([]string{"image/png", "image/jpeg", "image/webp", "image/gif"}, http.DetectContentType(data)) {
+	if !isImage(data) {
 		return fmt.Sprintf("%s names %s, which isn't a PNG, JPEG, WebP, or GIF image", field, name)
 	}
 	if len(data) > MaxReadmeImageBytes {
@@ -396,4 +453,52 @@ func (m *mediaCheck) captions(name string) string {
 		return fmt.Sprintf("video.captions names %s, which is larger than 1 MB", name)
 	}
 	return ""
+}
+
+// OverviewDraft returns the starter overview page trailguide library add skill writes for a new skill: front matter
+// and sections for the author to replace, marked with rules.DraftMarker, which library check reports until the
+// author removes it.
+func OverviewDraft() []byte {
+	return []byte(`---
+tagline: <Say what the reader gets, and how the skill delivers it, in one line of at most 120 characters.>
+summary: <Optional. A shorter line for lists, at most 100 characters.>
+# video:
+#   file: media/demo.mp4
+#   poster: media/poster.png
+#   captions: media/demo.vtt
+#   title: <What the walkthrough shows>
+# gallery:
+#   - file: media/slide-1.png
+#     alt: <What the slide shows, for people who can't see it>
+#     caption: <Optional. A line under the slide.>
+---
+
+` + rules.DraftMarker + `
+
+<Pitch the skill in the imperative, in a sentence or two: "Generate a verify skill for your project...".>
+
+## Why it exists
+
+<The problem it solves, for someone deciding whether to install it.>
+
+## What you get
+
+<What the skill produces or changes.>
+`)
+}
+
+// HasOverviewPages reports whether tree, the files of skills/src/, holds an overview page, or a media/ folder for
+// one, in a skill's or stack's folder.
+func HasOverviewPages(tree Tree) bool {
+	for _, folder := range OverviewFolders(tree) {
+		if _, ok := tree.Files[folder+"/"+OverviewFile]; ok {
+			return true
+		}
+		for name := range tree.Files {
+			if strings.HasPrefix(name, folder+"/"+MediaFolder+"/") {
+				return true
+			}
+		}
+	}
+	return false
 }

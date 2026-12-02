@@ -213,7 +213,12 @@ func (p *SkillPlan) Commit(ctx context.Context, description, kind string) (Autho
 		if err != nil {
 			return nil, err
 		}
-		return withSkillsGuide(ctx, root, layout, []filetxn.File{{Path: path.Join(folder, skills.File), Content: data}})
+		files := []filetxn.File{{Path: path.Join(folder, skills.File), Content: data}}
+		if layout.AtRoot() {
+			// A starter overview page, which library check reports until the author writes it.
+			files = append(files, filetxn.File{Path: path.Join(folder, skillbuild.OverviewFile), Content: skillbuild.OverviewDraft()})
+		}
+		return withSkillsGuide(ctx, root, layout, files)
 	})
 	result, err := authoringResult(changes, err)
 	if err != nil || !layout.AtRoot() {

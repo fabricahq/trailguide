@@ -32,6 +32,15 @@ func TestLibraryAddSkill_CreatesADraftThatCheckRefusesUntilComplete(t *testing.T
 	if err != nil || !strings.HasPrefix(string(data), draftSkill) {
 		t.Fatalf("SKILL.md %v:\n%s", err, data)
 	}
+	// The starter overview page fails check first, until the author writes it or deletes it.
+	overview := filepath.Join(directory, "skills", "src", "skills", "fix-bug", "overview.md")
+	out, diagnostic, code = runCLI(t, binary, directory, "library", "check")
+	if code != 1 || !strings.Contains(diagnostic, "skills/src/skills/fix-bug/overview.md: it's still the starter page") {
+		t.Fatalf("exit %d with the starter overview page:\n%s%s", code, out, diagnostic)
+	}
+	if err := os.WriteFile(overview, []byte("---\ntagline: Fix a bug and prove it stays fixed.\n---\n\nFix the bug, then prove it with a regression test.\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
 	out, diagnostic, code = runCLI(t, binary, directory, "library", "check")
 	if code != 1 || !strings.Contains(diagnostic, "skills/src/skills/fix-bug/SKILL.md: complete the draft and remove its trailguide:draft marker") {
 		t.Fatalf("exit %d:\n%s%s", code, out, diagnostic)
