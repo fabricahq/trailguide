@@ -124,3 +124,18 @@ func UpgradeRequired(config []byte, running string) (string, bool) {
 	file := librarytree.RepositoryPath(librarytree.ManifestName(config))
 	return fmt.Sprintf("%s: %s is %s, but this is trailguide %s; upgrade trailguide to %s or newer, then run the command again", file, MinimumVersionField, minimum, release, minimum), true
 }
+
+// SetsOverviewPages reports whether input, a library's library.yaml, sets skills.overviewPages, which releases before
+// OverviewRelease reject as an unknown field.
+func SetsOverviewPages(input []byte) bool {
+	document, err := decode.Document(input, "library.yaml")
+	if err != nil {
+		return false
+	}
+	root := document.Content[0]
+	if root.Kind != yaml.MappingNode {
+		return false
+	}
+	skillFields := mappingValue(root, "skills")
+	return skillFields != nil && skillFields.Kind == yaml.MappingNode && mappingValue(skillFields, "overviewPages") != nil
+}

@@ -61,7 +61,24 @@ type Library struct {
 	// library.yaml's skills.forks records it from library schema version 3 on. It is nil when there are none, and
 	// in version 2, whose forks are part of the library's configuration as a project, not of its manifest.
 	Forks map[string]LibraryFork `json:"forks,omitempty"`
+	// OverviewPages is how the library treats overview pages, library.yaml's skills.overviewPages from library
+	// schema version 3 on: OverviewPagesRequired, OverviewPagesOptional, or OverviewPagesOff. It is
+	// OverviewPagesOptional when the manifest doesn't say, and in library schema version 2, which has no overview
+	// pages. It is the author's policy for library check and library add skill; catalogs show whatever pages a
+	// library has, so it isn't part of the manifest's JSON.
+	OverviewPages string `json:"-"`
 }
+
+// The values of skills.overviewPages in library.yaml.
+const (
+	// OverviewPagesRequired makes library check fail for each skill and stack without an overview page, and has
+	// library add skill write a starter page.
+	OverviewPagesRequired = "required"
+	// OverviewPagesOptional, the default, has library check note each skill and stack without an overview page.
+	OverviewPagesOptional = "optional"
+	// OverviewPagesOff has library check and library add skill say nothing about missing overview pages.
+	OverviewPagesOff = "off"
+)
 
 // ProjectLevels returns the levels projects get from the library, given used, the IDs its own skills name in
 // trailguide-skills-used. In library schema version 2, they are the levels the manifest lists. From version 3 on, the
@@ -299,7 +316,30 @@ func parseLibraryFile(text []byte, file string, strict bool) (library *Library, 
 	if library.Forks, err = parseLibraryForks(skillFields["forks"], location+".skills.forks", library.Curated, library.Skills, strict); err != nil {
 		return nil, err
 	}
+	// skills.overviewPages is the author's policy, so consumers read an invalid one as the default.
+	if library.OverviewPages, err = parseOverviewPages(skillFields[overviewPagesKey], location+".skills."+overviewPagesKey); err != nil {
+		if strict {
+			return nil, err
+		}
+		library.OverviewPages = OverviewPagesOptional
+	}
 	return library, nil
+}
+
+// overviewPagesKey is the field of library.yaml's skills that sets how the library treats overview pages.
+const overviewPagesKey = "overviewPages"
+
+// parseOverviewPages validates input, skills.overviewPages of a library.yaml at location, and returns it, or
+// OverviewPagesOptional when it is missing.
+func parseOverviewPages(input json.RawMessage, location string) (string, error) {
+	if input == nil {
+		return OverviewPagesOptional, nil
+	}
+	value, err := decode.Text(input, location)
+	if err == nil && !slices.Contains([]string{OverviewPagesRequired, OverviewPagesOptional, OverviewPagesOff}, value) {
+		err = invalid(location, "expected required, optional, or off, got "+decode.Quote(value))
+	}
+	return value, err
 }
 
 // fieldLocations returns err, a translated error of parseLibraryFile, with its location, file plus a colon and the
@@ -600,7 +640,7 @@ func parseLibrary(input json.RawMessage, sources []string, location string, stri
 			return nil, err
 		}
 	}
-	result := &Library{}
+	result := &Library{OverviewPages: OverviewPagesOptional}
 	if result.SchemaVersion, err = librarySchema(fields, location, strict); err != nil {
 		return nil, err
 	}

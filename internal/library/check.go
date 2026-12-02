@@ -232,7 +232,15 @@ func checkLibrary(ctx context.Context, root *os.Root, git *libraryGit, curated C
 	result.Warnings = append(result.Warnings, warnings...)
 	result.Warnings = append(result.Warnings, interfaceFileWarnings(found, locations)...)
 	if input.layout.AtRoot() {
-		if warning := missingOverviewsWarning(input.sources); warning != "" {
+		policy := trailguide.OverviewPagesOptional
+		if declaration != nil {
+			policy = declaration.OverviewPages
+		}
+		warning, err := missingOverviews(input.sources, policy)
+		if err != nil {
+			return checkedLibrary{}, err
+		}
+		if warning != "" {
 			result.Warnings = append(result.Warnings, warning)
 		}
 	}

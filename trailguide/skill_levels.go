@@ -118,7 +118,7 @@ func parseSkillLevels(input json.RawMessage, location string, sources []string, 
 			if err := legacyLists(fields, location); err != nil {
 				return SkillLevels{}, err
 			}
-			known = append(slices.Clone(lists), aliasesKey, "forks")
+			known = append(slices.Clone(lists), aliasesKey, "forks", overviewPagesKey)
 		}
 		if err := decode.KnownFields(fields, known, location); err != nil {
 			return SkillLevels{}, err
