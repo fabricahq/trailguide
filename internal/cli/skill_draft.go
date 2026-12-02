@@ -105,7 +105,7 @@ func skillCreatedReport(added, changed, warnings []string, name string, scope au
 	steps := []nextStep{{Instruction: instruction}}
 	if overview {
 		// The starter overview page, which check refuses as it is.
-		steps = append(steps, nextStep{Instruction: "Then write overview.md, the page catalogs such as Skillmart show people deciding whether to install\nthe skill, and remove its marker too, or delete it for now. See\nhttps://trailguide.fabricahq.com/guides/write-skills/#write-the-overview-page"})
+		steps = append(steps, nextStep{Instruction: "Then write overview.md, the page catalogs such as Skillmart show people deciding whether to install\nthe skill, and remove its marker too. Unless skills.overviewPages in .trailguide/library.yaml is\nrequired, you can delete it for now instead. See\nhttps://trailguide.fabricahq.com/guides/write-skills/#write-the-overview-page"})
 	}
 	validate, then := []string{scope.command("check")}, "Then validate the library:"
 	if built {

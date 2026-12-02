@@ -140,7 +140,7 @@ skills:
 | `skills.required`, `skills.recommended` | Optional. The skills at each [level](#skill-levels). |
 | `skills.aliases` | Optional. The names projects install curated skills under; see [Aliases](#aliases). |
 | `skills.forks` | Optional. The library's skills that are forks of other repositories' skills; see [Forks](#forks). |
-| `skills.overviewPages` | Optional. How library check treats skills and stacks without an [overview page](#skill-pages): `required` fails check, `optional`, the default, notes them, and `off` says nothing. With `required`, `trailguide library add skill` writes a starter page. It isn't published: projects and catalogs ignore it. |
+| `skills.overviewPages` | Optional. How library check treats skills and stacks without an [overview page](#skill-pages): `required` fails check, `optional`, the default, notes them, and `off` says nothing. With `required`, `trailguide library add skill` writes a starter page. It isn't published: projects and catalogs ignore it. Releases before 0.14.0 reject it, so `trailguide library build` raises `minTrailguideVersion` to 0.14.0 when you set it, and library check fails with `stale-build` until the minimum is 0.14.0 or newer. |
 
 `library.yaml` holds only what the library publishes. When the repository also uses rules and skills from other repositories for its own work, as a project, `.trailguide/config.yaml` holds those settings, as in any project; see [Configuration](/reference/configuration/). A library that takes nothing for itself has no `config.yaml`. `trailguide library check` fails when `config.yaml` still has a `library` section beside `library.yaml`, since nothing reads it.
 

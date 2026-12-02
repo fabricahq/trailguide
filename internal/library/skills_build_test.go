@@ -512,6 +512,7 @@ func TestCheck_RequiresTheOverviewMinimumForPagesAndMedia(t *testing.T) {
 		{"a page under 0.13.0", "minTrailguideVersion: 0.13.0\n", map[string]string{"skills/src/stacks/fk/overview.md": "---\ntagline: Grill it.\n---\n\nGrill your plan.\n"}, "skills/src/ has overview pages, which releases of trailguide before 0.14.0 would ship in the built skills, but minTrailguideVersion in .trailguide/library.yaml is 0.13.0."},
 		{"media without a minimum", "", map[string]string{"skills/src/stacks/fk/media/slide.png": "\x89PNG\r\n\x1a\nrest"}, "skills/src/ has files in media/ folders, which releases of trailguide before 0.14.0 would ship in the built skills, but minTrailguideVersion in .trailguide/library.yaml isn't set."},
 		{"a page at 0.14.0", "minTrailguideVersion: 0.14.0\n", map[string]string{"skills/src/stacks/fk/overview.md": "---\ntagline: Grill it.\n---\n\nGrill your plan.\n"}, ""},
+		{"skills.overviewPages under 0.13.0", "", map[string]string{".trailguide/library.yaml": "schemaVersion: 3\nminTrailguideVersion: 0.13.0\nname: acme\nskills:\n  overviewPages: off\n"}, ".trailguide/library.yaml sets skills.overviewPages, which releases of trailguide before 0.14.0 reject, but its minTrailguideVersion is 0.13.0"},
 	} {
 		options := Options{Directory: t.TempDir(), ToolVersion: "0.13.0"}
 		if _, err := Initialize(ctx, options, "acme", nil); err != nil {
@@ -575,5 +576,20 @@ func TestCheck_TreatsMissingOverviewPagesAsSkillsOverviewPagesSays(t *testing.T)
 		if warned != tc.warns {
 			t.Errorf("%s: warnings = %q, want the missing-page note %t", tc.name, checked.Warnings, tc.warns)
 		}
+	}
+}
+
+func TestBuild_RaisesTheMinimumForSkillsOverviewPages(t *testing.T) {
+	ctx := context.Background()
+	options := Options{Directory: t.TempDir(), ToolVersion: "0.13.0"}
+	if _, err := Initialize(ctx, options, "acme", nil); err != nil {
+		t.Fatal(err)
+	}
+	writeFiles(t, options.Directory, map[string]string{".trailguide/library.yaml": "schemaVersion: 3\nminTrailguideVersion: 0.13.0\nname: acme\nskills:\n  overviewPages: off\n"})
+	options.ToolVersion = "0.14.0"
+	raised, err := Build(ctx, options)
+	manifest, _ := os.ReadFile(filepath.Join(options.Directory, ".trailguide/library.yaml"))
+	if err != nil || raised.MinimumRaised != "0.14.0" || !strings.Contains(raised.MinimumReason, "sets skills.overviewPages") || !strings.Contains(string(manifest), "minTrailguideVersion: 0.14.0") {
+		t.Fatalf("build = %+v, %v; library.yaml:\n%s", raised, err, manifest)
 	}
 }

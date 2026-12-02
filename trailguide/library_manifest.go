@@ -65,8 +65,8 @@ type Library struct {
 	// schema version 3 on: OverviewPagesRequired, OverviewPagesOptional, or OverviewPagesOff. It is
 	// OverviewPagesOptional when the manifest doesn't say, and in library schema version 2, which has no overview
 	// pages. It is the author's policy for library check and library add skill; catalogs show whatever pages a
-	// library has.
-	OverviewPages string `json:"overviewPages,omitempty"`
+	// library has, so it isn't part of the manifest's JSON.
+	OverviewPages string `json:"-"`
 }
 
 // The values of skills.overviewPages in library.yaml.
@@ -316,8 +316,12 @@ func parseLibraryFile(text []byte, file string, strict bool) (library *Library, 
 	if library.Forks, err = parseLibraryForks(skillFields["forks"], location+".skills.forks", library.Curated, library.Skills, strict); err != nil {
 		return nil, err
 	}
+	// skills.overviewPages is the author's policy, so consumers read an invalid one as the default.
 	if library.OverviewPages, err = parseOverviewPages(skillFields[overviewPagesKey], location+".skills."+overviewPagesKey); err != nil {
-		return nil, err
+		if strict {
+			return nil, err
+		}
+		library.OverviewPages = OverviewPagesOptional
 	}
 	return library, nil
 }
@@ -636,7 +640,7 @@ func parseLibrary(input json.RawMessage, sources []string, location string, stri
 			return nil, err
 		}
 	}
-	result := &Library{}
+	result := &Library{OverviewPages: OverviewPagesOptional}
 	if result.SchemaVersion, err = librarySchema(fields, location, strict); err != nil {
 		return nil, err
 	}
