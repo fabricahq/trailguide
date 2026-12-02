@@ -44,9 +44,15 @@ Create the group first with `trailguide library add group`. Rule creation errors
 ```sh
 set -C
 cat > return-errors.body.md <<'RULE_BODY'
-# Return errors to the caller
+## Return errors to the caller
 
-Return a descriptive error when an operation fails. Let the caller decide whether to retry, report, or stop.
+### Overview
+
+Return a descriptive error when an operation fails.
+
+### Implementation
+
+Let the caller decide whether to retry, report, or stop.
 RULE_BODY
 trailguide library add rule techs/go/return-errors \
   --title 'Return errors to the caller' \
@@ -57,7 +63,7 @@ trailguide library add rule techs/go/return-errors \
 ```
 
 Inspect `rules/techs/go/return-errors.md`; make future edits there. The body file is only an authoring input.
-If you omit `--body-file`, open the created Markdown file in your editor. Keep its metadata between the `---` lines; below it, write the instructions, rationale, correct and incorrect examples, and validation steps. Replace template placeholders, remove unused sections, and remove the `<!-- trailguide:draft -->` marker when the rule is complete. Then run `trailguide library check`.
+If you omit `--body-file`, open the created Markdown file in your editor. Keep its metadata between the `---` lines; below it, write a concise Overview that states the obligation, then the implementation, rationale, correct and incorrect examples, and validation steps. Replace template placeholders, keep the Overview and remove unused sections, and remove the `<!-- trailguide:draft -->` marker when the rule is complete. Then run `trailguide library check`.
 
 #### Add a skill
 

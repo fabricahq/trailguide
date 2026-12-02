@@ -63,7 +63,7 @@ tags: testing, retries
 
 ### Overview
 
-When a change adds bounded retries, test that requests stop after the configured limit.
+Test that a retrying operation stops after its configured attempt limit.
 
 ### Implementation
 
@@ -122,7 +122,7 @@ When publishing or adapting rules, follow [License rules](/guides/license-rules/
 
 For a step-by-step example with inspectable license provenance, follow [Adapt a third-party rule](/guides/adapt-rules/).
 
-The original repository does not have to change. The definition you give Trailguide must use its input format: a technology group or practice group with `_group.yaml`, a Markdown rule with the required metadata, and retained supporting files. The body follows the flexible authoring rubric; it does not need every template heading.
+The original repository does not have to change. The definition you give Trailguide must use its input format: a technology group or practice group with `_group.yaml`, a Markdown rule with the required metadata, and retained supporting files. The body follows the flexible authoring rubric: it opens with an Overview, like every rule, but does not need the other template headings.
 
 For an existing compatible Trailguide library, [include its rules](/guides/select-rules/) instead. To use a third-party skill as a skill, install it from its repository instead of adapting it into a rule; see [Install skills](/guides/install-skills/). For a linter rule, style guide, skill whose practice you want as a rule, or other document that is not a compatible library:
 

@@ -170,7 +170,7 @@ func ruleCreatedReport(added, changed, warnings []string, draft bool, scope auth
 	formatAuthored(&out, added, changed, warnings, scope.workdir)
 	instruction := "Review the Markdown file above. Make future edits directly in that file."
 	if draft {
-		instruction = "Next: Open the Markdown file above in your editor.\nKeep the metadata between the --- lines at the top. Below it:\n  - State the instructions and explain why they matter.\n  - Add correct and incorrect examples, then describe how to check compliance.\n  - Replace <...> placeholders and remove unused template sections."
+		instruction = "Next: Open the Markdown file above in your editor.\nKeep the metadata between the --- lines at the top. Below it:\n  - Keep the Overview to the obligation; put reasons in Rationale and steps in Implementation.\n  - Add correct and incorrect examples, then describe how to check compliance.\n  - Replace <...> placeholders and remove unused template sections."
 		instruction += "\n  - Remove the " + rules.DraftMarker + " marker when the rule is complete."
 	}
 	commands := []string{scope.command("build"), scope.command("check")}

@@ -13,13 +13,17 @@ attribution:
 
 ## Comment the role, the result, and the hidden constraint
 
+### Overview
+
+Make a file header state the file's role, an export's comment state what its signature hides, and a body comment explain only a constraint the code can't show.
+
+### Implementation
+
 ESLint already requires a `/** @fileoverview ... */` header on every source file and a description on every exported function, type, and class, so this rule is about what those comments say.
 A file header states the file's role, and what it isn't for when that's surprising.
 An export's comment states what callers receive or can rely on that the signature hides, such as ordering, units, mutation, empty input, and failure modes.
 A body comment explains only a constraint the code can't show.
 Never narrate the code, and never invent a reason you don't know.
-
-### Implementation
 
 - In an Astro component, put the overview at the top of the frontmatter and describe what the component renders, because its export is implicit.
 - Drop `@param` and `@returns` tags that repeat names and types; keep `@throws` only when it names the condition.

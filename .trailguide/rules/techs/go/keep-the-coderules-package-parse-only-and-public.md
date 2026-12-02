@@ -7,12 +7,16 @@ impactDescription: A second parser lets Code Rules and other tools disagree abou
 
 ## Keep the coderules package parse-only and public
 
+### Overview
+
+Keep `coderules` free of Git, filesystem, and network access, parse each library format only through it, and treat its exported API as a public contract.
+
+### Implementation
+
 `coderules`, in the `coderules/` directory, is the public package that other tools, such as catalogs, import to read libraries.
 Its parsers take bytes or text and return values, without Git, filesystem, or network access, including through the internal packages they use.
 Code Rules reads libraries through it, so never parse one of its formats a second way.
 Treat its exported API as a public contract: export only what other tools need, and give callers error identity only for decisions they make.
-
-### Implementation
 
 - **Parse only:** every exported function takes bytes or text the caller already read. Its dependencies, such as `internal/decode`, `internal/librarytree`, and `internal/errs`, must stay free of effects too.
 - **One parser per format:** library release tags, release records, the library section of a configuration, rule files, group metadata, and the canonical group list are read only through `coderules`, as `internal/library` calls `coderules.ParseGroupMetadata` and `coderules.ParseRule`. Keep helpers that internal parsers share in an internal package, such as `internal/decode`, rather than exporting them.

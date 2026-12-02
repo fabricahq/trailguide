@@ -13,11 +13,14 @@ Rule ID: `local:techs/go/let-the-cli-own-the-command-contract`
 
 ## Guidance
 
+### Overview
+
 `internal/cli` alone writes standard output and standard error, produces the `--json` response, prompts, and chooses the exit status, and only `main` exits the process.
-Command output, `--json`, and exit codes are part of the public contract in `.release-planner/policy.md`.
-Domain packages return results and errors; they never print, prompt, or exit.
 
 ### Implementation
+
+Command output, `--json`, and exit codes are part of the public contract in `.release-planner/policy.md`.
+Domain packages return results and errors; they never print, prompt, or exit.
 
 - Return what a person or agent needs to see as data, such as `project.FileChanges.Warnings`, or as an error with a stable code, such as a `*gitexec.Error`.
 - `--json` writes exactly one response to standard output, including for failures, and never prompts. Report an expected failure once, as the command's result, not also as a log line.

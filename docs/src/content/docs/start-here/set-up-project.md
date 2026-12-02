@@ -66,7 +66,11 @@ tags: testing
 
 ## Test changed behavior
 
-When a change alters behavior that a caller or user relies on, add or update a test for that outcome.
+### Overview
+
+Add or update a test for any behavior a caller or user relies on that your change alters.
+
+### Implementation
 
 For example, if a discount changes an order's total, assert the resulting total rather than which private helper was called.
 

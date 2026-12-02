@@ -7,11 +7,14 @@ impactDescription: Honoring the user's hooks and transports in a repository some
 
 ## Run Git with gitexec.Isolated for libraries and gitexec.Owned for the user's repository
 
+### Overview
+
 Choose the Git runner by who owns the repository.
-Use `gitexec.Isolated` for a repository someone else controls, such as a library a project imports or forks from.
-Use `gitexec.Owned` only for the user's own repository, such as the library repository that `code-rules library release` tags and pushes.
 
 ### Implementation
+
+Use `gitexec.Isolated` for a repository someone else controls, such as a library a project imports or forks from.
+Use `gitexec.Owned` only for the user's own repository, such as the library repository that `code-rules library release` tags and pushes.
 
 - `gitexec.Isolated` disables hooks and allows only HTTPS and SSH transports, whatever the user's Git configuration says. Use it whenever the repository address comes from project configuration or another library, including when Code Rules fetches into a temporary repository it created.
 - `gitexec.Owned` honors the user's Git configuration, credentials, and hooks, so a push runs the same pre-push hooks as `git push` would. Use it only in a repository the user is working in, such as the library root a `code-rules library` command resolved.

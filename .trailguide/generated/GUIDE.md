@@ -57,9 +57,15 @@ Choose a rule path within an existing group. If the group is missing, create it 
 ```sh
 set -C
 cat > return-errors.body.md <<'RULE_BODY'
-# Return errors to the caller
+## Return errors to the caller
 
-Return a descriptive error when an operation fails. Let the caller decide whether to retry, report, or stop.
+### Overview
+
+Return a descriptive error when an operation fails.
+
+### Implementation
+
+Let the caller decide whether to retry, report, or stop.
 RULE_BODY
 trailguide project create rule techs/go/return-errors \
   --title 'Return errors to the caller' \
@@ -71,7 +77,7 @@ trailguide project build
 trailguide project check
 ```
 
-Confirm that `.trailguide/rules/techs/go/return-errors.md` contains the complete rule and that the generated Go group includes it. The body file is an authoring input; future edits belong in the rule file. Put supporting files that several rules share in `.trailguide/assets/`, and link to them from a rule as `../../../assets/<file>`. If you omit `--body-file`, open the created Markdown file in your editor. Keep its metadata between the `---` lines; below it, write the instructions, rationale, correct and incorrect examples, and validation steps. Replace template placeholders, remove unused sections, and remove the `<!-- trailguide:draft -->` marker before building.
+Confirm that `.trailguide/rules/techs/go/return-errors.md` contains the complete rule and that the generated Go group includes it. The body file is an authoring input; future edits belong in the rule file. Put supporting files that several rules share in `.trailguide/assets/`, and link to them from a rule as `../../../assets/<file>`. If you omit `--body-file`, open the created Markdown file in your editor. Keep its metadata between the `---` lines; below it, write a concise Overview that states the obligation, then the implementation, rationale, correct and incorrect examples, and validation steps. Replace template placeholders, keep the Overview and remove unused sections, and remove the `<!-- trailguide:draft -->` marker before building.
 
 Follow the [rule authoring rubric](https://github.com/fabricahq/trailguide/blob/main/docs/src/content/docs/reference/rule-authoring.md). To override an imported rule, exclude it in `rules.exclude`, or fork it: a `rules.forks` entry keyed by your authored rule's ID, with the imported rule as `from`, such as `from: team:techs/go/wrap-errors`. Adding an authored rule does not automatically replace an imported rule.
 
