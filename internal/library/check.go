@@ -118,6 +118,9 @@ func checkLibrary(ctx context.Context, root *os.Root, git *libraryGit, curated C
 		if err = requireReadmes(input.sources); err != nil {
 			return checkedLibrary{}, err
 		}
+		if err = requireOverviews(input.sources); err != nil {
+			return checkedLibrary{}, err
+		}
 		for name, skill := range built.Skills {
 			locations[skills.AuthoredID(name)] = skill.Source.Path()
 		}
@@ -215,6 +218,11 @@ func checkLibrary(ctx context.Context, root *os.Root, git *libraryGit, curated C
 	}
 	result.Warnings = append(result.Warnings, warnings...)
 	result.Warnings = append(result.Warnings, interfaceFileWarnings(found, locations)...)
+	if input.layout.AtRoot() {
+		if warning := missingOverviewsWarning(input.sources); warning != "" {
+			result.Warnings = append(result.Warnings, warning)
+		}
+	}
 	if err = ctx.Err(); err != nil {
 		return checkedLibrary{}, err
 	}

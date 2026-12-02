@@ -134,3 +134,35 @@ func TestStandaloneSkill_AddsTheCitedRules(t *testing.T) {
 		}
 	}
 }
+
+func TestSkillOverview_ReturnsThePageWithRepositoryPaths(t *testing.T) {
+	source := skillcatalog.Source{Path: "skills/src/stacks/fk-stack/skills/fk-build-ui", Stack: "fk-stack"}
+	files := map[string][]byte{
+		source.Path + "/overview.md": []byte("---\ntagline: Build the UI your designers drew.\nsummary: Build UI from designs.\nvideo:\n  file: media/demo.mp4\n  poster: media/poster.png\ngallery:\n  - file: media/one.png\n    alt: The first screen\n    caption: Start here.\n---\n\nBuild it.\n\n![The result](media/result.png) ![Remote](https://example.com/x.png)\n"),
+	}
+	page, ok, err := skillcatalog.SkillOverview(files, source)
+	if err != nil || !ok {
+		t.Fatalf("ok, err = %v, %v", ok, err)
+	}
+	media := source.Path + "/media/"
+	if page.Path != source.Path+"/overview.md" || page.Tagline != "Build the UI your designers drew." || page.Summary != "Build UI from designs." || page.Cover != media+"poster.png" {
+		t.Errorf("page = %+v", page)
+	}
+	if page.Video == nil || *page.Video != (skillcatalog.Video{File: media + "demo.mp4", Poster: media + "poster.png"}) {
+		t.Errorf("video = %+v", page.Video)
+	}
+	if len(page.Gallery) != 1 || page.Gallery[0] != (skillcatalog.Image{File: media + "one.png", Alt: "The first screen", Caption: "Start here."}) {
+		t.Errorf("gallery = %+v", page.Gallery)
+	}
+	if !slices.Equal(page.Images, []string{media + "result.png"}) || !strings.HasPrefix(strings.TrimSpace(string(page.Body)), "Build it.") {
+		t.Errorf("images, body = %q, %q", page.Images, page.Body)
+	}
+	if _, ok, err := skillcatalog.FolderOverview(files, skillcatalog.StackSourcePath("fk-stack")); ok || err != nil {
+		t.Errorf("a stack without a page: ok, err = %v, %v", ok, err)
+	}
+	files[skillcatalog.StackSourcePath("fk-stack")+"/overview.md"] = []byte("---\nsummary: No tagline.\n---\n\nPitch.\n")
+	var validation *trailguide.ValidationError
+	if _, _, err := skillcatalog.FolderOverview(files, skillcatalog.StackSourcePath("fk-stack")); !errors.As(err, &validation) || validation.Location != "skills/src/stacks/fk-stack/overview.md" {
+		t.Errorf("err = %v, want a ValidationError at the stack's overview.md", err)
+	}
+}

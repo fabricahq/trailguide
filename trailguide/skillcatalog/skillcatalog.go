@@ -1,6 +1,6 @@
 // Package skillcatalog reads what a catalog shows for each skill a library publishes, such as Skillmart's skill page:
 // where the skill's built and source folders are in the library's repository, the README.md that is its page and
-// the images it shows, where a forked skill came from, the commands that install it, and the files of a copy people
+// the images it shows, its overview page and the media it shows, where a forked skill came from, the commands that install it, and the files of a copy people
 // can install by hand.
 //
 // It covers libraries of library schema version 3 and later, which keep each skill's source in skills/src/ and
@@ -92,6 +92,81 @@ func SkillReadme(files map[string][]byte, source Source) (Readme, bool) {
 	}
 	slices.Sort(readme.Images)
 	return readme, true
+}
+
+// StackSourcePath returns the repository path of the folder of the stack named name, such as skills/src/stacks/5k,
+// which holds its README.md and overview.md.
+func StackSourcePath(name string) string {
+	return SourceFolder + "/" + skillbuild.StacksFolder + "/" + name
+}
+
+// Overview is the overview page of a skill or stack: a short page for people deciding whether to use it, which a
+// catalog shows as its Overview tab. Path is the repository path of its overview.md, and every file it names is a
+// repository path too. Tagline is its headline, Summary a shorter line for cards and lists, or empty, where a catalog
+// shows Tagline, Cover the image for cards and lists, or empty, Video its video, or nil, Gallery its slides or
+// screenshots, in order, Body its Markdown after the front matter, whose first paragraph is its pitch, and Images
+// the sorted repository paths of the images in its folder that Body shows.
+type Overview struct {
+	Path, Tagline, Summary, Cover string
+	Video                         *Video
+	Gallery                       []Image
+	Body                          []byte
+	Images                        []string
+}
+
+// Video is an overview page's video: File, the video, an MP4 or WebM, Poster, the image shown before it plays,
+// Captions, a WebVTT file, or empty, and Title, what it shows, or empty.
+type Video struct {
+	File, Poster, Captions, Title string
+}
+
+// Image is one slide or screenshot of an overview page's gallery: File, the image, Alt, what it shows, for people
+// who can't see it, and Caption, a line shown under it, or empty.
+type Image struct {
+	File, Alt, Caption string
+}
+
+// SkillOverview returns the overview page of the skill whose source is at source, from files, the files of the
+// library's commit by repository path, which must hold at least its overview.md. It reports false when the skill has
+// none, and fails when its front matter is invalid. trailguide library check also fails a library whose overview
+// page names a missing file, one outside the skill's media/ folder, or one of the wrong format or size.
+func SkillOverview(files map[string][]byte, source Source) (Overview, bool, error) {
+	return FolderOverview(files, source.Path)
+}
+
+// FolderOverview returns the overview page in folder, the repository path of a skill's or stack's source folder,
+// such as StackSourcePath returns, as SkillOverview does.
+func FolderOverview(files map[string][]byte, folder string) (Overview, bool, error) {
+	name := folder + "/" + skillbuild.OverviewFile
+	data, ok := files[name]
+	if !ok {
+		return Overview{}, false, nil
+	}
+	page, err := skillbuild.ParseOverview(data, name)
+	if err != nil {
+		return Overview{}, false, translate(err)
+	}
+	at := func(file string) string {
+		if file == "" {
+			return ""
+		}
+		return path.Join(folder, file)
+	}
+	overview := Overview{Path: name, Tagline: page.Tagline, Summary: page.Summary, Cover: at(page.Cover), Gallery: []Image{}, Body: []byte(page.Body), Images: []string{}}
+	if page.Video != nil {
+		overview.Video = &Video{File: at(page.Video.File), Poster: at(page.Video.Poster), Captions: at(page.Video.Captions), Title: page.Video.Title}
+	}
+	for _, image := range page.Gallery {
+		overview.Gallery = append(overview.Gallery, Image{File: at(image.File), Alt: image.Alt, Caption: image.Caption})
+	}
+	for _, image := range rules.MarkdownImages(page.Body) {
+		target, _, local, err := rules.RelativeTarget(image.Destination, name)
+		if err == nil && local && strings.HasPrefix(target, folder+"/") && !slices.Contains(overview.Images, target) {
+			overview.Images = append(overview.Images, target)
+		}
+	}
+	slices.Sort(overview.Images)
+	return overview, true, nil
 }
 
 // Fork is where a skill a library forked came from: Source, the name of the source in the library's manifest,

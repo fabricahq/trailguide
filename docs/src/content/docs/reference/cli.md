@@ -597,7 +597,7 @@ When the library forks a skill that another skill it curates from the same sourc
 trailguide library build [options]
 ```
 
-Build the library's skills from `skills/src/` into `skills/dist/`, and write the skills index, `skills/README.md`. Each skill in `skills/src/skills/` or `skills/src/stacks/<stack>/skills/` builds to `skills/dist/<name>/`: its folder without its `README.md`, plus a copy of each shared file or folder its Markdown links to, in `skills/src/shared/` or its stack's `shared/`, with those links rewritten. A link to another of the library's skills points at that skill's built folder. See [What a built skill holds](/reference/library-schema/#what-a-built-skill-holds).
+Build the library's skills from `skills/src/` into `skills/dist/`, and write the skills index, `skills/README.md`. Each skill in `skills/src/skills/` or `skills/src/stacks/<stack>/skills/` builds to `skills/dist/<name>/`: its folder without its `README.md`, `overview.md`, and `media/`, plus a copy of each shared file or folder its Markdown links to, in `skills/src/shared/` or its stack's `shared/`, with those links rewritten. A link to another of the library's skills points at that skill's built folder. See [What a built skill holds](/reference/library-schema/#what-a-built-skill-holds).
 
 | Option | Meaning |
 | --- | --- |
@@ -636,7 +636,7 @@ See [Choose a version change](/reference/rule-versions/#choose-a-version-change)
 trailguide library check [options]
 ```
 
-Validate the manifest, all rule groups and rules, all skills and their levels, change notes, supporting assets, and declared license and notice files. In a library of library schema version 3, also check that `skills/dist/` and `skills/README.md` are what `skills/src/` builds, failing with `stale-build` when they aren't, and that nothing is left in `.trailguide/rules/`, `.trailguide/assets/`, or `.trailguide/skills/`, failing with `nested-content`. After the first library release, also check that every changed rule and skill has a change note. Does not change files.
+Validate the manifest, all rule groups and rules, all skills and their levels, change notes, supporting assets, and declared license and notice files. In a library of library schema version 3, also check that `skills/dist/` and `skills/README.md` are what `skills/src/` builds, failing with `stale-build` when they aren't, and that nothing is left in `.trailguide/rules/`, `.trailguide/assets/`, or `.trailguide/skills/`, failing with `nested-content`, and that each skill's `README.md` and each skill's and stack's [overview page](/reference/skill-format/#overview-page) are valid, noting each skill and stack without an overview page. After the first library release, also check that every changed rule and skill has a change note. Does not change files.
 
 | Option | Meaning |
 | --- | --- |

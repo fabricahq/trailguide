@@ -1,6 +1,7 @@
 // Package skillbuild builds the skills a library of library schema version 3 publishes. Authors edit skill sources
 // in skills/src/, and Build turns them into built skills, one folder each, which a library writes to skills/dist/.
-// A built skill works on its own: its source folder without README.md and the files only README.md links to, plus a
+// A built skill works on its own: its source folder without README.md, the files only README.md links to, overview.md,
+// and media/, plus a
 // copy of each shared file or folder its Markdown links to, with those links rewritten. There's no build file: the
 // links in a skill's Markdown are its declaration, so check can rebuild without running anyone's code.
 package skillbuild
@@ -26,9 +27,14 @@ const (
 	// Readme is the file of a skill's source folder that people read, on GitHub and as its Skillmart page. It never
 	// ships in the built skill; a stack's README.md describes the stack.
 	Readme = "README.md"
+	// OverviewFile is the file of a skill's or stack's source folder that holds its overview page: a short page for people
+	// deciding whether to use it, which catalogs such as Skillmart show as its Overview tab. MediaFolder holds the
+	// images and video the page and README.md show. Neither ever ships in a built skill.
+	OverviewFile = "overview.md"
+	MediaFolder  = "media"
 	// SkillsFolder, StacksFolder, and SharedFolder are the three folders of skills/src/: standalone skills, one
 	// folder per stack, and material every skill of the library may link to. A stack holds SkillsFolder,
-	// SharedFolder, and its Readme.
+	// SharedFolder, its Readme, its OverviewFile, and its MediaFolder.
 	SkillsFolder = "skills"
 	StacksFolder = "stacks"
 	SharedFolder = "shared"
@@ -154,6 +160,8 @@ func Sources(tree Tree) (map[string]Source, map[string][]byte, []Problem) {
 			case parts[2] == Readme && len(parts) == 3 && file:
 				stacks[stack] = tree.Files[entry]
 				return
+			case parts[2] == OverviewFile && len(parts) == 3 && file, parts[2] == MediaFolder:
+				return
 			case parts[2] == SharedFolder:
 				return
 			case parts[2] == SkillsFolder && len(parts) == 3:
@@ -167,7 +175,7 @@ func Sources(tree Tree) (map[string]Source, map[string][]byte, []Problem) {
 				location := path.Join(parts[:3]...)
 				if !reported[location] {
 					reported[location] = true
-					add(location, "stack "+stack+" holds only README.md, skills/, and shared/; move it into one of them, or delete it")
+					add(location, "stack "+stack+" holds only README.md, overview.md, media/, skills/, and shared/; move it into one of them, or delete it")
 				}
 				return
 			}
@@ -285,9 +293,9 @@ func (b *builder) links(src string) ([]skillrefs.Link, *Problem) {
 	return found, nil
 }
 
-// shipped returns the files of source's folder, relative to skills/src/, that ship: every file but README.md and
-// the files only it links to, keeping SKILL.md and each file that a shipped Markdown file links to, or that is in a
-// folder one links to.
+// shipped returns the files of source's folder, relative to skills/src/, that ship: every file but README.md, the files
+// only it links to, overview.md, and the files in media/, keeping SKILL.md and each file outside media/ that a shipped
+// Markdown file links to, or that is in a folder one links to.
 func (b *builder) shipped(source Source) ([]string, []Problem) {
 	readme := source.Folder + "/" + Readme
 	candidates := map[string]bool{}
@@ -309,7 +317,7 @@ func (b *builder) shipped(source Source) ([]string, []Problem) {
 	delete(candidates, skill)
 	kept := map[string]bool{}
 	for _, file := range b.filesAt(source.Folder) {
-		if file != readme && !candidates[file] {
+		if file != readme && !candidates[file] && !pageOnly(source, file) {
 			kept[file] = true
 		}
 	}
@@ -329,7 +337,7 @@ func (b *builder) shipped(source Source) ([]string, []Problem) {
 		}
 		for _, link := range links {
 			for _, target := range b.filesAt(link.Target) {
-				if candidates[target] && !kept[target] {
+				if candidates[target] && !kept[target] && !pageOnly(source, target) {
 					kept[target] = true
 					pending = append(pending, target)
 				}
@@ -337,6 +345,12 @@ func (b *builder) shipped(source Source) ([]string, []Problem) {
 		}
 	}
 	return slices.Sorted(maps.Keys(kept)), problems
+}
+
+// pageOnly reports whether file, a path relative to skills/src/, is source's overview.md or in its media/ folder, which
+// never ship.
+func pageOnly(source Source, file string) bool {
+	return file == source.Folder+"/"+OverviewFile || inside(file, source.Folder+"/"+MediaFolder)
 }
 
 // unit is a shared file or folder a built skill copies in, at src, relative to skills/src/, under its name at the
@@ -433,7 +447,8 @@ func (b *builder) build(source Source) (Skill, []Problem) {
 
 // rewrite returns the Markdown file at src, relative to skills/src/, as it ships at name in source's built skill,
 // which copies in units: each link to a copied shared file or folder, or to another skill, points at its place in
-// skills/dist/. It reports each link that names nothing, a README.md, which never ships, or a place outside the
+// skills/dist/. It reports each link that names nothing, a README.md, an overview.md, or a file in media/, which
+// never ship, or a place outside the
 // skill's folder that isn't a shared folder it may use or another skill.
 func (b *builder) rewrite(source Source, name, src string, units []unit) ([]byte, []Problem) {
 	links, problem := b.links(src)
@@ -478,6 +493,14 @@ func (b *builder) rewrite(source Source, name, src string, units []unit) ([]byte
 			report(link, "names the skill's README.md, which stays in skills/src/ and never ships; link a file that ships, or a web address")
 			return ""
 		}
+		if target == source.Folder+"/"+OverviewFile {
+			report(link, "names the skill's overview.md, which stays in skills/src/ and never ships; link a file that ships, or a web address")
+			return ""
+		}
+		if inside(target, source.Folder+"/"+MediaFolder) {
+			report(link, "names "+SourceFolder+"/"+target+", in the skill's media/ folder, which holds its page's images and video and never ships; move the file out of media/, or link a web address")
+			return ""
+		}
 		if inside(target, home) {
 			return ""
 		}
@@ -494,8 +517,8 @@ func (b *builder) rewrite(source Source, name, src string, units []unit) ([]byte
 			if other == source.Name || !inside(target, folder) {
 				continue
 			}
-			if target == folder+"/"+Readme {
-				report(link, "names the README.md of skill "+other+", which stays in skills/src/ and never ships; link its SKILL.md, or a web address")
+			if target == folder+"/"+Readme || target == folder+"/"+OverviewFile || inside(target, folder+"/"+MediaFolder) {
+				report(link, "names "+SourceFolder+"/"+target+", which stays with skill "+other+" in skills/src/ and never ships; link its SKILL.md, or a web address")
 				return ""
 			}
 			if target == folder {

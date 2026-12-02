@@ -1,0 +1,399 @@
+// Read and check the overview page of a skill or stack: overview.md, a short page for people deciding whether to use
+// it, with the images and video in media/ that it shows.
+
+package skillbuild
+
+import (
+	"bytes"
+	"encoding/json"
+	"fmt"
+	"maps"
+	"net/http"
+	"path"
+	"slices"
+	"strings"
+	"unicode/utf8"
+
+	"github.com/fabricahq/trailguide/internal/decode"
+	"github.com/fabricahq/trailguide/internal/rules"
+	"github.com/fabricahq/trailguide/trailguide"
+)
+
+const (
+	// MaxVideoBytes is the largest video an overview page may show: 10 MB, enough for a 60 to 90 second walkthrough
+	// at 1080p, and small enough to keep a library's repository small, since Git keeps every recording forever.
+	MaxVideoBytes = 10 << 20
+	// MaxCaptionsBytes is the largest captions file an overview page's video may have.
+	MaxCaptionsBytes = 1 << 20
+	// MaxGalleryImages is the most images an overview page's gallery may hold.
+	MaxGalleryImages = 12
+	// MaxTaglineLength and MaxSummaryLength are the most characters an overview page's tagline and summary may have.
+	MaxTaglineLength = 120
+	MaxSummaryLength = 100
+)
+
+// Overview is a skill's or stack's overview page, parsed from its overview.md. Every file it names is a path relative
+// to the folder that holds overview.md, such as media/demo.mp4.
+type Overview struct {
+	// Tagline is the page's headline: what the skill does for its reader, in one line.
+	Tagline string
+	// Summary is a shorter line for cards and lists, or empty when the page has none, where a catalog shows Tagline.
+	Summary string
+	// Cover is the image a catalog shows for the skill on cards and lists: the page's cover, or else its video's
+	// poster, or else its first gallery image, or empty when it shows none.
+	Cover string
+	// Video is the page's video, or nil when it has none.
+	Video *OverviewVideo
+	// Gallery is the page's slides or screenshots, in order, or empty.
+	Gallery []OverviewImage
+	// Body is the page's Markdown after the front matter: its pitch, then its sections.
+	Body string
+}
+
+// OverviewVideo is an overview page's video: File, the video, Poster, the image shown before it plays, Captions, a
+// WebVTT file, or empty, and Title, what it shows, or empty.
+type OverviewVideo struct {
+	File, Poster, Captions, Title string
+}
+
+// OverviewImage is one slide or screenshot of an overview page's gallery: File, the image, Alt, what it shows for
+// people who can't see it, and Caption, a line shown under it, or empty.
+type OverviewImage struct {
+	File, Alt, Caption string
+}
+
+// ParseOverview parses data, an overview.md, whose repository path is location. It checks the front matter's keys
+// and values, but not the files they name; OverviewProblems checks those.
+func ParseOverview(data []byte, location string) (Overview, error) {
+	text := strings.TrimPrefix(string(data), "\ufeff")
+	if !strings.HasPrefix(text, "---\n") && !strings.HasPrefix(text, "---\r\n") {
+		return Overview{}, overviewInvalid(location, "expected front matter with at least a tagline, between --- lines, then the page's Markdown")
+	}
+	document, err := trailguide.SplitDocument(text, location)
+	if err != nil {
+		return Overview{}, overviewInvalid(location, "expected front matter with at least a tagline, between --- lines, then the page's Markdown")
+	}
+	_, value, err := decode.YAML([]byte(document.Frontmatter), location)
+	if err != nil {
+		return Overview{}, err
+	}
+	fields, err := decode.Object(value, location)
+	if err != nil {
+		return Overview{}, err
+	}
+	if err := decode.KnownFields(fields, []string{"tagline", "summary", "cover", "video", "gallery"}, location); err != nil {
+		return Overview{}, err
+	}
+	page := Overview{Gallery: []OverviewImage{}, Body: document.Body}
+	if _, ok := fields["tagline"]; !ok {
+		return Overview{}, overviewInvalid(location, "expected a tagline: one line that says what the skill does for its reader")
+	}
+	if page.Tagline, err = shortLine(fields["tagline"], location+".tagline", MaxTaglineLength); err != nil {
+		return Overview{}, err
+	}
+	if raw, ok := fields["summary"]; ok {
+		if page.Summary, err = shortLine(raw, location+".summary", MaxSummaryLength); err != nil {
+			return Overview{}, err
+		}
+	}
+	if raw, ok := fields["cover"]; ok {
+		if page.Cover, err = decode.Path(raw, location+".cover"); err != nil {
+			return Overview{}, err
+		}
+	}
+	if raw, ok := fields["video"]; ok {
+		video, err := parseVideo(raw, location+".video")
+		if err != nil {
+			return Overview{}, err
+		}
+		page.Video = &video
+	}
+	if raw, ok := fields["gallery"]; ok {
+		if page.Gallery, err = parseGallery(raw, location+".gallery"); err != nil {
+			return Overview{}, err
+		}
+	}
+	if strings.TrimFunc(page.Body, decode.IsSpace) == "" {
+		return Overview{}, overviewInvalid(location, "expected Markdown after the front matter: a short pitch, then sections such as Why it exists and How it works")
+	}
+	switch {
+	case page.Cover != "":
+	case page.Video != nil:
+		page.Cover = page.Video.Poster
+	case len(page.Gallery) > 0:
+		page.Cover = page.Gallery[0].File
+	}
+	return page, nil
+}
+
+// parseVideo parses an overview page's video at location.
+func parseVideo(raw json.RawMessage, location string) (OverviewVideo, error) {
+	fields, err := decode.Object(raw, location)
+	if err != nil {
+		return OverviewVideo{}, err
+	}
+	if err := decode.KnownFields(fields, []string{"file", "poster", "captions", "title"}, location); err != nil {
+		return OverviewVideo{}, err
+	}
+	var video OverviewVideo
+	for _, required := range []string{"file", "poster"} {
+		if _, ok := fields[required]; !ok {
+			return OverviewVideo{}, overviewInvalid(location, "expected "+required+": the video's file and poster, the image shown before it plays")
+		}
+	}
+	if video.File, err = decode.Path(fields["file"], location+".file"); err != nil {
+		return OverviewVideo{}, err
+	}
+	if video.Poster, err = decode.Path(fields["poster"], location+".poster"); err != nil {
+		return OverviewVideo{}, err
+	}
+	if raw, ok := fields["captions"]; ok {
+		if video.Captions, err = decode.Path(raw, location+".captions"); err != nil {
+			return OverviewVideo{}, err
+		}
+	}
+	if raw, ok := fields["title"]; ok {
+		if video.Title, err = decode.Line(raw, location+".title"); err != nil {
+			return OverviewVideo{}, err
+		}
+	}
+	return video, nil
+}
+
+// parseGallery parses an overview page's gallery at location.
+func parseGallery(raw json.RawMessage, location string) ([]OverviewImage, error) {
+	var items []json.RawMessage
+	if json.Unmarshal(raw, &items) != nil || len(items) == 0 {
+		return nil, overviewInvalid(location, "expected a list of images, each with a file and alt text")
+	}
+	if len(items) > MaxGalleryImages {
+		return nil, overviewInvalid(location, fmt.Sprintf("has %d images; keep it to %d or fewer", len(items), MaxGalleryImages))
+	}
+	gallery := []OverviewImage{}
+	for i, item := range items {
+		where := fmt.Sprintf("%s[%d]", location, i)
+		fields, err := decode.Object(item, where)
+		if err != nil {
+			return nil, err
+		}
+		if err := decode.KnownFields(fields, []string{"file", "alt", "caption"}, where); err != nil {
+			return nil, err
+		}
+		for _, required := range []string{"file", "alt"} {
+			if _, ok := fields[required]; !ok {
+				return nil, overviewInvalid(where, "expected "+required+": each image needs its file and alt text that says what it shows")
+			}
+		}
+		var image OverviewImage
+		if image.File, err = decode.Path(fields["file"], where+".file"); err != nil {
+			return nil, err
+		}
+		if image.Alt, err = decode.Line(fields["alt"], where+".alt"); err != nil {
+			return nil, err
+		}
+		if raw, ok := fields["caption"]; ok {
+			if image.Caption, err = decode.Line(raw, where+".caption"); err != nil {
+				return nil, err
+			}
+		}
+		gallery = append(gallery, image)
+	}
+	return gallery, nil
+}
+
+// shortLine returns the one-line text at location, failing when it's longer than limit characters.
+func shortLine(raw json.RawMessage, location string, limit int) (string, error) {
+	line, err := decode.Line(raw, location)
+	if err != nil {
+		return "", err
+	}
+	if n := utf8.RuneCountInString(line); n > limit {
+		return "", overviewInvalid(location, fmt.Sprintf("is %d characters; keep it to %d or fewer", n, limit))
+	}
+	return line, nil
+}
+
+func overviewInvalid(location, problem string) error {
+	return &decode.ValidationError{Location: location, Problem: problem}
+}
+
+// OverviewFolders returns the folders of tree, relative to skills/src/, that can hold an overview page: each skill's
+// source folder and each stack's, sorted.
+func OverviewFolders(tree Tree) []string {
+	sources, stacks, _ := Sources(tree)
+	folders := []string{}
+	for _, source := range sources {
+		folders = append(folders, source.Folder)
+	}
+	for stack := range maps.Keys(stacks) {
+		folders = append(folders, StacksFolder+"/"+stack)
+	}
+	slices.Sort(folders)
+	return folders
+}
+
+// MissingOverviews returns the repository paths of the folders OverviewFolders returns that have no overview.md.
+func MissingOverviews(tree Tree) []string {
+	missing := []string{}
+	for _, folder := range OverviewFolders(tree) {
+		if _, ok := tree.Files[folder+"/"+OverviewFile]; !ok {
+			missing = append(missing, SourceFolder+"/"+folder)
+		}
+	}
+	return missing
+}
+
+// OverviewProblems returns the problems, sorted by location, in each overview.md in tree: front matter it can't
+// parse, and each image, video, poster, or captions file it names that is missing, outside the folder's media/
+// folder, of the wrong format, or too large. Images in the page's Markdown need alt text and must be in media/ too,
+// unless they're on the web, and an HTML <img> tag, which it can't check, is a problem. An overview page never
+// ships, so these don't stop Build; library check reports them.
+func OverviewProblems(tree Tree) []Problem {
+	problems := []Problem{}
+	for _, folder := range OverviewFolders(tree) {
+		data, ok := tree.Files[folder+"/"+OverviewFile]
+		if !ok {
+			continue
+		}
+		location := SourceFolder + "/" + folder + "/" + OverviewFile
+		page, err := ParseOverview(data, location)
+		if err != nil {
+			problem := err.Error()
+			if validation, ok := err.(*decode.ValidationError); ok && validation.Location == location {
+				problem = validation.Problem
+			} else {
+				problem = strings.TrimPrefix(problem, location)
+				problem = strings.TrimPrefix(problem, ": ")
+			}
+			problems = append(problems, Problem{Location: location, Problem: problem})
+			continue
+		}
+		add := func(problem string) { problems = append(problems, Problem{Location: location, Problem: problem}) }
+		media := &mediaCheck{tree: tree, folder: folder}
+		// A cover that's also the poster or a gallery image is checked with it, so its problems show once.
+		if page.Cover != "" && !page.showsElsewhere(page.Cover) {
+			if problem := media.image("cover", page.Cover); problem != "" {
+				add(problem)
+			}
+		}
+		if page.Video != nil {
+			for _, problem := range []string{media.video(page.Video.File), media.image("video.poster", page.Video.Poster), media.captions(page.Video.Captions)} {
+				if problem != "" {
+					add(problem)
+				}
+			}
+		}
+		for i, image := range page.Gallery {
+			if problem := media.image(fmt.Sprintf("gallery[%d]", i), image.File); problem != "" {
+				add(problem)
+			}
+		}
+		if htmlImage(page.Body) {
+			add("an HTML <img> tag shows an image that library check can't verify; write it in Markdown, as in ![The question tree](media/tree.png)")
+		}
+		for _, image := range rules.MarkdownImages(page.Body) {
+			if strings.TrimSpace(image.Alt) == "" {
+				add(fmt.Sprintf("the image %s has no alt text; describe what it shows, as in ![The question tree](media/tree.png)", image.Destination))
+				continue
+			}
+			target, _, local, err := rules.RelativeTarget(image.Destination, location)
+			if err != nil {
+				add(fmt.Sprintf("the image %s can't be read as a link", image.Destination))
+				continue
+			}
+			if !local {
+				continue
+			}
+			relative, inFolder := strings.CutPrefix(target, SourceFolder+"/"+folder+"/")
+			if !inFolder {
+				add(fmt.Sprintf("the image %s is outside %s; keep the images the page shows in its media/ folder", image.Destination, SourceFolder+"/"+folder+"/"))
+				continue
+			}
+			if problem := media.image("the image "+image.Destination, relative); problem != "" {
+				add(problem)
+			}
+		}
+	}
+	sortProblems(problems)
+	return problems
+}
+
+// showsElsewhere reports whether file is the page's video poster or one of its gallery images.
+func (page Overview) showsElsewhere(file string) bool {
+	if page.Video != nil && page.Video.Poster == file {
+		return true
+	}
+	return slices.ContainsFunc(page.Gallery, func(image OverviewImage) bool { return image.File == file })
+}
+
+// mediaCheck checks the files an overview page in folder, relative to skills/src/ in tree, names.
+type mediaCheck struct {
+	tree   Tree
+	folder string
+}
+
+// file returns the content of name, a path relative to the page's folder, or a problem naming what's wrong with it,
+// which field names.
+func (m *mediaCheck) file(field, name string) ([]byte, string) {
+	clean := path.Clean(name)
+	if clean != MediaFolder && !strings.HasPrefix(clean, MediaFolder+"/") {
+		return nil, fmt.Sprintf("%s names %s, which isn't in media/; keep the page's images and video in %s/%s/", field, name, SourceFolder, m.folder+"/"+MediaFolder)
+	}
+	data, ok := m.tree.Files[m.folder+"/"+clean]
+	if !ok {
+		return nil, fmt.Sprintf("%s names %s, which doesn't exist in %s/", field, name, SourceFolder+"/"+m.folder)
+	}
+	return data, ""
+}
+
+// image returns what's wrong with the image name, or empty: it must be a PNG, JPEG, WebP, or GIF of at most
+// MaxReadmeImageBytes.
+func (m *mediaCheck) image(field, name string) string {
+	data, problem := m.file(field, name)
+	if problem != "" {
+		return problem
+	}
+	if !slices.Contains([]string{"image/png", "image/jpeg", "image/webp", "image/gif"}, http.DetectContentType(data)) {
+		return fmt.Sprintf("%s names %s, which isn't a PNG, JPEG, WebP, or GIF image", field, name)
+	}
+	if len(data) > MaxReadmeImageBytes {
+		return fmt.Sprintf("%s names %s, which is larger than 2 MB; shrink it to 2 MB or less", field, name)
+	}
+	return ""
+}
+
+// video returns what's wrong with the video name, or empty: it must be an MP4 or WebM of at most MaxVideoBytes.
+func (m *mediaCheck) video(name string) string {
+	data, problem := m.file("video.file", name)
+	if problem != "" {
+		return problem
+	}
+	mp4 := strings.EqualFold(path.Ext(name), ".mp4") && len(data) >= 8 && string(data[4:8]) == "ftyp"
+	webm := strings.EqualFold(path.Ext(name), ".webm") && bytes.HasPrefix(data, []byte{0x1a, 0x45, 0xdf, 0xa3})
+	if !mp4 && !webm {
+		return fmt.Sprintf("video.file names %s, which isn't an MP4 or WebM video; encode it as MP4 with H.264, or as WebM", name)
+	}
+	if len(data) > MaxVideoBytes {
+		return fmt.Sprintf("video.file names %s, which is larger than 10 MB; shorten it or lower its bitrate", name)
+	}
+	return ""
+}
+
+// captions returns what's wrong with the captions file name, or empty, also when there's none: it must be a WebVTT
+// file of at most MaxCaptionsBytes.
+func (m *mediaCheck) captions(name string) string {
+	if name == "" {
+		return ""
+	}
+	data, problem := m.file("video.captions", name)
+	if problem != "" {
+		return problem
+	}
+	if !strings.EqualFold(path.Ext(name), ".vtt") || !bytes.HasPrefix(bytes.TrimPrefix(data, []byte("\ufeff")), []byte("WEBVTT")) {
+		return fmt.Sprintf("video.captions names %s, which isn't a WebVTT file; it starts with WEBVTT and ends in .vtt", name)
+	}
+	if len(data) > MaxCaptionsBytes {
+		return fmt.Sprintf("video.captions names %s, which is larger than 1 MB", name)
+	}
+	return ""
+}

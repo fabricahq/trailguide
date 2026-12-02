@@ -289,6 +289,25 @@ func requireReadmes(sources *filetxn.Tree) error {
 	return nil
 }
 
+// requireOverviews fails with invalid-skill, listing every problem, when the overview.md of a skill or stack in
+// sources, the files of skills/src/, has a problem skillbuild.OverviewProblems reports.
+func requireOverviews(sources *filetxn.Tree) error {
+	if problems := skillbuild.OverviewProblems(buildTree(sources)); len(problems) > 0 {
+		return problemsFailure("an overview page has problems:", problems)
+	}
+	return nil
+}
+
+// missingOverviewsWarning returns the warning that the skills and stacks in sources, the files of skills/src/,
+// without an overview page have none, or empty when every one has one.
+func missingOverviewsWarning(sources *filetxn.Tree) string {
+	missing := skillbuild.MissingOverviews(buildTree(sources))
+	if len(missing) == 0 {
+		return ""
+	}
+	return "No overview page yet for " + strings.Join(missing, ", ") + ". Add an overview.md to each, so catalogs such as Skillmart can show what it does and why: https://trailguide.fabricahq.com/guides/write-skills/#write-the-overview-page"
+}
+
 // problemsFailure returns an invalid-skill failure whose message is heading and then each problem on its own line.
 func problemsFailure(heading string, problems []skillbuild.Problem) error {
 	lines := []string{}
