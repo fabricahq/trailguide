@@ -9,7 +9,7 @@ impactDescription: Waiting for a person while holding the writer locks every oth
 
 ### Overview
 
-Every operation that writes project or library files follows one protocol, which ends by applying every change in one transaction.
+Every operation that writes project or library files follows one protocol: never wait for a person while holding the writer, and run every check before applying all its changes in one transaction.
 
 ### Implementation
 

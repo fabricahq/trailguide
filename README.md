@@ -99,7 +99,12 @@ A rule is one practice, written in plain Markdown. Save this abbreviated rule as
 ```md
 ## Test changed behavior
 
-When a change alters behavior that a caller or user relies on, add or update a test for that outcome.
+### Overview
+
+Add or update a test for any behavior a caller or user relies on that your change alters.
+
+### Implementation
+
 Assert the observable result, such as an order's new total, rather than which private helper was called.
 ```
 

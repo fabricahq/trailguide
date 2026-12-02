@@ -9,7 +9,7 @@ impactDescription: A second parser lets Code Rules and other tools disagree abou
 
 ### Overview
 
-Keep `coderules` free of Git, filesystem, and network access, parse each library format only through it, and treat its exported API as a public contract.
+Keep the public `trailguide` package free of Git, filesystem, and network access, parse each library format only through it, and treat its exported API as a public contract.
 
 ### Implementation
 

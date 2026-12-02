@@ -63,7 +63,7 @@ tags: testing, retries
 
 ### Overview
 
-Test that a retrying operation stops after its configured attempt limit.
+Test that bounded retries stop after the configured attempt limit.
 
 ### Implementation
 

@@ -36,7 +36,7 @@ A relevant rule is not evidence of a violation. Its full instruction and excepti
 
 Copy the template below and replace the placeholders. The [rule creation command](/start-here/set-up-project/) uses this same starting structure.
 
-Keep the Overview, keep other sections that add useful information, and remove unused prompts. You do not need a separate Implementation or Validation section if the overview and examples already answer those questions.
+Keep the Overview, keep other sections that add useful information, and remove unused prompts. You do not need a separate Implementation or Validation section if the overview and examples already answer those questions, but give any exception or prerequisite a section of its own rather than adding it to the Overview.
 
 ````md
 ---
@@ -96,12 +96,12 @@ You can add optional `tags` for search terms, such as `tags: [testing, cancellat
 
 ### Open with a concise overview
 
-People and agents read a rule's overview first, and catalogs such as Skillmart show it as the rule's summary. Someone who reads only the overview should know what the rule asks them to do.
+People and agents read a rule's overview first, and catalogs can show it as the rule's summary. Someone who reads only the overview should know what the rule asks them to do.
 
 Make the overview the first section under the rule's title heading, and name it `Overview`. In it:
 
 - **State the obligation, and nothing else.** Say what to do in one sentence when you can, and in no more than three. Name the situation only when the title doesn't already make it clear.
-- **Move everything else into later sections.** Reasons go in Rationale, steps and exceptions in Implementation, cases in Examples, and checks in Validation. A short rule without an Implementation section puts its exceptions and prerequisites in a paragraph right after the Overview.
+- **Move everything else into later sections.** Reasons go in Rationale, steps and exceptions in Implementation, cases in Examples, and checks in Validation. Put even a one-sentence exception under its own heading, such as Implementation: anything before the next heading belongs to the Overview.
 - **Don't repeat the metadata.** `whenToRead` says when to read the rule and `impactDescription` says why it matters, so the overview doesn't restate either.
 
 For example, this overview explains and qualifies the rule before getting to the point:
@@ -114,7 +114,7 @@ A concise overview says what to do and leaves the reason and the exception to la
 
 ### Keep narrow rules short
 
-Size a rule to its obligation. A narrow rule, such as one API choice or one performance technique, can be complete with an overview stating the obligation, a sentence after it on when it does not apply, one counterexample paired with the correct approach, and a short check. It does not need every template heading or several applications.
+Size a rule to its obligation. A narrow rule, such as one API choice or one performance technique, can be complete with an overview stating the obligation, a short Implementation section on when it does not apply, one counterexample paired with the correct approach, and a short check. It does not need every template heading or several applications.
 
 Add sections and applications when they carry information an agent would otherwise miss: a rationale that is not obvious, a context that changes how to follow the rule, or an exception that is easy to overlook. Length is not evidence of quality. A rule that repeats the same lesson in more words is harder to apply, and large rule groups are summarized in generated guidance, so each rule's title and `whenToRead` cue must stand on their own.
 

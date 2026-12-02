@@ -15,7 +15,7 @@ Rule ID: `local:techs/go/keep-the-coderules-package-parse-only-and-public`
 
 ### Overview
 
-Keep `coderules` free of Git, filesystem, and network access, parse each library format only through it, and treat its exported API as a public contract.
+Keep the public `trailguide` package free of Git, filesystem, and network access, parse each library format only through it, and treat its exported API as a public contract.
 
 ### Implementation
 
