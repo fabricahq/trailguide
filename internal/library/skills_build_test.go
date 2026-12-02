@@ -54,7 +54,7 @@ func TestBuild_WritesTheBuiltSkillsAndIndexThatCheckRequires(t *testing.T) {
 	if plan.Folder() != "skills/src/stacks/fk-stack/skills/fk-build-ui" {
 		t.Fatalf("folder = %s", plan.Folder())
 	}
-	result, err := plan.Commit(ctx, "Builds pages from the FK components. Use when building a page.", "playbook", true)
+	result, err := plan.Commit(ctx, "Builds pages from the FK components. Use when building a page.", "playbook", new(true))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -531,6 +531,49 @@ func TestCheck_RequiresTheOverviewMinimumForPagesAndMedia(t *testing.T) {
 		_, err := Check(ctx, options)
 		if tc.want == "" && err != nil || tc.want != "" && (err == nil || !strings.Contains(err.Error(), tc.want)) {
 			t.Errorf("%s: check err = %v, want %q", tc.name, err, tc.want)
+		}
+	}
+}
+
+func TestCheck_TreatsMissingOverviewPagesAsSkillsOverviewPagesSays(t *testing.T) {
+	ctx := context.Background()
+	for _, tc := range []struct {
+		name, setting string
+		// warns is whether check notes the stack without a page; fails is the failure it reports, or empty.
+		warns bool
+		fails string
+	}{
+		{"by default", "", true, ""},
+		{"optional", "skills:\n  overviewPages: optional\n", true, ""},
+		{"off", "skills:\n  overviewPages: off\n", false, ""},
+		{"required", "skills:\n  overviewPages: required\n", false, "skills.overviewPages in .trailguide/library.yaml is required, but these have no overview page:\n  - skills/src/stacks/fk"},
+		{"an unknown value", "skills:\n  overviewPages: always\n", false, "skills.overviewPages: expected required, optional, or off, got \"always\""},
+	} {
+		options := Options{Directory: t.TempDir(), ToolVersion: "0.14.0"}
+		if _, err := Initialize(ctx, options, "acme", nil); err != nil {
+			t.Fatal(err)
+		}
+		writeFiles(t, options.Directory, map[string]string{
+			".trailguide/library.yaml":       "schemaVersion: 3\nminTrailguideVersion: 0.14.0\nname: acme\nlicense:\n  spdxExpression: MIT\n  file: LICENSE.md\n  notices: []\n" + tc.setting,
+			"LICENSE.md":                     "MIT\n",
+			"skills/src/stacks/fk/README.md": "# FK\n",
+		})
+		if _, err := Build(ctx, options); err != nil && tc.fails == "" {
+			t.Fatalf("%s: build: %v", tc.name, err)
+		}
+		checked, err := Check(ctx, options)
+		if tc.fails != "" {
+			if err == nil || !strings.Contains(err.Error(), tc.fails) {
+				t.Errorf("%s: check err = %v, want %q", tc.name, err, tc.fails)
+			}
+			continue
+		}
+		if err != nil {
+			t.Fatalf("%s: check: %v", tc.name, err)
+		}
+		warned := slices.ContainsFunc(checked.Warnings, func(w string) bool { return strings.HasPrefix(w, "No overview page yet for skills/src/stacks/fk.") })
+		if warned != tc.warns {
+			t.Errorf("%s: warnings = %q, want the missing-page note %t", tc.name, checked.Warnings, tc.warns)
 		}
 	}
 }

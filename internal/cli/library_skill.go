@@ -6,6 +6,7 @@ package cli
 import (
 	"fmt"
 	"path"
+	"slices"
 	"strings"
 
 	"github.com/fabricahq/trailguide/internal/library"
@@ -17,10 +18,10 @@ import (
 // librarySkillCommand registers library add skill, which creates a draft skill.
 func librarySkillCommand(options Options, output *commandOutput) *cobra.Command {
 	cmd, f := newLibraryCommand("skill NAME", "Create a draft skill", skillArguments("fix-bug"), options)
-	cmd.Long = cmd.Short + ".\n\nWrites skills/src/skills/NAME/SKILL.md, or, with --stack,\nskills/src/stacks/STACK/skills/NAME/SKILL.md, with the name, the description,\nand the type in its frontmatter, and a body with the trailguide:draft marker,\nthen runs library build. With --overview, it also writes a starter overview.md,\nthe page catalogs such as Skillmart show, which check refuses until you write\nit. Complete the steps, remove the marker, and run\ntrailguide library build; library check fails until you do. A new skill is\navailable: projects install it only when they name it. To require or recommend\nit, add it to skills.required or skills.recommended in .trailguide/library.yaml.\nIn a library of library schema version 2, the skill goes in\n.trailguide/skills/<library.name>/, and the levels are in the library section\nof config.yaml." + documentationHelp
+	cmd.Long = cmd.Short + ".\n\nWrites skills/src/skills/NAME/SKILL.md, or, with --stack,\nskills/src/stacks/STACK/skills/NAME/SKILL.md, with the name, the description,\nand the type in its frontmatter, and a body with the trailguide:draft marker,\nthen runs library build. With --overview, or when skills.overviewPages in\nlibrary.yaml is required, it also writes a starter overview.md, the page\ncatalogs such as Skillmart show, which check refuses until you write it. Complete the steps, remove the marker, and run\ntrailguide library build; library check fails until you do. A new skill is\navailable: projects install it only when they name it. To require or recommend\nit, add it to skills.required or skills.recommended in .trailguide/library.yaml.\nIn a library of library schema version 2, the skill goes in\n.trailguide/skills/<library.name>/, and the levels are in the library section\nof config.yaml." + documentationHelp
 	f.addSkillFlags(cmd)
 	f.add(cmd, "stack", "The stack to add the skill to, in skills/src/stacks/STACK/skills/; leave it out for a standalone skill")
-	cmd.Flags().Bool("overview", false, "Also write a starter overview.md, the page catalogs such as Skillmart show")
+	cmd.Flags().Bool("overview", false, "Write a starter overview.md, the page catalogs such as Skillmart show; by default, only when skills.overviewPages is required")
 	// --from and --reason are what library add skill took to fork a skill in earlier releases: hidden, so
 	// skillArguments can name library fork skill instead of failing with an unknown flag.
 	for _, name := range []string{"from", "reason"} {
@@ -90,12 +91,18 @@ func createLibrarySkill(cmd *cobra.Command, f *authoringFlags, name string, outp
 	if err != nil {
 		return err
 	}
-	overview, _ := cmd.Flags().GetBool("overview")
+	// Without --overview or --overview=false, the library's skills.overviewPages decides.
+	var overview *bool
+	if cmd.Flags().Changed("overview") {
+		value, _ := cmd.Flags().GetBool("overview")
+		overview = &value
+	}
 	result, err := plan.Commit(cmd.Context(), description, kind, overview)
 	if err != nil {
 		return err
 	}
-	output.report = skillCreatedReport(result.Added, result.Changed, result.Warnings, name, authoringScope{library: true, directory: f.value("directory"), workdir: f.directory}, plan.NeedsChangeNote(), plan.Built(), overview && plan.Built())
+	wrotePage := slices.ContainsFunc(result.Added, func(file string) bool { return path.Base(file) == "overview.md" })
+	output.report = skillCreatedReport(result.Added, result.Changed, result.Warnings, name, authoringScope{library: true, directory: f.value("directory"), workdir: f.directory}, plan.NeedsChangeNote(), plan.Built(), wrotePage)
 	return nil
 }
 

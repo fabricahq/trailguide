@@ -170,3 +170,34 @@ func TestProjectAddSkill_DoesNotWarnAboutASkillTheProjectNowExcludes(t *testing.
 		t.Fatalf("exit %d:\n%s%s", code, out, diagnostic)
 	}
 }
+
+func TestLibraryAddSkill_WritesTheStarterOverviewPageWhenTheLibraryRequiresPages(t *testing.T) {
+	binary := buildCLI(t)
+	directory := t.TempDir()
+	if out, diagnostic, code := runCLI(t, binary, directory, "library", "init"); code != 0 {
+		t.Fatalf("exit %d:\n%s%s", code, out, diagnostic)
+	}
+	manifest := filepath.Join(directory, ".trailguide", "library.yaml")
+	config, err := os.ReadFile(manifest)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(manifest, append(config, "skills:\n  overviewPages: required\n"...), 0600); err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		name string
+		args []string
+		page bool
+	}{
+		{"with-page", nil, true},
+		{"without-page", []string{"--overview=false"}, false},
+	} {
+		args := append([]string{"library", "add", "skill", tc.name, "--description", "Do one thing. Use when it's needed."}, tc.args...)
+		out, diagnostic, code := runCLI(t, binary, directory, args...)
+		_, err := os.Stat(filepath.Join(directory, "skills", "src", "skills", tc.name, "overview.md"))
+		if code != 0 || (err == nil) != tc.page || strings.Contains(out, "Then write overview.md") != tc.page {
+			t.Errorf("%s: exit %d, overview.md %v:\n%s%s", tc.name, code, err, out, diagnostic)
+		}
+	}
+}

@@ -181,11 +181,12 @@ func (p *SkillPlan) Folder() string { return p.folder }
 func (p *SkillPlan) NeedsChangeNote() bool { return p != nil && p.released }
 
 // Commit revalidates live state before creating the skill's SKILL.md, a marked draft with description and kind, a
-// trailguide-skill-type or empty, in its frontmatter, and, with overview in a library of library schema version 3, a
-// starter overview page. In a library of library schema version 3, it then builds the
+// trailguide-skill-type or empty, in its frontmatter, and, in a library of library schema version 3, a starter
+// overview page when overview is true, or, when overview is nil, when the library's skills.overviewPages is required.
+// In a library of library schema version 3, it then builds the
 // library's skills, so skills/dist/ has the new one; when the sources don't build, the result warns, and the skill's
 // source stays.
-func (p *SkillPlan) Commit(ctx context.Context, description, kind string, overview bool) (AuthoringResult, error) {
+func (p *SkillPlan) Commit(ctx context.Context, description, kind string, overview *bool) (AuthoringResult, error) {
 	if p == nil || p.name == "" {
 		return AuthoringResult{}, failure("invalid-operation", "expected a planned skill", nil)
 	}
@@ -215,7 +216,15 @@ func (p *SkillPlan) Commit(ctx context.Context, description, kind string, overvi
 			return nil, err
 		}
 		files := []filetxn.File{{Path: path.Join(folder, skills.File), Content: data}}
-		if overview && layout.AtRoot() {
+		if layout.AtRoot() && overview == nil {
+			declaration, err := rules.ParseAuthoredManifest(manifestIn(manifest), manifestPath)
+			if err != nil {
+				return nil, err
+			}
+			required := declaration != nil && declaration.OverviewPages == trailguide.OverviewPagesRequired
+			overview = &required
+		}
+		if layout.AtRoot() && *overview {
 			// A starter overview page, which library check reports until the author writes it.
 			files = append(files, filetxn.File{Path: path.Join(folder, skillbuild.OverviewFile), Content: skillbuild.OverviewDraft()})
 		}
