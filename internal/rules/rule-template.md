@@ -7,11 +7,13 @@ impactDescription: <Specific consequence the rule helps prevent, supporting the 
 
 ## <Short action-oriented title>
 
-<State one concrete obligation.>
-<Name version, runtime, or surrounding-contract prerequisites when they affect the advice.>
+### Overview
+
+<State the one concrete obligation in as few words as possible, usually one sentence.>
 
 ### Implementation
 
+<Name version, runtime, or surrounding-contract prerequisites when they affect the advice.>
 <Describe decisions or steps that help an agent write compliant code.>
 <Include relevant exceptions and boundaries.>
 

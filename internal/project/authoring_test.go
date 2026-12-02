@@ -72,7 +72,7 @@ func TestProjectAuthoringLifecycle(t *testing.T) {
 		t.Fatal(result, err)
 	}
 	draft, _ := os.ReadFile(result.Written()[0])
-	if !bytes.Contains(draft, []byte("### Validation")) || !bytes.Contains(draft, []byte("<State one concrete obligation.>")) || bytes.Count(draft, []byte(rules.DraftMarker)) != 1 {
+	if !bytes.Contains(draft, []byte("### Validation")) || !bytes.Contains(draft, []byte("### Overview\n\n<State the one concrete obligation")) || bytes.Count(draft, []byte(rules.DraftMarker)) != 1 {
 		t.Fatal("canonical draft missing")
 	}
 	source := SourceInput{Repository: "https://github.com/acme/rules", Ref: "refs/tags/a&<b>", Rules: []string{"techs/*"}}

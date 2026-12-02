@@ -61,6 +61,8 @@ tags: testing, retries
 
 ## Verify retry limits
 
+### Overview
+
 When a change adds bounded retries, test that requests stop after the configured limit.
 
 ### Implementation

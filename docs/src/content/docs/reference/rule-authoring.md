@@ -14,7 +14,7 @@ The same template and rubric apply to rules in shared libraries and rules writte
 A rule file has two parts:
 
 - **Metadata:** the fields between the opening `---` lines, also called YAML frontmatter. They give the rule a title, explain when to read it, and describe why it matters.
-- **Body:** the Markdown below those fields. It states the instruction, explains its scope and exceptions, and provides examples and ways to check the result.
+- **Body:** the Markdown below those fields. It opens with an Overview that states the instruction, then explains its scope and exceptions, and provides examples and ways to check the result.
 
 The metadata helps agents find relevant guidance. The body tells them what following that guidance means.
 
@@ -36,7 +36,7 @@ A relevant rule is not evidence of a violation. Its full instruction and excepti
 
 Copy the template below and replace the placeholders. The [rule creation command](/start-here/set-up-project/) uses this same starting structure.
 
-Keep sections that add useful information and remove unused prompts. You do not need a separate Implementation or Validation section if the instruction and examples already answer those questions.
+Keep the Overview, keep other sections that add useful information, and remove unused prompts. You do not need a separate Implementation or Validation section if the overview and examples already answer those questions.
 
 ````md
 ---
@@ -48,11 +48,13 @@ impactDescription: <Specific consequence the rule helps prevent, supporting the 
 
 ## <Short action-oriented title>
 
-<State one concrete obligation.>
-<Name version, runtime, or surrounding-contract prerequisites when they affect the advice.>
+### Overview
+
+<State the one concrete obligation in as few words as possible, usually one sentence.>
 
 ### Implementation
 
+<Name version, runtime, or surrounding-contract prerequisites when they affect the advice.>
 <Describe decisions or steps that help an agent write compliant code.>
 <Include relevant exceptions and boundaries.>
 
@@ -92,9 +94,27 @@ The [rule metadata reference](/reference/rule-format/#rule-metadata) defines the
 
 You can add optional `tags` for search terms, such as `tags: [testing, cancellation]`. Tags do not determine whether a rule applies, and Trailguide does not use them to filter rules. Omit tags that add no useful search terms.
 
+### Open with a concise overview
+
+People and agents read a rule's overview first, and catalogs such as Skillmart show it as the rule's summary. Someone who reads only the overview should know what the rule asks them to do.
+
+Make the overview the first section under the rule's title heading, and name it `Overview`. In it:
+
+- **State the obligation, and nothing else.** Say what to do in one sentence when you can, and in no more than three. Name the situation only when the title doesn't already make it clear.
+- **Move everything else into later sections.** Reasons go in Rationale, steps and exceptions in Implementation, cases in Examples, and checks in Validation.
+- **Don't repeat the metadata.** `whenToRead` says when to read the rule and `impactDescription` says why it matters, so the overview doesn't restate either.
+
+For example, this overview explains and qualifies the rule before getting to the point:
+
+> Error messages are often the only clue an operator has when something fails in production, and an error without context forces them to guess which call failed. Except for sentinel errors that callers compare, wrap every error you return with what the function was doing.
+
+A concise overview says what to do and leaves the reason and the exception to later sections:
+
+> Wrap every error you return with what the function was doing when it failed.
+
 ### Keep narrow rules short
 
-Size a rule to its obligation. A narrow rule, such as one API choice or one performance technique, can be complete with a sentence or two stating the obligation, a sentence on when it does not apply, one counterexample paired with the correct approach, and a short check. It does not need every template heading or several applications.
+Size a rule to its obligation. A narrow rule, such as one API choice or one performance technique, can be complete with an overview stating the obligation, a sentence on when it does not apply, one counterexample paired with the correct approach, and a short check. It does not need every template heading or several applications.
 
 Add sections and applications when they carry information an agent would otherwise miss: a rationale that is not obvious, a context that changes how to follow the rule, or an exception that is easy to overlook. Length is not evidence of quality. A rule that repeats the same lesson in more words is harder to apply, and large rule groups are summarized in generated guidance, so each rule's title and `whenToRead` cue must stand on their own.
 
@@ -236,6 +256,7 @@ Use this checklist to review every rule. A completed template is a starting poin
 
 | Criterion | What to look for |
 | --- | --- |
+| Concise overview | Open with an [Overview section](#open-with-a-concise-overview) that states the obligation in as few words as possible, without reasons, steps, or examples. |
 | One obligation | State one expectation a project can adopt, review, or replace independently. Split unrelated obligations into separate rules. |
 | Clear action | Tell the agent what to do. Replace vague advice such as “use good error handling” with observable behavior. |
 | Discoverable relevance | Use [recognizable selection guidance](#write-whentoread-guidance-that-helps-selection), with useful examples and checks against relevant and out-of-scope tasks. |

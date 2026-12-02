@@ -25,7 +25,7 @@ A project should be able to include, exclude, or replace one rule without also c
 A rule is a Markdown file with two parts:
 
 - **Metadata at the top** gives the rule a title and tells agents when to read it and how important it is.
-- **Guidance in the body** explains what to do, when it applies, and why it matters. Examples show the intended behavior, and validation instructions explain how to check the result.
+- **Guidance in the body** opens with a short Overview that says what to do, then explains when it applies and why it matters. Examples show the intended behavior, and validation instructions explain how to check the result.
 
 For the fields and a complete example, see the [rubric and template](/reference/rule-authoring/). To write your own, follow [Write a rule](/guides/write-rules/).
 
