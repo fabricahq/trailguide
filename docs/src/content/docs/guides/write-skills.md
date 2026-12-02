@@ -282,13 +282,14 @@ Show the skill, when a picture says it faster than words:
 
 - **Slides** suit a skill whose value is an idea, such as one that keeps a feature map from drifting from the app: a few slides that illustrate the problem and how the skill solves it.
 - **Screenshots** suit a skill that makes something you can see, such as a page, a canvas, or a report.
+- **A fork** gets a slide that says where it was forked from, the original skill and the commit it's based on, and why you forked it, from its `reason` in `skills.forks`, so readers know whose work it builds on and what changed.
 - **A demo video** is a walkthrough, not a clip: about 60 to 90 seconds that show the problem, the skill running, and the result. Narration is up to you; add captions so it works muted. Keep it to 10 MB or less: an MP4 with H.264 at 1080p usually fits.
 
 The first gallery image, or the video's poster when there's a video, is the skill's cover; set `cover` to choose another. Keep every file the page shows in the skill's `media/` folder, and point the `README.md` at the same files when you want GitHub readers to see them too. A stack's `overview.md` and `media/` go in the stack's folder, beside its `README.md`. [Overview page](/reference/skill-format/#overview-page) lists every field and check.
 
 `trailguide library add skill` writes a starter `overview.md` with placeholders and the `trailguide:draft` marker. Replace the placeholders, add your media, and remove the marker; library check fails while the marker is there, so a starter page never reaches a catalog. If the skill doesn't need a page yet, delete the file.
 
-`trailguide library check` fails when the page names a file that doesn't exist or isn't in `media/`, an image that isn't a PNG, JPEG, WebP, or GIF of at most 2 MB, a video that isn't an MP4 or WebM of at most 10 MB, or captions that aren't WebVTT, and on an image without alt text. It also notes each skill and stack that has no overview page yet. That note never fails the check. The first time your sources have an overview page, `trailguide library build` raises the library's `minTrailguideVersion` to its own release, since earlier releases would ship the page in the built skill; commit `.trailguide/library.yaml` with the build.
+`trailguide library check` fails when the page names a file that doesn't exist or isn't in `media/`, an image that isn't a PNG, JPEG, WebP, or GIF of at most 2 MB, a video that isn't an MP4 or WebM of at most 10 MB, or captions that aren't WebVTT, and on an image without alt text. It also notes each skill and stack that has no overview page yet. That note never fails the check. The first time your sources have an overview page, `trailguide library build` raises the library's `minTrailguideVersion` to its own release, since earlier releases would ship the page in the built skill; commit `.trailguide/library.yaml` with the build. Catalogs read overview pages from library releases, so publish a library release to show a new or changed page; a change to only overview pages and media is enough for one, with no change note.
 
 ## Build and check the skill
 

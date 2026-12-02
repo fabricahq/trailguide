@@ -16,6 +16,7 @@ import (
 	"strings"
 
 	"github.com/fabricahq/trailguide/internal/decode"
+	"github.com/fabricahq/trailguide/internal/filetxn"
 	"github.com/fabricahq/trailguide/internal/gitexec"
 	"github.com/fabricahq/trailguide/internal/librarytree"
 	"github.com/fabricahq/trailguide/internal/releasetag"
@@ -476,6 +477,65 @@ func (g *libraryGit) changedLibraryFiles(ctx context.Context, head string, lates
 		return nil, fmt.Errorf("list the files of commit=%s: %w", head, err)
 	}
 	return diffLibraryFiles(current, released, terms), nil
+}
+
+// changedPageFiles lists, by repository path, the overview pages and media of skills and stacks, which catalogs
+// show and built skills never ship, that differ between the latest library release, which is nil before the first
+// one, and treeish. working, when it isn't nil, stands for treeish: the working tree's skills/src/ files, by path
+// in that folder. A library release publishes them, so a catalog that reads library releases shows the new pages.
+func (g *libraryGit) changedPageFiles(ctx context.Context, treeish string, latest *publishedRelease, working *filetxn.Tree) ([]string, error) {
+	if g == nil || latest == nil {
+		return []string{}, nil
+	}
+	released, err := g.pageFiles(ctx, latest.object)
+	if err != nil {
+		return nil, fmt.Errorf("list the overview pages of %s: %w", latest.tagName(), err)
+	}
+	var current map[string]string
+	if working == nil {
+		if current, err = g.pageFiles(ctx, treeish); err != nil {
+			return nil, fmt.Errorf("list the overview pages of commit=%s: %w", treeish, err)
+		}
+	} else {
+		var paths []string
+		for name := range working.Files {
+			if skillbuild.IsPageFile(name) {
+				paths = append(paths, skillbuild.SourceFolder+"/"+name)
+			}
+		}
+		if current, err = g.hashRepositoryFiles(ctx, paths); err != nil {
+			return nil, err
+		}
+	}
+	files := []string{}
+	for name, object := range current {
+		if released[name] != object {
+			files = append(files, name)
+		}
+	}
+	for name := range released {
+		if _, kept := current[name]; !kept {
+			files = append(files, name)
+		}
+	}
+	slices.Sort(files)
+	return files, nil
+}
+
+// pageFiles maps the repository path of each skill's and stack's overview page and media file in a commit's tree, or
+// a tag's, to its blob ID.
+func (g *libraryGit) pageFiles(ctx context.Context, treeish string) (map[string]string, error) {
+	entries, err := g.treeEntries(ctx, treeish, []string{skillbuild.SourceFolder})
+	if err != nil {
+		return nil, err
+	}
+	files := map[string]string{}
+	for name, entry := range entries {
+		if inside, ok := strings.CutPrefix(name, skillbuild.SourceFolder+"/"); ok && entry.kind == "blob" && skillbuild.IsPageFile(inside) {
+			files[name] = entry.object
+		}
+	}
+	return files, nil
 }
 
 // pendingLibraryFiles lists the library-wide files among files, the working tree's, that differ from the latest

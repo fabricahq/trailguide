@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"reflect"
+	"slices"
 	"strconv"
 
 	"github.com/fabricahq/trailguide/internal/releasetag"
@@ -240,6 +241,12 @@ func planRelease(ctx context.Context, git *libraryGit, checked checkedLibrary, h
 	if err != nil {
 		return plannedRelease{}, err
 	}
+	pages, err := git.changedPageFiles(ctx, head, checked.changes.history.latest, nil)
+	if err != nil {
+		return plannedRelease{}, err
+	}
+	libraryFiles = append(libraryFiles, pages...)
+	slices.Sort(libraryFiles)
 	planned := plannedRelease{record: checked.plan.record(libraryFiles), empty: checked.plan.empty() && len(libraryFiles) == 0}
 	planned.notes = renderReleaseNotes(planned.record, checked.manifest)
 	if planned.message, err = releaseMessage(planned.notes, planned.record); err != nil {

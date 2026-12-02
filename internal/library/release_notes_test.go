@@ -41,7 +41,7 @@ func guideRecord() trailguide.ReleaseRecord {
 }
 
 // guideNotes is the example GitHub Release page in the version rules guide.
-const guideNotes = "Library release 4 changes 4 rules: 1 new, 1 major, 1 minor, and 1 retired.\n\n## New rules\n\n- **practices/testing/verify-retries** `1.0.0`\n  - Add a broader rule about testing retries.\n\n## Major changes\n\nCode that complied with the previous rule version could fail the new one, so review these before updating.\n\n- **practices/testing/verify-retry-limits** `1.3.0` → `2.0.0`\n  - Require a test at the limit for every retry policy.\n\n## Minor changes\n\n- **techs/react/test-hooks-in-isolation** `2.1.0` → `2.2.0`\n  - Add an example for custom hooks.\n\n## Retired rules\n\n- **practices/testing/check-retry-backoff**, last version `1.2.0`, replaced by **practices/testing/verify-retries**\n  - Covered by the broader rule about testing retries.\n\nThis library release also updates shared files, such as group descriptions or shared assets.\n\n<details>\n<summary>All rule versions in this library release</summary>\n\n| Rule | Version |\n| --- | --- |\n| practices/code-design/organize-code-by-feature | 1.1.0 |\n| practices/testing/verify-backoff | 1.3.0 |\n| practices/testing/verify-retries | 1.0.0 |\n| practices/testing/verify-retry-limits | 2.0.0 |\n| techs/react/prefer-server-components | 1.4.0 |\n| techs/react/test-hooks-in-isolation | 2.2.0 |\n\n</details>"
+const guideNotes = "Library release 4 changes 4 rules: 1 new, 1 major, 1 minor, and 1 retired.\n\n## New rules\n\n- **practices/testing/verify-retries** `1.0.0`\n  - Add a broader rule about testing retries.\n\n## Major changes\n\nCode that complied with the previous rule version could fail the new one, so review these before updating.\n\n- **practices/testing/verify-retry-limits** `1.3.0` → `2.0.0`\n  - Require a test at the limit for every retry policy.\n\n## Minor changes\n\n- **techs/react/test-hooks-in-isolation** `2.1.0` → `2.2.0`\n  - Add an example for custom hooks.\n\n## Retired rules\n\n- **practices/testing/check-retry-backoff**, last version `1.2.0`, replaced by **practices/testing/verify-retries**\n  - Covered by the broader rule about testing retries.\n\nThis library release also updates shared files, such as group descriptions, shared assets, or overview pages.\n\n<details>\n<summary>All rule versions in this library release</summary>\n\n| Rule | Version |\n| --- | --- |\n| practices/code-design/organize-code-by-feature | 1.1.0 |\n| practices/testing/verify-backoff | 1.3.0 |\n| practices/testing/verify-retries | 1.0.0 |\n| practices/testing/verify-retry-limits | 2.0.0 |\n| techs/react/prefer-server-components | 1.4.0 |\n| techs/react/test-hooks-in-isolation | 2.2.0 |\n\n</details>"
 
 // TestRenderReleaseNotes_MatchesTheGuideExample keeps the generated page and the guide's example identical.
 func TestRenderReleaseNotes_MatchesTheGuideExample(t *testing.T) {
@@ -79,7 +79,7 @@ func guideSkillsRecord() (trailguide.ReleaseRecord, manifestContext) {
 
 // guideSkillsNotes is the example GitHub Release page of a library release that changes only skills in the version
 // rules guide.
-const guideSkillsNotes = "Library release 5 changes 3 skills: 1 new, 1 major, and 1 retired.\n\n## Skills\n\nA major skill change can change what the skill produces or requires, so review these before updating.\n\n- **skills/fix-bug** `1.0.0`, new, recommended\n  - Add a playbook for fixing a reported bug with a regression test.\n- **skills/build-feature** `1.3.0` → `2.0.0`, major, required\n  - Require an agreed design before the first slice.\n- **skills/triage-bug**, last version `1.2.0`, retired, replaced by **skills/fix-bug**\n  - Covered by the fix-bug playbook, which also writes the regression test.\n- **skills/review-tests** `1.1.0`, now recommended, was available\n\nThis library release also updates shared files, such as group descriptions or shared assets.\n\n<details>\n<summary>All rule versions in this library release</summary>\n\n| Rule | Version |\n| --- | --- |\n| practices/code-design/organize-code-by-feature | 1.1.0 |\n| practices/testing/verify-backoff | 1.3.0 |\n| practices/testing/verify-retries | 1.0.0 |\n| practices/testing/verify-retry-limits | 2.0.0 |\n| techs/react/prefer-server-components | 1.4.0 |\n| techs/react/test-hooks-in-isolation | 2.2.0 |\n\n</details>\n\n<details>\n<summary>All skill versions in this library release</summary>\n\n| Skill | Version |\n| --- | --- |\n| skills/build-feature | 2.0.0 |\n| skills/fix-bug | 1.0.0 |\n| skills/review-tests | 1.1.0 |\n\n</details>"
+const guideSkillsNotes = "Library release 5 changes 3 skills: 1 new, 1 major, and 1 retired.\n\n## Skills\n\nA major skill change can change what the skill produces or requires, so review these before updating.\n\n- **skills/fix-bug** `1.0.0`, new, recommended\n  - Add a playbook for fixing a reported bug with a regression test.\n- **skills/build-feature** `1.3.0` → `2.0.0`, major, required\n  - Require an agreed design before the first slice.\n- **skills/triage-bug**, last version `1.2.0`, retired, replaced by **skills/fix-bug**\n  - Covered by the fix-bug playbook, which also writes the regression test.\n- **skills/review-tests** `1.1.0`, now recommended, was available\n\nThis library release also updates shared files, such as group descriptions, shared assets, or overview pages.\n\n<details>\n<summary>All rule versions in this library release</summary>\n\n| Rule | Version |\n| --- | --- |\n| practices/code-design/organize-code-by-feature | 1.1.0 |\n| practices/testing/verify-backoff | 1.3.0 |\n| practices/testing/verify-retries | 1.0.0 |\n| practices/testing/verify-retry-limits | 2.0.0 |\n| techs/react/prefer-server-components | 1.4.0 |\n| techs/react/test-hooks-in-isolation | 2.2.0 |\n\n</details>\n\n<details>\n<summary>All skill versions in this library release</summary>\n\n| Skill | Version |\n| --- | --- |\n| skills/build-feature | 2.0.0 |\n| skills/fix-bug | 1.0.0 |\n| skills/review-tests | 1.1.0 |\n\n</details>"
 
 // TestRenderReleaseNotes_MatchesTheGuideSkillsExample keeps the generated page of a library release that changes
 // only skills and the guide's example identical, and the record it publishes valid.
@@ -117,7 +117,7 @@ func TestRenderReleaseNotes_CountsSkillChangesBesideRuleChanges(t *testing.T) {
 	}{
 		{both, "Library release 4 changes 4 rules: 1 new, 1 major, 1 minor, and 1 retired. It also changes 2 skills: 1 new and 1 minor.\n\n"},
 		{first, "Library release 1 publishes 1 skill.\n\n## Skills\n\n- **skills/fix-bug** `1.0.0`, new, available\n\n<details>"},
-		{unchanged, "Library release 6 changes no rules or skills. It updates shared files, such as group descriptions or shared assets.\n\n<details>\n<summary>All skill versions"},
+		{unchanged, "Library release 6 changes no rules or skills. It updates shared files, such as group descriptions, shared assets, or overview pages.\n\n<details>\n<summary>All skill versions"},
 	} {
 		context := manifestContext{levels: map[string]string{"skills/fix-bug": "available", "skills/new": "available"}}
 		if notes := renderReleaseNotes(test.record, context); !strings.HasPrefix(notes, test.want) {
@@ -144,7 +144,7 @@ func TestRenderReleaseNotes_CountsAndSectionsFollowTheChanges(t *testing.T) {
 				Changes:      map[string]trailguide.RecordedChange{"practices/testing/a": {Change: trailguide.ChangeMinor, From: version(1, 0, 0), Summaries: []string{"Add an example."}}},
 				LibraryFiles: []string{"practices/testing/_group.yaml"},
 			},
-			want: "Library release 7 changes 1 rule: 1 minor.\n\n## Minor changes\n\n- **practices/testing/a** `1.0.0` → `1.1.0`\n  - Add an example.\n\nThis library release also updates shared files, such as group descriptions or shared assets.\n\n<details>\n<summary>All rule versions in this library release</summary>\n\n| Rule | Version |\n| --- | --- |\n| practices/testing/a | 1.1.0 |\n\n</details>",
+			want: "Library release 7 changes 1 rule: 1 minor.\n\n## Minor changes\n\n- **practices/testing/a** `1.0.0` → `1.1.0`\n  - Add an example.\n\nThis library release also updates shared files, such as group descriptions, shared assets, or overview pages.\n\n<details>\n<summary>All rule versions in this library release</summary>\n\n| Rule | Version |\n| --- | --- |\n| practices/testing/a | 1.1.0 |\n\n</details>",
 		},
 		{
 			name: "rules without library-wide files: one patch with two notes",
@@ -185,12 +185,12 @@ func TestRenderReleaseNotes_CountsAndSectionsFollowTheChanges(t *testing.T) {
 				Rules:        map[string]trailguide.RuleVersion{"practices/testing/a": *version(1, 2, 3)},
 				LibraryFiles: []string{"assets/diagram.svg"},
 			},
-			want: "Library release 6 changes no rules. It updates shared files, such as group descriptions or shared assets.\n\n<details>\n<summary>All rule versions in this library release</summary>\n\n| Rule | Version |\n| --- | --- |\n| practices/testing/a | 1.2.3 |\n\n</details>",
+			want: "Library release 6 changes no rules. It updates shared files, such as group descriptions, shared assets, or overview pages.\n\n<details>\n<summary>All rule versions in this library release</summary>\n\n| Rule | Version |\n| --- | --- |\n| practices/testing/a | 1.2.3 |\n\n</details>",
 		},
 		{
 			name:   "library-wide files in a library without rules",
 			record: trailguide.ReleaseRecord{Release: 1, Rules: map[string]trailguide.RuleVersion{}, LibraryFiles: []string{"config.yaml"}},
-			want:   "Library release 1 publishes no rules, only shared files, such as group descriptions or shared assets.",
+			want:   "Library release 1 publishes no rules, only shared files, such as group descriptions, shared assets, or overview pages.",
 		},
 	} {
 		t.Run(test.name, func(t *testing.T) {
@@ -214,10 +214,10 @@ func TestRenderReleaseNotes_SaysWhenTheLibrarySchemaVersionChanges(t *testing.T)
 		context manifestContext
 		want    string
 	}{
-		{"upgrade", later, manifestContext{schemaVersion: 2, previousSchemaVersion: 1}, "Library release 3 changes no rules. It updates shared files, such as group descriptions or shared assets.\n\n## Library schema\n\nThis library release moves from library schema version 1 to version 2." + advice},
-		{"first declared", later, manifestContext{schemaVersion: 2}, "Library release 3 changes no rules. It updates shared files, such as group descriptions or shared assets.\n\n## Library schema\n\nThis library release declares library schema version 2; the previous library release declared none." + advice},
-		{"unchanged", later, manifestContext{schemaVersion: 2, previousSchemaVersion: 2}, "Library release 3 changes no rules. It updates shared files, such as group descriptions or shared assets."},
-		{"first library release", first, manifestContext{schemaVersion: 2}, "Library release 1 publishes no rules, only shared files, such as group descriptions or shared assets."},
+		{"upgrade", later, manifestContext{schemaVersion: 2, previousSchemaVersion: 1}, "Library release 3 changes no rules. It updates shared files, such as group descriptions, shared assets, or overview pages.\n\n## Library schema\n\nThis library release moves from library schema version 1 to version 2." + advice},
+		{"first declared", later, manifestContext{schemaVersion: 2}, "Library release 3 changes no rules. It updates shared files, such as group descriptions, shared assets, or overview pages.\n\n## Library schema\n\nThis library release declares library schema version 2; the previous library release declared none." + advice},
+		{"unchanged", later, manifestContext{schemaVersion: 2, previousSchemaVersion: 2}, "Library release 3 changes no rules. It updates shared files, such as group descriptions, shared assets, or overview pages."},
+		{"first library release", first, manifestContext{schemaVersion: 2}, "Library release 1 publishes no rules, only shared files, such as group descriptions, shared assets, or overview pages."},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			if notes := renderReleaseNotes(test.record, test.context); notes != test.want {

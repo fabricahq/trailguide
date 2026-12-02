@@ -363,7 +363,7 @@ Code that complied with the previous rule version could fail the new one, so rev
 - **practices/testing/check-retry-backoff**, last version `1.2.0`, replaced by **practices/testing/verify-retries**
   - Covered by the broader rule about testing retries.
 
-This library release also updates shared files, such as group descriptions or shared assets.
+This library release also updates shared files, such as group descriptions, shared assets, or overview pages.
 
 <details>
 <summary>All rule versions in this library release</summary>
@@ -399,7 +399,7 @@ A major skill change can change what the skill produces or requires, so review t
   - Covered by the fix-bug playbook, which also writes the regression test.
 - **skills/review-tests** `1.1.0`, now recommended, was available
 
-This library release also updates shared files, such as group descriptions or shared assets.
+This library release also updates shared files, such as group descriptions, shared assets, or overview pages.
 
 <details>
 <summary>All rule versions in this library release</summary>

@@ -243,3 +243,27 @@ func TestParseOverview_AcceptsEachLimit(t *testing.T) {
 		t.Errorf("gallery has %d images, want %d", len(page.Gallery), MaxGalleryImages)
 	}
 }
+
+// TestIsPageFile finds the overview pages and media of standalone skills, stacks, and stack skills, and nothing else.
+func TestIsPageFile(t *testing.T) {
+	for file, want := range map[string]bool{
+		"skills/build/overview.md":              true,
+		"skills/build/media/a.png":              true,
+		"skills/build/media/sub/b.webm":         true,
+		"stacks/5k/overview.md":                 true,
+		"stacks/5k/media/slide.png":             true,
+		"stacks/5k/skills/build/overview.md":    true,
+		"stacks/5k/skills/build/media/demo.mp4": true,
+		"skills/build/SKILL.md":                 false,
+		"skills/build/references/overview.md":   false,
+		"skills/build/media":                    false,
+		"stacks/5k/shared/media/a.png":          false,
+		"stacks/5k/skills/media/a.png":          false,
+		"shared/media/a.png":                    false,
+		"shared/overview.md":                    false,
+	} {
+		if got := IsPageFile(file); got != want {
+			t.Errorf("IsPageFile(%q) = %v, want %v", file, got, want)
+		}
+	}
+}

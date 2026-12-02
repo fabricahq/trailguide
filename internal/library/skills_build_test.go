@@ -338,3 +338,66 @@ func TestCheck_NeedsNoChangeNoteForProvenanceAlone(t *testing.T) {
 		t.Fatalf("check accepted an edited skill without a note: %v", err)
 	}
 }
+
+// TestCheckAndRelease_PublishOverviewPageChangesAlone checks that a change to only a skill's overview page and its
+// media, which built skills never ship, is still pending for the next library release, since catalogs read
+// overview pages from library releases.
+func TestCheckAndRelease_PublishOverviewPageChangesAlone(t *testing.T) {
+	ctx := context.Background()
+	skill := "---\nname: grill-me\ndescription: Grill a plan. Use before building.\n---\n\nAsk hard questions.\n"
+	fixture, err := gitfixture.New(ctx, map[string][]byte{
+		".trailguide/library.yaml":                      []byte("schemaVersion: 3\nname: acme\nlicense:\n  spdxExpression: MIT\n  file: LICENSE.md\n  notices: []\n"),
+		"LICENSE.md":                                    []byte("MIT License\n"),
+		"skills/src/stacks/fk/README.md":                []byte("# FK\n"),
+		"skills/src/stacks/fk/skills/grill-me/SKILL.md": []byte(skill),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = fixture.Close() })
+	dir, err := fixture.Clone(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	options := Options{Directory: dir, Git: gitexec.Options{GitPath: fixture.GitPath, Environment: fixture.Environment}}
+	if _, err := Build(ctx, options); err != nil {
+		t.Fatal(err)
+	}
+	commit := func(message string) {
+		t.Helper()
+		for _, args := range [][]string{{"add", "--all"}, {"commit", "--quiet", "--message", message}} {
+			if _, err := fixture.CommandIn(ctx, dir, args...); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	commit("Build")
+	record := "Library release 1.\n---\nschemaVersion: 1\nrelease: 1\nrules: {}\nskills:\n  versions:\n    skills/grill-me: 1.0.0\n  changes:\n    skills/grill-me:\n      change: new\n      summaries:\n        - Add the skill.\n"
+	if _, err := fixture.CommandIn(ctx, dir, "tag", "--annotate", "--cleanup=verbatim", "--message", record, "release/1"); err != nil {
+		t.Fatal(err)
+	}
+	writeFiles(t, dir, map[string]string{
+		"skills/src/stacks/fk/overview.md":     "---\ntagline: Grill it.\ngallery:\n  - file: media/slide.png\n    alt: A slide\n---\n\nGrill your plan.\n",
+		"skills/src/stacks/fk/media/slide.png": "\x89PNG\r\n\x1a\nrest",
+	})
+	if _, err := Build(ctx, options); err != nil {
+		t.Fatal(err)
+	}
+	want := []string{"skills/src/stacks/fk/media/slide.png", "skills/src/stacks/fk/overview.md"}
+	result, err := Check(ctx, options)
+	if err != nil || len(result.PendingRelease.Skills) != 0 || !slices.Equal(result.PendingRelease.LibraryFiles, want) {
+		t.Fatalf("check = %+v, %v; want library files %q and no skill changes", result.PendingRelease, err, want)
+	}
+	commit("Add the stack's overview page")
+	git, err := openLibraryGit(ctx, dir, options.Git)
+	if err != nil {
+		t.Fatal(err)
+	}
+	history, err := git.history(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if files, err := git.changedPageFiles(ctx, "HEAD", history.latest, nil); err != nil || !slices.Equal(files, want) {
+		t.Fatalf("a release of HEAD changes pages %q, %v; want %q", files, err, want)
+	}
+}

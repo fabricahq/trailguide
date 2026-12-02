@@ -232,6 +232,23 @@ func IsOverviewImage(name string) bool {
 	return inMedia(name) && slices.Contains(imageMedia.extensions, strings.ToLower(path.Ext(name)))
 }
 
+// IsPageFile reports whether file, a path relative to skills/src/, is a skill's or stack's overview.md or in its
+// media/ folder: a file catalogs show and built skills never ship.
+func IsPageFile(file string) bool {
+	parts := strings.Split(file, "/")
+	// rest is file's path relative to the skill's or stack's folder.
+	var rest []string
+	switch {
+	case len(parts) >= 5 && parts[0] == StacksFolder && parts[2] == SkillsFolder:
+		rest = parts[4:]
+	case len(parts) >= 3 && (parts[0] == SkillsFolder || parts[0] == StacksFolder):
+		rest = parts[2:]
+	default:
+		return false
+	}
+	return (len(rest) == 1 && rest[0] == OverviewFile) || (len(rest) > 1 && rest[0] == MediaFolder)
+}
+
 // inMedia reports whether name, a clean path relative to a page's folder, is in its media/ folder.
 func inMedia(name string) bool { return strings.HasPrefix(name, MediaFolder+"/") }
 
