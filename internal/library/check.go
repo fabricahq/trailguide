@@ -199,6 +199,12 @@ func checkLibrary(ctx context.Context, root *os.Root, git *libraryGit, curated C
 	if len(problems) > 0 {
 		return checkedLibrary{}, failure("invalid-skill", "skills don't pass library check:\n  - "+strings.Join(problems, "\n  - "), nil)
 	}
+	if input.layout.AtRoot() {
+		// After the skills' own problems, which an author fixes before building.
+		if err = requireOverviewMinimum(input.sources, manifestIn(input.tree.Files)); err != nil {
+			return checkedLibrary{}, err
+		}
+	}
 	plan, err := changes.plan()
 	if err != nil {
 		return checkedLibrary{}, err

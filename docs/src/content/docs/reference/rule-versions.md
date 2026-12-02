@@ -90,7 +90,7 @@ libraryFiles:
 | `rules` | Every current rule and its version after this library release. |
 | `changes` | Each rule this library release changed or added: its `change` (`new`, `major`, `minor`, or `patch`), its previous version as `from` (absent for a new rule), and its `summaries`: a list with one summary per change note that named the rule, in note order. |
 | `retired` | Each rule this library release retired: its `lastVersion`, its `summaries`, as in `changes`, and its `replacedBy` rule when there is one. |
-| `libraryFiles` | Library-wide files this library release changed, such as the manifest, rule group metadata, and shared assets. |
+| `libraryFiles` | Library-wide files this library release changed, such as the manifest, rule group metadata, and shared assets, by repository path. In a library of library schema version 3, it also lists each changed or deleted [overview page](/reference/skill-format/#overview-page) and `media/` file, such as `skills/src/skills/build/overview.md`. |
 | `skills` | The library's skills: their versions, changes, and retirements. See [Skills in the release record](#skills-in-the-release-record). |
 
 Each `summaries` list has at least one item, and each item follows the rules of a [change note's](#change-notes) `summary`: one non-blank line without control characters.

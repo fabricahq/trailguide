@@ -67,11 +67,11 @@ type OverviewImage struct {
 func ParseOverview(data []byte, location string) (Overview, error) {
 	text := strings.TrimPrefix(string(data), "\ufeff")
 	if !strings.HasPrefix(text, "---\n") && !strings.HasPrefix(text, "---\r\n") {
-		return Overview{}, overviewInvalid(location, "expected front matter with at least a tagline, between --- lines, then the page's Markdown")
+		return Overview{}, overviewInvalid(location, "expected front matter with at least a tagline, between --- lines, then the page's Markdown; overview.md is reserved for the page catalogs show, so rename the file if it's part of the skill")
 	}
 	document, err := trailguide.SplitDocument(text, location)
 	if err != nil {
-		return Overview{}, overviewInvalid(location, "expected front matter with at least a tagline, between --- lines, then the page's Markdown")
+		return Overview{}, overviewInvalid(location, "expected front matter with at least a tagline, between --- lines, then the page's Markdown; overview.md is reserved for the page catalogs show, so rename the file if it's part of the skill")
 	}
 	// The front matter starts on the file's second line, after its opening ---.
 	_, value, err := decode.YAMLAt([]byte(document.Frontmatter), location, 2)
@@ -229,7 +229,7 @@ var (
 // IsOverviewImage reports whether name, a path relative to a skill's or stack's folder, is where an overview page
 // may keep an image: in media/, with an image's extension.
 func IsOverviewImage(name string) bool {
-	return inMedia(name) && slices.Contains(imageMedia.extensions, strings.ToLower(path.Ext(name)))
+	return inMedia(name) && slices.Contains(imageMedia.extensions, path.Ext(name))
 }
 
 // IsPageFile reports whether file, a path relative to skills/src/, is a skill's or stack's overview.md or in its
@@ -262,10 +262,22 @@ func mediaPath(raw json.RawMessage, location string, kind mediaKind) (string, er
 	if !inMedia(name) {
 		return "", overviewInvalid(location, name+" isn't in media/; keep the page's images and video in its media/ folder")
 	}
-	if !slices.Contains(kind.extensions, strings.ToLower(path.Ext(name))) {
+	if problem := uppercaseExtension(name); problem != "" {
+		return "", overviewInvalid(location, name+" "+problem)
+	}
+	if !slices.Contains(kind.extensions, path.Ext(name)) {
 		return "", overviewInvalid(location, name+" isn't "+kind.want)
 	}
 	return name, nil
+}
+
+// uppercaseExtension returns what's wrong with name when its extension has capital letters, as a phrase that follows
+// the name, or empty: catalogs serve a page's files by their extension, and may not recognize .PNG as an image.
+func uppercaseExtension(name string) string {
+	if ext := path.Ext(name); ext != strings.ToLower(ext) {
+		return "has the extension " + ext + "; rename it to end in " + strings.ToLower(ext) + ", since catalogs serve the page's files by their extension"
+	}
+	return ""
 }
 
 func overviewInvalid(location, problem string) error {
@@ -404,7 +416,10 @@ func (m *mediaCheck) file(field, name string) ([]byte, string) {
 	}
 	data, ok := m.tree.Files[m.folder+"/"+clean]
 	if !ok {
-		return nil, fmt.Sprintf("%s names %s, which doesn't exist in %s/", field, name, SourceFolder+"/"+m.folder)
+		return nil, fmt.Sprintf("%s names %s, which doesn't exist in %s/, or Git ignores it", field, name, SourceFolder+"/"+m.folder)
+	}
+	if problem := uppercaseExtension(name); problem != "" {
+		return nil, field + " names " + name + ", which " + problem
 	}
 	if strings.HasPrefix(strings.ReplaceAll(string(data[:min(len(data), 128)]), "\r\n", "\n"), "version https://git-lfs.github.com/spec/v1\n") {
 		return nil, fmt.Sprintf("%s names %s, which is a Git LFS pointer; skills/src/ holds files in Git itself, so commit the file without LFS", field, name)
@@ -435,7 +450,7 @@ func (m *mediaCheck) image(field, name string) string {
 	if problem != "" {
 		return problem
 	}
-	if !slices.Contains(imageFormat(data), strings.ToLower(path.Ext(name))) || !IsOverviewImage(path.Clean(name)) {
+	if !slices.Contains(imageFormat(data), path.Ext(name)) || !IsOverviewImage(path.Clean(name)) {
 		return fmt.Sprintf("%s names %s, which isn't a PNG, JPEG, WebP, or GIF image with its extension, such as .png", field, name)
 	}
 	if len(data) > MaxReadmeImageBytes {
@@ -471,7 +486,7 @@ func (m *mediaCheck) captions(name string) string {
 	if problem != "" {
 		return problem
 	}
-	if !strings.EqualFold(path.Ext(name), ".vtt") || !bytes.HasPrefix(bytes.TrimPrefix(data, []byte("\ufeff")), []byte("WEBVTT")) {
+	if path.Ext(name) != ".vtt" || !bytes.HasPrefix(bytes.TrimPrefix(data, []byte("\ufeff")), []byte("WEBVTT")) {
 		return fmt.Sprintf("video.captions names %s, which isn't a WebVTT file; it starts with WEBVTT and ends in .vtt", name)
 	}
 	if len(data) > MaxCaptionsBytes {
@@ -512,19 +527,26 @@ summary: <Optional. A shorter line for lists, at most 100 characters.>
 `)
 }
 
-// HasOverviewPages reports whether tree, the files of skills/src/, holds an overview page, or a media/ folder for
-// one, in a skill's or stack's folder. A page that still carries the draft marker doesn't count: check refuses it,
-// so it can't be released, and a starter page alone shouldn't make older releases unable to build the library.
-func HasOverviewPages(tree Tree) bool {
+// OverviewContent describes what tree, the files of skills/src/, holds for overview pages in its skills' and stacks'
+// folders, which releases before 0.14.0 would ship: "overview pages" when a folder has a written page, "files in
+// media/ folders" when folders have only media, or empty when they have neither. A page that still carries the draft
+// marker doesn't count: check refuses it, so it can't be released, and a starter page alone shouldn't make older
+// releases unable to build the library.
+func OverviewContent(tree Tree) string {
+	media := false
 	for _, folder := range OverviewFolders(tree) {
 		if data, ok := tree.Files[folder+"/"+OverviewFile]; ok && !rules.HasDraftMarker(data) {
-			return true
+			return "overview pages"
 		}
 		for name := range tree.Files {
 			if strings.HasPrefix(name, folder+"/"+MediaFolder+"/") {
-				return true
+				media = true
+				break
 			}
 		}
 	}
-	return false
+	if media {
+		return "files in media/ folders"
+	}
+	return ""
 }

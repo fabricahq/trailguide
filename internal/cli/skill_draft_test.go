@@ -55,6 +55,19 @@ func TestLibraryAddSkill_CreatesADraftThatCheckRefusesUntilComplete(t *testing.T
 	if out, diagnostic, code = runCLI(t, binary, directory, "library", "build"); code != 0 || !strings.Contains(out, "Built 1 skill") {
 		t.Fatalf("exit %d building:\n%s%s", code, out, diagnostic)
 	}
+	// A development build doesn't raise minTrailguideVersion, so check asks for it before the page can be released.
+	out, diagnostic, code = runCLI(t, binary, directory, "library", "check")
+	if code != 1 || !strings.Contains(diagnostic, "skills/src/ has overview pages, which releases of trailguide before 0.14.0 would ship in the built skills, but minTrailguideVersion in .trailguide/library.yaml isn't set.") {
+		t.Fatalf("exit %d with an overview page and no minimum:\n%s%s", code, out, diagnostic)
+	}
+	manifest := filepath.Join(directory, ".trailguide", "library.yaml")
+	config, err := os.ReadFile(manifest)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(manifest, append([]byte("minTrailguideVersion: 0.14.0\n"), config...), 0600); err != nil {
+		t.Fatal(err)
+	}
 	if out, diagnostic, code = runCLI(t, binary, directory, "library", "check"); code != 0 {
 		t.Fatalf("exit %d after completing the draft:\n%s%s", code, out, diagnostic)
 	}

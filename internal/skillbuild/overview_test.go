@@ -93,6 +93,7 @@ func TestParseOverview_RejectsWhatACatalogCantShow(t *testing.T) {
 		{"thirteen gallery images", "---\ntagline: T\ngallery:\n" + strings.Repeat("  - file: media/g.png\n    alt: G\n", MaxGalleryImages+1) + "---\n\nPitch.\n", "has 13 images; keep it to 12 or fewer"},
 		{"invalid YAML on its own line", "---\nsummary: S\ntagline: Ship faster: verify\n---\n\nPitch.\n", "line 3"},
 		{"no body", "---\ntagline: T\n---\n\n", "expected Markdown after the front matter"},
+		{"an uppercase extension", "---\ntagline: T\ncover: media/c.PNG\n---\n\nPitch.\n", "media/c.PNG has the extension .PNG; rename it to end in .png"},
 	} {
 		_, err := ParseOverview([]byte(test.text), "overview.md")
 		if err == nil || !strings.Contains(err.Error(), test.want) {
@@ -112,7 +113,7 @@ func TestOverviewProblems_ChecksEveryFileThePageShows(t *testing.T) {
 		"skills/a/media/slide-2.png":  png,
 		"skills/a/media/gap.png":      png,
 		"skills/b/SKILL.md":           skillFile("b", "B.\n"),
-		"skills/b/overview.md":        "---\ntagline: T\ncover: media/lfs.png\nvideo:\n  file: media/v.mp4\n  poster: media/big.png\n  captions: media/c.vtt\ngallery:\n  - file: media/gone.png\n    alt: Gone\n  - file: media/fake.png\n    alt: Fake\n---\n\nPitch. ![](media/x.png) ![Out](../a/media/gap.png) ![Loose](notes.png) ![Bare](media/bare) ![Wrong](media/wrong.jpg) <img src=\"x.png\">\n",
+		"skills/b/overview.md":        "---\ntagline: T\ncover: media/lfs.png\nvideo:\n  file: media/v.mp4\n  poster: media/big.png\n  captions: media/c.vtt\ngallery:\n  - file: media/gone.png\n    alt: Gone\n  - file: media/fake.png\n    alt: Fake\n---\n\nPitch. ![](media/x.png) ![Out](../a/media/gap.png) ![Loose](notes.png) ![Bare](media/bare) ![Wrong](media/wrong.jpg) ![Shout](media/shout.PNG) <img src=\"x.png\">\n",
 		"skills/b/media/lfs.png":      "version https://git-lfs.github.com/spec/v1\noid sha256:abc\nsize 12\n",
 		"skills/b/notes.png":          png,
 		"skills/b/media/v.mp4":        webm,
@@ -121,6 +122,12 @@ func TestOverviewProblems_ChecksEveryFileThePageShows(t *testing.T) {
 		"skills/b/media/fake.png":     "not an image",
 		"skills/b/media/bare":         png,
 		"skills/b/media/wrong.jpg":    png,
+		"skills/b/media/shout.PNG":    png,
+		"skills/f/SKILL.md":           skillFile("f", "F.\n"),
+		"skills/f/overview.md":        "---\ntagline: T\nvideo:\n  file: media/v.mp4\n  poster: media/p.png\n  captions: media/c.vtt\n---\n\nPitch.\n",
+		"skills/f/media/v.mp4":        mp4,
+		"skills/f/media/p.png":        png,
+		"skills/f/media/c.vtt":        "WEBVTT\n\n" + strings.Repeat("x", MaxCaptionsBytes),
 		"skills/d/SKILL.md":           skillFile("d", "D.\n"),
 		"skills/d/overview.md":        string(OverviewDraft()),
 		"skills/e/SKILL.md":           skillFile("e", "E.\n"),
@@ -151,14 +158,18 @@ func TestOverviewProblems_ChecksEveryFileThePageShows(t *testing.T) {
 		// A catalog shows only images with an image's extension, so check refuses the rest.
 		"the image media/bare names media/bare, which isn't a PNG, JPEG, WebP, or GIF image with its extension",
 		"the image media/wrong.jpg names media/wrong.jpg, which isn't a PNG, JPEG, WebP, or GIF image with its extension",
+		"the image media/shout.PNG names media/shout.PNG, which has the extension .PNG; rename it to end in .png",
 		"an HTML <img> tag",
 	} {
 		if !slices.ContainsFunc(b, func(problem string) bool { return strings.HasPrefix(problem, want) }) {
 			t.Errorf("missing %q in %q", want, b)
 		}
 	}
-	if len(b) != 12 {
-		t.Errorf("b's problems = %q, want 12", b)
+	if len(b) != 13 {
+		t.Errorf("b's problems = %q, want 13", b)
+	}
+	if f := got["skills/src/skills/f/overview.md"]; len(f) != 1 || f[0] != "video.captions names media/c.vtt, which is larger than 1 MB" {
+		t.Errorf("large captions' problems = %q, want one about their size", f)
 	}
 	if d := got["skills/src/skills/d/overview.md"]; len(d) != 1 || !strings.HasPrefix(d[0], "it's still the starter page") {
 		t.Errorf("the starter page's problems = %q, want one saying it's the starter", d)
@@ -206,7 +217,7 @@ func TestBuild_NeverShipsTheOverviewPageOrMedia(t *testing.T) {
 
 func TestBuild_RejectsALinkToTheOverviewPageOrMedia(t *testing.T) {
 	for _, test := range []struct{ name, link, want string }{
-		{"its overview page", "overview.md", "names the skill's overview.md, which stays in skills/src/ and never ships"},
+		{"its overview page", "overview.md", "names the skill's overview.md, which is reserved for the page catalogs show, stays in skills/src/, and never ships"},
 		{"its media", "media/demo.mp4", "in the skill's media/ folder, which holds its page's images and video and never ships"},
 		{"another skill's overview page", "../b/overview.md", "names skills/src/skills/b/overview.md, which stays with skill b in skills/src/ and never ships"},
 	} {
@@ -274,13 +285,19 @@ func TestIsPageFile(t *testing.T) {
 }
 
 // A starter page can't be released, so it alone doesn't count as an overview page that raises minTrailguideVersion.
-func TestHasOverviewPages_IgnoresTheStarterPage(t *testing.T) {
-	starter := tree(map[string]string{"skills/a/SKILL.md": skillFile("a", "A.\n"), "skills/a/overview.md": string(OverviewDraft())})
-	if HasOverviewPages(starter) {
-		t.Error("a starter page counts as an overview page")
-	}
-	written := tree(map[string]string{"skills/a/SKILL.md": skillFile("a", "A.\n"), "skills/a/overview.md": "---\ntagline: T\n---\n\nPitch.\n"})
-	if !HasOverviewPages(written) {
-		t.Error("a written page doesn't count as an overview page")
+func TestOverviewContent_CountsWrittenPagesAndMediaButNotTheStarterPage(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		files map[string]string
+		want  string
+	}{
+		{"starter page", map[string]string{"skills/a/SKILL.md": skillFile("a", "A.\n"), "skills/a/overview.md": string(OverviewDraft())}, ""},
+		{"written page", map[string]string{"skills/a/SKILL.md": skillFile("a", "A.\n"), "skills/a/overview.md": "---\ntagline: T\n---\n\nPitch.\n"}, "overview pages"},
+		{"media only", map[string]string{"skills/a/SKILL.md": skillFile("a", "A.\n"), "skills/a/media/x.png": "png"}, "files in media/ folders"},
+		{"starter page and media", map[string]string{"skills/a/SKILL.md": skillFile("a", "A.\n"), "skills/a/overview.md": string(OverviewDraft()), "skills/a/media/x.png": "png"}, "files in media/ folders"},
+	} {
+		if got := OverviewContent(tree(tc.files)); got != tc.want {
+			t.Errorf("%s: OverviewContent = %q, want %q", tc.name, got, tc.want)
+		}
 	}
 }

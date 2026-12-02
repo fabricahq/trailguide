@@ -85,10 +85,11 @@ func TestLibraryBuild_RaisesTheMinimumOnceForProvenance(t *testing.T) {
 		OK    bool
 		Value struct {
 			MinimumRaised string   `json:"minimumRaised"`
+			MinimumReason string   `json:"minimumReason"`
 			Warnings      []string `json:"warnings"`
 		}
 	}
-	if code != 0 || json.Unmarshal([]byte(out), &result) != nil || !result.OK || result.Value.MinimumRaised != "0.13.0" || len(result.Value.Warnings) != 1 {
+	if code != 0 || json.Unmarshal([]byte(out), &result) != nil || !result.OK || result.Value.MinimumRaised != "0.13.0" || !strings.HasPrefix(result.Value.MinimumReason, "the built skills record their provenance") || len(result.Value.Warnings) != 1 {
 		t.Fatalf("exit %d:\n%s", code, out)
 	}
 

@@ -106,7 +106,9 @@ func StackSourcePath(name string) string {
 // repository path too. Tagline is its headline, Summary a shorter line for cards and lists, or empty, where a catalog
 // shows Tagline, Cover the image for cards and lists, or empty, Video its video, or nil, Gallery its slides or
 // screenshots, in order, Body its Markdown after the front matter, whose first paragraph is its pitch, and Images
-// the sorted repository paths of the images in its folder that Body shows.
+// the sorted repository paths of the images in its folder that Body shows. Like a README, Body may also show images
+// on the web and hold raw HTML, which library check doesn't refuse, so a catalog renders it as untrusted Markdown:
+// sanitized, with images limited to the hosts it serves.
 type Overview struct {
 	Path, Tagline, Summary, Cover string
 	Video                         *Video
@@ -130,7 +132,7 @@ type Image struct {
 // SkillOverview returns the overview page of the skill whose source is at source, from files, the files of the
 // library's commit by repository path, which must hold at least its overview.md. It reports false when the skill has
 // none, and fails when its front matter is invalid. Every file the page names, and every image in Images, is in the
-// skill's media/ folder and has an image's, a video's, or captions' extension, so a catalog may serve them by
+// skill's media/ folder and has an image's, a video's, or captions' extension, in lowercase, so a catalog may serve them by
 // extension; whether the files exist and hold what their extensions say, and their sizes, only trailguide library
 // check verifies.
 func SkillOverview(files map[string][]byte, source Source) (Overview, bool, error) {

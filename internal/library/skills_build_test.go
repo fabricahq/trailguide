@@ -299,7 +299,7 @@ func TestCheck_NeedsNoChangeNoteForProvenanceAlone(t *testing.T) {
 	ctx := context.Background()
 	unstamped := "---\nname: grill-me\ndescription: Grill a plan. Use before building.\n---\n\nAsk hard questions.\n"
 	fixture, err := gitfixture.New(ctx, map[string][]byte{
-		".trailguide/library.yaml":                      []byte("schemaVersion: 3\nname: acme\nlicense:\n  spdxExpression: MIT\n  file: LICENSE.md\n  notices: []\n"),
+		".trailguide/library.yaml":                      []byte("schemaVersion: 3\nminTrailguideVersion: 0.14.0\nname: acme\nlicense:\n  spdxExpression: MIT\n  file: LICENSE.md\n  notices: []\n"),
 		"LICENSE.md":                                    []byte("MIT License\n"),
 		"skills/src/stacks/fk/README.md":                []byte("# FK\n"),
 		"skills/src/stacks/fk/skills/grill-me/SKILL.md": []byte(unstamped),
@@ -346,7 +346,7 @@ func TestCheckAndRelease_PublishOverviewPageChangesAlone(t *testing.T) {
 	ctx := context.Background()
 	skill := "---\nname: grill-me\ndescription: Grill a plan. Use before building.\n---\n\nAsk hard questions.\n"
 	fixture, err := gitfixture.New(ctx, map[string][]byte{
-		".trailguide/library.yaml":                      []byte("schemaVersion: 3\nname: acme\nlicense:\n  spdxExpression: MIT\n  file: LICENSE.md\n  notices: []\n"),
+		".trailguide/library.yaml":                      []byte("schemaVersion: 3\nminTrailguideVersion: 0.14.0\nname: acme\nlicense:\n  spdxExpression: MIT\n  file: LICENSE.md\n  notices: []\n"),
 		"LICENSE.md":                                    []byte("MIT License\n"),
 		"skills/src/stacks/fk/README.md":                []byte("# FK\n"),
 		"skills/src/stacks/fk/skills/grill-me/SKILL.md": []byte(skill),
@@ -400,6 +400,13 @@ func TestCheckAndRelease_PublishOverviewPageChangesAlone(t *testing.T) {
 	if files, err := git.changedPageFiles(ctx, "HEAD", history.latest); err != nil || !slices.Equal(files, want) {
 		t.Fatalf("a release of HEAD changes pages %q, %v; want %q", files, err, want)
 	}
+	if _, err := fixture.CommandIn(ctx, dir, "push", "--quiet", "origin", "HEAD", "release/1"); err != nil {
+		t.Fatal(err)
+	}
+	released, err := Release(ctx, ReleaseRequest{Options: options, DryRun: true})
+	if err != nil || released.Release != 2 || len(released.Skills) != 0 || !slices.Equal(released.LibraryFiles, want) {
+		t.Fatalf("release = %+v, %v; want library release 2 with library files %q and no skill changes", released, err, want)
+	}
 }
 
 // The first library release lists every overview page and media file, as it lists every library-wide file, though
@@ -407,7 +414,7 @@ func TestCheckAndRelease_PublishOverviewPageChangesAlone(t *testing.T) {
 func TestCheckAndRelease_ListOverviewPagesOfTheFirstReleaseAndTheirDeletion(t *testing.T) {
 	ctx := context.Background()
 	fixture, err := gitfixture.New(ctx, map[string][]byte{
-		".trailguide/library.yaml":         []byte("schemaVersion: 3\nname: acme\nlicense:\n  spdxExpression: MIT\n  file: LICENSE.md\n  notices: []\n"),
+		".trailguide/library.yaml":         []byte("schemaVersion: 3\nminTrailguideVersion: 0.14.0\nname: acme\nlicense:\n  spdxExpression: MIT\n  file: LICENSE.md\n  notices: []\n"),
 		"LICENSE.md":                       []byte("MIT License\n"),
 		"skills/src/stacks/fk/README.md":   []byte("# FK\n"),
 		"skills/src/stacks/fk/overview.md": []byte("---\ntagline: Grill it.\n---\n\nGrill your plan.\n"),
@@ -462,5 +469,32 @@ func TestBuild_RaisesTheMinimumForOverviewPagesWithoutSkills(t *testing.T) {
 	manifest, _ := os.ReadFile(filepath.Join(options.Directory, ".trailguide/library.yaml"))
 	if err != nil || built.MinimumRaised != "0.14.0" || !strings.Contains(string(manifest), "minTrailguideVersion: 0.14.0\n") {
 		t.Fatalf("build = %+v, %v; library.yaml:\n%s", built, err, manifest)
+	}
+}
+
+// A media/ folder without a written page raises the minimum too, with a reason that names the media, and a minimum
+// that already admits only overview-aware releases isn't raised again.
+func TestBuild_RaisesTheMinimumForMediaAloneAndNotPastAnOverviewAwareMinimum(t *testing.T) {
+	ctx := context.Background()
+	for _, tc := range []struct {
+		name, minimum, raised, reason string
+	}{
+		{"media alone", "0.13.0", "0.15.0", "the skill sources have files in media/ folders, which releases before 0.14.0"},
+		{"already 0.14.0", "0.14.0", "", ""},
+	} {
+		options := Options{Directory: t.TempDir(), ToolVersion: "0.13.0"}
+		if _, err := Initialize(ctx, options, "acme", nil); err != nil {
+			t.Fatal(err)
+		}
+		writeFiles(t, options.Directory, map[string]string{
+			".trailguide/library.yaml":             "schemaVersion: 3\nminTrailguideVersion: " + tc.minimum + "\nname: acme\n",
+			"skills/src/stacks/fk/README.md":       "# FK\n",
+			"skills/src/stacks/fk/media/slide.png": "\x89PNG\r\n\x1a\nrest",
+		})
+		options.ToolVersion = "0.15.0"
+		built, err := Build(ctx, options)
+		if err != nil || built.MinimumRaised != tc.raised || !strings.HasPrefix(built.MinimumReason, tc.reason) || (tc.reason == "") != (built.MinimumReason == "") {
+			t.Errorf("%s: build = %+v, %v; want minimum raised to %q because %q", tc.name, built, err, tc.raised, tc.reason)
+		}
 	}
 }

@@ -99,7 +99,7 @@ func buildIn(ctx context.Context, root *os.Root, options gitexec.Options, versio
 	if err != nil {
 		return BuildResult{}, err
 	}
-	raise, err := planMinimumRaise(ctx, root, built, skillbuild.HasOverviewPages(buildTree(sources)), manifest, version)
+	raise, err := planMinimumRaise(ctx, root, built, skillbuild.OverviewContent(buildTree(sources)), manifest, version)
 	if err != nil {
 		return BuildResult{}, err
 	}
@@ -176,11 +176,11 @@ type minimumRaise struct {
 // planMinimumRaise decides, before the build writes anything, whether it raises minTrailguideVersion in manifest, the
 // library's library.yaml, to version, this build's version, when version is a release: when built, the library's
 // built skills, record provenance and the field still admits a release before rules.ProvenanceRelease, or when
-// overviews, which reports whether the sources hold overview pages, is true and the field still admits a release
+// overviews, which describes the sources' overview pages as skillbuild.OverviewContent does, isn't empty and the field still admits a release
 // before rules.OverviewRelease. Those releases read the provenance keys as reserved, or ship the overview pages, so
 // their check would call the built skills stale and their build would undo what this one wrote; the raise shuts them
 // out with a message naming the release to install, once, as moving a project's layout does.
-func planMinimumRaise(ctx context.Context, root *os.Root, built skillbuild.Library, overviews bool, manifest []byte, version string) (minimumRaise, error) {
+func planMinimumRaise(ctx context.Context, root *os.Root, built skillbuild.Library, overviews string, manifest []byte, version string) (minimumRaise, error) {
 	release, ok := rules.ReleaseVersion(version)
 	if !ok || librarytree.ManifestName(manifest) != librarytree.LibraryFile {
 		return minimumRaise{}, nil
@@ -198,8 +198,8 @@ func planMinimumRaise(ctx context.Context, root *os.Root, built skillbuild.Libra
 		return err == nil && !skills.ReadProvenance(metadata).IsZero()
 	})
 	switch {
-	case overviews && (declared == nil || declared.Compare(rules.OverviewRelease) < 0):
-		reason = "the skill sources have overview pages, which releases before " + rules.OverviewRelease.String() + " would ship in the built skills and call them stale."
+	case overviews != "" && (declared == nil || declared.Compare(rules.OverviewRelease) < 0):
+		reason = "the skill sources have " + overviews + ", which releases before " + rules.OverviewRelease.String() + " would ship in the built skills and call them stale."
 	case stamped && rules.AdmitsPreProvenance(declared):
 		reason = "the built skills record their provenance, which releases before " + rules.ProvenanceRelease.String() + " would call stale and strip."
 	default:
@@ -313,6 +313,25 @@ func requireOverviews(sources *filetxn.Tree) error {
 		return problemsFailure("an overview page has problems:", problems)
 	}
 	return nil
+}
+
+// requireOverviewMinimum fails when sources, the files of skills/src/, hold overview pages or media, which releases
+// before rules.OverviewRelease would ship in the built skills, while minTrailguideVersion in manifest, the library's
+// library.yaml, still admits those releases. Build raises the field, but adding a page changes nothing a build writes,
+// so check must catch a page committed without that raise.
+func requireOverviewMinimum(sources *filetxn.Tree, manifest []byte) error {
+	content := skillbuild.OverviewContent(buildTree(sources))
+	if content == "" || librarytree.ManifestName(manifest) != librarytree.LibraryFile {
+		return nil
+	}
+	declared := "isn't set"
+	if minimum, ok := rules.MinimumVersion(manifest); ok {
+		if minimum.Compare(rules.OverviewRelease) >= 0 {
+			return nil
+		}
+		declared = "is " + minimum.String()
+	}
+	return failure("stale-build", "skills/src/ has "+content+", which releases of trailguide before "+rules.OverviewRelease.String()+" would ship in the built skills, but minTrailguideVersion in .trailguide/"+librarytree.LibraryFile+" "+declared+".\nRun trailguide library build with trailguide "+rules.OverviewRelease.String()+" or newer, which raises it, or set it to "+rules.OverviewRelease.String()+" or newer, then commit .trailguide/"+librarytree.LibraryFile+".", nil)
 }
 
 // missingOverviewsWarning returns the warning that the skills and stacks in sources, the files of skills/src/,

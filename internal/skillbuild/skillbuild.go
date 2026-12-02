@@ -494,7 +494,7 @@ func (b *builder) rewrite(source Source, name, src string, units []unit) ([]byte
 			return ""
 		}
 		if target == source.Folder+"/"+OverviewFile {
-			report(link, "names the skill's overview.md, which stays in skills/src/ and never ships; link a file that ships, or a web address")
+			report(link, "names the skill's overview.md, which is reserved for the page catalogs show, stays in skills/src/, and never ships; link a file that ships or a web address, or rename the file if the skill needs it")
 			return ""
 		}
 		if inside(target, source.Folder+"/"+MediaFolder) {
