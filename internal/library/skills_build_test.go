@@ -397,7 +397,7 @@ func TestCheckAndRelease_PublishOverviewPageChangesAlone(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if files, err := git.changedPageFiles(ctx, "HEAD", history.latest, nil); err != nil || !slices.Equal(files, want) {
+	if files, err := git.changedPageFiles(ctx, "HEAD", history.latest); err != nil || !slices.Equal(files, want) {
 		t.Fatalf("a release of HEAD changes pages %q, %v; want %q", files, err, want)
 	}
 }
@@ -430,7 +430,7 @@ func TestCheckAndRelease_ListOverviewPagesOfTheFirstReleaseAndTheirDeletion(t *t
 		t.Fatal(err)
 	}
 	want := []string{"skills/src/stacks/fk/overview.md"}
-	if files, err := git.changedPageFiles(ctx, "HEAD", nil, nil); err != nil || !slices.Equal(files, want) {
+	if files, err := git.changedPageFiles(ctx, "HEAD", nil); err != nil || !slices.Equal(files, want) {
 		t.Fatalf("the first release changes pages %q, %v; want %q", files, err, want)
 	}
 	record := "Library release 1.\n---\nschemaVersion: 1\nrelease: 1\nrules: {}\n"

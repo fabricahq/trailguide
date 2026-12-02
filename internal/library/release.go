@@ -241,7 +241,7 @@ func planRelease(ctx context.Context, git *libraryGit, checked checkedLibrary, h
 	if err != nil {
 		return plannedRelease{}, err
 	}
-	pages, err := git.changedPageFiles(ctx, head, checked.changes.history.latest, nil)
+	pages, err := git.changedPageFiles(ctx, head, checked.changes.history.latest)
 	if err != nil {
 		return plannedRelease{}, err
 	}

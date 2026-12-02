@@ -212,11 +212,7 @@ func checkLibrary(ctx context.Context, root *os.Root, git *libraryGit, curated C
 		return checkedLibrary{}, err
 	}
 	// Without skills/src/, every page the latest release had is deleted.
-	working := input.sources
-	if working == nil {
-		working = &filetxn.Tree{}
-	}
-	pages, err := git.changedPageFiles(ctx, "", changes.history.latest, working)
+	pages, err := git.pendingPageFiles(ctx, changes.history.latest, input.sources)
 	if err != nil {
 		return checkedLibrary{}, err
 	}
