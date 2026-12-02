@@ -41,6 +41,7 @@ library:
 		License:       &trailguide.LicenseDeclaration{SPDXExpression: &expression, Files: []string{"LICENSE.md"}, AttributionFiles: []string{"assets/NOTICE.md"}},
 		Skills:        trailguide.SkillLevels{Required: []string{"anthropic:skills/skill-creator", "skills/ship"}, Recommended: []string{}, Available: []string{"skills/build-feature"}, Dependencies: []string{"skills/shared-setup"}},
 		Curated:       map[string]trailguide.CuratedSource{"anthropic": {Repository: "https://github.com/anthropics/skills.git"}},
+		OverviewPages: trailguide.OverviewPagesOptional,
 	}
 	if !reflect.DeepEqual(library, want) {
 		t.Fatalf("got %+v; want %+v", library, want)
@@ -380,5 +381,27 @@ func TestParseLibrarySection_NamesTheSectionInErrors(t *testing.T) {
 	}
 	if _, err := trailguide.ParseLibrarySection([]byte(`{}`), nil, "library"); !errors.As(err, &validation) || validation.Location != "library.schemaVersion" {
 		t.Fatalf("got %v; want a missing schema version at library.schemaVersion", err)
+	}
+}
+
+func TestLibraryFile_ReadsOverviewPagesForItsAuthorOnly(t *testing.T) {
+	const base = "schemaVersion: 3\nname: acme\n"
+	for _, tc := range []struct{ setting, want string }{
+		{"", trailguide.OverviewPagesOptional},
+		{"skills:\n  overviewPages: off\n", trailguide.OverviewPagesOff},
+		{"skills:\n  overviewPages: required\n", trailguide.OverviewPagesRequired},
+	} {
+		library, err := trailguide.CheckLibraryFile([]byte(base+tc.setting), "acme/.trailguide/library.yaml")
+		if err != nil || library.OverviewPages != tc.want {
+			t.Errorf("%q: overviewPages = %+v, %v; want %s", tc.setting, library, err, tc.want)
+		}
+	}
+	// An invalid value fails the author's check, but consumers read the rest of the manifest.
+	invalidValue := []byte(base + "skills:\n  overviewPages: always\n")
+	if _, err := trailguide.CheckLibraryFile(invalidValue, "acme/.trailguide/library.yaml"); err == nil || !strings.Contains(err.Error(), "skills.overviewPages: expected required, optional, or off") {
+		t.Errorf("check err = %v", err)
+	}
+	if library, err := trailguide.ParseLibraryFile(invalidValue, "acme/.trailguide/library.yaml"); err != nil || library.Name != "acme" || library.OverviewPages != trailguide.OverviewPagesOptional {
+		t.Errorf("published read = %+v, %v", library, err)
 	}
 }

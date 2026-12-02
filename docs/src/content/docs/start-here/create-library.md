@@ -214,7 +214,7 @@ trailguide library add skill fix-bug \
   --type playbook
 ```
 
-Complete `skills/src/skills/fix-bug/SKILL.md`, list the rules its steps apply, such as `practices/error-handling/make-errors-actionable`, in its `trailguide-rules-used` metadata, and remove its draft marker. The command also wrote a starter overview page, `overview.md`, which catalogs such as Skillmart show to people deciding whether to install the skill: write it and remove its draft marker too, or delete it for now. Then build and check the library:
+Complete `skills/src/skills/fix-bug/SKILL.md`, list the rules its steps apply, such as `practices/error-handling/make-errors-actionable`, in its `trailguide-rules-used` metadata, and remove its draft marker. If you publish the library to a catalog such as Skillmart, you can give the skill an [overview page](/guides/write-skills/#write-the-overview-page) later; `--overview` writes a starter one. Then build and check the library:
 
 ```sh
 trailguide library build

@@ -19,6 +19,7 @@ import (
 	"github.com/fabricahq/trailguide/internal/rules"
 	"github.com/fabricahq/trailguide/internal/skillbuild"
 	"github.com/fabricahq/trailguide/internal/skills"
+	"github.com/fabricahq/trailguide/trailguide"
 )
 
 // builtAttributes is skills/dist/.gitattributes, which marks the built skills as generated, so pull request diffs
@@ -176,8 +177,8 @@ type minimumRaise struct {
 // planMinimumRaise decides, before the build writes anything, whether it raises minTrailguideVersion in manifest, the
 // library's library.yaml, to version, this build's version, when version is a release: when built, the library's
 // built skills, record provenance and the field still admits a release before rules.ProvenanceRelease, or when
-// overviews, which describes the sources' overview pages as skillbuild.OverviewContent does, isn't empty and the field still admits a release
-// before rules.OverviewRelease. Those releases read the provenance keys as reserved, or ship the overview pages, so
+// overviews, which describes the sources' overview pages as skillbuild.OverviewContent does, isn't empty, or manifest
+// sets skills.overviewPages, and the field still admits a release before rules.OverviewRelease. Those releases read the provenance keys as reserved, or ship the overview pages, so
 // their check would call the built skills stale and their build would undo what this one wrote; the raise shuts them
 // out with a message naming the release to install, once, as moving a project's layout does.
 func planMinimumRaise(ctx context.Context, root *os.Root, built skillbuild.Library, overviews string, manifest []byte, version string) (minimumRaise, error) {
@@ -200,6 +201,8 @@ func planMinimumRaise(ctx context.Context, root *os.Root, built skillbuild.Libra
 	switch {
 	case overviews != "" && (declared == nil || declared.Compare(rules.OverviewRelease) < 0):
 		reason = "the skill sources have " + overviews + ", which releases before " + rules.OverviewRelease.String() + " would ship in the built skills and call them stale."
+	case rules.SetsOverviewPages(manifest) && (declared == nil || declared.Compare(rules.OverviewRelease) < 0):
+		reason = ".trailguide/" + librarytree.LibraryFile + " sets skills.overviewPages, which releases before " + rules.OverviewRelease.String() + " reject."
 	case stamped && rules.AdmitsPreProvenance(declared):
 		reason = "the built skills record their provenance, which releases before " + rules.ProvenanceRelease.String() + " would call stale and strip."
 	default:
@@ -318,10 +321,12 @@ func requireOverviews(sources *filetxn.Tree) error {
 // requireOverviewMinimum fails when sources, the files of skills/src/, hold overview pages or media, which releases
 // before rules.OverviewRelease would ship in the built skills, while minTrailguideVersion in manifest, the library's
 // library.yaml, still admits those releases. Build raises the field, but adding a page changes nothing a build writes,
-// so check must catch a page committed without that raise.
+// so check must catch a page committed without that raise. It fails the same way when manifest sets
+// skills.overviewPages, which those releases reject, so the check workflow, which installs the minimum, can read it.
 func requireOverviewMinimum(sources *filetxn.Tree, manifest []byte) error {
 	content := skillbuild.OverviewContent(buildTree(sources))
-	if content == "" || librarytree.ManifestName(manifest) != librarytree.LibraryFile {
+	setting := rules.SetsOverviewPages(manifest)
+	if content == "" && !setting || librarytree.ManifestName(manifest) != librarytree.LibraryFile {
 		return nil
 	}
 	declared := "isn't set"
@@ -331,15 +336,23 @@ func requireOverviewMinimum(sources *filetxn.Tree, manifest []byte) error {
 		}
 		declared = "is " + minimum.String()
 	}
+	if content == "" {
+		return failure("stale-build", ".trailguide/"+librarytree.LibraryFile+" sets skills.overviewPages, which releases of trailguide before "+rules.OverviewRelease.String()+" reject, but its minTrailguideVersion "+declared+", so the library's check workflow would fail.\nRun trailguide library build with trailguide "+rules.OverviewRelease.String()+" or newer, which raises it, or set it to "+rules.OverviewRelease.String()+" or newer, then commit .trailguide/"+librarytree.LibraryFile+".", nil)
+	}
 	return failure("stale-build", "skills/src/ has "+content+", which releases of trailguide before "+rules.OverviewRelease.String()+" would ship in the built skills, but minTrailguideVersion in .trailguide/"+librarytree.LibraryFile+" "+declared+".\nRun trailguide library build with trailguide "+rules.OverviewRelease.String()+" or newer, which raises it, or set it to "+rules.OverviewRelease.String()+" or newer, then commit .trailguide/"+librarytree.LibraryFile+".", nil)
 }
 
-// missingOverviewsWarning returns the warning that the skills and stacks in sources, the files of skills/src/,
-// without an overview page have none, naming the first five, or empty when every one has one.
-func missingOverviewsWarning(sources *filetxn.Tree) string {
+// missingOverviews applies policy, the library's skills.overviewPages, to the skills and stacks in sources, the files
+// of skills/src/, without an overview page: with trailguide.OverviewPagesRequired, it fails naming every one; with
+// trailguide.OverviewPagesOptional, it returns a warning naming the first five; with trailguide.OverviewPagesOff, or
+// when every one has a page, it returns neither.
+func missingOverviews(sources *filetxn.Tree, policy string) (string, error) {
 	missing := skillbuild.MissingOverviews(buildTree(sources))
-	if len(missing) == 0 {
-		return ""
+	switch {
+	case len(missing) == 0 || policy == trailguide.OverviewPagesOff:
+		return "", nil
+	case policy == trailguide.OverviewPagesRequired:
+		return "", failure("invalid-skill", "skills.overviewPages in .trailguide/"+librarytree.LibraryFile+" is required, but these have no overview page:\n  - "+strings.Join(missing, "\n  - ")+"\nAdd an overview.md to each, or set skills.overviewPages to optional: https://trailguide.fabricahq.com/guides/write-skills/#write-the-overview-page", nil)
 	}
 	// A library with many skills gets a short warning, which names a few and counts the rest.
 	const named = 5
@@ -347,7 +360,7 @@ func missingOverviewsWarning(sources *filetxn.Tree) string {
 	if len(missing) > named {
 		list += fmt.Sprintf(", and %d more", len(missing)-named)
 	}
-	return "No overview page yet for " + list + ". Add an overview.md to each, so catalogs such as Skillmart can show what it does and why: https://trailguide.fabricahq.com/guides/write-skills/#write-the-overview-page"
+	return "No overview page yet for " + list + ". Add an overview.md to each, so catalogs such as Skillmart can show what it does and why, or set skills.overviewPages in .trailguide/" + librarytree.LibraryFile + " to off: https://trailguide.fabricahq.com/guides/write-skills/#write-the-overview-page", nil
 }
 
 // problemsFailure returns an invalid-skill failure whose message is heading and then each problem on its own line.
