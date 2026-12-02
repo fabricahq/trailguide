@@ -363,7 +363,7 @@ Code that complied with the previous rule version could fail the new one, so rev
 - **practices/testing/check-retry-backoff**, last version `1.2.0`, replaced by **practices/testing/verify-retries**
   - Covered by the broader rule about testing retries.
 
-This library release also updates shared files, such as group descriptions or shared assets.
+This library release also updates shared files, such as group descriptions, shared assets, or overview pages.
 
 <details>
 <summary>All rule versions in this library release</summary>
@@ -399,7 +399,7 @@ A major skill change can change what the skill produces or requires, so review t
   - Covered by the fix-bug playbook, which also writes the regression test.
 - **skills/review-tests** `1.1.0`, now recommended, was available
 
-This library release also updates shared files, such as group descriptions or shared assets.
+This library release also updates shared files, such as group descriptions, shared assets, or overview pages.
 
 <details>
 <summary>All rule versions in this library release</summary>
@@ -490,7 +490,7 @@ The install step reads `minTrailguideVersion` from `.trailguide/library.yaml`, o
 
 To check with a newer Trailguide, such as one that checks a feature your library started using, [upgrade Trailguide](/start-here/install/#upgrade) and set `minTrailguideVersion` in `.trailguide/library.yaml` to the version you run; CI uses it from that pull request on. In a library of library schema version 2, `trailguide project update` raises it in `config.yaml` for you. Rerunning `trailguide library init` never changes an existing workflow.
 
-`trailguide library build` raises the field for you once: when the built skills first record [provenance](/reference/skill-format/#provenance) and the field names a release before 0.13.0, it sets the version you ran, and warns when a workflow pins an older one.
+`trailguide library build` raises the field for you: when the built skills first record [provenance](/reference/skill-format/#provenance) and the field names a release before 0.13.0, and when the sources first have an [overview page](/reference/skill-format/#overview-page) other than a starter page, or a file in a `media/` folder, and the field names a release before 0.14.0. It sets the version you ran, and warns when a workflow pins an older one. Only a release of Trailguide raises it, not a development build, and `trailguide library check` fails with `stale-build` while the sources have overview pages or files in `media/` folders and the field still admits a release before 0.14.0, or isn't set.
 
 A workflow written by Trailguide 0.8.0 or earlier pins the version that created it, in a `version=` line of its install step. When an update raises the minimum past that version, its preview warns that the next check fails and names the line to change. To switch to a workflow that follows the minimum, delete `.github/workflows/trailguide.yml`, run `trailguide library init`, and review the difference before you commit it.
 

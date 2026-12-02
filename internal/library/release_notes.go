@@ -24,7 +24,7 @@ const majorChangesAdvice = "Code that complied with the previous rule version co
 // sharedFilesSentence follows the rule sections of a library release that also changes library-wide files,
 // except the first, which adds every file because nothing existed before it. The notes never list those files
 // by path; the release record does.
-const sharedFilesSentence = "This library release also updates shared files, such as group descriptions or shared assets."
+const sharedFilesSentence = "This library release also updates shared files, such as group descriptions, shared assets, or overview pages."
 
 // majorSkillChangesAdvice opens the Skills section of a library release that makes a major skill change.
 const majorSkillChangesAdvice = "A major skill change can change what the skill produces or requires, so review these before updating."
@@ -351,7 +351,7 @@ func countLine(record trailguide.ReleaseRecord, contextOnly int) string {
 			published = append(published, counted(skillCount, "skill"))
 		}
 		if len(record.Changes)+skillCount == 0 {
-			return "Library release 1 publishes no rules, only shared files, such as group descriptions or shared assets."
+			return "Library release 1 publishes no rules, only shared files, such as group descriptions, shared assets, or overview pages."
 		}
 		return "Library release 1 publishes " + series(published) + "."
 	}
@@ -371,9 +371,9 @@ func countLine(record trailguide.ReleaseRecord, contextOnly int) string {
 	case contextOnly > 0:
 		return heading + "no rule or skill versions. It changes the level or fork of " + counted(contextOnly, "skill") + "."
 	case record.Skills != nil:
-		return heading + "no rules or skills. It updates shared files, such as group descriptions or shared assets."
+		return heading + "no rules or skills. It updates shared files, such as group descriptions, shared assets, or overview pages."
 	}
-	return heading + "no rules. It updates shared files, such as group descriptions or shared assets."
+	return heading + "no rules. It updates shared files, such as group descriptions, shared assets, or overview pages."
 }
 
 // changeCounts counts changes and retirements of rules or skills, such as "4 rules: 3 new and 1 major", in the order

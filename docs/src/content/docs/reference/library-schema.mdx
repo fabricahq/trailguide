@@ -201,7 +201,7 @@ You write a library's skills in `skills/src/`, and `trailguide library build` bu
 `skills/src/` holds three folders:
 
 - `skills/<name>/` holds a standalone skill, such as `skills/src/skills/review-tests/`. A skill the library [forks](#forks) goes here too; `skills.forks` in `library.yaml` records where it came from.
-- `stacks/<stack>/` holds a **stack**: skills that work together, such as the skills that build with one component library. A stack holds a `README.md` that describes it, its skills in `skills/<name>/`, and a `shared/` folder of material only its skills use.
+- `stacks/<stack>/` holds a **stack**: skills that work together, such as the skills that build with one component library. A stack holds a `README.md` that describes it, an optional [overview page](/reference/skill-format/#overview-page) in `overview.md` with its images and video in `media/`, its skills in `skills/<name>/`, and a `shared/` folder of material only its skills use.
 - `shared/` holds material any of the library's skills may use, such as brand tokens.
 
 A stack's name follows the skill name grammar. Two skills can't share a name, even in different stacks, because a skill's ID is `skills/<name>`. `trailguide library check` reports a file or folder `skills/src/` doesn't define, such as a typo for `skills/` in a stack, and a skill folder without a `SKILL.md`. Skills don't belong to rule groups, so a skill folder is never inside `rules/`, or inside another skill. Curated skills aren't copied into the library, so they have no folder.
@@ -210,12 +210,12 @@ A stack's name follows the skill name grammar. Two skills can't share a name, ev
 
 Links decide what a built skill holds. Library build starts from the skill's folder and follows the links in its Markdown files:
 
-- The skill's own files ship as they are, keeping their links, except its `README.md` and the files only the `README.md` links to.
+- The skill's own files ship as they are, keeping their links, except its `README.md`, its `overview.md` and `media/` folder, and the files only the `README.md` links to.
 - The built `SKILL.md` records the skill's [provenance](/reference/skill-format/#provenance) in its `metadata`: `trailguide-stack` for a skill in a stack, and `trailguide-forked-from` for a [fork](#forks).
 - A link into the library's `shared/`, or its own stack's `shared/`, copies that file or folder to the top of the built skill under its own name, and points the link at the copy. A copied Markdown file's links to other shared files point at their copies too.
 - A link to another of the library's skills points at that skill's built folder, such as `../fk-review-ui/SKILL.md`.
 
-`trailguide library check` fails when a link would break in the built skill: a link to another stack's `shared/`, to a file outside `skills/src/`, such as a rule, to a stack's or the skill's own `README.md`, to a file that doesn't exist, and a shared copy whose name collides with another file or copy in the skill. Build copies files only; it runs no commands. `skills/dist/.gitattributes` marks the built skills as generated, so pull request diffs collapse them.
+`trailguide library check` fails when a link would break in the built skill: a link to another stack's `shared/`, to a file outside `skills/src/`, such as a rule, to a stack's or the skill's own `README.md` or `overview.md`, or into its `media/` folder, to a file that doesn't exist, and a shared copy whose name collides with another file or copy in the skill. Build copies files only; it runs no commands. `skills/dist/.gitattributes` marks the built skills as generated, so pull request diffs collapse them.
 
 A skill's version covers its built folder; see [What a version covers](/reference/rule-versions/#what-a-version-covers). For the folder's contents, the `SKILL.md` fields, and every check, see [Skill format](/reference/skill-format/).
 
@@ -223,7 +223,9 @@ A skill can cite rules from any rule group in the library with `trailguide-rules
 
 ### Skill pages
 
-A skill's `README.md` is its page for people: GitHub shows it when someone opens the skill's folder, and catalogs such as Skillmart show it as the skill's page. It never ships in the built skill, so agents don't read it. `trailguide library check` fails when it shows an image without alt text, or a local image outside the skill's folder, missing, or larger than 2 MB. An image on the web needs only alt text. Check also fails on an HTML `<img>` tag outside code, which it can't verify, so write images in Markdown.
+A skill's `README.md` is its page for people reading the repository: GitHub shows it when someone opens the skill's folder, and catalogs such as Skillmart show it in a README tab. It never ships in the built skill, so agents don't read it. `trailguide library check` fails when it shows an image without alt text, or a local image outside the skill's folder, missing, or larger than 2 MB. An image on the web needs only alt text. Check also fails on an HTML `<img>` tag outside code, which it can't verify, so write images in Markdown.
+
+A skill or stack can also have an overview page, `overview.md`, a short page that sells it to someone deciding whether to install it: a tagline, a one-line summary for lists, a pitch, slides or screenshots, and a demo video, kept with its images in `media/`. Skillmart shows it as the skill's Overview tab, and the `README.md` as its README tab. Like the `README.md`, it never ships. `trailguide library check` fails when the page's front matter is invalid or a file it shows is missing, outside `media/`, in a format catalogs can't show, or too large, and notes each skill and stack without one. See [Overview page](/reference/skill-format/#overview-page) and [Write the overview page](/guides/write-skills/#write-the-overview-page).
 
 ### The skills index
 
@@ -382,7 +384,7 @@ Projects can't import a library release in the earlier layout; sync and update f
 
 Tools written in Go, such as a catalog of libraries, can read library release tags, release records, the library's manifest, rule files, rule group metadata, and the [canonical rule group list](/concepts/groups/#canonical-rule-group-ids), and place each library file in its repository, with the `github.com/fabricahq/trailguide/trailguide` package, whose Go documentation describes its API. Trailguide reads libraries through the same package, so both read them the same way. The package only parses text the tool has already read, such as with a Git library; it has no Git, filesystem, or network access. `ParseLibraryFile` reads a library's `.trailguide/library.yaml`, and `ParseLibraryManifest` the `library` section of a library in schema version 2, with the repository and ref of each source its skills curate from, not the settings that configure the repository as a project. `Library.RepositoryPath` places each library file in the layout the library's schema version declares.
 
-The `github.com/fabricahq/trailguide/trailguide/skillcatalog` package reads what a catalog shows for each skill a library of schema version 3 publishes: where its built and source folders are, its `README.md` and the images it shows, where a forked skill came from, the commands that install it, and the files of a copy people can install by hand, with the rules it cites. Both packages follow Trailguide's version, and their API may change before Trailguide 1.0.0.
+The `github.com/fabricahq/trailguide/trailguide/skillcatalog` package reads what a catalog shows for each skill a library of schema version 3 publishes: where its built and source folders are, its `README.md` and the images it shows, its overview page and the stack's, with the files they show, where a forked skill came from, the commands that install it, and the files of a copy people can install by hand, with the rules it cites. Both packages follow Trailguide's version, and their API may change before Trailguide 1.0.0.
 
 ## Related guides
 

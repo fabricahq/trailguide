@@ -64,7 +64,7 @@ func TestLibraryBuild_RaisesTheMinimumOnceForProvenance(t *testing.T) {
 	})
 	out, diagnostic, code := runCLI(t, binary, directory, "library", "build")
 	for _, want := range []string{
-		"\nSet minTrailguideVersion in .trailguide/library.yaml to 0.13.0: the built skills record their provenance, which\nreleases before 0.13.0 would call stale and strip. Teammates need trailguide 0.13.0 or newer.\n",
+		"\nSet minTrailguideVersion in .trailguide/library.yaml to 0.13.0: the built skills record their provenance, which releases before 0.13.0 would call stale and strip.\nTeammates need trailguide 0.13.0 or newer.\n",
 		"Warning: .github/workflows/trailguide.yml installs trailguide 0.12.0",
 		"\nNext: Commit skills/dist/, skills/README.md, and .trailguide/library.yaml with the sources, then validate the library:\n",
 	} {
@@ -85,10 +85,11 @@ func TestLibraryBuild_RaisesTheMinimumOnceForProvenance(t *testing.T) {
 		OK    bool
 		Value struct {
 			MinimumRaised string   `json:"minimumRaised"`
+			MinimumReason string   `json:"minimumReason"`
 			Warnings      []string `json:"warnings"`
 		}
 	}
-	if code != 0 || json.Unmarshal([]byte(out), &result) != nil || !result.OK || result.Value.MinimumRaised != "0.13.0" || len(result.Value.Warnings) != 1 {
+	if code != 0 || json.Unmarshal([]byte(out), &result) != nil || !result.OK || result.Value.MinimumRaised != "0.13.0" || !strings.HasPrefix(result.Value.MinimumReason, "the built skills record their provenance") || len(result.Value.Warnings) != 1 {
 		t.Fatalf("exit %d:\n%s", code, out)
 	}
 
@@ -97,6 +98,13 @@ func TestLibraryBuild_RaisesTheMinimumOnceForProvenance(t *testing.T) {
 	out, diagnostic, code = runCLI(t, buildRelease(t, "0.14.0"), directory, "library", "build")
 	if code != 0 || strings.Contains(out, "minTrailguideVersion") || !strings.Contains(out, "Built skills are current") {
 		t.Fatalf("exit %d, stderr %q:\n%s", code, diagnostic, out)
+	}
+
+	// An overview page needs a release that reads it, so the first such release raises the minimum again.
+	writeRepositoryFiles(t, directory, map[string]string{"skills/src/skills/standalone/overview.md": "---\ntagline: Stand alone.\n---\n\nStand alone.\n"})
+	out, diagnostic, code = runCLI(t, buildRelease(t, "0.14.0"), directory, "library", "build")
+	if want := "\nSet minTrailguideVersion in .trailguide/library.yaml to 0.14.0: the skill sources have overview pages, which releases before 0.14.0 would ship in the built skills and call them stale.\n"; code != 0 || !strings.Contains(out, want) {
+		t.Fatalf("exit %d, stderr %q, want %q in:\n%s", code, diagnostic, want, out)
 	}
 }
 

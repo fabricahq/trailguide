@@ -16,6 +16,7 @@ import (
 	"strings"
 
 	"github.com/fabricahq/trailguide/internal/decode"
+	"github.com/fabricahq/trailguide/internal/filetxn"
 	"github.com/fabricahq/trailguide/internal/gitexec"
 	"github.com/fabricahq/trailguide/internal/librarytree"
 	"github.com/fabricahq/trailguide/internal/releasetag"
@@ -476,6 +477,100 @@ func (g *libraryGit) changedLibraryFiles(ctx context.Context, head string, lates
 		return nil, fmt.Errorf("list the files of commit=%s: %w", head, err)
 	}
 	return diffLibraryFiles(current, released, terms), nil
+}
+
+// changedPageFiles lists, by repository path, the overview pages and media of skills and stacks, which catalogs
+// show and built skills never ship, that differ between the latest library release, which is nil before the first
+// one, and treeish, including deleted ones. A library release publishes them, so a catalog that reads library
+// releases shows the new pages. The first release lists every page, as changedLibraryFiles lists every library-wide
+// file.
+func (g *libraryGit) changedPageFiles(ctx context.Context, treeish string, latest *publishedRelease) ([]string, error) {
+	if g == nil {
+		return []string{}, nil
+	}
+	released, err := g.releasedPageFiles(ctx, latest)
+	if err != nil {
+		return nil, err
+	}
+	current, err := g.pageFiles(ctx, treeish)
+	if err != nil {
+		return nil, fmt.Errorf("list the overview pages of commit=%s: %w", treeish, err)
+	}
+	return differentFiles(released, current), nil
+}
+
+// pendingPageFiles lists the overview pages and media among sources, the working tree's skills/src/ files by path in
+// that folder, or nil when it has none, that differ from the latest library release, including deleted ones, as
+// changedPageFiles would once they're committed. Like pendingLibraryFiles, it lists none before the first library
+// release, when latest is nil, or for a library outside Git, which g is nil for.
+func (g *libraryGit) pendingPageFiles(ctx context.Context, latest *publishedRelease, sources *filetxn.Tree) ([]string, error) {
+	if g == nil || latest == nil {
+		return []string{}, nil
+	}
+	released, err := g.releasedPageFiles(ctx, latest)
+	if err != nil {
+		return nil, err
+	}
+	var paths []string
+	if sources != nil {
+		for name := range sources.Files {
+			if skillbuild.IsPageFile(name) {
+				paths = append(paths, skillbuild.SourceFolder+"/"+name)
+			}
+		}
+	}
+	current, err := g.hashRepositoryFiles(ctx, paths)
+	if err != nil {
+		return nil, err
+	}
+	return differentFiles(released, current), nil
+}
+
+// releasedPageFiles maps the overview pages and media of the latest library release, or none when latest is nil, to
+// their blob IDs.
+func (g *libraryGit) releasedPageFiles(ctx context.Context, latest *publishedRelease) (map[string]string, error) {
+	if latest == nil {
+		return map[string]string{}, nil
+	}
+	files, err := g.pageFiles(ctx, latest.object)
+	if err != nil {
+		return nil, fmt.Errorf("list the overview pages of %s: %w", latest.tagName(), err)
+	}
+	return files, nil
+}
+
+// differentFiles lists, in path order, the files whose blob IDs differ between released and current, including the
+// files only one of them has.
+func differentFiles(released, current map[string]string) []string {
+	files := []string{}
+	for name, object := range current {
+		if released[name] != object {
+			files = append(files, name)
+		}
+	}
+	for name := range released {
+		if _, kept := current[name]; !kept {
+			files = append(files, name)
+		}
+	}
+	slices.Sort(files)
+	return files
+}
+
+// pageFiles maps the repository path of each skill's and stack's overview page and media file in a commit's tree, or
+// a tag's, to its blob ID.
+func (g *libraryGit) pageFiles(ctx context.Context, treeish string) (map[string]string, error) {
+	entries, err := g.treeEntries(ctx, treeish, []string{skillbuild.SourceFolder})
+	if err != nil {
+		return nil, err
+	}
+	files := map[string]string{}
+	for name, entry := range entries {
+		if inside, ok := strings.CutPrefix(name, skillbuild.SourceFolder+"/"); ok && entry.kind == "blob" && skillbuild.IsPageFile(inside) {
+			files[name] = entry.object
+		}
+	}
+	return files, nil
 }
 
 // pendingLibraryFiles lists the library-wide files among files, the working tree's, that differ from the latest

@@ -214,14 +214,14 @@ trailguide library add skill fix-bug \
   --type playbook
 ```
 
-Complete `skills/src/skills/fix-bug/SKILL.md`, list the rules its steps apply, such as `practices/error-handling/make-errors-actionable`, in its `trailguide-rules-used` metadata, remove its draft marker, then build and check the library:
+Complete `skills/src/skills/fix-bug/SKILL.md`, list the rules its steps apply, such as `practices/error-handling/make-errors-actionable`, in its `trailguide-rules-used` metadata, and remove its draft marker. The command also wrote a starter overview page, `overview.md`, which catalogs such as Skillmart show to people deciding whether to install the skill: write it and remove its draft marker too, or delete it for now. Then build and check the library:
 
 ```sh
 trailguide library build
 trailguide library check
 ```
 
-Commit `skills/` with the rest of the library: `skills/dist/` holds the built skill, and `skills/README.md` lists the library's skills for anyone browsing the repository. `trailguide library check` fails when either isn't what the sources build, so run `trailguide library build` after every skill change. The skill is available: projects install it only when they name it. To recommend it to every project, or require it, add it to `skills.recommended` or `skills.required` in `.trailguide/library.yaml`; see [Skill levels](/reference/library-schema/#skill-levels). Your library has published its first library release, so record the new skill with `trailguide library change skills/fix-bug --summary '...'` before you publish the next one. [Write a skill](/guides/write-skills/) walks through each step.
+Commit `skills/` with the rest of the library: `skills/dist/` holds the built skill, and `skills/README.md` lists the library's skills for anyone browsing the repository. `trailguide library check` fails when either isn't what the sources build, so run `trailguide library build` after every skill change. The skill is available: projects install it only when they name it. To recommend it to every project, or require it, add it to `skills.recommended` or `skills.required` in `.trailguide/library.yaml`; see [Skill levels](/reference/library-schema/#skill-levels). Your library has published its first library release, so record the new skill with `trailguide library change skills/fix-bug --summary '...'` before you publish the next one. [Write a skill](/guides/write-skills/) walks through each step, including the overview page.
 
 ## Next steps
 

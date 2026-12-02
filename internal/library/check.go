@@ -118,6 +118,9 @@ func checkLibrary(ctx context.Context, root *os.Root, git *libraryGit, curated C
 		if err = requireReadmes(input.sources); err != nil {
 			return checkedLibrary{}, err
 		}
+		if err = requireOverviews(input.sources); err != nil {
+			return checkedLibrary{}, err
+		}
 		for name, skill := range built.Skills {
 			locations[skills.AuthoredID(name)] = skill.Source.Path()
 		}
@@ -196,6 +199,12 @@ func checkLibrary(ctx context.Context, root *os.Root, git *libraryGit, curated C
 	if len(problems) > 0 {
 		return checkedLibrary{}, failure("invalid-skill", "skills don't pass library check:\n  - "+strings.Join(problems, "\n  - "), nil)
 	}
+	if input.layout.AtRoot() {
+		// After the skills' own problems, which an author fixes before building.
+		if err = requireOverviewMinimum(input.sources, manifestIn(input.tree.Files)); err != nil {
+			return checkedLibrary{}, err
+		}
+	}
 	plan, err := changes.plan()
 	if err != nil {
 		return checkedLibrary{}, err
@@ -208,6 +217,13 @@ func checkLibrary(ctx context.Context, root *os.Root, git *libraryGit, curated C
 	if result.PendingRelease.LibraryFiles, err = git.pendingLibraryFiles(ctx, changes.history.latest, input.tree.Files, rules.LicensePaths(input.license), input.layout); err != nil {
 		return checkedLibrary{}, err
 	}
+	// Without skills/src/, every page the latest release had is deleted.
+	pages, err := git.pendingPageFiles(ctx, changes.history.latest, input.sources)
+	if err != nil {
+		return checkedLibrary{}, err
+	}
+	result.PendingRelease.LibraryFiles = append(result.PendingRelease.LibraryFiles, pages...)
+	slices.Sort(result.PendingRelease.LibraryFiles)
 	if input.license == nil {
 		result.Warnings = append(result.Warnings, "License is undeclared. Decide terms before sharing this library.")
 	} else if input.license.SPDXExpression == nil {
@@ -215,6 +231,11 @@ func checkLibrary(ctx context.Context, root *os.Root, git *libraryGit, curated C
 	}
 	result.Warnings = append(result.Warnings, warnings...)
 	result.Warnings = append(result.Warnings, interfaceFileWarnings(found, locations)...)
+	if input.layout.AtRoot() {
+		if warning := missingOverviewsWarning(input.sources); warning != "" {
+			result.Warnings = append(result.Warnings, warning)
+		}
+	}
 	if err = ctx.Err(); err != nil {
 		return checkedLibrary{}, err
 	}

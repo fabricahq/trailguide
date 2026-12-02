@@ -175,7 +175,7 @@ func TestSources_ReportsWhatSkillsSrcDoesntDefine(t *testing.T) {
 	if !slices.Equal(got, want) {
 		t.Fatalf("locations = %v, want %v\n%+v", got, want, problems)
 	}
-	if !strings.Contains(problems[2].Problem, "stack fk holds only README.md, skills/, and shared/") {
+	if !strings.Contains(problems[2].Problem, "stack fk holds only README.md, overview.md, media/, skills/, and shared/") {
 		t.Errorf("a typo in a stack names the stack: %+v", problems[2])
 	}
 	if !strings.Contains(problems[5].Problem, "already a skill named c at skills/src/skills/c") {

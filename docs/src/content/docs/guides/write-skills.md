@@ -231,9 +231,65 @@ Use the [components](../../shared/components/) and the [brand tokens](../../../.
 
 `trailguide library build` copies each shared file or folder a skill links to into the top of its built folder, under its own name, and points the link at the copy, so the installed skill reads `components/` and `tokens.css` beside its `SKILL.md`. Link to another of the library's skills by its source folder, such as `../fix-bug/SKILL.md`; the build points the link at that skill's built folder. A link to anything else outside the skill's folder, such as a rule or another stack's `shared/`, fails, because projects install the skill on its own: cite rules with `trailguide-rules-used` instead.
 
-## Write the skill's page
+## Write the skill's README
 
-In a library, a skill's `README.md` is its page for people: GitHub shows it when someone opens the skill's folder in `skills/src/`, and catalogs such as Skillmart show it as the skill's page. Say what the skill is for and show what it produces, such as a screenshot. It never ships in the built skill, so agents don't read it, and neither do the files only it links to, such as `images/`. Write images in Markdown, give every image alt text, keep local images in the skill's folder, and keep each one at 2 MB or less; `trailguide library check` fails otherwise, and on an HTML `<img>` tag, which it can't verify.
+In a library, a skill's `README.md` is its page for people reading the repository: GitHub shows it when someone opens the skill's folder in `skills/src/`. Say what the skill is for, how to use it, and anything a developer needs to know. Catalogs such as Skillmart show it too, in a README tab, and show its opening section, up to its first `##` heading, or its `## Overview` section if it has one, as the skill's overview when the skill has no [overview page](#write-the-overview-page). So open it with a short summary.
+
+The `README.md` never ships in the built skill, so agents don't read it, and neither do the files only it links to. Write images in Markdown, give every image alt text, keep local images in the skill's folder, such as in `media/`, and keep each one at 2 MB or less; `trailguide library check` fails otherwise, and on an HTML `<img>` tag, which it can't verify.
+
+## Write the overview page
+
+People browsing a catalog such as Skillmart decide in a few seconds whether a skill is worth installing. Give each skill and stack in a library a short page for them in `overview.md`, beside its `README.md`, as a product has a page on its marketing site: what the skill does, why it exists, and how it works, at a high level, and, when it helps, slides, screenshots, or a demo video. Skillmart shows the page as the skill's Overview tab, and the summary and cover on its cards. Like the `README.md`, the page and its `media/` folder never ship, so agents never read them.
+
+```markdown
+---
+tagline: Let your agent do more on its own by verifying its own work.
+summary: Let agents prove their changes on the running app.
+video:
+  file: media/demo.mp4
+  poster: media/demo-poster.png
+  captions: media/demo.vtt
+  title: Generate a verify skill and prove a feature with it
+gallery:
+  - file: media/slide-1.png
+    alt: A bar chart in which writing a change takes an agent minutes and proving it takes a person much longer
+    caption: Agents write code in minutes. Checking it is now the slow part.
+  - file: media/slide-2.png
+    alt: Two columns comparing what automated tests check with what a verify skill checks
+---
+
+Generate a verify skill for your project, so any agent can launch your real app, drive a feature the way a user
+would, and hand back evidence that it works.
+
+## Why it exists
+
+Coding agents finish a change long before anyone can confirm it works. ...
+
+## How it works
+
+1. It reads the repository to learn how the app starts, what a user touches, and what can drive it.
+2. ...
+```
+
+Write the copy for someone who has never heard of the skill:
+
+- **Tagline.** Pitch the headline at the right height. Too high, and it's generic: the reader can't see how the skill could deliver it. Too low, and it's a feature: the reader asks "so what?". Name the outcome and how the skill gets there, as in "Let your agent do more on its own by verifying its own work."
+- **Pitch.** The first paragraph says what to do with the skill, in the imperative: "Generate a verify skill for your project", not "Generates a verify skill".
+- **Sections.** Follow it with a few short `##` sections, such as **Why it exists**, **What you get**, and **How it works**. Leave install steps out: catalogs show them beside the page.
+- **Summary.** Give a line of up to 100 characters for cards and lists, where a skill's `SKILL.md` description, written for agents, is usually too long. Without one, cards show the tagline.
+
+Show the skill, when a picture says it faster than words:
+
+- **Slides** suit a skill whose value is an idea, such as one that keeps a feature map from drifting from the app. Make one point per slide: open with the problem on its own slide, then how the skill solves it, then the details.
+- **Screenshots** suit a skill that makes something you can see, such as a page, a canvas, or a report.
+- **A fork** gets a slide that says it's a fork, names the original (its source, repository, path, and the commit it's based on), and says why you couldn't use the original, from its `reason` in `skills.forks`, so readers know whose work it builds on.
+- **A demo video** is a walkthrough, not a clip: about 60 to 90 seconds that show the problem, the skill running, and the result. Narration is up to you; add captions so it works muted. Keep it to 10 MB or less: an MP4 with H.264 at 1080p usually fits.
+
+The first gallery image, or the video's poster when there's a video, is the skill's cover; set `cover` to choose another. Keep every file the page shows in the skill's `media/` folder, and point the `README.md` at the same files when you want GitHub readers to see them too. A stack's `overview.md` and `media/` go in the stack's folder, beside its `README.md`. [Overview page](/reference/skill-format/#overview-page) lists every field and check.
+
+`trailguide library add skill` writes a starter `overview.md` with placeholders and the `trailguide:draft` marker. Replace the placeholders, add your media, and remove the marker; library check fails while the marker is there, so a starter page never reaches a catalog. If the skill doesn't need a page yet, delete the file.
+
+`trailguide library check` fails when the page names a file that doesn't exist or isn't in `media/`, a file whose extension has capital letters, such as `.PNG`, an image that isn't a PNG, JPEG, WebP, or GIF of at most 2 MB with an extension that matches its format, a video that isn't an MP4 or WebM of at most 10 MB, or captions that aren't WebVTT, and on an image without alt text. It also notes each skill and stack that has no overview page yet. That note never fails the check. The first time your sources have an overview page other than a starter page, or a file in a `media/` folder, a release of `trailguide library build` raises the library's `minTrailguideVersion` to its own version, unless it already names 0.14.0 or newer, since earlier releases would ship the page in the built skill; commit `.trailguide/library.yaml` with the build. Library check fails with `stale-build` while the sources have pages or media and the minimum names an earlier release, or none, so a page never reaches a release that older Trailguide releases would build wrong. Catalogs read overview pages from library releases, so publish a library release to show a new or changed page; a change to only overview pages and media is enough for one, with no change note.
 
 ## Build and check the skill
 

@@ -181,7 +181,7 @@ func TestRelease_LaterLibraryReleasePublishesPendingNotesAndLibraryWideFiles(t *
 	if err != nil {
 		t.Fatal(err)
 	}
-	notes := "Library release 2 changes 3 rules: 1 new, 1 minor, and 1 retired.\n\n## New rules\n\n- **practices/testing/c** `1.0.0`\n  - Fold b into a broader rule.\n\n## Minor changes\n\n- **practices/testing/a** `1.0.0` → `1.1.0`\n  - Fix a typo.\n  - Test one past the limit.\n\n## Retired rules\n\n- **practices/testing/b**, last version `1.0.0`, replaced by **practices/testing/c**\n  - Fold b into a broader rule.\n\nThis library release also updates shared files, such as group descriptions or shared assets.\n\n<details>\n<summary>All rule versions in this library release</summary>\n\n| Rule | Version |\n| --- | --- |\n| practices/testing/a | 1.1.0 |\n| practices/testing/c | 1.0.0 |\n\n</details>"
+	notes := "Library release 2 changes 3 rules: 1 new, 1 minor, and 1 retired.\n\n## New rules\n\n- **practices/testing/c** `1.0.0`\n  - Fold b into a broader rule.\n\n## Minor changes\n\n- **practices/testing/a** `1.0.0` → `1.1.0`\n  - Fix a typo.\n  - Test one past the limit.\n\n## Retired rules\n\n- **practices/testing/b**, last version `1.0.0`, replaced by **practices/testing/c**\n  - Fold b into a broader rule.\n\nThis library release also updates shared files, such as group descriptions, shared assets, or overview pages.\n\n<details>\n<summary>All rule versions in this library release</summary>\n\n| Rule | Version |\n| --- | --- |\n| practices/testing/a | 1.1.0 |\n| practices/testing/c | 1.0.0 |\n\n</details>"
 	record := "schemaVersion: 1\nrelease: 2\nrules:\n  practices/testing/a: 1.1.0\n  practices/testing/c: 1.0.0\nchanges:\n  practices/testing/a:\n    change: minor\n    from: 1.0.0\n    summaries:\n      - Fix a typo.\n      - Test one past the limit.\n  practices/testing/c:\n    change: new\n    summaries:\n      - Fold b into a broader rule.\nretired:\n  practices/testing/b:\n    lastVersion: 1.0.0\n    replacedBy: practices/testing/c\n    summaries:\n      - Fold b into a broader rule.\nlibraryFiles:\n  - assets/diagram.svg\n  - practices/testing/_group.yaml\n"
 	if message := tagMessage(t, fixture, remoteDir(fixture), "release/2"); message != notes+"\n---\n"+record {
 		t.Fatalf("tag message:\n%s\nwant:\n%s\n---\n%s", message, notes, record)
@@ -200,7 +200,7 @@ func TestRelease_PublishesLibraryWideChangesWithoutRuleChanges(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := "Library release 2 changes no rules. It updates shared files, such as group descriptions or shared assets.\n\n<details>\n<summary>All rule versions in this library release</summary>\n\n| Rule | Version |\n| --- | --- |\n| practices/testing/a | 1.0.0 |\n| practices/testing/b | 1.0.0 |\n\n</details>\n---\nschemaVersion: 1\nrelease: 2\nrules:\n  practices/testing/a: 1.0.0\n  practices/testing/b: 1.0.0\nlibraryFiles:\n  - practices/testing/_group.yaml\n"
+	want := "Library release 2 changes no rules. It updates shared files, such as group descriptions, shared assets, or overview pages.\n\n<details>\n<summary>All rule versions in this library release</summary>\n\n| Rule | Version |\n| --- | --- |\n| practices/testing/a | 1.0.0 |\n| practices/testing/b | 1.0.0 |\n\n</details>\n---\nschemaVersion: 1\nrelease: 2\nrules:\n  practices/testing/a: 1.0.0\n  practices/testing/b: 1.0.0\nlibraryFiles:\n  - practices/testing/_group.yaml\n"
 	if message := tagMessage(t, fixture, remoteDir(fixture), "release/2"); message != want || !result.TagCreated || len(result.Rules) != 0 {
 		t.Fatalf("result %+v, tag message:\n%s", result, message)
 	}
@@ -219,7 +219,7 @@ func TestRelease_SaysWhenTheLibrarySchemaVersionChanges(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := "Library release 2 changes no rules. It updates shared files, such as group descriptions or shared assets.\n\n## Library schema\n\nThis library release moves from library schema version 1 to version 2. Before running `trailguide project update`, ensure your Trailguide version supports library schema version 2. See [Library schema](https://trailguide.fabricahq.com/reference/library-schema/#schema-version).\n\n<details>"
+	want := "Library release 2 changes no rules. It updates shared files, such as group descriptions, shared assets, or overview pages.\n\n## Library schema\n\nThis library release moves from library schema version 1 to version 2. Before running `trailguide project update`, ensure your Trailguide version supports library schema version 2. See [Library schema](https://trailguide.fabricahq.com/reference/library-schema/#schema-version).\n\n<details>"
 	if !strings.HasPrefix(result.Notes, want) || !strings.HasPrefix(tagMessage(t, fixture, remoteDir(fixture), "release/2"), want) {
 		t.Fatalf("notes:\n%s\nwant prefix:\n%s", result.Notes, want)
 	}
