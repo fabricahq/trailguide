@@ -112,13 +112,14 @@ func TestOverviewProblems_ChecksEveryFileThePageShows(t *testing.T) {
 		"skills/a/media/slide-2.png":  png,
 		"skills/a/media/gap.png":      png,
 		"skills/b/SKILL.md":           skillFile("b", "B.\n"),
-		"skills/b/overview.md":        "---\ntagline: T\ncover: media/lfs.png\nvideo:\n  file: media/v.mp4\n  poster: media/big.png\n  captions: media/c.vtt\ngallery:\n  - file: media/gone.png\n    alt: Gone\n  - file: media/fake.png\n    alt: Fake\n---\n\nPitch. ![](media/x.png) ![Out](../a/media/gap.png) ![Loose](notes.png) <img src=\"x.png\">\n",
+		"skills/b/overview.md":        "---\ntagline: T\ncover: media/lfs.png\nvideo:\n  file: media/v.mp4\n  poster: media/big.png\n  captions: media/c.vtt\ngallery:\n  - file: media/gone.png\n    alt: Gone\n  - file: media/fake.png\n    alt: Fake\n---\n\nPitch. ![](media/x.png) ![Out](../a/media/gap.png) ![Loose](notes.png) ![Bare](media/bare) <img src=\"x.png\">\n",
 		"skills/b/media/lfs.png":      "version https://git-lfs.github.com/spec/v1\noid sha256:abc\nsize 12\n",
 		"skills/b/notes.png":          png,
 		"skills/b/media/v.mp4":        webm,
 		"skills/b/media/big.png":      png + strings.Repeat("x", MaxReadmeImageBytes),
 		"skills/b/media/c.vtt":        "1\n00:00:00,000 --> 00:00:02,000\nHi\n",
 		"skills/b/media/fake.png":     "not an image",
+		"skills/b/media/bare":         png,
 		"skills/d/SKILL.md":           skillFile("d", "D.\n"),
 		"skills/d/overview.md":        string(OverviewDraft()),
 		"skills/e/SKILL.md":           skillFile("e", "E.\n"),
@@ -146,14 +147,16 @@ func TestOverviewProblems_ChecksEveryFileThePageShows(t *testing.T) {
 		"the image media/x.png has no alt text",
 		"the image ../a/media/gap.png is outside skills/src/skills/b/",
 		"the image notes.png names notes.png, which isn't in media/",
+		// A catalog shows only images with an image's extension, so check refuses the rest.
+		"the image media/bare names media/bare, which isn't a PNG, JPEG, WebP, or GIF image with its extension",
 		"an HTML <img> tag",
 	} {
 		if !slices.ContainsFunc(b, func(problem string) bool { return strings.HasPrefix(problem, want) }) {
 			t.Errorf("missing %q in %q", want, b)
 		}
 	}
-	if len(b) != 10 {
-		t.Errorf("b's problems = %q, want 10", b)
+	if len(b) != 11 {
+		t.Errorf("b's problems = %q, want 11", b)
 	}
 	if d := got["skills/src/skills/d/overview.md"]; len(d) != 1 || !strings.HasPrefix(d[0], "it's still the starter page") {
 		t.Errorf("the starter page's problems = %q, want one saying it's the starter", d)
@@ -265,5 +268,17 @@ func TestIsPageFile(t *testing.T) {
 		if got := IsPageFile(file); got != want {
 			t.Errorf("IsPageFile(%q) = %v, want %v", file, got, want)
 		}
+	}
+}
+
+// A starter page can't be released, so it alone doesn't count as an overview page that raises minTrailguideVersion.
+func TestHasOverviewPages_IgnoresTheStarterPage(t *testing.T) {
+	starter := tree(map[string]string{"skills/a/SKILL.md": skillFile("a", "A.\n"), "skills/a/overview.md": string(OverviewDraft())})
+	if HasOverviewPages(starter) {
+		t.Error("a starter page counts as an overview page")
+	}
+	written := tree(map[string]string{"skills/a/SKILL.md": skillFile("a", "A.\n"), "skills/a/overview.md": "---\ntagline: T\n---\n\nPitch.\n"})
+	if !HasOverviewPages(written) {
+		t.Error("a written page doesn't count as an overview page")
 	}
 }

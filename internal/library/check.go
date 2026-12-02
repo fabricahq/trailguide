@@ -211,14 +211,17 @@ func checkLibrary(ctx context.Context, root *os.Root, git *libraryGit, curated C
 	if result.PendingRelease.LibraryFiles, err = git.pendingLibraryFiles(ctx, changes.history.latest, input.tree.Files, rules.LicensePaths(input.license), input.layout); err != nil {
 		return checkedLibrary{}, err
 	}
-	if input.sources != nil {
-		pages, err := git.changedPageFiles(ctx, "", changes.history.latest, input.sources)
-		if err != nil {
-			return checkedLibrary{}, err
-		}
-		result.PendingRelease.LibraryFiles = append(result.PendingRelease.LibraryFiles, pages...)
-		slices.Sort(result.PendingRelease.LibraryFiles)
+	// Without skills/src/, every page the latest release had is deleted.
+	working := input.sources
+	if working == nil {
+		working = &filetxn.Tree{}
 	}
+	pages, err := git.changedPageFiles(ctx, "", changes.history.latest, working)
+	if err != nil {
+		return checkedLibrary{}, err
+	}
+	result.PendingRelease.LibraryFiles = append(result.PendingRelease.LibraryFiles, pages...)
+	slices.Sort(result.PendingRelease.LibraryFiles)
 	if input.license == nil {
 		result.Warnings = append(result.Warnings, "License is undeclared. Decide terms before sharing this library.")
 	} else if input.license.SPDXExpression == nil {

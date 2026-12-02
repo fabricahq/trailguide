@@ -131,19 +131,8 @@ func buildIn(ctx context.Context, root *os.Root, options gitexec.Options, versio
 				result.Written = append(result.Written, filepath.Join(root.Name(), filepath.FromSlash(name)))
 			}
 		}
-		return result, nil
-	}
-	if !sameTree(current, output, executable) {
-		if err := filetxn.ReplaceTree(ctx, root, skillbuild.BuiltFolder, output, executable); err != nil {
-			return BuildResult{}, err
-		}
-		result.Written = append(result.Written, filepath.Join(root.Name(), filepath.FromSlash(skillbuild.BuiltFolder)))
-	}
-	if !bytes.Equal(existing, index) {
-		if err := filetxn.ReplaceFile(ctx, root, skillbuild.Index, index); err != nil {
-			return BuildResult{}, err
-		}
-		result.Written = append(result.Written, filepath.Join(root.Name(), filepath.FromSlash(skillbuild.Index)))
+	} else if err := writeBuilt(ctx, root, current, output, executable, existing, index, &result); err != nil {
+		return BuildResult{}, err
 	}
 	if raise.manifest != nil {
 		if err := filetxn.ReplaceFile(ctx, root, libraryFilePath, raise.manifest); err != nil {
@@ -154,6 +143,24 @@ func buildIn(ctx context.Context, root *os.Root, options gitexec.Options, versio
 		result.Written = append(result.Written, filepath.Join(root.Name(), filepath.FromSlash(libraryFilePath)))
 	}
 	return result, nil
+}
+
+// writeBuilt replaces skills/dist/ with output and the index with index, each only when it differs from current or
+// existing, and adds what it wrote to result.
+func writeBuilt(ctx context.Context, root *os.Root, current *filetxn.Tree, output map[string][]byte, executable []string, existing, index []byte, result *BuildResult) error {
+	if !sameTree(current, output, executable) {
+		if err := filetxn.ReplaceTree(ctx, root, skillbuild.BuiltFolder, output, executable); err != nil {
+			return err
+		}
+		result.Written = append(result.Written, filepath.Join(root.Name(), filepath.FromSlash(skillbuild.BuiltFolder)))
+	}
+	if !bytes.Equal(existing, index) {
+		if err := filetxn.ReplaceFile(ctx, root, skillbuild.Index, index); err != nil {
+			return err
+		}
+		result.Written = append(result.Written, filepath.Join(root.Name(), filepath.FromSlash(skillbuild.Index)))
+	}
+	return nil
 }
 
 // minimumRaise is how a build raises the library's minTrailguideVersion: manifest is library.yaml with the field set

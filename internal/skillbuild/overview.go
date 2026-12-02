@@ -427,8 +427,8 @@ func (m *mediaCheck) image(field, name string) string {
 	if problem != "" {
 		return problem
 	}
-	if !isImage(data) {
-		return fmt.Sprintf("%s names %s, which isn't a PNG, JPEG, WebP, or GIF image", field, name)
+	if !isImage(data) || !IsOverviewImage(path.Clean(name)) {
+		return fmt.Sprintf("%s names %s, which isn't a PNG, JPEG, WebP, or GIF image with its extension, such as .png", field, name)
 	}
 	if len(data) > MaxReadmeImageBytes {
 		return fmt.Sprintf("%s names %s, which is larger than 2 MB; shrink it to 2 MB or less", field, name)
@@ -505,10 +505,11 @@ summary: <Optional. A shorter line for lists, at most 100 characters.>
 }
 
 // HasOverviewPages reports whether tree, the files of skills/src/, holds an overview page, or a media/ folder for
-// one, in a skill's or stack's folder.
+// one, in a skill's or stack's folder. A page that still carries the draft marker doesn't count: check refuses it,
+// so it can't be released, and a starter page alone shouldn't make older releases unable to build the library.
 func HasOverviewPages(tree Tree) bool {
 	for _, folder := range OverviewFolders(tree) {
-		if _, ok := tree.Files[folder+"/"+OverviewFile]; ok {
+		if data, ok := tree.Files[folder+"/"+OverviewFile]; ok && !rules.HasDraftMarker(data) {
 			return true
 		}
 		for name := range tree.Files {

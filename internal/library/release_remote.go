@@ -483,15 +483,21 @@ func (g *libraryGit) changedLibraryFiles(ctx context.Context, head string, lates
 // show and built skills never ship, that differ between the latest library release, which is nil before the first
 // one, and treeish. working, when it isn't nil, stands for treeish: the working tree's skills/src/ files, by path
 // in that folder. A library release publishes them, so a catalog that reads library releases shows the new pages.
+// The first release lists every page, as changedLibraryFiles lists every library-wide file; check's preview of it,
+// for working, lists none, as pendingLibraryFiles does.
 func (g *libraryGit) changedPageFiles(ctx context.Context, treeish string, latest *publishedRelease, working *filetxn.Tree) ([]string, error) {
-	if g == nil || latest == nil {
+	if g == nil || (latest == nil && working != nil) {
 		return []string{}, nil
 	}
-	released, err := g.pageFiles(ctx, latest.object)
-	if err != nil {
-		return nil, fmt.Errorf("list the overview pages of %s: %w", latest.tagName(), err)
+	released := map[string]string{}
+	if latest != nil {
+		var err error
+		if released, err = g.pageFiles(ctx, latest.object); err != nil {
+			return nil, fmt.Errorf("list the overview pages of %s: %w", latest.tagName(), err)
+		}
 	}
 	var current map[string]string
+	var err error
 	if working == nil {
 		if current, err = g.pageFiles(ctx, treeish); err != nil {
 			return nil, fmt.Errorf("list the overview pages of commit=%s: %w", treeish, err)

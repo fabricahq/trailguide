@@ -236,6 +236,10 @@ func buildAfterEdit(ctx context.Context, options Options, result AuthoringResult
 		return result
 	}
 	result.Changed = append(result.Changed, built.Written...)
+	if built.MinimumRaised != "" {
+		result.Warnings = append(result.Warnings, "Set minTrailguideVersion in .trailguide/library.yaml to "+built.MinimumRaised+": "+built.MinimumReason+"\nTeammates need trailguide "+built.MinimumRaised+" or newer.")
+	}
+	result.Warnings = append(result.Warnings, built.Warnings...)
 	return result
 }
 

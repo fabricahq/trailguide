@@ -401,3 +401,66 @@ func TestCheckAndRelease_PublishOverviewPageChangesAlone(t *testing.T) {
 		t.Fatalf("a release of HEAD changes pages %q, %v; want %q", files, err, want)
 	}
 }
+
+// The first library release lists every overview page and media file, as it lists every library-wide file, though
+// check's preview of it lists none. Once released, deleting skills/src/ deletes the pages, and check lists them.
+func TestCheckAndRelease_ListOverviewPagesOfTheFirstReleaseAndTheirDeletion(t *testing.T) {
+	ctx := context.Background()
+	fixture, err := gitfixture.New(ctx, map[string][]byte{
+		".trailguide/library.yaml":         []byte("schemaVersion: 3\nname: acme\nlicense:\n  spdxExpression: MIT\n  file: LICENSE.md\n  notices: []\n"),
+		"LICENSE.md":                       []byte("MIT License\n"),
+		"skills/src/stacks/fk/README.md":   []byte("# FK\n"),
+		"skills/src/stacks/fk/overview.md": []byte("---\ntagline: Grill it.\n---\n\nGrill your plan.\n"),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = fixture.Close() })
+	dir, err := fixture.Clone(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	options := Options{Directory: dir, Git: gitexec.Options{GitPath: fixture.GitPath, Environment: fixture.Environment}}
+	result, err := Check(ctx, options)
+	if err != nil || len(result.PendingRelease.LibraryFiles) != 0 {
+		t.Fatalf("check before the first release = %+v, %v; want no library files", result.PendingRelease, err)
+	}
+	git, err := openLibraryGit(ctx, dir, options.Git)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []string{"skills/src/stacks/fk/overview.md"}
+	if files, err := git.changedPageFiles(ctx, "HEAD", nil, nil); err != nil || !slices.Equal(files, want) {
+		t.Fatalf("the first release changes pages %q, %v; want %q", files, err, want)
+	}
+	record := "Library release 1.\n---\nschemaVersion: 1\nrelease: 1\nrules: {}\n"
+	if _, err := fixture.CommandIn(ctx, dir, "tag", "--annotate", "--cleanup=verbatim", "--message", record, "release/1"); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.RemoveAll(filepath.Join(dir, "skills")); err != nil {
+		t.Fatal(err)
+	}
+	if result, err = Check(ctx, options); err != nil || !slices.Equal(result.PendingRelease.LibraryFiles, want) {
+		t.Fatalf("check after deleting skills/src/ = %+v, %v; want library files %q", result.PendingRelease, err, want)
+	}
+}
+
+// A library whose stacks have overview pages but no skills yet still raises minTrailguideVersion when it builds.
+func TestBuild_RaisesTheMinimumForOverviewPagesWithoutSkills(t *testing.T) {
+	ctx := context.Background()
+	options := Options{Directory: t.TempDir(), ToolVersion: "0.13.0"}
+	if _, err := Initialize(ctx, options, "acme", nil); err != nil {
+		t.Fatal(err)
+	}
+	writeFiles(t, options.Directory, map[string]string{
+		".trailguide/library.yaml":         "schemaVersion: 3\nminTrailguideVersion: 0.13.0\nname: acme\n",
+		"skills/src/stacks/fk/README.md":   "# FK\n",
+		"skills/src/stacks/fk/overview.md": "---\ntagline: Grill it.\n---\n\nGrill your plan.\n",
+	})
+	options.ToolVersion = "0.14.0"
+	built, err := Build(ctx, options)
+	manifest, _ := os.ReadFile(filepath.Join(options.Directory, ".trailguide/library.yaml"))
+	if err != nil || built.MinimumRaised != "0.14.0" || !strings.Contains(string(manifest), "minTrailguideVersion: 0.14.0\n") {
+		t.Fatalf("build = %+v, %v; library.yaml:\n%s", built, err, manifest)
+	}
+}
