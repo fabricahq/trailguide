@@ -13,11 +13,14 @@ Rule ID: `local:techs/go/never-show-git-diagnostics`
 
 ## Guidance
 
+### Overview
+
 Treat the diagnostics of Git and the GitHub CLI, such as `gitexec.Result.Diagnostics` or `gh`'s standard error, as private input.
-Match them with `gitexec.Mentions` only to choose a fixed message of your own.
-Never put their text into an error, warning, log, report, or JSON response.
 
 ### Implementation
+
+Match them with `gitexec.Mentions` only to choose a fixed message of your own.
+Never put their text into an error, warning, log, report, or JSON response.
 
 - Classify with `gitexec.Mentions(diagnostics, phrases...)`, which ignores case, terminal escape sequences, and control characters.
   Reuse the shared phrase lists, such as `gitexec.HTTPSCertificateFailures`, `gitexec.SSHHostKeyFailures`, `gitexec.ConnectionFailures`, and `gitexec.AccessFailures`, in the order their comments require.

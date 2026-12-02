@@ -13,7 +13,13 @@ Rule ID: `local:techs/go/follow-the-project-write-protocol`
 
 ## Guidance
 
-Every operation that writes project or library files follows one protocol:
+### Overview
+
+Every operation that writes project or library files follows one protocol: never wait for a person while holding the writer, and run every check before applying all its changes in one transaction.
+
+### Implementation
+
+The protocol has these steps:
 
 1. **Plan and read.** Read and check what the operation needs. A plan may take the writer briefly, as `project.PlanUpdate` does to recover an interrupted command and read the project.
 2. **Release the writer** before anything waits for a person.

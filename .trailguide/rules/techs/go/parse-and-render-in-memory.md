@@ -7,7 +7,12 @@ impactDescription: A parser or renderer that reads files itself escapes the oper
 
 ## Parse and render in memory; leave all I/O to the operation
 
+### Overview
+
 Parsers and renderers consume bytes and values and return values; they never open files, run Git, or use the network.
+
+### Implementation
+
 The operation that calls them, such as `project.Sync`, `project.Build`, or a library command, does all I/O, because it owns what makes I/O safe here: `*os.Root` containment, the bounded readers in `internal/filetxn`, cancellation, the snapshot that its concurrent-change check compares, and write ownership.
 
 ### Rationale

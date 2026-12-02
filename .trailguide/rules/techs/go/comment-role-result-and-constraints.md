@@ -7,6 +7,12 @@ impactDescription: Missing headers and contract comments force readers and agent
 
 ## Comment the role, the result, and the hidden constraint in Go
 
+### Overview
+
+Comment a Go file's role, what each exported declaration's signature hides, and any constraint the code can't show; never narrate the code.
+
+### Implementation
+
 Start every Go file, including tests, with one to three lines stating the file's role; in the file that holds the package comment, that comment states it.
 Give every exported declaration a doc comment that says what the signature hides: who owns or must close a result, what nil or empty means, and how it fails.
 Comment a value or line only for a constraint the code can't show, such as a protocol quirk or a security boundary.
