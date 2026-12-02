@@ -18,10 +18,17 @@ permissions:
 jobs:
   # Validate the exact release source on both supported operating systems.
   check:
-    # x64 Linux and arm64 macOS, so the release is tested natively on each architecture.
+    name: check (${{ matrix.os }})
+    # x64 Linux and arm64 macOS, so the release is tested natively on each architecture. Linux runs the slow,
+    # platform-independent checks: staticcheck, govulncheck, and the race detector, which takes over 10 minutes on
+    # macOS runners. Every pull request already runs the race tests on Linux too.
     strategy:
       matrix:
-        os: [linux_x64, macos]
+        include:
+          - os: linux_x64
+            full: true
+          - os: macos
+            full: false
     runs-on: ${{ fromJSON(vars.CI_RUNNERS_PUBLIC)[matrix.os] }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -33,14 +40,19 @@ jobs:
           go-version-file: go.mod
           cache: false
       - name: Validate the release source
+        env:
+          FULL: ${{ matrix.full }}
         run: |
           test -z "$(git ls-files -z '*.go' | xargs -0 gofmt -l)"
           go vet ./...
-          go run honnef.co/go/tools/cmd/staticcheck@v0.8.2 ./...
-          # The race detector makes the slowest packages take over 10 minutes on macOS runners.
-          go test -race -timeout 30m ./...
-          # Recheck current advisories, which can appear after the code merged.
-          go run golang.org/x/vuln/cmd/govulncheck@v1.8.0 -test ./...
+          if [[ "$FULL" == true ]]; then
+            go run honnef.co/go/tools/cmd/staticcheck@v0.8.2 ./...
+            go test -race -timeout 30m ./...
+            # Recheck current advisories, which can appear after the code merged.
+            go run golang.org/x/vuln/cmd/govulncheck@v1.8.0 -test ./...
+          else
+            go test -timeout 30m ./...
+          fi
 
   # One Linux runner cross-compiles all four OS/architecture archives into a single bundle.
   build:
