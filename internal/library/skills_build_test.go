@@ -54,7 +54,7 @@ func TestBuild_WritesTheBuiltSkillsAndIndexThatCheckRequires(t *testing.T) {
 	if plan.Folder() != "skills/src/stacks/fk-stack/skills/fk-build-ui" {
 		t.Fatalf("folder = %s", plan.Folder())
 	}
-	result, err := plan.Commit(ctx, "Builds pages from the FK components. Use when building a page.", "playbook")
+	result, err := plan.Commit(ctx, "Builds pages from the FK components. Use when building a page.", "playbook", true)
 	if err != nil {
 		t.Fatal(err)
 	}

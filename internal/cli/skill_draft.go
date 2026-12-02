@@ -94,16 +94,17 @@ Example description:
 }
 
 // skillCreatedReport lists the draft's files and says how to complete it and what to run next; changeNote adds
-// recording the skill's change note in a released library, and built building the library's skills first.
-func skillCreatedReport(added, changed, warnings []string, name string, scope authoringScope, changeNote, built bool) commandReport {
+// recording the skill's change note in a released library, built building the library's skills first, and overview
+// writing the starter overview page the command wrote.
+func skillCreatedReport(added, changed, warnings []string, name string, scope authoringScope, changeNote, built, overview bool) commandReport {
 	var out strings.Builder
 	out.WriteString("Skill draft created.\n")
 	formatAuthored(&out, added, changed, warnings, scope.workdir)
 	instruction := "Next: Open SKILL.md above in your editor.\nKeep the frontmatter between the --- lines at the top. Below it:\n  - Number the steps, in the order the agent takes them.\n  - Name the rules each step applies, and list their IDs in metadata.trailguide-rules-used.\n  - Replace <...> placeholders and remove the sections you don't need." +
 		"\n  - Remove the " + rules.DraftMarker + " marker when the skill is complete."
 	steps := []nextStep{{Instruction: instruction}}
-	if built {
-		// A library of library schema version 3 also gets a starter overview page, which check refuses as it is.
+	if overview {
+		// The starter overview page, which check refuses as it is.
 		steps = append(steps, nextStep{Instruction: "Then write overview.md, the page catalogs such as Skillmart show people deciding whether to install\nthe skill, and remove its marker too, or delete it for now. See\nhttps://trailguide.fabricahq.com/guides/write-skills/#write-the-overview-page"})
 	}
 	validate, then := []string{scope.command("check")}, "Then validate the library:"

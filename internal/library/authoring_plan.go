@@ -181,10 +181,11 @@ func (p *SkillPlan) Folder() string { return p.folder }
 func (p *SkillPlan) NeedsChangeNote() bool { return p != nil && p.released }
 
 // Commit revalidates live state before creating the skill's SKILL.md, a marked draft with description and kind, a
-// trailguide-skill-type or empty, in its frontmatter. In a library of library schema version 3, it then builds the
+// trailguide-skill-type or empty, in its frontmatter, and, with overview in a library of library schema version 3, a
+// starter overview page. In a library of library schema version 3, it then builds the
 // library's skills, so skills/dist/ has the new one; when the sources don't build, the result warns, and the skill's
 // source stays.
-func (p *SkillPlan) Commit(ctx context.Context, description, kind string) (AuthoringResult, error) {
+func (p *SkillPlan) Commit(ctx context.Context, description, kind string, overview bool) (AuthoringResult, error) {
 	if p == nil || p.name == "" {
 		return AuthoringResult{}, failure("invalid-operation", "expected a planned skill", nil)
 	}
@@ -214,7 +215,7 @@ func (p *SkillPlan) Commit(ctx context.Context, description, kind string) (Autho
 			return nil, err
 		}
 		files := []filetxn.File{{Path: path.Join(folder, skills.File), Content: data}}
-		if layout.AtRoot() {
+		if overview && layout.AtRoot() {
 			// A starter overview page, which library check reports until the author writes it.
 			files = append(files, filetxn.File{Path: path.Join(folder, skillbuild.OverviewFile), Content: skillbuild.OverviewDraft()})
 		}

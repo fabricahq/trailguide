@@ -23,8 +23,16 @@ func TestLibraryAddSkill_CreatesADraftThatCheckRefusesUntilComplete(t *testing.T
 	if out, diagnostic, code := runCLI(t, binary, directory, "library", "init"); code != 0 {
 		t.Fatalf("exit %d:\n%s%s", code, out, diagnostic)
 	}
-	out, diagnostic, code := runCLI(t, binary, directory, "library", "add", "skill", "fix-bug", "--description", "Fix a reported bug: prove it with a regression test.", "--type", "playbook")
-	if code != 0 || !strings.Contains(out, "Skill draft created.") || !strings.Contains(out, "The skill is available: projects install it only when they name it. To require or recommend it,\nadd skills/fix-bug to skills.required or skills.recommended in .trailguide/library.yaml.\nAfter writing the steps, run:") || !strings.Contains(out, "run:\n  trailguide library build\n  trailguide library check\n") {
+	// Without --overview, the skill gets no overview page, and the report doesn't mention one.
+	out, diagnostic, code := runCLI(t, binary, directory, "library", "add", "skill", "no-page", "--description", "Do one thing. Use when it's needed.")
+	if _, err := os.Stat(filepath.Join(directory, "skills", "src", "skills", "no-page", "overview.md")); code != 0 || !os.IsNotExist(err) || strings.Contains(out, "overview.md") {
+		t.Fatalf("exit %d, overview.md %v without --overview:\n%s%s", code, err, out, diagnostic)
+	}
+	if err := os.RemoveAll(filepath.Join(directory, "skills", "src", "skills", "no-page")); err != nil {
+		t.Fatal(err)
+	}
+	out, diagnostic, code = runCLI(t, binary, directory, "library", "add", "skill", "fix-bug", "--description", "Fix a reported bug: prove it with a regression test.", "--type", "playbook", "--overview")
+	if code != 0 || !strings.Contains(out, "Then write overview.md") || !strings.Contains(out, "Skill draft created.") || !strings.Contains(out, "The skill is available: projects install it only when they name it. To require or recommend it,\nadd skills/fix-bug to skills.required or skills.recommended in .trailguide/library.yaml.\nAfter writing the steps, run:") || !strings.Contains(out, "run:\n  trailguide library build\n  trailguide library check\n") {
 		t.Fatalf("exit %d:\n%s%s", code, out, diagnostic)
 	}
 	file := filepath.Join(directory, "skills", "src", "skills", "fix-bug", "SKILL.md")
