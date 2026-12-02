@@ -112,7 +112,7 @@ func TestOverviewProblems_ChecksEveryFileThePageShows(t *testing.T) {
 		"skills/a/media/slide-2.png":  png,
 		"skills/a/media/gap.png":      png,
 		"skills/b/SKILL.md":           skillFile("b", "B.\n"),
-		"skills/b/overview.md":        "---\ntagline: T\ncover: media/lfs.png\nvideo:\n  file: media/v.mp4\n  poster: media/big.png\n  captions: media/c.vtt\ngallery:\n  - file: media/gone.png\n    alt: Gone\n  - file: media/fake.png\n    alt: Fake\n---\n\nPitch. ![](media/x.png) ![Out](../a/media/gap.png) ![Loose](notes.png) ![Bare](media/bare) <img src=\"x.png\">\n",
+		"skills/b/overview.md":        "---\ntagline: T\ncover: media/lfs.png\nvideo:\n  file: media/v.mp4\n  poster: media/big.png\n  captions: media/c.vtt\ngallery:\n  - file: media/gone.png\n    alt: Gone\n  - file: media/fake.png\n    alt: Fake\n---\n\nPitch. ![](media/x.png) ![Out](../a/media/gap.png) ![Loose](notes.png) ![Bare](media/bare) ![Wrong](media/wrong.jpg) <img src=\"x.png\">\n",
 		"skills/b/media/lfs.png":      "version https://git-lfs.github.com/spec/v1\noid sha256:abc\nsize 12\n",
 		"skills/b/notes.png":          png,
 		"skills/b/media/v.mp4":        webm,
@@ -120,6 +120,7 @@ func TestOverviewProblems_ChecksEveryFileThePageShows(t *testing.T) {
 		"skills/b/media/c.vtt":        "1\n00:00:00,000 --> 00:00:02,000\nHi\n",
 		"skills/b/media/fake.png":     "not an image",
 		"skills/b/media/bare":         png,
+		"skills/b/media/wrong.jpg":    png,
 		"skills/d/SKILL.md":           skillFile("d", "D.\n"),
 		"skills/d/overview.md":        string(OverviewDraft()),
 		"skills/e/SKILL.md":           skillFile("e", "E.\n"),
@@ -149,14 +150,15 @@ func TestOverviewProblems_ChecksEveryFileThePageShows(t *testing.T) {
 		"the image notes.png names notes.png, which isn't in media/",
 		// A catalog shows only images with an image's extension, so check refuses the rest.
 		"the image media/bare names media/bare, which isn't a PNG, JPEG, WebP, or GIF image with its extension",
+		"the image media/wrong.jpg names media/wrong.jpg, which isn't a PNG, JPEG, WebP, or GIF image with its extension",
 		"an HTML <img> tag",
 	} {
 		if !slices.ContainsFunc(b, func(problem string) bool { return strings.HasPrefix(problem, want) }) {
 			t.Errorf("missing %q in %q", want, b)
 		}
 	}
-	if len(b) != 11 {
-		t.Errorf("b's problems = %q, want 11", b)
+	if len(b) != 12 {
+		t.Errorf("b's problems = %q, want 12", b)
 	}
 	if d := got["skills/src/skills/d/overview.md"]; len(d) != 1 || !strings.HasPrefix(d[0], "it's still the starter page") {
 		t.Errorf("the starter page's problems = %q, want one saying it's the starter", d)

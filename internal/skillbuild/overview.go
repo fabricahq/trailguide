@@ -412,12 +412,20 @@ func (m *mediaCheck) file(field, name string) ([]byte, string) {
 	return data, ""
 }
 
-// isImage reports whether data starts as a PNG, JPEG, GIF, or WebP image does.
-func isImage(data []byte) bool {
-	return bytes.HasPrefix(data, []byte("\x89PNG\r\n\x1a\n")) ||
-		bytes.HasPrefix(data, []byte{0xff, 0xd8, 0xff}) ||
-		bytes.HasPrefix(data, []byte("GIF87a")) || bytes.HasPrefix(data, []byte("GIF89a")) ||
-		(len(data) >= 12 && string(data[:4]) == "RIFF" && string(data[8:12]) == "WEBP")
+// imageFormat returns the extensions an image's format is written with, judged from how data starts: a PNG, JPEG,
+// GIF, or WebP image's, or none when data is none of those.
+func imageFormat(data []byte) []string {
+	switch {
+	case bytes.HasPrefix(data, []byte("\x89PNG\r\n\x1a\n")):
+		return []string{".png"}
+	case bytes.HasPrefix(data, []byte{0xff, 0xd8, 0xff}):
+		return []string{".jpg", ".jpeg"}
+	case bytes.HasPrefix(data, []byte("GIF87a")) || bytes.HasPrefix(data, []byte("GIF89a")):
+		return []string{".gif"}
+	case len(data) >= 12 && string(data[:4]) == "RIFF" && string(data[8:12]) == "WEBP":
+		return []string{".webp"}
+	}
+	return nil
 }
 
 // image returns what's wrong with the image name, or empty: it must be a PNG, JPEG, WebP, or GIF of at most
@@ -427,7 +435,7 @@ func (m *mediaCheck) image(field, name string) string {
 	if problem != "" {
 		return problem
 	}
-	if !isImage(data) || !IsOverviewImage(path.Clean(name)) {
+	if !slices.Contains(imageFormat(data), strings.ToLower(path.Ext(name))) || !IsOverviewImage(path.Clean(name)) {
 		return fmt.Sprintf("%s names %s, which isn't a PNG, JPEG, WebP, or GIF image with its extension, such as .png", field, name)
 	}
 	if len(data) > MaxReadmeImageBytes {
