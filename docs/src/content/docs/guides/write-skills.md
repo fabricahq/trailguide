@@ -280,9 +280,9 @@ Write the copy for someone who has never heard of the skill:
 
 Show the skill, when a picture says it faster than words:
 
-- **Slides** suit a skill whose value is an idea, such as one that keeps a feature map from drifting from the app: a few slides that illustrate the problem and how the skill solves it.
+- **Slides** suit a skill whose value is an idea, such as one that keeps a feature map from drifting from the app. Make one point per slide: open with the problem on its own slide, then how the skill solves it, then the details.
 - **Screenshots** suit a skill that makes something you can see, such as a page, a canvas, or a report.
-- **A fork** gets a slide that says where it was forked from, the original skill and the commit it's based on, and why you forked it, from its `reason` in `skills.forks`, so readers know whose work it builds on and what changed.
+- **A fork** gets a slide that says it's a fork, names the original (its source, repository, path, and the commit it's based on), and says why you couldn't use the original, from its `reason` in `skills.forks`, so readers know whose work it builds on.
 - **A demo video** is a walkthrough, not a clip: about 60 to 90 seconds that show the problem, the skill running, and the result. Narration is up to you; add captions so it works muted. Keep it to 10 MB or less: an MP4 with H.264 at 1080p usually fits.
 
 The first gallery image, or the video's poster when there's a video, is the skill's cover; set `cover` to choose another. Keep every file the page shows in the skill's `media/` folder, and point the `README.md` at the same files when you want GitHub readers to see them too. A stack's `overview.md` and `media/` go in the stack's folder, beside its `README.md`. [Overview page](/reference/skill-format/#overview-page) lists every field and check.
