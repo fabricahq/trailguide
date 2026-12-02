@@ -80,6 +80,7 @@ func TestParseOverview_RejectsWhatACatalogCantShow(t *testing.T) {
 		{"no front matter", "# A\n", "expected front matter with at least a tagline"},
 		{"no tagline", "---\nsummary: S\n---\n\nPitch.\n", "expected a tagline"},
 		{"an unknown key", "---\ntagline: T\nhero: x\n---\n\nPitch.\n", "hero"},
+		{"a skill's own overview.md", "---\ntitle: Overview\n---\n\nHow the skill works.\n", "overview.md is reserved for the page catalogs show, so rename the file"},
 		{"a long tagline", "---\ntagline: " + strings.Repeat("a", MaxTaglineLength+1) + "\n---\n\nPitch.\n", "keep it to 120 or fewer"},
 		{"a long summary", "---\ntagline: T\nsummary: " + strings.Repeat("a", MaxSummaryLength+1) + "\n---\n\nPitch.\n", "keep it to 100 or fewer"},
 		{"a video without a poster", "---\ntagline: T\nvideo:\n  file: media/v.mp4\n---\n\nPitch.\n", "expected poster"},

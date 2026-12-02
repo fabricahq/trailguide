@@ -46,6 +46,6 @@ Preconditions:
 
 - From `skills/src/skills/<name>/SKILL.md`, `skills/src/` is `../../`, and from a stack skill, `skills/src/stacks/<stack>/skills/<name>/SKILL.md`, it's `../../../../`.
 - `library build` doesn't check frontmatter or drafts; only `library check` does. Build after each source edit, before check, or check reports `stale-build` first.
-- Check stops at the first failing step: content left in `.trailguide/`, the build, the built copy (`stale-build`), README images and overview pages, then the skills' metadata and drafts. Expect a second run to report the next kind of problem. Build and check failures in `skills/src/` carry the code `invalid-skill`.
+- Check stops at the first failing step: content left in `.trailguide/`, the build, the built copy (`stale-build`), README images and overview pages, then the skills' metadata and drafts, then the 0.14.0 minimum for overview pages (`stale-build`). Expect a second run to report the next kind of problem. Build and check failures in `skills/src/` carry the code `invalid-skill`.
 - In a repository that's a schema 3 library, `project fork skill` and `project update --merge-fork` refuse with `library-content-at-root` and point to `library fork skill`.
 - `library release` is out of the harness's reach, so skill versions over `skills/dist/` are covered by Go tests, not here.

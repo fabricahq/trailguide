@@ -5,6 +5,7 @@ package library
 import (
 	"context"
 	"errors"
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -495,6 +496,41 @@ func TestBuild_RaisesTheMinimumForMediaAloneAndNotPastAnOverviewAwareMinimum(t *
 		built, err := Build(ctx, options)
 		if err != nil || built.MinimumRaised != tc.raised || !strings.HasPrefix(built.MinimumReason, tc.reason) || (tc.reason == "") != (built.MinimumReason == "") {
 			t.Errorf("%s: build = %+v, %v; want minimum raised to %q because %q", tc.name, built, err, tc.raised, tc.reason)
+		}
+	}
+}
+
+// Check refuses overview pages or media while minTrailguideVersion still admits a release that would ship them, as a
+// development build leaves it.
+func TestCheck_RequiresTheOverviewMinimumForPagesAndMedia(t *testing.T) {
+	ctx := context.Background()
+	for _, tc := range []struct {
+		name, minimum string
+		files         map[string]string
+		want          string
+	}{
+		{"a page under 0.13.0", "minTrailguideVersion: 0.13.0\n", map[string]string{"skills/src/stacks/fk/overview.md": "---\ntagline: Grill it.\n---\n\nGrill your plan.\n"}, "skills/src/ has overview pages, which releases of trailguide before 0.14.0 would ship in the built skills, but minTrailguideVersion in .trailguide/library.yaml is 0.13.0."},
+		{"media without a minimum", "", map[string]string{"skills/src/stacks/fk/media/slide.png": "\x89PNG\r\n\x1a\nrest"}, "skills/src/ has files in media/ folders, which releases of trailguide before 0.14.0 would ship in the built skills, but minTrailguideVersion in .trailguide/library.yaml isn't set."},
+		{"a page at 0.14.0", "minTrailguideVersion: 0.14.0\n", map[string]string{"skills/src/stacks/fk/overview.md": "---\ntagline: Grill it.\n---\n\nGrill your plan.\n"}, ""},
+	} {
+		options := Options{Directory: t.TempDir(), ToolVersion: "0.13.0"}
+		if _, err := Initialize(ctx, options, "acme", nil); err != nil {
+			t.Fatal(err)
+		}
+		// A development build, which never raises the minimum.
+		options.ToolVersion = "dev"
+		files := map[string]string{
+			".trailguide/library.yaml":       "schemaVersion: 3\n" + tc.minimum + "name: acme\n",
+			"skills/src/stacks/fk/README.md": "# FK\n",
+		}
+		maps.Copy(files, tc.files)
+		writeFiles(t, options.Directory, files)
+		if _, err := Build(ctx, options); err != nil {
+			t.Fatalf("%s: build: %v", tc.name, err)
+		}
+		_, err := Check(ctx, options)
+		if tc.want == "" && err != nil || tc.want != "" && (err == nil || !strings.Contains(err.Error(), tc.want)) {
+			t.Errorf("%s: check err = %v, want %q", tc.name, err, tc.want)
 		}
 	}
 }

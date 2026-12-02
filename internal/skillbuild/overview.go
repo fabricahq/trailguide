@@ -62,16 +62,20 @@ type OverviewImage struct {
 	File, Alt, Caption string
 }
 
+// reservedName ends a problem with a file that may not be meant as an overview page: a skill's own overview.md from
+// before the name was reserved.
+const reservedName = "; overview.md is reserved for the page catalogs show, so rename the file if it's part of the skill"
+
 // ParseOverview parses data, an overview.md, whose repository path is location. It checks the front matter's keys
 // and values, but not the files they name; OverviewProblems checks those.
 func ParseOverview(data []byte, location string) (Overview, error) {
 	text := strings.TrimPrefix(string(data), "\ufeff")
 	if !strings.HasPrefix(text, "---\n") && !strings.HasPrefix(text, "---\r\n") {
-		return Overview{}, overviewInvalid(location, "expected front matter with at least a tagline, between --- lines, then the page's Markdown; overview.md is reserved for the page catalogs show, so rename the file if it's part of the skill")
+		return Overview{}, overviewInvalid(location, "expected front matter with at least a tagline, between --- lines, then the page's Markdown"+reservedName)
 	}
 	document, err := trailguide.SplitDocument(text, location)
 	if err != nil {
-		return Overview{}, overviewInvalid(location, "expected front matter with at least a tagline, between --- lines, then the page's Markdown; overview.md is reserved for the page catalogs show, so rename the file if it's part of the skill")
+		return Overview{}, overviewInvalid(location, "expected front matter with at least a tagline, between --- lines, then the page's Markdown"+reservedName)
 	}
 	// The front matter starts on the file's second line, after its opening ---.
 	_, value, err := decode.YAMLAt([]byte(document.Frontmatter), location, 2)
@@ -83,11 +87,15 @@ func ParseOverview(data []byte, location string) (Overview, error) {
 		return Overview{}, err
 	}
 	if err := decode.KnownFields(fields, []string{"tagline", "summary", "cover", "video", "gallery"}, location); err != nil {
+		var invalid *decode.ValidationError
+		if errors.As(err, &invalid) {
+			return Overview{}, overviewInvalid(invalid.Location, invalid.Problem+reservedName)
+		}
 		return Overview{}, err
 	}
 	page := Overview{Gallery: []OverviewImage{}, Body: document.Body}
 	if _, ok := fields["tagline"]; !ok {
-		return Overview{}, overviewInvalid(location, "expected a tagline: one line that says what the skill does for its reader")
+		return Overview{}, overviewInvalid(location, "expected a tagline: one line that says what the skill does for its reader"+reservedName)
 	}
 	if page.Tagline, err = shortLine(fields["tagline"], location+".tagline", MaxTaglineLength); err != nil {
 		return Overview{}, err

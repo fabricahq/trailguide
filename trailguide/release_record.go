@@ -28,9 +28,9 @@ type ReleaseRecord struct {
 	Changes map[string]RecordedChange `json:"changes"`
 	// Retired lists the rules this library release retired; none of them is in Rules.
 	Retired map[string]RetiredRule `json:"retired"`
-	// LibraryFiles lists changed library-wide files, such as group metadata, shared assets, and the overview pages and
-	// media files of a library of library schema version 3, by repository path, such as skills/src/skills/build/overview.md,
-	// in authored order.
+	// LibraryFiles lists changed library-wide files, such as group metadata and shared assets, by library path, and in
+	// a library of library schema version 3 the changed overview pages and media files, by repository path, such as
+	// skills/src/skills/build/overview.md, in authored order.
 	LibraryFiles []string `json:"libraryFiles"`
 	// Skills records the library's skills, by skill ID, such as skills/build-feature. It is nil when the record has
 	// no skills field: the library never had a skill, or a Trailguide without skill support published it.
